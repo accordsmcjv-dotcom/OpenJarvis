@@ -9,6 +9,7 @@ import threading
 import time
 import ast
 import math
+import uuid
 
 
 def search_files(filename, search_path=None):
@@ -121,8 +122,15 @@ def load_memory():
         return {}
 
 def save_memory(data):
-    with open(MEMORY_FILE, "w") as f:
+    if not isinstance(data, dict):
+        raise ValueError("Memory data must be a dictionary")
+
+    temp_file = MEMORY_FILE + ".tmp"
+    with open(temp_file, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=4)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(temp_file, MEMORY_FILE)
 
 
 # PERSISTENT CHAT HISTORY
@@ -143,9 +151,18 @@ def save_chat_history(history):
 
 def load_reminders():
     try:
-        with open("reminders.json", "r") as f:
+        with open("reminders.json", "r", encoding="utf-8") as f:
             data = json.load(f)
-            return data if isinstance(data, list) else []
+        if not isinstance(data, list):
+            return []
+        changed = False
+        for item in data:
+            if isinstance(item, dict) and not item.get("id"):
+                item["id"] = uuid.uuid4().hex
+                changed = True
+        if changed:
+            save_reminders(data)
+        return data
     except Exception:
         return []
 
@@ -184,6 +201,61 @@ def send_snooze_notification(message, options_file):
     ])
 
 
+
+def send_followup_notification(message, reminder=None):
+    base = os.path.dirname(os.path.abspath(__file__))
+    options_file = os.path.join(base, "followup_options.json")
+    token = str(time.time_ns())
+
+    try:
+        with open(options_file, "r", encoding="utf-8") as f:
+            options = json.load(f)
+        if not isinstance(options, dict):
+            options = {}
+    except Exception:
+        options = {}
+
+    followup_item = {
+        "text": str(message),
+        "created_at": time.time()
+    }
+    if isinstance(reminder, dict):
+        followup_item["reminder_id"] = reminder.get("id")
+        followup_item["reminder_due"] = reminder.get("due")
+        followup_item["reminder_repeat"] = reminder.get("repeat")
+    options[token] = followup_item
+
+    temp = options_file + ".tmp"
+    with open(temp, "w", encoding="utf-8") as f:
+        json.dump(options, f, ensure_ascii=False, indent=2)
+    os.replace(temp, options_file)
+
+    python_path = "/data/data/com.termux/files/usr/bin/python"
+    script_path = os.path.join(base, "followup.py")
+    dialog_script = os.path.join(base, "followup_dialog.py")
+    prefix = (
+        "PATH=/data/data/com.termux/files/usr/bin:$PATH; "
+        "export PATH; "
+        f'"{python_path}" "{script_path}" "{token}"'
+    )
+    dialog_action = (
+        "PATH=/data/data/com.termux/files/usr/bin:$PATH; "
+        "export PATH; "
+        f'"{python_path}" "{dialog_script}" "{token}"'
+    )
+
+    subprocess.run([
+        "termux-notification",
+        "--title", "SHIVAM – कामाची आठवण",
+        "--content", str(message),
+        "--button1", "पूर्ण झाले",
+        "--button1-action", prefix + " complete",
+        "--button2", "पुढे ढकला",
+        "--button2-action", dialog_action,
+        "--button3", "उद्या",
+        "--button3-action", prefix + " tomorrow"
+    ])
+
 def reminder_worker():
     base = os.path.dirname(os.path.abspath(__file__))
     options_file = os.path.join(base, "snooze_options.json")
@@ -197,30 +269,16 @@ def reminder_worker():
             reminders_changed = False
 
             for item in reminders:
-                if item.get("due", 0) <= now:
+                if item.get("due", 0) <= now and not item.get("notified_at"):
                     message = item.get("text", "तुमचा रिमाइंडर")
-                    send_snooze_notification(message, options_file)
-
+                    send_followup_notification(message, item)
                     subprocess.run([
                         "termux-tts-speak", "-l", "mr-IN",
                         "आठवण: " + message
                     ])
-
+                    item["notified_at"] = now
                     reminders_changed = True
-                    repeat = item.get("repeat")
-
-                    if repeat in ["daily", "weekly"]:
-                        due = datetime.datetime.fromtimestamp(item["due"])
-                        current = datetime.datetime.now()
-                        days = 1 if repeat == "daily" else 7
-
-                        while due.timestamp() <= current.timestamp():
-                            due += datetime.timedelta(days=days)
-
-                        item["due"] = due.timestamp()
-                        pending.append(item)
-                else:
-                    pending.append(item)
+                pending.append(item)
 
             if reminders_changed:
                 save_reminders(pending)
@@ -232,12 +290,10 @@ def reminder_worker():
                 snoozes = []
 
             snooze_pending = []
-
             for item in snoozes:
                 if item.get("due", 0) <= now:
                     message = item.get("text", "तुमचा रिमाइंडर")
                     send_snooze_notification(message, options_file)
-
                     subprocess.run([
                         "termux-tts-speak", "-l", "mr-IN",
                         "पुन्हा आठवण: " + message
@@ -872,6 +928,74 @@ while True:
             "phone": ("com.google.android.dialer/.extensions.GoogleDialtactsActivity", ["open phone", "phone open", "phone उघड", "फोन उघड", "phone open kar", "phone chalu kar", "फोन चालू कर", "फोन खोलो", "फोन चालू करो", "फोन सुरू करा", "डायलर उघड", "phone दाखव", "फोन दाखव", "मला फोन दाखव", "dialer दाखव", "डायलर दाखव", "phone dakhav", "फोन दिखाओ"])
         }
 
+        # SMART PHONE STATUS
+        if any(x in q for x in ["battery status", "battery level", "battery किती", "बॅटरी किती", "बॅटरी स्थिती", "चार्ज किती", "किती चार्ज"]):
+            try:
+                result = subprocess.run(["termux-battery-status"], capture_output=True, text=True, timeout=10)
+                data = json.loads(result.stdout)
+                percent = int(data.get("percentage", data.get("level", 0)))
+                status = str(data.get("status", "माहिती उपलब्ध नाही"))
+                temp = data.get("temperature")
+                answer = f"बॅटरी {percent} टक्के आहे. स्थिती: {status}."
+                if temp is not None:
+                    answer += f" तापमान {temp} अंश सेल्सिअस आहे."
+            except Exception:
+                answer = "बॅटरीची माहिती मिळाली नाही. Termux API तपासा."
+            print("SHIVAM:", answer)
+            subprocess.run(["termux-tts-speak", "-l", "mr-IN", answer])
+            continue
+
+        if any(x in q for x in ["wifi status", "wifi connected", "वायफाय स्थिती", "वाईफाय सुरू आहे का", "वायफाय जोडले आहे का", "इंटरनेट जोडले आहे का"]):
+            try:
+                result = subprocess.run(["termux-wifi-connectioninfo"], capture_output=True, text=True, timeout=10)
+                data = json.loads(result.stdout)
+                ssid = str(data.get("ssid", "")).strip()
+                ip = str(data.get("ip", "")).strip()
+                if ssid and ssid != "<unknown ssid>" and ip and ip != "0.0.0.0":
+                    answer = "Wi-Fi जोडलेले आहे."
+                    print("जोडलेले नेटवर्क:", ssid)
+                else:
+                    answer = "सध्या Wi-Fi नेटवर्कशी जोडलेले नाही."
+            except Exception:
+                answer = "Wi-Fi ची स्थिती मिळाली नाही."
+            print("SHIVAM:", answer)
+            subprocess.run(["termux-tts-speak", "-l", "mr-IN", answer])
+            continue
+
+        if any(x in q for x in ["volume status", "आवाज किती आहे", "व्हॉल्यूम किती", "आवाजाची पातळी"]):
+            try:
+                data = json.loads(subprocess.check_output(["termux-volume"], text=True, timeout=10))
+                music = next((x for x in data if x.get("stream") == "music"), None)
+                if music:
+                    answer = f"मीडिया आवाज {music['volume']} पैकी {music['max_volume']} आहे."
+                else:
+                    answer = "आवाजाची माहिती उपलब्ध नाही."
+            except Exception:
+                answer = "आवाजाची पातळी तपासता आली नाही."
+            print("SHIVAM:", answer)
+            subprocess.run(["termux-tts-speak", "-l", "mr-IN", answer])
+            continue
+
+        # SCREEN BRIGHTNESS CONTROL
+        if any(x in q for x in ["brightness", "ब्राइटनेस", "स्क्रीन उजळ", "स्क्रीन प्रकाश"]):
+            try:
+                if any(x in q for x in ["auto", "automatic", "आपोआप"]):
+                    subprocess.run(["termux-brightness", "auto"], check=True, timeout=10)
+                    answer = "स्क्रीनची ब्राइटनेस स्वयंचलित केली."
+                elif any(x in q for x in ["वाढव", "वाढवा", "जास्त", "increase", "up"]):
+                    subprocess.run(["termux-brightness", "200"], check=True, timeout=10)
+                    answer = "स्क्रीनची ब्राइटनेस वाढवली."
+                elif any(x in q for x in ["कमी", "कमी करा", "घटव", "decrease", "down"]):
+                    subprocess.run(["termux-brightness", "70"], check=True, timeout=10)
+                    answer = "स्क्रीनची ब्राइटनेस कमी केली."
+                else:
+                    answer = "ब्राइटनेस बदलण्यासाठी वाढव, कमी कर किंवा ऑटो असे सांगा."
+            except Exception:
+                answer = "ब्राइटनेस बदलता आली नाही. Termux API परवानगी तपासा."
+            print("SHIVAM:", answer)
+            subprocess.run(["termux-tts-speak", "-l", "mr-IN", answer])
+            continue
+
         if any(x in q for x in ["torch on", "flashlight on", "टॉर्च चालू", "टॉर्च सुरू", "टॉर्च लावा"]):
             subprocess.run(["termux-torch", "on"])
             answer = "मोबाइलचा टॉर्च सुरू केला."
@@ -1035,19 +1159,40 @@ while True:
             continue
 
         # SMART MEMORY COMMANDS
-        if q.startswith("remember ") or q.startswith("लक्षात ठेव "):
-            if q.startswith("remember "):
-                item = question[9:].strip()
-            else:
-                item = question[len("लक्षात ठेव "):].strip()
+        memory_prefixes = ["हे लक्षात ठेव ", "लक्षात ठेव ", "remember "]
+        selected_prefix = next(
+            (prefix for prefix in memory_prefixes if q.startswith(prefix)),
+            None
+        )
+
+        if selected_prefix:
+            item = question[len(selected_prefix):].strip()
 
             if item:
                 memory = load_memory()
-                memory[str(len(memory) + 1)] = item
-                save_memory(memory)
-                answer = "ठीक आहे, मी हे लक्षात ठेवले."
+                if not isinstance(memory, dict):
+                    memory = {}
+
+                normalized_item = " ".join(item.casefold().split())
+                duplicate = any(
+                    " ".join(str(value).casefold().split()) == normalized_item
+                    for value in memory.values()
+                )
+
+                if duplicate:
+                    answer = "ही माहिती आधीच Memory मध्ये आहे."
+                else:
+                    numeric_keys = [
+                        int(key) for key in memory
+                        if str(key).isdigit()
+                    ]
+                    next_key = str(max(numeric_keys, default=0) + 1)
+                    memory[next_key] = item
+                    save_memory(memory)
+                    answer = "ठीक आहे, ही माहिती सुरक्षितपणे लक्षात ठेवली."
             else:
                 answer = "काय लक्षात ठेवायचे ते सांगा."
+
 
             print("JARVIS:", answer)
             subprocess.run(["termux-tts-speak", "-l", "mr-IN", answer])
@@ -1266,6 +1411,7 @@ while True:
             if due:
                 reminders = load_reminders()
                 reminder = {
+                    "id": uuid.uuid4().hex,
                     "text": question.strip(),
                     "due": due.timestamp()
                 }
@@ -1337,6 +1483,7 @@ while True:
                     tasks = json.load(f)
                 if 1 <= number <= len(tasks):
                     tasks[number - 1]["done"] = True
+                    tasks[number - 1]["completed_at"] = datetime.datetime.now().astimezone().isoformat()
                     with open("tasks.json", "w") as f:
                         json.dump(tasks, f, ensure_ascii=False, indent=4)
                     answer = "काम पूर्ण म्हणून नोंदवले."

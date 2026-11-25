@@ -4,6 +4,7 @@ import android.app.ActivityManager;
 import android.app.NotificationManager;
 import android.provider.Settings;
 import android.content.ComponentName;
+import android.content.ClipboardManager;
 import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -353,4 +354,26 @@ public class ShivamDevicePlugin extends Plugin {
             call.reject("डिव्हाइसची माहिती मिळवता आली नाही.", error);
         }
     }
+
+    @PluginMethod
+    public void readClipboard(PluginCall call) {
+        try {
+            ClipboardManager clipboard = (ClipboardManager)
+                getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            JSObject result = new JSObject();
+            if (clipboard == null || !clipboard.hasPrimaryClip()) {
+                result.put("text", "");
+                call.resolve(result);
+                return;
+            }
+            android.content.ClipData clip = clipboard.getPrimaryClip();
+            CharSequence text = (clip != null && clip.getItemCount() > 0)
+                ? clip.getItemAt(0).coerceToText(getContext()) : null;
+            result.put("text", text == null ? "" : text.toString());
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Clipboard मजकूर वाचता आला नाही.", error);
+        }
+    }
+
 }

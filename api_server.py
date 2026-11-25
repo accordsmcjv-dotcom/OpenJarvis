@@ -29,7 +29,17 @@ APPROVALS_FILE = os.path.join(BASE_DIR, "pending_approvals.json")
 APPROVAL_LOCK = threading.Lock()
 MODELS_CACHE_FILE = os.path.join(BASE_DIR, "models_cache.json")
 NOTES_FILE = os.path.join(BASE_DIR, "notes.json")
+TASKS_FILE = os.path.join(BASE_DIR, "tasks.json")
+REMINDERS_FILE = os.path.join(BASE_DIR, "reminders.json")
+SITE_VISITS_FILE = os.path.join(BASE_DIR, "site_visits.json")
 TOOL_CREDENTIALS_FILE = os.path.join(BASE_DIR, "tool_credentials.json")
+SELF_LEARNING_FILE = os.path.join(BASE_DIR, "self_learning.json")
+EMAIL_DRAFTS_FILE = os.path.join(BASE_DIR, "email_drafts.json")
+CALENDAR_EVENTS_FILE = os.path.join(BASE_DIR, "calendar_events.json")
+FINANCE_FILE = os.path.join(BASE_DIR, "finance_records.json")
+TRAVEL_PLANS_FILE = os.path.join(BASE_DIR, "travel_plans.json")
+WORKFLOWS_FILE = os.path.join(BASE_DIR, "workflows.json")
+
 
 def load_tool_credentials():
     data = load_json(TOOL_CREDENTIALS_FILE, {})
@@ -428,6 +438,20 @@ def save_json(path, data):
     os.replace(temp, path)
 
 
+def load_reminders_data():
+    reminders = load_json(REMINDERS_FILE, [])
+    if not isinstance(reminders, list):
+        return []
+    changed = False
+    for item in reminders:
+        if isinstance(item, dict) and not item.get("id"):
+            item["id"] = uuid.uuid4().hex
+            changed = True
+    if changed:
+        save_json(REMINDERS_FILE, reminders)
+    return reminders
+
+
 def load_prompt():
     tree = ast.parse(open(JARVIS_FILE, encoding="utf-8").read())
     for node in ast.walk(tree):
@@ -586,17 +610,80 @@ def classify_user_intent(text):
     value = str(text or "").casefold()
 
     rules = (
-        ("memory", ("आठव", "मागे सांगितले", "माझी माहिती", "विसर", "जतन कर", "memory", "remember", "previous conversation")),
-        ("calculation", ("किती बेरीज", "गुणाकार", "भागाकार", "हिशोब", "calculate", "calculator", "solve", " + ", " × ", " ÷ ")),
-        ("web_search", ("इंटरनेटवर शोध", "वेब सर्च", "ताजी माहिती", "बातम्या", "शोधून सांग", "search online", "web search", "latest news", "research", "सरकारी योजना", "शासकीय योजना", "योजनेची पात्रता", "योजनेचा अर्ज", "government scheme", "government schemes", "scheme eligibility", "सरकारची योजना", "महाराष्ट्र योजना", "पीएम किसान", "pm-kisan", "mahadbt", "आयुष्मान", "घरकुल योजना", "शिष्यवृत्ती", "अनुदान योजना", "योजना पात्रता", "योजनेचा लाभ", "scholarship scheme", "pension scheme")),
-        ("weather", ("हवामान", "पाऊस", "तापमान", "थंडी", "weather", "forecast")),
-        ("time", ("आत्ताची वेळ", "आजची तारीख", "आज कोणता वार", "current time", "today's date")),
-        ("device_action", ("उघड", "सुरू कर", "चालू कर", "बंद कर", "लॉन्च", "open app", "close app", "launch")),
+        ("memory", ("आठव", "मागे सांगितले", "माझी माहिती", "विसर", "जतन कर", "memory", "remember", "previous conversation", "aathav", "athav", "maghe sangitle", "mazi mahiti", "visar", "jatan kar")),
+        ("calculation", ("किती बेरीज", "गुणाकार", "भागाकार", "हिशोब", "calculate", "calculator", "solve", " + ", " × ", " ÷ ", "berij", "gunakar", "bhagakar", "hishob", "ganit")),
+        ("web_search", ("इंटरनेटवर शोध", "वेब सर्च", "ताजी माहिती", "बातम्या", "शोधून सांग", "search online", "web search", "latest news", "research", "internet var shodh", "taji mahiti", "batmya", "shodhun sang", "सरकारी योजना", "शासकीय योजना", "योजनेची पात्रता", "योजनेचा अर्ज", "government scheme", "government schemes", "scheme eligibility", "सरकारची योजना", "महाराष्ट्र योजना", "पीएम किसान", "pm-kisan", "mahadbt", "आयुष्मान", "घरकुल योजना", "शिष्यवृत्ती", "अनुदान योजना", "योजना पात्रता", "योजनेचा लाभ", "scholarship scheme", "pension scheme")),
+        ("weather", ("हवामान", "पाऊस", "तापमान", "थंडी", "weather", "forecast", "havaaman", "hawaman", "paus", "tapman", "thandi")),
+        ("time", (
+            "आत्ताची वेळ", "आत्ताची वेळ किती", "आत्ता किती वाजले",
+            "किती वाजले", "सध्या किती वाजले", "आज तारीख काय",
+            "आज कोणता दिवस", "आजची तारीख", "आज कोणता वार",
+            "current time", "today's date", "what day is it",
+            "atta chi vel", "atta vel kay aahe", "vel kay zali",
+            "kiti vajle", "aata kiti vajle", "aatachi vel",
+            "aajchi tarikh", "aaj tarikh kay", "aaj konta var",
+            "aaj kay vaar aahe", "udya konta var"
+        )),
+        ("device_action", ("उघड", "सुरू कर", "चालू कर", "बंद कर", "लॉन्च", "open app", "close app", "launch", "ughad", "suru kar", "chalu kar", "band kar", "app ughad")),
     )
 
+    # मागील संभाषणाचा स्पष्ट संदर्भ असल्यास Memory ला प्राधान्य.
+    memory_context = (
+        "मागील संभाषण", "मागच्या संभाषण", "आधी काय सांगितले", "मागे काय विचारले", "मी आधी काय सांगितले",
+        "मी काय विचारले", "तू काय सांगितले", "तुला आठवतं",
+        "तुला आठवते", "previous conversation", "what did i ask",
+        "what did you tell me", "remember what i said"
+    )
+    if any(phrase in value for phrase in memory_context):
+        return "memory"
+
+    # App चे नाव आणि स्पष्ट कृती दोन्ही असल्यासच Device Action निवड.
+    action_phrases = (
+        "उघड", "सुरू कर", "चालू कर", "बंद कर", "लॉन्च",
+        "open", "close", "launch", "ughad", "suru kar",
+        "chalu kar", "band kar", "app ughad"
+    )
+    app_targets = (
+        "youtube", "यूट्यूब", "whatsapp", "व्हॉट्सॲप",
+        "व्हॉट्सअॅप", "व्हाट्सअॅप", "chrome", "क्रोम",
+        "gmail", "जीमेल", "google maps", "maps", "नकाशे",
+        "calendar", "कॅलेंडर", "google photos", "photos", "फोटो",
+        "file manager", "files", "फाइल्स",
+        "camera", "कॅमेरा", "settings", "setting",
+        "सेटिंग", "सेटिंग्स", "phone", "dialer", "फोन"
+    )
+
+    def phrase_matches(phrase):
+        if re.search(r"[a-z]", phrase):
+            pattern = r"(?<![a-z0-9])" + re.escape(phrase) + r"(?![a-z0-9])"
+            return bool(re.search(pattern, value))
+        return phrase in value
+
+    has_action = any(phrase_matches(x) for x in action_phrases)
+    has_app_target = any(phrase_matches(x) for x in app_targets)
+
+    if has_action and has_app_target:
+        return "device_action"
+
+    # उरलेल्या हेतूंमध्ये सर्वाधिक विशिष्ट जुळणारे वाक्य निवड.
+    priority = {
+        "time": 5,
+        "weather": 4,
+        "calculation": 4,
+        "memory": 3,
+        "web_search": 2,
+        "device_action": 1,
+    }
+    matches = []
     for intent, keywords in rules:
-        if any(word in value for word in keywords):
-            return intent
+        if intent == "device_action":
+            continue
+        for word in keywords:
+            if phrase_matches(word):
+                matches.append((len(word), priority.get(intent, 0), intent))
+
+    if matches:
+        return max(matches)[2]
     return "general"
 
 
@@ -1133,28 +1220,41 @@ def save_memory_item(key, value, category="general"):
         }
 
 def auto_save_explicit_preference(user_text):
+    """स्पष्टपणे सांगितलेली कायमची माहिती मंजुरीसाठी जतन करा."""
     if not isinstance(user_text, str):
         return None
-    match = re.search(
-        r"(?:ही|हे)\s+(?:माझी|माझे|माझा)\s+कायम(?:ची|स्वरूपी)\s+(कार्यपद्धती|पसंती|सूचना)\s+आहे",
-        user_text
-    )
-    if not match:
-        return None
-    value = user_text[:match.start()].strip(" \t\n\"'“”‘’.,।")
+    text = user_text.strip()
+    patterns = [
+        r"^(?:हे|ही|हा)\s+(?:लक्षात ठेव|आठवणीत ठेव|जतन कर|नोंद करून ठेव)[,:\s]*(?:की\s*)?(.+)$",
+        r"^(.+?)\s*,?\s*(?:हे|ही|हा)?\s*(?:लक्षात ठेव|आठवणीत ठेव|जतन कर|नोंद करून ठेव)[.!।\s]*$",
+        r"^माझे\s+(.+?)\s+(?:लक्षात ठेव|आठवणीत ठेव|जतन कर)[.!।\s]*$",
+    ]
+    value = None
+    for pattern in patterns:
+        match = re.search(pattern, text, re.I)
+        if match:
+            value = match.group(1).strip(" \t\n\"'“”‘’.,।")
+            break
     if not value or len(value) > 500:
         return None
     if re.search(r"password|api.?key|otp|पासवर्ड|गुप्त.?कळ", value, re.I):
         return None
-    key = {
-        "कार्यपद्धती": "कामाची-पद्धत",
-        "पसंती": "कायमची-पसंती",
-        "सूचना": "कायमची-सूचना"
-    }[match.group(1)]
-    result = save_memory_item(key, value, "preference")
-    print("[SHIVAM AUTO MEMORY]", result)
+    with APPROVAL_LOCK:
+        for action in load_approvals():
+            payload = action.get("payload", {})
+            arguments = payload.get("arguments", {}) if isinstance(payload, dict) else {}
+            if (action.get("status") == "pending"
+                    and payload.get("tool_name") == "save_memory_item"
+                    and arguments.get("value") == value):
+                print("[SHIVAM VOICE MEMORY] Duplicate approval reused")
+                return action
+    result = create_tool_approval("save_memory_item", {
+        "key": "आवाजातून-जतन-" + datetime.datetime.now().strftime("%Y%m%d%H%M%S"),
+        "value": value,
+        "category": "auto",
+    })
+    print("[SHIVAM VOICE MEMORY APPROVAL]", result)
     return result
-
 
 def update_memory_item(key, value):
     if not isinstance(key, str) or not isinstance(value, str):
@@ -1460,6 +1560,62 @@ def save_history(history):
         print("[SHIVAM HISTORY] Save error:", str(exc))
 
 
+
+
+def build_adaptive_conversation_guidance(user_text, history):
+    """प्रश्न आणि संभाषणाच्या संदर्भानुसार पूरक सूचना."""
+    text = str(user_text or "").strip().casefold()
+    recent = [x for x in history[-6:] if isinstance(x, dict)]
+    guidance = [
+        "आधीचा संदर्भ प्रश्नाशी संबंधित असेल तरच वापर.",
+        "कृती केली नसताना केल्याचा दावा करू नकोस.",
+        "एकच आवश्यक माहिती कमी असेल तर एकच स्पष्ट प्रश्न विचार."
+    ]
+    if any(w in text for w in ("कसे करू", "कसं करू", "how to", "पद्धत", "स्टेप")):
+        guidance.append("प्रक्रिया सोप्या क्रमवार टप्प्यांत समजाव.")
+    if any(w in text for w in ("तुला आठवतं", "आधी सांगितलं", "मागच्या वेळी", "पूर्वी", "याआधी")):
+        guidance.append("जुना संदर्भ उपलब्ध नसेल तर अंदाज बांधू नकोस.")
+    if any(w in text for w in ("तुलना", "फरक", "compare", "vs")):
+        guidance.append("पर्यायांची समान निकषांवर तुलना करून निष्कर्ष दे.")
+    if len(recent) >= 4:
+        guidance.append("अलीकडील पूर्ण निर्णयांची अनावश्यक पुनरावृत्ती टाळ.")
+    return "Adaptive Conversation मार्गदर्शन: " + " ".join(guidance)
+
+
+def build_personal_context_guidance(user_text):
+    """जतन केलेल्या पसंती आणि संबंधित वैयक्तिक संदर्भ संभाषणात जोडा."""
+    sections = []
+    seen = set()
+    for category, label in (
+        ("preference", "वापरकर्त्याच्या कायमच्या पसंती"),
+        ("project", "चालू प्रकल्पांचे संदर्भ"),
+        ("personal_context", "उपयुक्त वैयक्तिक संदर्भ"),
+    ):
+        try:
+            result = search_memory(category=category, limit=6)
+            matches = result.get("matches", []) if isinstance(result, dict) else []
+            lines = []
+            for item in matches:
+                if not isinstance(item, dict):
+                    continue
+                key = str(item.get("key", "")).strip()[:80]
+                value = str(item.get("value", "")).strip()[:300]
+                identity = (key.casefold(), value.casefold())
+                if not key or not value or identity in seen:
+                    continue
+                seen.add(identity)
+                lines.append("- " + key + ": " + value)
+                if len(lines) >= 6:
+                    break
+            if lines:
+                sections.append(label + ":\n" + "\n".join(lines))
+        except Exception as exc:
+            print("[SHIVAM CONTEXT] Memory read skipped:", type(exc).__name__)
+
+    if not sections:
+        return ""
+    content = "संदर्भानुसार उत्तर देण्यासाठी जतन केलेली माहिती:\n" + "\n".join(sections)
+    return content[:2200]
 
 
 def build_context_summary(history):
@@ -1813,6 +1969,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
 
     def do_GET(self):
         route = self.path.split("?", 1)[0]
+        params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
         document_match = re.fullmatch(r"/v1/documents/download/([a-f0-9-]{36})", route)
         if document_match:
             file_id = document_match.group(1)
@@ -1839,6 +1996,192 @@ class JarvisAPI(BaseHTTPRequestHandler):
             with open(file_path, "rb") as document_file:
                 shutil.copyfileobj(document_file, self.wfile)
             return
+
+
+        # SHIVAM_FEATURE_44_FILE_MANAGER
+        if route == "/v1/file-manager":
+            params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            query = str(params.get("query", [""])[0]).strip().lower()[:160]
+            kind = str(params.get("type", ["all"])[0]).strip().lower()
+            allowed_data = {
+                "memory.json", "chat_history.json", "notes.json",
+                "tasks.json", "reminders.json", "site_visits.json",
+                "email_drafts.json", "calendar_events.json",
+                "finance_records.json", "business_followups.json"
+            }
+            roots = [
+                (GENERATED_DOCUMENTS_DIR, "कागदपत्रे"),
+                (os.path.join(BASE_DIR, "MEMORY_BACKUPS"), "बॅकअप")
+            ]
+            items = []
+            for root, category in roots:
+                if not os.path.isdir(root):
+                    continue
+                try:
+                    for entry in os.scandir(root):
+                        if not entry.is_file(follow_symlinks=False):
+                            continue
+                        name = entry.name
+                        if category == "कागदपत्रे" and not name.lower().endswith((".docx", ".xlsx", ".pdf")):
+                            continue
+                        if category == "बॅकअप" and name.endswith(".tmp"):
+                            continue
+                        if query and query not in name.lower():
+                            continue
+                        try:
+                            stat = entry.stat(follow_symlinks=False)
+                            items.append({
+                                "name": name[:240], "category": category,
+                                "size": stat.st_size,
+                                "modified": datetime.datetime.fromtimestamp(stat.st_mtime).astimezone().isoformat()
+                            })
+                        except OSError:
+                            continue
+                except OSError:
+                    continue
+            for name in allowed_data:
+                path = os.path.join(BASE_DIR, name)
+                if not os.path.isfile(path) or (query and query not in name.lower()):
+                    continue
+                try:
+                    stat = os.stat(path, follow_symlinks=False)
+                    items.append({
+                        "name": name, "category": "वैयक्तिक डेटा",
+                        "size": stat.st_size,
+                        "modified": datetime.datetime.fromtimestamp(stat.st_mtime).astimezone().isoformat()
+                    })
+                except OSError:
+                    continue
+            if kind != "all":
+                category_map = {"documents": "कागदपत्रे", "backups": "बॅकअप", "data": "वैयक्तिक डेटा"}
+                selected = category_map.get(kind)
+                if selected:
+                    items = [x for x in items if x["category"] == selected]
+            items.sort(key=lambda x: x["modified"], reverse=True)
+            self.send_json(200, {
+                "items": items[:500], "count": len(items),
+                "read_only": True,
+                "message": "फाइल माहिती वाचण्यापुरती आहे. कोणतीही फाइल बदलली किंवा हटवली जात नाही."
+            })
+            return
+
+        if route == "/v1/smart-backup":
+            self.send_json(200, list_memory_backups())
+            return
+
+        if route == "/v1/offline-status":
+            self.send_json(200, {
+                "mode": "limited_offline",
+                "local_features": ["कामांची यादी", "नोंदी", "आठवणी", "स्थानिक बॅकअप"],
+                "ai_chat_available_offline": False,
+                "internet_required_for_ai": True,
+                "message": "स्थानिक डेटा सुविधा उपलब्ध; AI उत्तरांसाठी इंटरनेट आवश्यक आहे."
+            })
+            return
+
+
+        if route == "/v1/email-drafts":
+            items = load_json(EMAIL_DRAFTS_FILE, [])
+            if not isinstance(items, list): items = []
+            self.send_json(200, {"items": items[-200:], "count": len(items)})
+            return
+        if route == "/v1/calendar-events":
+            items = load_json(CALENDAR_EVENTS_FILE, [])
+            if not isinstance(items, list): items = []
+            items = [x for x in items if isinstance(x, dict)]
+            items.sort(key=lambda x: (x.get("date", ""), x.get("time", "")))
+            self.send_json(200, {"items": items[-500:], "count": len(items)})
+            return
+        if route == "/v1/finance":
+            data = load_json(FINANCE_FILE, {"items": []})
+            if not isinstance(data, dict): data = {"items": []}
+            items = data.get("items", [])
+            if not isinstance(items, list): items = []
+            total_income = sum(float(x.get("amount", 0)) for x in items if isinstance(x, dict) and x.get("type") == "income")
+            total_expense = sum(float(x.get("amount", 0)) for x in items if isinstance(x, dict) and x.get("type") == "expense")
+            self.send_json(200, {"items": items[-500:], "count": len(items), "income": round(total_income,2), "expense": round(total_expense,2), "balance": round(total_income-total_expense,2)})
+            return
+        if route == "/v1/travel-plans":
+            items = load_json(TRAVEL_PLANS_FILE, [])
+            if not isinstance(items, list): items = []
+            items = [x for x in items if isinstance(x, dict)]
+            items.sort(key=lambda x: (x.get("date", ""), x.get("created_at", "")))
+            self.send_json(200, {"items": items[-500:], "count": len(items)})
+            return
+        if route == "/v1/workflows":
+            items = load_json(WORKFLOWS_FILE, [])
+            if not isinstance(items, list): items = []
+            items = [x for x in items if isinstance(x, dict)]
+            items.sort(key=lambda x: x.get("updated_at", x.get("created_at", "")), reverse=True)
+            self.send_json(200, {"items": items[:500], "count": len(items)})
+            return
+        if route == "/v1/business-followups":
+            items = load_json(os.path.join(BASE_DIR, "business_followups.json"), [])
+            if not isinstance(items, list): items = []
+            items = [x for x in items if isinstance(x, dict)]
+            items.sort(key=lambda x: (x.get("status") == "completed", x.get("due_date", "")))
+            self.send_json(200, {"items": items[:500], "count": len(items)})
+            return
+
+        if route == "/v1/work-organizer":
+            tasks = load_json(TASKS_FILE, [])
+            if not isinstance(tasks, list): tasks = []
+            items = []
+            for i, task in enumerate(tasks):
+                if not isinstance(task, dict) or task.get("done") is True: continue
+                title = str(task.get("task", "")).strip()[:500]
+                if not title: continue
+                low = title.lower()
+                if any(w in low for w in ("आज","तातडी","लगेच","urgent","deadline")):
+                    priority, reason = "high", "तातडी दर्शवणारे शब्द"
+                elif any(w in low for w in ("उद्या","लवकर","परवा","tomorrow","soon")):
+                    priority, reason = "medium", "लवकर पूर्ण करण्याची गरज"
+                else:
+                    priority, reason = "normal", "सामान्य प्राधान्य"
+                items.append({"id":i,"task":title,"priority":priority,"reason":reason,"next_step":"पुढची छोटी कृती ठरवा"})
+            items.sort(key=lambda x: ({"high":0,"medium":1,"normal":2}[x["priority"]],x["id"]))
+            self.send_json(200, {"items":items,"count":len(items),"read_only":True})
+            return
+
+    # SHIVAM_BATCH_28_30_BACKEND
+        if route == "/v1/self-learning":
+            store = load_json(SELF_LEARNING_FILE, {"enabled": False, "entries": []})
+            if not isinstance(store, dict):
+                store = {"enabled": False, "entries": []}
+            entries = store.get("entries", [])
+            if not isinstance(entries, list):
+                entries = []
+            self.send_json(200, {
+                "enabled": store.get("enabled") is True,
+                "entries": entries[-200:],
+                "count": len(entries)
+            })
+            return
+
+        if route == "/v1/digital-twin":
+            store = load_json(SELF_LEARNING_FILE, {"enabled": False, "entries": []})
+            if not isinstance(store, dict) or store.get("enabled") is not True:
+                self.send_json(200, {
+                    "enabled": False, "entry_count": 0, "categories": {},
+                    "message": "Digital Twin साठी Self Learning सुरू केलेले नाही."
+                })
+                return
+            entries = store.get("entries", [])
+            if not isinstance(entries, list):
+                entries = []
+            categories = {}
+            for item in entries:
+                if isinstance(item, dict):
+                    category = str(item.get("category", "other"))[:40]
+                    categories[category] = categories.get(category, 0) + 1
+            self.send_json(200, {
+                "enabled": True, "entry_count": len(entries),
+                "categories": categories, "profile": entries[-50:],
+                "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "inference": False
+            })
+            return
+
         if route == "/v1/info":
             self.send_json(200, {
                 "model": os.getenv("JARVIS_MODEL", "openrouter/auto"),
@@ -1846,6 +2189,557 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "engine": "OpenRouter"
             })
             return
+        if route == "/v1/smart-recall":
+            query = str((params.get("q", [""])[0] if isinstance(params.get("q"), list) else params.get("q", ""))).strip()[:100]
+            if not query:
+                self.send_json(400, {"success": False, "error": "शोधण्यासाठी प्रश्न किंवा शब्द द्या."})
+                return
+
+            note_result = search_notes(query)
+            memory_result = search_memory(query=query, limit=10)
+
+            notes = note_result.get("notes", []) if isinstance(note_result, dict) else []
+            memories = memory_result.get("matches", []) if isinstance(memory_result, dict) else []
+
+            self.send_json(200, {
+                "success": True,
+                "query": query,
+                "notes_count": len(notes),
+                "notes": notes[:10],
+                "memory_count": len(memories),
+                "memories": memories[:10]
+            })
+            return
+
+        if route == "/v1/predictive-intelligence":
+            now=datetime.datetime.now().astimezone()
+            tasks=load_json(TASKS_FILE,[])
+            reminders=load_reminders_data()
+            out=[]
+            for x in tasks if isinstance(tasks,list) else []:
+                if isinstance(x,dict) and not x.get("done") and str(x.get("task","")).strip():
+                    out.append({"kind":"task","title":str(x["task"])[:200],"reason":"काम अजून बाकी आहे."})
+            for x in reminders if isinstance(reminders,list) else []:
+                if not isinstance(x,dict): continue
+                try:
+                    due=float(x.get("due",0))
+                    if due<=0: continue
+                    dt=datetime.datetime.fromtimestamp(due).astimezone()
+                    hours=(dt-now).total_seconds()/3600
+                    if hours<=72:
+                        out.append({"kind":"reminder","title":str(x.get("text") or x.get("message") or "आठवण")[:200],"due_at":dt.isoformat(),"urgency":"overdue" if hours<0 else "soon"})
+                except (ValueError,TypeError,OverflowError,OSError): pass
+            self.send_json(200,{"success":True,"generated_at":now.isoformat(),"predictions":out[:20],"automatic_actions_taken":False})
+            return
+
+        if route == "/v1/life-context":
+            q=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("q",[""])[0].strip()[:100]
+            if len(q)<2:
+                self.send_json(400,{"success":False,"error":"किमान २ अक्षरांचा शोध द्या."}); return
+            mr=search_memory(query=q,limit=10)
+            def find(path,fields):
+                data=load_json(path,[])
+                return [x for x in data if isinstance(x,dict) and q.casefold() in " ".join(str(x.get(k,"")) for k in fields).casefold()][:10] if isinstance(data,list) else []
+            history=find(HISTORY_FILE,("content",))
+            self.send_json(200,{"success":True,"query":q,"memories":mr.get("matches",[]) if isinstance(mr,dict) else [],"tasks":find(TASKS_FILE,("task",)),"reminders":find(REMINDERS_FILE,("text","message","title")),"notes":find(NOTES_FILE,("title","content","text")),"site_visits":find(SITE_VISITS_FILE,("title","site","observations","next_action")),"recent_conversations":[{"role":x.get("role",""),"content":str(x.get("content",""))[:500]} for x in history[-5:]]})
+            return
+
+        if route == "/v1/missions":
+            data=load_json(os.path.join(BASE_DIR,"missions.json"),[])
+            self.send_json(200,{"success":True,"missions":data[-100:] if isinstance(data,list) else []})
+            return
+
+        if route == "/v1/time-optimizer":
+            now = datetime.datetime.now().astimezone()
+            reminders = load_reminders_data()
+            reminders = reminders if isinstance(reminders, list) else []
+            dated, suggestions = [], []
+            for item in reminders:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    due = float(item.get("due", 0))
+                    if due <= 0:
+                        continue
+                    dt = datetime.datetime.fromtimestamp(due).astimezone()
+                    dated.append((dt, item))
+                    if dt < now:
+                        suggestions.append({
+                            "title": str(item.get("text", "आठवण"))[:200],
+                            "reminder_text": str(item.get("text", "")),
+                            "current_due": dt.isoformat(),
+                            "suggested_due": (now + datetime.timedelta(hours=2)).isoformat(),
+                            "reason": "आठवणीची वेळ निघून गेली आहे.",
+                            "requires_confirmation": True
+                        })
+                except (TypeError, ValueError, OverflowError, OSError):
+                    continue
+            dated.sort(key=lambda x: x[0])
+            conflicts = []
+            for i in range(1, len(dated)):
+                if (dated[i][0] - dated[i-1][0]).total_seconds() <= 3600:
+                    conflicts.append({
+                        "first": str(dated[i-1][1].get("text", "आठवण"))[:160],
+                        "second": str(dated[i][1].get("text", "आठवण"))[:160],
+                        "time": dated[i][0].isoformat(),
+                        "reason": "दोन आठवणी एका तासाच्या अंतरात आहेत."
+                    })
+            self.send_json(200, {"generated_at": now.isoformat(),
+                "suggestions": suggestions[:20], "conflicts": conflicts[:20],
+                "automatic_reschedule": False})
+            return
+
+        if route == "/v1/knowledge-graph":
+            nodes, edges, seen = [], [], set()
+            def add_node(kind, label, source):
+                label = str(label or "").strip()[:180]
+                key = (kind, label.casefold())
+                if not label or key in seen:
+                    return None
+                seen.add(key)
+                node_id = kind + ":" + str(len(nodes) + 1)
+                nodes.append({"id": node_id, "type": kind, "label": label, "source": source})
+                return node_id
+            def add_link(a, b, relation):
+                if a and b and a != b:
+                    edges.append({"from": a, "to": b, "relation": str(relation)[:80]})
+            tasks = load_json(TASKS_FILE, [])
+            for item in tasks if isinstance(tasks, list) else []:
+                if isinstance(item, dict):
+                    add_node("task", item.get("task"), "tasks")
+            reminders = load_reminders_data()
+            for item in reminders if isinstance(reminders, list) else []:
+                if isinstance(item, dict):
+                    add_node("reminder", item.get("text"), "reminders")
+            visits = load_json(SITE_VISITS_FILE, [])
+            for item in visits if isinstance(visits, list) else []:
+                if isinstance(item, dict):
+                    site = add_node("site", item.get("site") or item.get("title"), "site_visits")
+                    action = add_node("follow_up", item.get("next_action"), "site_visits")
+                    add_link(site, action, "follow_up")
+            decisions = load_json(os.path.join(BASE_DIR, "decision_memory.json"), [])
+            for item in decisions if isinstance(decisions, list) else []:
+                if isinstance(item, dict):
+                    add_node("decision", item.get("decision"), "decision_memory")
+            saved = load_json(os.path.join(BASE_DIR, "knowledge_graph_links.json"), [])
+            for item in saved if isinstance(saved, list) else []:
+                if isinstance(item, dict):
+                    source_label = str(item.get("from", "")).strip()
+                    target_label = str(item.get("to", "")).strip()
+                    a = next((n["id"] for n in nodes if n["label"].casefold() == source_label.casefold()), None)
+                    b = next((n["id"] for n in nodes if n["label"].casefold() == target_label.casefold()), None)
+                    a = a or add_node("link", source_label, "user_link")
+                    b = b or add_node("link", target_label, "user_link")
+                    add_link(a, b, item.get("relation", "related"))
+            self.send_json(200, {"success": True, "nodes": nodes[:500],
+                "edges": edges[:800], "node_count": len(nodes), "edge_count": len(edges)})
+            return
+
+        if route == "/v1/risk-predictor":
+            now = datetime.datetime.now().astimezone()
+            risks = []
+            tasks = load_json(TASKS_FILE, [])
+            for item in tasks if isinstance(tasks, list) else []:
+                if isinstance(item, dict) and not item.get("done") and str(item.get("task", "")).strip():
+                    risks.append({"type": "task", "severity": "normal",
+                        "title": str(item.get("task"))[:200],
+                        "reason": "काम अपूर्ण आहे; due date उपलब्ध नसल्याने विलंब निश्चित सांगता येत नाही."})
+            reminders = load_reminders_data()
+            for item in reminders if isinstance(reminders, list) else []:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    due = float(item.get("due", 0))
+                    if 0 < due < now.timestamp():
+                        risks.append({"type": "overdue_reminder", "severity": "high",
+                            "title": str(item.get("text", "आठवण"))[:200],
+                            "reason": "आठवणीची निर्धारित वेळ निघून गेली आहे.",
+                            "due_at": datetime.datetime.fromtimestamp(due).astimezone().isoformat()})
+                except (TypeError, ValueError, OverflowError, OSError):
+                    continue
+            visits = load_json(SITE_VISITS_FILE, [])
+            for item in visits if isinstance(visits, list) else []:
+                if isinstance(item, dict) and str(item.get("next_action", "")).strip():
+                    risks.append({"type": "site_follow_up", "severity": "normal",
+                        "title": str(item.get("site") or item.get("title", "Site"))[:160],
+                        "reason": "साइट व्हिजिटमधील पुढील कृती तपासण्याची गरज आहे.",
+                        "next_action": str(item.get("next_action"))[:300]})
+            risks.sort(key=lambda x: 0 if x["severity"] == "high" else 1)
+            self.send_json(200, {"generated_at": now.isoformat(),
+                "risk_count": len(risks), "high": sum(x["severity"] == "high" for x in risks),
+                "risks": risks[:50], "automatic_actions_taken": False})
+            return
+
+        if route == "/v1/proactive-suggestions":
+            tasks = load_json(TASKS_FILE, [])
+            reminders = load_reminders_data()
+            tasks = tasks if isinstance(tasks, list) else []
+            reminders = reminders if isinstance(reminders, list) else []
+            suggestions = []
+
+            for item in tasks:
+                if not isinstance(item, dict) or item.get("done", False):
+                    continue
+                title = str(item.get("task", "")).strip()
+                if title:
+                    suggestions.append({
+                        "kind": "task",
+                        "title": title[:200],
+                        "action": "हे काम पूर्ण करण्यासाठी पुढची छोटी पायरी ठरवा."
+                    })
+
+            for item in reminders:
+                if not isinstance(item, dict):
+                    continue
+                title = str(item.get("message") or item.get("title") or item.get("text") or "").strip()
+                if title:
+                    suggestions.append({
+                        "kind": "reminder",
+                        "title": title[:200],
+                        "action": "या आठवणीसाठी तयारी किंवा आवश्यक वस्तू तपासा."
+                    })
+
+            self.send_json(200, {
+                "success": True,
+                "generated_at": datetime.datetime.now().astimezone().isoformat(),
+                "count": len(suggestions[:12]),
+                "suggestions": suggestions[:12],
+                "approval_required": True
+            })
+            return
+
+        if route == "/v1/night-review":
+            now = datetime.datetime.now().astimezone()
+            today = now.date()
+            tomorrow = today + datetime.timedelta(days=1)
+
+            tasks = load_json(TASKS_FILE, [])
+            tasks = tasks if isinstance(tasks, list) else []
+            valid_tasks = [t for t in tasks if isinstance(t, dict)]
+            pending = [
+                str(t.get("task", "")).strip()
+                for t in valid_tasks
+                if not t.get("done", False) and str(t.get("task", "")).strip()
+            ]
+            completed_tasks = [t for t in valid_tasks if t.get("done", False)]
+            completed_total = len(completed_tasks)
+            completed_today = []
+            for task in completed_tasks:
+                raw_completed = task.get("completed_at", "")
+                try:
+                    completed_dt = datetime.datetime.fromisoformat(str(raw_completed).replace("Z", "+00:00")).astimezone()
+                    if completed_dt.date() == today:
+                        completed_today.append({
+                            "task": str(task.get("task", ""))[:300],
+                            "completed_at": completed_dt.isoformat()
+                        })
+                except (ValueError, TypeError, OverflowError):
+                    continue
+            completed_today.sort(key=lambda item: item["completed_at"])
+
+            notes = load_json(NOTES_FILE, [])
+            notes = notes if isinstance(notes, list) else []
+            todays_notes = []
+            for note in notes:
+                if not isinstance(note, dict):
+                    continue
+                raw_date = note.get("updated_at") or note.get("created_at") or note.get("date") or ""
+                note_date = None
+                try:
+                    note_date = datetime.datetime.fromisoformat(str(raw_date).replace("Z", "+00:00")).astimezone().date()
+                except (ValueError, TypeError, OverflowError):
+                    try:
+                        note_date = datetime.datetime.strptime(str(raw_date), "%d-%m-%Y %I:%M %p").date()
+                    except (ValueError, TypeError):
+                        pass
+                if note_date == today:
+                    todays_notes.append({
+                        "title": str(note.get("title") or "शीर्षक नसलेली नोंद")[:200],
+                        "text": str(note.get("text") or note.get("content") or "")[:500],
+                    })
+
+            reminders = load_reminders_data()
+            reminders = reminders if isinstance(reminders, list) else []
+            tomorrow_reminders = []
+            for item in reminders:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    due = float(item.get("due", 0))
+                    if due <= 0:
+                        continue
+                    due_date = datetime.datetime.fromtimestamp(due).astimezone().date()
+                    if due_date == tomorrow:
+                        tomorrow_reminders.append({
+                            "text": str(item.get("text", "आठवण"))[:300],
+                            "due_at": datetime.datetime.fromtimestamp(due).astimezone().isoformat(),
+                        })
+                except (TypeError, ValueError, OverflowError, OSError):
+                    continue
+
+            tomorrow_reminders.sort(key=lambda x: x["due_at"])
+            self.send_json(200, {
+                "generated_at": now.isoformat(),
+                "tasks": {
+                    "pending_count": len(pending),
+                    "pending": pending[:20],
+                    "completed_total": completed_total,
+                    "completed_today_count": len(completed_today),
+                    "completed_today": completed_today[:20],
+                    "completion_dates_available": True
+                },
+                "notes": {"today_count": len(todays_notes), "items": todays_notes[:20]},
+                "tomorrow_reminders": {
+                    "count": len(tomorrow_reminders),
+                    "items": tomorrow_reminders[:20]
+                }
+            })
+            return
+
+        if route == "/v1/smart-actions":
+            tasks = load_json(TASKS_FILE, [])
+            reminders = load_reminders_data()
+            tasks = tasks if isinstance(tasks, list) else []
+            reminders = reminders if isinstance(reminders, list) else []
+            now = datetime.datetime.now().astimezone()
+            suggestions = []
+            for task in tasks:
+                if isinstance(task, dict) and not task.get("done", False):
+                    title = str(task.get("task", "")).strip()
+                    if title:
+                        suggestions.append({
+                            "kind": "task", "title": title[:250],
+                            "suggestion": "या कामाची पुढची छोटी कृती ठरवा.",
+                            "approval_required": True
+                        })
+            for item in reminders:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    due = float(item.get("due", 0))
+                    if due > 0 and (due - now.timestamp()) <= 86400:
+                        suggestions.append({
+                            "kind": "reminder",
+                            "title": str(item.get("text", "आठवण"))[:250],
+                            "suggestion": "वेळेपूर्वी आवश्यक तयारी करून ठेवा.",
+                            "due_at": datetime.datetime.fromtimestamp(due).astimezone().isoformat(),
+                            "approval_required": True
+                        })
+                except (TypeError, ValueError, OverflowError, OSError):
+                    continue
+            self.send_json(200, {"suggestions": suggestions[:20]})
+            return
+
+        if route == "/v1/daily-briefing":
+            tasks = load_json(TASKS_FILE, [])
+            reminders = load_reminders_data()
+            if not isinstance(tasks, list):
+                tasks = []
+            if not isinstance(reminders, list):
+                reminders = []
+
+            valid_tasks = [t for t in tasks if isinstance(t, dict)]
+            pending = [
+                {"task": str(t.get("task", "")), "done": False}
+                for t in valid_tasks if not t.get("done", False)
+            ]
+            completed = sum(1 for t in valid_tasks if t.get("done", False))
+
+            now = datetime.datetime.now().timestamp()
+            reminder_items = []
+            for item in reminders:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    due = float(item.get("due", 0))
+                    if due <= 0:
+                        continue
+                    due_dt = datetime.datetime.fromtimestamp(due)
+                    repeat = item.get("repeat")
+                    reminder_items.append({
+                        "id": str(item.get("id", "")),
+                        "text": str(item.get("text", "आठवण")),
+                        "due": due,
+                        "due_at": due_dt.isoformat(),
+                        "repeat": repeat if repeat in ("daily", "weekly") else None,
+                        "overdue": due <= now
+                    })
+                except (TypeError, ValueError, OverflowError, OSError):
+                    continue
+
+            reminder_items.sort(key=lambda x: x["due"])
+            self.send_json(200, {
+                "generated_at": datetime.datetime.now().astimezone().isoformat(),
+                "tasks": {
+                    "total": len(valid_tasks),
+                    "pending": len(pending),
+                    "completed": completed,
+                    "items": pending[:8]
+                },
+                "reminders": {
+                    "total": len(reminder_items),
+                    "items": reminder_items[:8]
+                }
+            })
+            return
+
+        if route == "/v1/priority":
+            tasks = load_json(TASKS_FILE, [])
+            reminders = load_reminders_data()
+            tasks = tasks if isinstance(tasks, list) else []
+            reminders = reminders if isinstance(reminders, list) else []
+            now = datetime.datetime.now().astimezone()
+            items = []
+
+            for task in tasks:
+                if isinstance(task, dict) and not task.get("done", False):
+                    title = str(task.get("task", "")).strip()
+                    if title:
+                        lowered = title.lower()
+                        high_words = ("आज", "तातडी", "लगेच", "urgent", "deadline")
+                        medium_words = ("उद्या", "लवकर", "परवा", "tomorrow", "soon")
+                        if any(word in lowered for word in high_words):
+                            task_priority, task_reason, task_order = "high", "तातडी दर्शवणारे शब्द", 1
+                        elif any(word in lowered for word in medium_words):
+                            task_priority, task_reason, task_order = "normal", "लवकर पूर्ण करण्याची गरज", 2
+                        else:
+                            task_priority, task_reason, task_order = "normal", "बाकी असलेले काम", 3
+                        items.append({
+                            "type": "task", "title": title[:300],
+                            "priority": task_priority, "reason": task_reason,
+                            "due_at": None, "sort_order": task_order
+                        })
+
+            for reminder in reminders:
+                if not isinstance(reminder, dict):
+                    continue
+                try:
+                    due = float(reminder.get("due", 0))
+                    if due <= 0:
+                        continue
+                    due_dt = datetime.datetime.fromtimestamp(due).astimezone()
+                    hours = (due_dt - now).total_seconds() / 3600
+                    if hours < 0:
+                        priority, reason, order = "urgent", "आठवणीची वेळ निघून गेली", 0
+                    elif hours <= 24:
+                        priority, reason, order = "high", "पुढील २४ तासांत", 1
+                    elif hours <= 72:
+                        priority, reason, order = "normal", "पुढील ३ दिवसांत", 2
+                    else:
+                        continue
+                    items.append({
+                        "type": "reminder",
+                        "title": str(reminder.get("text", "आठवण"))[:300],
+                        "priority": priority, "reason": reason,
+                        "due_at": due_dt.isoformat(), "sort_order": order
+                    })
+                except (TypeError, ValueError, OverflowError, OSError):
+                    continue
+
+            items.sort(key=lambda item: (item["sort_order"], item.get("due_at") or "", item["title"]))
+            for item in items:
+                item.pop("sort_order", None)
+            self.send_json(200, {
+                "generated_at": now.isoformat(),
+                "urgent": sum(1 for item in items if item["priority"] == "urgent"),
+                "high": sum(1 for item in items if item["priority"] == "high"),
+                "total": len(items),
+                "items": items[:15]
+            })
+            return
+
+        if route == "/v1/self-health":
+            key_configured = bool(os.getenv("OPENROUTER_API_KEY", "").strip())
+            checks = [
+                {"name": "API server", "status": "ok", "detail": "SHIVAM API चालू आहे."},
+                {"name": "OpenRouter configuration",
+                 "status": "ok" if key_configured else "warning",
+                 "detail": "API Key उपलब्ध आहे." if key_configured else "API Key सेट केलेली नाही."}
+            ]
+            for label, path in (("Memory", MEMORY_FILE), ("Chat history", HISTORY_FILE),
+                                ("Tasks", TASKS_FILE), ("Reminders", REMINDERS_FILE)):
+                exists = os.path.isfile(path)
+                checks.append({"name": label, "status": "ok" if exists else "info",
+                               "detail": "फाइल उपलब्ध आहे." if exists else "फाइल अजून तयार झालेली नाही."})
+            try:
+                disk = shutil.disk_usage(BASE_DIR)
+                free_mb = round(disk.free / (1024 * 1024), 1)
+                checks.append({"name": "Storage", "status": "ok" if free_mb >= 200 else "warning",
+                               "free_mb": free_mb, "detail": "उपलब्ध जागा तपासली."})
+            except OSError:
+                checks.append({"name": "Storage", "status": "warning",
+                               "detail": "Storage तपासता आले नाही."})
+            warnings = sum(x["status"] == "warning" for x in checks)
+            self.send_json(200, {
+                "generated_at": datetime.datetime.now().astimezone().isoformat(),
+                "status": "warning" if warnings else "ok",
+                "checks": checks, "warning_count": warnings
+            })
+            return
+
+        if route == "/v1/attention-filter":
+            tasks = load_json(TASKS_FILE, [])
+            reminders = load_reminders_data()
+            approvals = load_approvals()
+            tasks = tasks if isinstance(tasks, list) else []
+            reminders = reminders if isinstance(reminders, list) else []
+            approvals = approvals if isinstance(approvals, list) else []
+            now = datetime.datetime.now().astimezone()
+            items = []
+            for item in tasks:
+                if isinstance(item, dict) and not item.get("done", False):
+                    title = str(item.get("task", "")).strip()
+                    if title:
+                        lowered = title.lower()
+                        high_words = ("आज", "तातडी", "लगेच", "urgent", "deadline")
+                        if any(word in lowered for word in high_words):
+                            items.append({"type": "task", "title": title[:300],
+                                          "level": "high", "reason": "तातडी दर्शवणारे शब्द"})
+            for item in reminders:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    due = float(item.get("due", 0))
+                    if due <= 0:
+                        continue
+                    due_dt = datetime.datetime.fromtimestamp(due).astimezone()
+                    hours = (due_dt - now).total_seconds() / 3600
+                    if hours > 24:
+                        continue
+                    level = "urgent" if hours < 0 else "high" if hours <= 24 else "normal"
+                    items.append({"type": "reminder",
+                                  "title": str(item.get("text", "आठवण"))[:300],
+                                  "level": level, "due_at": due_dt.isoformat(),
+                                  "reason": "वेळ निघून गेली." if hours < 0 else "लवकरच आठवण करून द्यायची आहे."})
+                except (TypeError, ValueError, OverflowError, OSError):
+                    continue
+            for item in approvals:
+                if isinstance(item, dict) and item.get("status") in ("pending", "awaiting_approval"):
+                    items.append({"type": "approval",
+                                  "title": str(item.get("tool_name") or item.get("action_type") or "प्रलंबित कृती")[:300],
+                                  "level": "high", "reason": "तुमच्या मंजुरीची प्रतीक्षा आहे."})
+            rank = {"urgent": 0, "high": 1, "normal": 2}
+            items.sort(key=lambda x: (rank.get(x["level"], 3), x["type"], x["title"]))
+            self.send_json(200, {
+                "generated_at": now.isoformat(),
+                "urgent": sum(x["level"] == "urgent" for x in items),
+                "high": sum(x["level"] == "high" for x in items),
+                "total": len(items), "items": items[:30]
+            })
+            return
+
+        if route == "/v1/site-visits":
+            visits = load_json(SITE_VISITS_FILE, [])
+            if not isinstance(visits, list):
+                visits = []
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("q", [""])[0].strip().casefold()
+            visits = [v for v in visits if isinstance(v, dict)]
+            if query:
+                visits = [v for v in visits if query in " ".join(str(v.get(k, "")) for k in ("title", "site", "observations", "next_action")).casefold()]
+            visits.sort(key=lambda v: str(v.get("visit_date", "")), reverse=True)
+            self.send_json(200, {"visits": visits[:300]})
+            return
+
         if route == "/v1/notes":
             notes = load_json(NOTES_FILE, [])
             if not isinstance(notes, list):
@@ -1928,7 +2822,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "OPENROUTER_API_KEY": bool(os.getenv("OPENROUTER_API_KEY"))
             })
         elif self.path == "/v1/approvals/pending":
-            import datetime
             now = datetime.datetime.now(datetime.timezone.utc)
             # Expiry updates and queue reads must not race with approval creation/completion.
             with APPROVAL_LOCK:
@@ -1976,6 +2869,692 @@ class JarvisAPI(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "API endpoint not found"})
 
     def do_POST(self):
+
+        if self.path.split("?",1)[0] in ("/v1/email-drafts", "/v1/calendar-events", "/v1/finance", "/v1/travel-plans", "/v1/quick-capture", "/v1/workflows"):
+            route = self.path.split("?",1)[0]
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 20000:
+                    self.send_json(400, {"error": "माहितीचा आकार अवैध आहे."}); return
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(data, dict): raise ValueError("माहिती अवैध आहे.")
+                now = datetime.datetime.now().astimezone().isoformat()
+                if route == "/v1/quick-capture":
+                    kind = data.get("type")
+                    content = data.get("text")
+                    if kind not in ("task", "reminder"):
+                        raise ValueError("नोंदीचा प्रकार task किंवा reminder असावा.")
+                    if not isinstance(content, str) or not content.strip() or len(content) > 3000:
+                        raise ValueError("मजकूर 1 ते 3000 अक्षरांचा असावा.")
+                    content = content.strip()
+                    if kind == "task":
+                        items = load_json(TASKS_FILE, [])
+                        if not isinstance(items, list): items = []
+                        item = {"task": content, "done": False}
+                        items.append(item)
+                        save_json(TASKS_FILE, items[-1000:])
+                        path = TASKS_FILE
+                    else:
+                        due_value = data.get("due")
+                        if not isinstance(due_value, str) or not due_value.strip():
+                            raise ValueError("Reminder साठी तारीख आणि वेळ आवश्यक आहे.")
+                        due = datetime.datetime.fromisoformat(due_value.strip())
+                        if due.tzinfo is None:
+                            due = due.astimezone()
+                        if due.timestamp() <= time.time():
+                            raise ValueError("Reminder ची वेळ भविष्यातील असावी.")
+                        items = load_reminders_data()
+                        if not isinstance(items, list): items = []
+                        item = {"text": content, "due": due.timestamp()}
+                        items.append(item)
+                        save_json(REMINDERS_FILE, items[-1000:])
+                        path = REMINDERS_FILE
+                    try: os.chmod(path, 0o600)
+                    except OSError: pass
+                    self.send_json(200, {"success": True, "type": kind, "item": item})
+                    return
+                if route == "/v1/email-drafts":
+                    to = data.get("to", "")
+                    subject = data.get("subject", "")
+                    body = data.get("body", "")
+                    if not all(isinstance(x, str) for x in (to, subject, body)):
+                        raise ValueError("ईमेल माहिती मजकूर स्वरूपात द्या.")
+                    if not subject.strip() or not body.strip():
+                        raise ValueError("Subject आणि ईमेल मजकूर आवश्यक आहे.")
+                    if len(to)>500 or len(subject)>500 or len(body)>10000:
+                        raise ValueError("ईमेलची मर्यादा ओलांडली.")
+                    path, items = EMAIL_DRAFTS_FILE, load_json(EMAIL_DRAFTS_FILE, [])
+                    if not isinstance(items, list): items=[]
+                    item={"id":str(uuid.uuid4()),"to":to.strip(),"subject":subject.strip(),"body":body.strip(),"created_at":now}
+                    items.append(item); items=items[-500:]
+                    save_json(path, items)
+                    try: os.chmod(path, 0o600)
+                    except OSError: pass
+                    self.send_json(200, {"success":True,"item":item}); return
+                if route == "/v1/calendar-events":
+                    title, date_value, time_value, note = (data.get(k,"") for k in ("title","date","time","note"))
+                    if not all(isinstance(x,str) for x in (title,date_value,time_value,note)):
+                        raise ValueError("कार्यक्रम माहिती मजकूर स्वरूपात द्या.")
+                    if not title.strip() or not date_value.strip():
+                        raise ValueError("कार्यक्रमाचे नाव आणि तारीख आवश्यक आहे.")
+                    datetime.date.fromisoformat(date_value.strip())
+                    if len(title)>300 or len(time_value)>30 or len(note)>3000:
+                        raise ValueError("माहितीची मर्यादा ओलांडली.")
+                    path, items = CALENDAR_EVENTS_FILE, load_json(CALENDAR_EVENTS_FILE, [])
+                    if not isinstance(items,list): items=[]
+                    item={"id":str(uuid.uuid4()),"title":title.strip(),"date":date_value.strip(),"time":time_value.strip(),"note":note.strip(),"created_at":now}
+                    items.append(item); items=items[-1000:]
+                    save_json(path,items)
+                    try: os.chmod(path,0o600)
+                    except OSError: pass
+                    self.send_json(200,{"success":True,"item":item}); return
+                if route == "/v1/finance":
+                    kind, amount, category, note, date_value = (data.get(k) for k in ("type","amount","category","note","date"))
+                    if kind not in ("income","expense"): raise ValueError("प्रकार income किंवा expense असावा.")
+                    if isinstance(amount,bool) or not isinstance(amount,(int,float)) or not math.isfinite(amount) or amount<=0 or amount>1000000000:
+                        raise ValueError("रक्कम वैध असावी.")
+                    if not all(isinstance(x,str) for x in (category,note,date_value)):
+                        raise ValueError("आर्थिक नोंद मजकूर स्वरूपात द्या.")
+                    if not category.strip() or not date_value.strip(): raise ValueError("Category आणि तारीख आवश्यक.")
+                    datetime.date.fromisoformat(date_value.strip())
+                    if len(category)>100 or len(note)>2000: raise ValueError("माहितीची मर्यादा ओलांडली.")
+                    store=load_json(FINANCE_FILE,{"items":[]})
+                    if not isinstance(store,dict): store={"items":[]}
+                    items=store.get("items",[])
+                    if not isinstance(items,list): items=[]
+                    item={"id":str(uuid.uuid4()),"type":kind,"amount":round(float(amount),2),"category":category.strip(),"note":note.strip(),"date":date_value.strip(),"created_at":now}
+                    items.append(item); store["items"]=items[-2000:]
+                    save_json(FINANCE_FILE,store)
+                    try: os.chmod(FINANCE_FILE,0o600)
+                    except OSError: pass
+                    self.send_json(200,{"success":True,"item":item}); return
+                if route == "/v1/travel-plans":
+                    origin = data.get("origin", "")
+                    destination = data.get("destination", "")
+                    date_value = data.get("date", "")
+                    mode = data.get("mode", "car")
+                    notes = data.get("notes", "")
+                    checklist = data.get("checklist", [])
+                    if not all(isinstance(x, str) for x in (origin, destination, date_value, mode, notes)):
+                        raise ValueError("प्रवासाची माहिती मजकूर स्वरूपात द्या.")
+                    if not origin.strip() or not destination.strip() or not date_value.strip():
+                        raise ValueError("सुरुवात, गंतव्य आणि तारीख आवश्यक आहे.")
+                    datetime.date.fromisoformat(date_value.strip())
+                    if mode not in ("car", "bike", "bus", "train", "flight", "walk"):
+                        raise ValueError("प्रवासाचा प्रकार वैध नाही.")
+                    if len(origin) > 250 or len(destination) > 250 or len(notes) > 3000:
+                        raise ValueError("माहितीची मर्यादा ओलांडली.")
+                    if not isinstance(checklist, list) or len(checklist) > 100 or not all(isinstance(x, str) and len(x) <= 200 for x in checklist):
+                        raise ValueError("Packing Checklist अवैध आहे.")
+                    items = load_json(TRAVEL_PLANS_FILE, [])
+                    if not isinstance(items, list): items = []
+                    item = {
+                        "id": str(uuid.uuid4()), "origin": origin.strip(),
+                        "destination": destination.strip(), "date": date_value.strip(),
+                        "mode": mode, "notes": notes.strip(),
+                        "checklist": [x.strip() for x in checklist if x.strip()],
+                        "created_at": now
+                    }
+                    items.append(item)
+                    save_json(TRAVEL_PLANS_FILE, items[-500:])
+                    try: os.chmod(TRAVEL_PLANS_FILE, 0o600)
+                    except OSError: pass
+                    self.send_json(200, {"success": True, "item": item}); return
+                if route == "/v1/workflows":
+                    action = data.get("action")
+                    items = load_json(WORKFLOWS_FILE, [])
+                    if not isinstance(items, list): items = []
+                    if action == "create":
+                        title = data.get("title")
+                        steps = data.get("steps")
+                        template = data.get("template", "custom")
+                        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+                            raise ValueError("Workflow चे नाव 1 ते 200 अक्षरांचे असावे.")
+                        if not isinstance(template, str) or len(template) > 50:
+                            raise ValueError("Template प्रकार अवैध आहे.")
+                        if not isinstance(steps, list) or not 1 <= len(steps) <= 50:
+                            raise ValueError("किमान 1 आणि कमाल 50 टप्पे आवश्यक आहेत.")
+                        clean_steps = []
+                        for step in steps:
+                            if not isinstance(step, str) or not step.strip() or len(step.strip()) > 200:
+                                raise ValueError("प्रत्येक टप्पा 1 ते 200 अक्षरांचा असावा.")
+                            clean_steps.append({"id": str(uuid.uuid4()), "title": step.strip(), "done": False})
+                        item = {"id": str(uuid.uuid4()), "title": title.strip(), "template": template, "steps": clean_steps, "created_at": now, "updated_at": now}
+                        items.append(item)
+                        items = items[-500:]
+                    elif action == "update_step":
+                        workflow_id, step_id, done = data.get("workflow_id"), data.get("step_id"), data.get("done")
+                        if not isinstance(workflow_id, str) or not isinstance(step_id, str) or not isinstance(done, bool):
+                            raise ValueError("Workflow टप्प्याची माहिती अवैध आहे.")
+                        item = next((x for x in items if isinstance(x, dict) and x.get("id") == workflow_id), None)
+                        if item is None: raise ValueError("Workflow सापडला नाही.")
+                        step = next((x for x in item.get("steps", []) if isinstance(x, dict) and x.get("id") == step_id), None)
+                        if step is None: raise ValueError("Workflow टप्पा सापडला नाही.")
+                        step["done"] = done
+                        item["updated_at"] = now
+                    elif action == "delete":
+                        workflow_id = data.get("workflow_id")
+                        if not isinstance(workflow_id, str): raise ValueError("Workflow ID अवैध आहे.")
+                        updated = [x for x in items if not isinstance(x, dict) or x.get("id") != workflow_id]
+                        if len(updated) == len(items): raise ValueError("Workflow सापडला नाही.")
+                        items = updated
+                        item = {"id": workflow_id, "deleted": True}
+                    else:
+                        raise ValueError("Workflow क्रिया create, update_step किंवा delete असावी.")
+                    save_json(WORKFLOWS_FILE, items)
+                    try: os.chmod(WORKFLOWS_FILE, 0o600)
+                    except OSError: pass
+                    self.send_json(200, {"success": True, "item": item})
+                    return
+            except Exception as e:
+                self.send_json(400, {"error":str(e)[:300]}); return
+        if self.path.split("?",1)[0] == "/v1/business-followups":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 20000:
+                    self.send_json(400, {"error": "माहितीचा आकार अवैध आहे."}); return
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(data, dict):
+                    raise ValueError("माहिती अवैध आहे.")
+                path = os.path.join(BASE_DIR, "business_followups.json")
+                items = load_json(path, [])
+                if not isinstance(items, list): items = []
+                action = data.get("action", "create")
+                now = datetime.datetime.now().astimezone().isoformat()
+                if action == "complete":
+                    item = next((x for x in items if isinstance(x, dict) and x.get("id") == data.get("id")), None)
+                    if not item:
+                        self.send_json(404, {"error": "फॉलो-अप सापडला नाही."}); return
+                    item["status"] = "completed"
+                    item["updated_at"] = now
+                    save_json(path, items)
+                    try: os.chmod(path, 0o600)
+                    except OSError: pass
+                    self.send_json(200, {"success": True, "item": item}); return
+                client = data.get("client", "")
+                project = data.get("project", "")
+                due_date = data.get("due_date", "")
+                note = data.get("note", "")
+                if not all(isinstance(x, str) for x in (client, project, due_date, note)):
+                    raise ValueError("सर्व माहिती मजकूर स्वरूपात द्या.")
+                if not client.strip() or not project.strip() or not note.strip():
+                    raise ValueError("क्लायंट, प्रकल्प आणि फॉलो-अप नोंद आवश्यक आहे.")
+                if len(client) > 160 or len(project) > 180 or len(due_date) > 20 or len(note) > 3000:
+                    raise ValueError("माहितीची मर्यादा ओलांडली आहे.")
+                if due_date.strip(): date.fromisoformat(due_date.strip())
+                item = {"id": str(uuid.uuid4()), "client": client.strip(),
+                    "project": project.strip(), "due_date": due_date.strip(),
+                    "note": note.strip(), "status": "pending",
+                    "created_at": now, "updated_at": now}
+                items.append(item)
+                save_json(path, items[-1000:])
+                try: os.chmod(path, 0o600)
+                except OSError: pass
+                self.send_json(201, {"success": True, "item": item})
+            except Exception as exc:
+                self.send_json(400, {"error": "फॉलो-अप जतन करता आला नाही: " + str(exc)[:120]})
+            return
+
+        if self.path.split("?",1)[0] == "/v1/missions":
+            try:
+                n=int(self.headers.get("Content-Length","0"))
+                if n<=0 or n>20000: raise ValueError("विनंतीचा आकार अवैध आहे.")
+                d=json.loads(self.rfile.read(n).decode("utf-8"))
+                if not isinstance(d,dict) or d.get("confirmed") is not True:
+                    self.send_json(403,{"success":False,"error":"स्पष्ट संमती आवश्यक आहे."}); return
+                path=os.path.join(BASE_DIR,"missions.json")
+                missions=load_json(path,[])
+                if not isinstance(missions,list): missions=[]
+                now=datetime.datetime.now().astimezone().isoformat()
+                if d.get("action","create")=="create":
+                    goal=d.get("goal"); steps=d.get("steps")
+                    if not isinstance(goal,str) or not 3<=len(goal.strip())<=500 or not isinstance(steps,list) or not 1<=len(steps)<=30 or any(not isinstance(x,str) or not x.strip() or len(x)>300 for x in steps):
+                        self.send_json(400,{"success":False,"error":"योग्य उद्दिष्ट आणि १ ते ३० टप्पे द्या."}); return
+                    m={"id":str(uuid.uuid4()),"goal":goal.strip(),"steps":[{"id":str(uuid.uuid4()),"title":x.strip(),"status":"pending"} for x in steps],"status":"active","created_at":now,"updated_at":now}
+                    missions.append(m); save_json(path,missions[-200:])
+                    self.send_json(201,{"success":True,"mission":m}); return
+                if d.get("action")=="update_step":
+                    m=next((x for x in missions if isinstance(x,dict) and x.get("id")==d.get("mission_id")),None)
+                    step=next((x for x in m.get("steps",[]) if isinstance(x,dict) and x.get("id")==d.get("step_id")),None) if m else None
+                    status=d.get("status")
+                    if not step or status not in ("pending","in_progress","completed"):
+                        self.send_json(404,{"success":False,"error":"योजना किंवा टप्पा सापडला नाही."}); return
+                    step["status"]=status; step["completed_at"]=now if status=="completed" else None
+                    m["status"]="completed" if all(x.get("status")=="completed" for x in m["steps"]) else "active"
+                    m["updated_at"]=now; save_json(path,missions)
+                    self.send_json(200,{"success":True,"mission":m}); return
+                self.send_json(400,{"success":False,"error":"अवैध कृती."})
+            except Exception as e:
+                print("[MISSION ERROR]",type(e).__name__)
+                self.send_json(400,{"success":False,"error":"योजना जतन करता आली नाही."})
+            return
+
+        route = self.path.split("?", 1)[0]
+
+
+
+        if route == "/v1/privacy/scan":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 20000:
+                    self.send_json(400, {"error": "मजकूराचा आकार अवैध आहे."})
+                    return
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                raw = data.get("text", "") if isinstance(data, dict) else ""
+                if not isinstance(raw, str):
+                    self.send_json(400, {"error": "योग्य मजकूर द्या."})
+                    return
+                patterns = [
+                    ("ईमेल", r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b"),
+                    ("मोबाइल क्रमांक", r"(?<!\d)(?:\+91[\s-]?)?[6-9]\d{9}(?!\d)"),
+                    ("आधार क्रमांक", r"(?<!\d)\d{4}[\s-]?\d{4}[\s-]?\d{4}(?!\d)"),
+                    ("PAN क्रमांक", r"\b[A-Z]{5}\d{4}[A-Z]\b"),
+                    ("कार्ड क्रमांक", r"(?<!\d)(?:\d[ -]?){13,19}(?!\d)"),
+                    ("गुप्त कळ / पासवर्ड / OTP", r"\b(?:api[_ -]?key|password|token|secret|otp)\b\s*[:=]\s*\S+")
+                ]
+                found = []
+                masked = raw
+                for label, pattern in patterns:
+                    if re.search(pattern, raw, re.I):
+                        found.append(label)
+                        masked = re.sub(pattern, "[लपवलेली माहिती]", masked, flags=re.I)
+                self.send_json(200, {
+                    "risk": "high" if found else "low",
+                    "detected": found,
+                    "count": len(found),
+                    "masked_preview": masked[:5000],
+                    "stored": False,
+                    "message": "तपासलेला मूळ मजकूर जतन केलेला नाही."
+                })
+            except Exception:
+                self.send_json(400, {"error": "मजकूर तपासता आला नाही."})
+            return
+
+        if route == "/v1/smart-backup":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 4000:
+                    self.send_json(400, {"success": False, "error": "विनंती अवैध आहे."})
+                    return
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(data, dict) or data.get("confirmed") is not True:
+                    self.send_json(403, {"success": False, "error": "बॅकअपसाठी स्पष्ट संमती आवश्यक आहे."})
+                    return
+                created = backup_memory_state()
+                self.send_json(200, {"success": True, "created": created, "backups": list_memory_backups()})
+            except Exception as exc:
+                print("[SHIVAM BACKUP ERROR]", type(exc).__name__)
+                self.send_json(500, {"success": False, "error": "बॅकअप तयार करता आला नाही."})
+            return
+
+        if route == "/v1/smart-backup/restore":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 4000:
+                    self.send_json(400, {"success": False, "error": "विनंती अवैध आहे."})
+                    return
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(data, dict) or data.get("confirmed") is not True:
+                    self.send_json(403, {"success": False, "error": "Restore साठी स्पष्ट संमती आवश्यक आहे."})
+                    return
+                filename = data.get("filename")
+                preview = preview_memory_backup(filename)
+                if preview.get("valid") is not True:
+                    self.send_json(400, {"success": False, "error": preview.get("error", "Backup वैध नाही.")})
+                    return
+                target = MEMORY_CATEGORIES_FILE if filename.startswith("memory_categories_") else MEMORY_FILE
+                backup_memory_state()
+                backup_path = os.path.join(BASE_DIR, "MEMORY_BACKUPS", filename)
+                with open(backup_path, "r", encoding="utf-8") as source:
+                    restored = json.load(source)
+                _write_memory_json_atomic(target, restored)
+                self.send_json(200, {"success": True, "message": "Memory Backup सुरक्षितपणे Restore झाला.", "restored_file": os.path.basename(target)})
+            except Exception as exc:
+                print("[SHIVAM RESTORE ERROR]", type(exc).__name__)
+                self.send_json(500, {"success": False, "error": "Restore पूर्ण करता आला नाही. मूळ डेटा तपासा."})
+            return
+
+        if route == "/v1/self-learning":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 12000:
+                    self.send_json(400, {"success": False, "error": "विनंतीचा आकार अवैध आहे."})
+                    return
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(data, dict) or data.get("confirmed") is not True:
+                    self.send_json(403, {"success": False, "error": "स्पष्ट संमती आवश्यक आहे."})
+                    return
+
+                store = load_json(SELF_LEARNING_FILE, {"enabled": False, "entries": []})
+                if not isinstance(store, dict):
+                    store = {"enabled": False, "entries": []}
+                entries = store.get("entries", [])
+                if not isinstance(entries, list):
+                    entries = []
+                action = data.get("action")
+
+                if action == "enable":
+                    store["enabled"] = True
+                elif action == "disable":
+                    store["enabled"] = False
+                    store["entries"] = []
+                elif action == "add":
+                    if store.get("enabled") is not True:
+                        self.send_json(403, {"success": False, "error": "आधी Self Learning सुरू करा."})
+                        return
+                    title, value = data.get("title"), data.get("value")
+                    category = data.get("category", "preference")
+                    if (not isinstance(title, str) or not 2 <= len(title.strip()) <= 80
+                            or not isinstance(value, str) or not 2 <= len(value.strip()) <= 500
+                            or category not in ("preference", "routine", "workflow")):
+                        self.send_json(400, {"success": False, "error": "शीर्षक, माहिती किंवा प्रकार योग्य नाही."})
+                        return
+                    if is_sensitive_memory(title, value):
+                        self.send_json(400, {"success": False, "error": "संवेदनशील माहिती जतन करता येणार नाही."})
+                        return
+                    entries.append({
+                        "id": str(uuid.uuid4()), "title": title.strip(),
+                        "value": value.strip(), "category": category,
+                        "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat()
+                    })
+                    store["entries"] = entries[-200:]
+                elif action == "delete":
+                    entry_id = str(data.get("id", ""))
+                    updated = [x for x in entries if not isinstance(x, dict) or x.get("id") != entry_id]
+                    if len(updated) == len(entries):
+                        self.send_json(404, {"success": False, "error": "नोंद सापडली नाही."})
+                        return
+                    store["entries"] = updated
+                else:
+                    self.send_json(400, {"success": False, "error": "अवैध कृती."})
+                    return
+
+                temp = SELF_LEARNING_FILE + ".tmp"
+                with open(temp, "w", encoding="utf-8") as f:
+                    json.dump(store, f, ensure_ascii=False, indent=2)
+                    f.write("\n")
+                os.chmod(temp, 0o600)
+                os.replace(temp, SELF_LEARNING_FILE)
+                os.chmod(SELF_LEARNING_FILE, 0o600)
+                saved = store.get("entries", [])
+                self.send_json(200, {
+                    "success": True, "enabled": store.get("enabled") is True,
+                    "entries": saved, "count": len(saved)
+                })
+            except Exception as exc:
+                print("[SELF LEARNING ERROR]", type(exc).__name__)
+                self.send_json(400, {"success": False, "error": "Self Learning बदलता आले नाही."})
+            return
+
+        if route == "/v1/deep-research":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 8000:
+                    self.send_json(400, {"success": False, "error": "विनंतीचा आकार अवैध आहे."})
+                    return
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(data, dict) or data.get("confirmed") is not True:
+                    self.send_json(403, {"success": False, "error": "ऑनलाइन संशोधनासाठी स्पष्ट संमती आवश्यक आहे."})
+                    return
+                query = data.get("query")
+                if not isinstance(query, str) or not 3 <= len(query.strip()) <= 500:
+                    self.send_json(400, {"success": False, "error": "संशोधनाचा विषय ३ ते ५०० अक्षरांचा असावा."})
+                    return
+                result = tavily_web_search(query.strip(), max_results=8)
+                findings = [
+                    {"title": item.get("title", ""), "summary": item.get("content", ""),
+                     "url": item.get("url", "")}
+                    for item in result.get("results", []) if isinstance(item, dict)
+                ]
+                self.send_json(200, {
+                    "success": True, "query": result.get("query", query.strip()),
+                    "summary": result.get("answer", ""),
+                    "findings": findings, "sources": findings,
+                    "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                    "note": "हा शोध-स्रोतांवर आधारित प्राथमिक अहवाल आहे. महत्त्वाचे निष्कर्ष मूळ स्रोतांत पडताळा."
+                })
+            except ValueError as exc:
+                self.send_json(400, {"success": False, "error": str(exc)[:250]})
+            except httpx.HTTPError:
+                self.send_json(502, {"success": False, "error": "ऑनलाइन शोध सेवा सध्या उपलब्ध नाही."})
+            except Exception as exc:
+                print("[DEEP RESEARCH ERROR]", type(exc).__name__)
+                self.send_json(500, {"success": False, "error": "संशोधन पूर्ण करता आले नाही."})
+            return
+
+        if route == "/v1/time-optimizer/reschedule":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 12000:
+                    self.send_json(400, {"success": False, "error": "विनंती योग्य नाही."})
+                    return
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(data, dict) or data.get("confirmed") is not True:
+                    self.send_json(403, {"success": False, "error": "वेळ बदलण्यासाठी स्पष्ट संमती आवश्यक आहे."})
+                    return
+                text = str(data.get("text", "")).strip()
+                old_due = float(data.get("old_due", 0))
+                new_due = float(data.get("new_due", 0))
+                if not text or old_due <= 0 or new_due <= datetime.datetime.now().timestamp():
+                    self.send_json(400, {"success": False, "error": "आठवण किंवा नवीन वेळ योग्य नाही."})
+                    return
+                reminders = load_reminders_data()
+                if not isinstance(reminders, list):
+                    reminders = []
+                target = None
+                for item in reminders:
+                    if not isinstance(item, dict) or str(item.get("text", "")).strip() != text:
+                        continue
+                    try:
+                        if abs(float(item.get("due", 0)) - old_due) < 0.01:
+                            target = item
+                            break
+                    except (TypeError, ValueError):
+                        continue
+                if target is None:
+                    self.send_json(404, {"success": False, "error": "जुनी वेळ असलेली आठवण सापडली नाही."})
+                    return
+                target["due"] = new_due
+                save_json(REMINDERS_FILE, reminders)
+                self.send_json(200, {"success": True, "message": "आठवणीची वेळ बदलली.", "new_due": new_due})
+            except Exception as exc:
+                print("[TIME OPTIMIZER ERROR]", type(exc).__name__)
+                self.send_json(400, {"success": False, "error": "आठवणीची वेळ बदलता आली नाही."})
+            return
+
+        if route == "/v1/knowledge-graph/link":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 12000:
+                    self.send_json(400, {"success": False, "error": "विनंती योग्य नाही."})
+                    return
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(data, dict) or data.get("confirmed") is not True:
+                    self.send_json(403, {"success": False, "error": "संबंध जतन करण्यासाठी स्पष्ट संमती आवश्यक आहे."})
+                    return
+                source = str(data.get("from", "")).strip()
+                target = str(data.get("to", "")).strip()
+                relation = str(data.get("relation", "related")).strip()
+                if not source or not target or source.casefold() == target.casefold() or len(source) > 180 or len(target) > 180 or not relation or len(relation) > 80:
+                    self.send_json(400, {"success": False, "error": "संबंधातील माहिती योग्य नाही."})
+                    return
+                path = os.path.join(BASE_DIR, "knowledge_graph_links.json")
+                links = load_json(path, [])
+                if not isinstance(links, list):
+                    links = []
+                entry = {"from": source, "to": target, "relation": relation, "created_at": datetime.datetime.now().astimezone().isoformat()}
+                links.append(entry)
+                save_json(path, links[-500:])
+                self.send_json(201, {"success": True, "link": entry})
+            except Exception as exc:
+                print("[KNOWLEDGE GRAPH ERROR]", type(exc).__name__)
+                self.send_json(400, {"success": False, "error": "संबंध जतन करता आला नाही."})
+            return
+
+        if self.path == "/v1/decision-memory":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 12000:
+                    self.send_json(400, {"success": False, "error": "माहितीची लांबी योग्य नाही."})
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(payload, dict) or payload.get("confirmed") is not True:
+                    self.send_json(403, {"success": False, "error": "स्पष्ट संमती आवश्यक आहे."})
+                    return
+                decision = str(payload.get("decision", "")).strip()
+                if not 5 <= len(decision) <= 2000:
+                    self.send_json(400, {"success": False, "error": "निर्णय 5 ते 2000 अक्षरांचा असावा."})
+                    return
+                if is_sensitive_memory("decision", decision):
+                    self.send_json(400, {"success": False, "error": "संवेदनशील माहिती जतन करता येणार नाही."})
+                    return
+                path = os.path.join(BASE_DIR, "decision_memory.json")
+                records = load_json(path, [])
+                if not isinstance(records, list):
+                    records = []
+                records.append({
+                    "decision": decision,
+                    "saved_at": datetime.datetime.now().astimezone().isoformat()
+                })
+                save_json(path, records[-500:])
+                self.send_json(200, {"success": True, "saved": True})
+            except Exception as exc:
+                print("[DECISION MEMORY ERROR]", type(exc).__name__)
+                self.send_json(500, {"success": False, "error": "निर्णय जतन करता आला नाही."})
+            return
+
+        if self.path == "/v1/reminders/action":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 12000:
+                    self.send_json(400, {"success": False, "error": "विनंती योग्य नाही."})
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(payload, dict):
+                    self.send_json(400, {"success": False, "error": "विनंतीतील माहिती चुकीची आहे."})
+                    return
+                target_id = str(payload.get("id", "")).strip()
+                target_text = str(payload.get("text", "")).strip()
+                try:
+                    target_due = float(payload.get("due"))
+                except (TypeError, ValueError):
+                    target_due = 0
+                action = str(payload.get("action", "")).strip()
+                if (not target_id and (not target_text or target_due <= 0)) or action not in ("complete", "5", "10", "15", "30", "tomorrow"):
+                    self.send_json(400, {"success": False, "error": "आठवण किंवा कृती योग्य नाही."})
+                    return
+
+                reminders = load_reminders_data()
+                if not isinstance(reminders, list):
+                    reminders = []
+                matches = []
+                for index, item in enumerate(reminders):
+                    if not isinstance(item, dict):
+                        continue
+                    if target_id:
+                        matched = str(item.get("id", "")) == target_id
+                    else:
+                        try:
+                            same_due = abs(float(item.get("due", 0)) - target_due) < 0.01
+                        except (TypeError, ValueError):
+                            same_due = False
+                        matched = same_due and str(item.get("text", "")).strip() == target_text
+                    if matched:
+                        matches.append(index)
+                if len(matches) != 1:
+                    self.send_json(409, {"success": False, "error": "आठवण सापडली नाही किंवा जुळणाऱ्या अनेक आठवणी आहेत. यादी पुन्हा लोड करा."})
+                    return
+
+                index = matches[0]
+                item = reminders[index]
+                if action == "complete":
+                    repeat = item.get("repeat")
+                    if repeat in ("daily", "weekly"):
+                        due = datetime.datetime.fromtimestamp(float(item["due"]))
+                        now = datetime.datetime.now()
+                        step = 1 if repeat == "daily" else 7
+                        while due.timestamp() <= now.timestamp():
+                            due += datetime.timedelta(days=step)
+                        item["due"] = due.timestamp()
+                        item.pop("notified_at", None)
+                        result = "आठवण पूर्ण; पुढची पुनरावृत्ती ठेवली आहे."
+                    else:
+                        reminders.pop(index)
+                        result = "एकदाची आठवण पूर्ण करून हटवली."
+                else:
+                    delay = {"5": 5, "10": 10, "15": 15, "30": 30, "tomorrow": 1440}[action]
+                    item["due"] = max(float(item["due"]), datetime.datetime.now().timestamp()) + delay * 60
+                    item.pop("notified_at", None)
+                    result = "आठवण पुढे ढकलली."
+                save_json(REMINDERS_FILE, reminders)
+                self.send_json(200, {"success": True, "message": result})
+            except Exception as exc:
+                print("[REMINDER ACTION ERROR]", type(exc).__name__)
+                self.send_json(500, {"success": False, "error": "आठवणीवर कृती करता आली नाही."})
+            return
+
+        if self.path == "/v1/smart-reply":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 12000:
+                    self.send_json(400, {"success": False, "error": "संदेशाची लांबी योग्य नाही."})
+                    return
+                payload = json.loads(self.rfile.read(length).decode("utf-8"))
+                message = str(payload.get("message", "")).strip() if isinstance(payload, dict) else ""
+                if not message or len(message) > 5000:
+                    self.send_json(400, {"success": False, "error": "कृपया योग्य संदेश द्या."})
+                    return
+
+                api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+                if not api_key:
+                    self.send_json(503, {"success": False, "error": "AI सेवा उपलब्ध नाही."})
+                    return
+
+                upstream = httpx.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    headers={
+                        "Authorization": "Bearer " + api_key,
+                        "Content-Type": "application/json"
+                    },
+                    json={
+                        "model": "openrouter/free",
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": "तू SHIVAM आहेस. दिलेल्या संदेशाला उत्तराचा सभ्य, स्पष्ट आणि नैसर्गिक मसुदा तयार कर. शक्यतो सोप्या मराठीत उत्तर दे. मूळ संदेशाचा संदर्भ आणि अपेक्षित भावना जप. फक्त मसुदा दे. कोणताही संदेश पाठवू नकोस."
+                            },
+                            {"role": "user", "content": message}
+                        ],
+                        "temperature": 0.6,
+                        "max_tokens": 500
+                    },
+                    timeout=45
+                )
+                upstream.raise_for_status()
+                data = upstream.json()
+                draft = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+                if isinstance(draft, list):
+                    draft = "".join(
+                        str(part.get("text", "")) for part in draft
+                        if isinstance(part, dict)
+                    )
+                draft = str(draft).strip()
+                if not draft:
+                    raise ValueError("रिकामा मसुदा मिळाला.")
+
+                self.send_json(200, {
+                    "success": True,
+                    "draft": draft,
+                    "sent": False,
+                    "approval_required": True
+                })
+            except httpx.HTTPError:
+                self.send_json(502, {"success": False, "error": "AI सेवेकडून उत्तर मिळाले नाही."})
+            except Exception as exc:
+                print("[SMART REPLY ERROR]", type(exc).__name__)
+                self.send_json(500, {"success": False, "error": "उत्तराचा मसुदा तयार करता आला नाही."})
+            return
+
         if self.path == "/v1/converter/extract":
             try:
                 import io
@@ -2078,6 +3657,23 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(400, {"error": "फाइलमधील मजकूर काढता आला नाही: " + str(exc)[:180]})
             return
 
+        if self.path == "/v1/documents/create":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if length <= 0 or length > 150000:
+                    self.send_json(400, {"error":"दस्तऐवजाचा मजकूर मर्यादेबाहेर आहे."}); return
+                data = json.loads(self.rfile.read(length))
+                if not isinstance(data,dict) or data.get("confirmed") is not True:
+                    self.send_json(403, {"error":"स्पष्ट मंजुरी आवश्यक आहे."}); return
+                fmt, content = data.get("format"), data.get("content")
+                if fmt not in ("word","excel") or not isinstance(content,str) or not content.strip():
+                    self.send_json(400, {"error":"Word/Excel आणि मजकूर आवश्यक आहे."}); return
+                result = create_document_file({"format":fmt,"title":str(data.get("title","SHIVAM Document"))[:120],"filename":str(data.get("filename",""))[:120],"content":content[:100000]})
+                self.send_json(201,result)
+            except Exception as exc:
+                self.send_json(400, {"error":str(exc)[:220]})
+            return
+
         if self.path == "/v1/converter/convert":
             try:
                 length = int(self.headers.get("Content-Length", 0))
@@ -2126,6 +3722,123 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(400, {"error": "Tavily Credential सेव्ह करता आली नाही"})
             return
 
+        if self.path == "/v1/site-visits":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if length <= 0 or length > 25000:
+                    self.send_json(400, {"error": "साइट व्हिजिट नोंदीचा आकार अवैध आहे."})
+                    return
+                data = json.loads(self.rfile.read(length))
+                if not isinstance(data, dict):
+                    raise ValueError("नोंद अवैध आहे.")
+                title = data.get("title", "")
+                site = data.get("site", "")
+                visit_date = data.get("visit_date", "")
+                observations = data.get("observations", "")
+                next_action = data.get("next_action", "")
+                if not all(isinstance(v, str) for v in (title, site, visit_date, observations, next_action)):
+                    raise ValueError("सर्व माहिती मजकूर स्वरूपात द्या.")
+                if not title.strip() or not observations.strip():
+                    raise ValueError("भेटीचे शीर्षक आणि निरीक्षणे आवश्यक आहेत.")
+                if len(title) > 180 or len(site) > 160 or len(visit_date) > 20 or len(observations) > 12000 or len(next_action) > 2000:
+                    raise ValueError("नोंदीतील काही मजकूर खूप मोठा आहे.")
+                if visit_date.strip():
+                    date.fromisoformat(visit_date.strip())
+                now = datetime.now(timezone.utc).isoformat()
+                visit = {
+                    "id": str(uuid.uuid4()), "title": title.strip(),
+                    "site": site.strip(), "visit_date": visit_date.strip(),
+                    "observations": observations.strip(), "next_action": next_action.strip(),
+                    "created_at": now, "updated_at": now
+                }
+                visits = load_json(SITE_VISITS_FILE, [])
+                if not isinstance(visits, list):
+                    visits = []
+                visits.append(visit)
+                save_json(SITE_VISITS_FILE, visits)
+                try:
+                    os.chmod(SITE_VISITS_FILE, 0o600)
+                except OSError:
+                    pass
+                self.send_json(201, {"visit": visit})
+            except Exception as exc:
+                self.send_json(400, {"error": "साइट व्हिजिट नोंद जतन करता आली नाही: " + str(exc)[:160]})
+            return
+
+        if self.path == "/v1/government-schemes/search":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if length <= 0 or length > 5000:
+                    self.send_json(400, {"error": "शोध प्रश्नाचा आकार अवैध आहे."})
+                    return
+                data = json.loads(self.rfile.read(length))
+                query = data.get("query", "") if isinstance(data, dict) else ""
+                if not isinstance(query, str) or not query.strip() or len(query.strip()) > 500:
+                    self.send_json(400, {"error": "योजनेबद्दलचा प्रश्न 1 ते 500 अक्षरांचा असावा."})
+                    return
+                result = tavily_web_search(
+                    query.strip() + " India Maharashtra government scheme eligibility benefits documents application official source",
+                    max_results=6
+                )
+                sources = []
+                for item in result.get("results", []):
+                    if not isinstance(item, dict):
+                        continue
+                    url = item.get("url", "")
+                    if isinstance(url, str) and url.startswith(("https://", "http://")):
+                        sources.append({
+                            "title": str(item.get("title", ""))[:300],
+                            "url": url[:1000],
+                            "content": str(item.get("content", ""))[:1800]
+                        })
+                self.send_json(200, {
+                    "query": query.strip(),
+                    "answer": str(result.get("answer", ""))[:3000],
+                    "sources": sources,
+                    "notice": "पात्रता, लाभ, कागदपत्रे आणि अंतिम तारखा अधिकृत सरकारी पोर्टलवरून तपासा."
+                })
+            except Exception as exc:
+                self.send_json(400, {"error": str(exc)[:220]})
+            return
+
+        if self.path.split("?")[0] == "/v1/smart-reply":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if length <= 0 or length > 12000:
+                    self.send_json(400, {"error": "संदेशाचा आकार अवैध आहे."})
+                    return
+                data = json.loads(self.rfile.read(length))
+                message = data.get("message", "") if isinstance(data, dict) else ""
+                tone = data.get("tone", "polite") if isinstance(data, dict) else "polite"
+                if not isinstance(message, str) or not message.strip() or len(message) > 5000:
+                    self.send_json(400, {"error": "संदेश 1 ते 5000 अक्षरांचा असावा."})
+                    return
+                api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+                if not api_key:
+                    self.send_json(503, {"error": "OpenRouter API key उपलब्ध नाही."})
+                    return
+                response = httpx.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    json={
+                        "model": "openrouter/free",
+                        "messages": [
+                            {"role": "system", "content": "तू SHIVAM आहेस. दिलेल्या संदेशाला उत्तराचा मसुदा साध्या, नैसर्गिक मराठीत तयार कर. मूळ संदेशातील माहितीच वापर. कोणताही संदेश पाठवू नकोस. फक्त उत्तराचा मसुदा दे."},
+                            {"role": "user", "content": "उत्तराचा सूर: " + str(tone)[:30] + "\nमूळ संदेश:\n" + message.strip()}
+                        ],
+                        "temperature": 0.5,
+                        "max_tokens": 500
+                    },
+                    timeout=60
+                )
+                response.raise_for_status()
+                result = response.json()
+                draft = str(result["choices"][0]["message"]["content"]).strip()
+                self.send_json(200, {"success": True, "draft": draft, "sent": False})
+            except Exception:
+                self.send_json(502, {"success": False, "error": "उत्तराचा मसुदा तयार करता आला नाही."})
+            return
+
         if self.path == "/v1/notes":
             try:
                 length = int(self.headers.get("Content-Length", 0))
@@ -2140,7 +3853,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 if len(title) > 200 or len(content) > 20000:
                     self.send_json(400, {"error": "नोंद खूप मोठी आहे"})
                     return
-                import datetime
                 now = datetime.datetime.now(datetime.timezone.utc).isoformat()
                 note = {"id": str(uuid.uuid4()), "title": title.strip(), "content": content.strip(), "created_at": now, "updated_at": now}
                 notes = load_json(NOTES_FILE, [])
@@ -2208,7 +3920,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
             return
 
         if self.path.startswith("/v1/approvals/"):
-            import datetime
             import re
 
             match = re.fullmatch(
@@ -2428,7 +4139,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 return
 
             save_history(conversation)
-            auto_save_explicit_preference(conversation[-1]["content"])
+            voice_memory_approval = auto_save_explicit_preference(conversation[-1]["content"])
             conversation = protect_conversation_context(conversation)
             messages = [{"role": "system", "content": build_system_prompt()}]
             detected_intent = classify_user_intent(conversation[-1]["content"])
@@ -2436,6 +4147,13 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "role": "system",
                 "content": "ओळखलेला प्राथमिक हेतू: " + detected_intent + ". " + intent_guidance(detected_intent)
             })
+            messages.insert(2, {
+                "role": "system",
+                "content": build_adaptive_conversation_guidance(conversation[-1]["content"], conversation)
+            })
+            personal_guidance = build_personal_context_guidance(conversation[-1]["content"])
+            if personal_guidance:
+                messages.insert(3, {"role": "system", "content": personal_guidance})
             context_summary = build_context_summary(conversation)
             if context_summary:
                 messages.append({
@@ -3333,6 +5051,12 @@ class JarvisAPI(BaseHTTPRequestHandler):
                         )
                         self.wfile.flush()
 
+                    if answer and voice_memory_approval:
+                        approval_notice = "\nही माहिती जतन करण्यासाठी मंजुरीची विनंती तयार केली आहे. मंजुरी विभागात तपासा."
+                        answer = answer.rstrip() + approval_notice
+                        approval_chunk = {"choices": [{"delta": {"content": approval_notice}}]}
+                        self.wfile.write(("data: " + json.dumps(approval_chunk, ensure_ascii=False) + "\n\n").encode("utf-8"))
+                        self.wfile.flush()
                     if answer:
                         save_history(conversation + [
                             {"role": "assistant", "content": answer}

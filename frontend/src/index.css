@@ -932,3 +932,38 @@
   .shivam-home-thinking .shivam-avatar-scan,
   .shivam-home-executing .shivam-avatar-scan { animation:none; }
 }
+
+/* SHIVAM HUD: compact-screen layout and complete reduced-motion support */
+@media (max-width: 380px) {
+  .shivam-home { padding-top: 38px; padding-bottom: 12px; }
+  .shivam-hud-corner { top: 8px; font-size: 6px; letter-spacing: .08em; }
+  .shivam-hud-corner-left { left: 7px; }
+  .shivam-hud-corner-right { right: 7px; }
+  .shivam-glass-hud { width: 100%; gap: 5px; }
+  .shivam-glass-cell {
+    flex: 1 1 calc(50% - 5px);
+    min-width: 0;
+    padding: 7px 6px;
+  }
+  .shivam-glass-cell b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-backdrop::before,
+  .shivam-home,
+  .shivam-home *,
+  .shivam-home::before,
+  .shivam-home::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .shivam-voice-wave span {
+    height: 4px !important;
+    opacity: .65;
+  }
+}

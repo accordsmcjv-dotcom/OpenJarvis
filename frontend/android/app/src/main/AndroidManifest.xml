@@ -4,6 +4,13 @@
     <queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.google.android.youtube" />
+    <package android:name="com.google.android.documentsui" />
+    <package android:name="com.google.android.apps.nbu.files" />
+    <package android:name="com.google.android.apps.photos" />
+    <package android:name="com.google.android.calendar" />
+    <package android:name="com.google.android.apps.maps" />
+    <package android:name="com.google.android.gm" />
+    <package android:name="com.android.chrome" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>

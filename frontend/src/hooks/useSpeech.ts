@@ -75,11 +75,16 @@ export function useSpeech() {
         recognition.interimResults = true;
         recognition.maxAlternatives = 1;
         recognition.onresult = (event: any) => {
-          let text = '';
-          for (let i = event.resultIndex || 0; i < event.results.length; i++) {
-            text += event.results[i][0]?.transcript || '';
+          let finalText = '';
+          let interimText = '';
+          for (let i = 0; i < event.results.length; i++) {
+            const result = event.results[i];
+            const phrase = result?.[0]?.transcript || '';
+            if (result?.isFinal) finalText += `${phrase} `;
+            else interimText += `${phrase} `;
           }
-          if (text.trim()) transcriptRef.current = text.trim();
+          const combined = `${finalText}${interimText}`.trim();
+          if (combined) transcriptRef.current = combined;
         };
         recognition.onerror = (event: any) => {
           recognitionErrorRef.current = event.error || 'Marathi speech recognition failed';

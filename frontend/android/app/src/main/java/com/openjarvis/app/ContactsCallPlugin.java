@@ -2,6 +2,7 @@ package com.openjarvis.app;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.ContactsContract;
@@ -237,6 +238,109 @@ public class ContactsCallPlugin extends Plugin {
             call.resolve(result);
         } catch (Exception error) {
             call.reject("WhatsApp उघडता आले नाही. WhatsApp स्थापित आहे का ते तपासा.", error);
+        }
+    }
+
+
+    // Opens only approved apps and remembers the last successfully opened app.
+    @PluginMethod
+    public void openApp(PluginCall call) {
+        String requested = call.getString("app", "").trim().toLowerCase(java.util.Locale.ROOT);
+        launchAllowedApp(call, requested);
+    }
+
+    @PluginMethod
+    public void openLastApp(PluginCall call) {
+        SharedPreferences prefs = getContext().getSharedPreferences("shivam_app_memory", android.content.Context.MODE_PRIVATE);
+        String lastApp = prefs.getString("last_app", "");
+        if (lastApp.isEmpty()) {
+            call.reject("यापूर्वी उघडलेला App जतन केलेला नाही.");
+            return;
+        }
+        launchAllowedApp(call, lastApp);
+    }
+
+    private void launchAllowedApp(PluginCall call, String app) {
+        Intent intent = null;
+        String appName = "";
+        String packageName = "";
+
+        switch (app) {
+            case "youtube":
+            case "यूट्यूब":
+                appName = "YouTube"; packageName = "com.google.android.youtube"; break;
+            case "whatsapp":
+            case "व्हॉट्सअॅप":
+            case "व्हाट्सअॅप":
+                appName = "WhatsApp"; packageName = "com.whatsapp"; break;
+            case "chrome":
+            case "क्रोम":
+                appName = "Chrome"; packageName = "com.android.chrome"; break;
+            case "gmail":
+            case "जीमेल":
+                appName = "Gmail"; packageName = "com.google.android.gm"; break;
+            case "maps":
+            case "google maps":
+            case "नकाशे":
+                appName = "Google Maps"; packageName = "com.google.android.apps.maps"; break;
+            case "calendar":
+            case "कॅलेंडर":
+                appName = "Calendar"; packageName = "com.google.android.calendar"; break;
+            case "photos":
+            case "google photos":
+            case "फोटो":
+                appName = "Google Photos"; packageName = "com.google.android.apps.photos"; break;
+            case "files":
+            case "file manager":
+            case "फाइल्स":
+                appName = "Files";
+                intent = getContext().getPackageManager().getLaunchIntentForPackage("com.google.android.apps.nbu.files");
+                if (intent == null) intent = getContext().getPackageManager().getLaunchIntentForPackage("com.google.android.documentsui");
+                break;
+            case "camera":
+            case "कॅमेरा":
+                appName = "Camera";
+                intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                break;
+            case "settings":
+            case "सेटिंग":
+            case "सेटिंग्स":
+                appName = "Settings";
+                intent = new Intent(android.provider.Settings.ACTION_SETTINGS);
+                break;
+            case "phone":
+            case "dialer":
+            case "फोन":
+                appName = "Phone";
+                intent = new Intent(Intent.ACTION_DIAL);
+                break;
+            default:
+                call.reject("हा App सुरक्षित यादीत नाही. समर्थित App चे नाव सांगा.");
+                return;
+        }
+
+        try {
+            if (intent == null && !packageName.isEmpty()) {
+                intent = getContext().getPackageManager().getLaunchIntentForPackage(packageName);
+            }
+            if (intent == null) {
+                call.reject(appName + " अॅप फोनमध्ये स्थापित नाही किंवा उघडता येत नाही.");
+                return;
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+
+            String rememberedKey = app;
+            getContext().getSharedPreferences("shivam_app_memory", android.content.Context.MODE_PRIVATE)
+                .edit().putString("last_app", rememberedKey).apply();
+
+            JSObject result = new JSObject();
+            result.put("success", true);
+            result.put("appName", appName);
+            result.put("message", appName + " उघडत आहे.");
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject(appName + " उघडता आला नाही.", error);
         }
     }
 

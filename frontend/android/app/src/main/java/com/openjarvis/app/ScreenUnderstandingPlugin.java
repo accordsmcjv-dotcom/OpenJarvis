@@ -9,6 +9,10 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.Matrix;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+import java.util.ArrayList;
+import java.util.List;
 import android.graphics.pdf.PdfRenderer;
 import android.os.ParcelFileDescriptor;
 import com.google.mlkit.vision.label.ImageLabel;
@@ -23,6 +27,7 @@ import android.os.Looper;
 import androidx.activity.result.ActivityResult;
 
 import com.getcapacitor.JSObject;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -51,6 +56,9 @@ public class ScreenUnderstandingPlugin extends Plugin {
     private int pdfPageIndex = 0;
     private int pdfPageCount = 0;
     private int pdfTotalPageCount = 0;
+    private boolean capturePdfPageImages = false;
+    private final List<String> pdfPageImages = new ArrayList<>();
+    private int pdfImageBytes = 0;
 
     @PluginMethod
     public void captureAndReadScreen(PluginCall call) {
@@ -106,24 +114,47 @@ public class ScreenUnderstandingPlugin extends Plugin {
 
     @PluginMethod
     public void pickPdfAndRead(PluginCall call) {
+        openPdfPicker(call, false);
+    }
+
+    @PluginMethod
+    public void pickDrawingPdfAndRead(PluginCall call) {
+        openPdfPicker(call, true);
+    }
+
+    private void openPdfPicker(PluginCall call, boolean includePageImages) {
         if (pendingCall != null) {
             call.reject("दुसरी वाचन विनंती आधीच सुरू आहे.");
             return;
         }
         pendingCall = call;
+        capturePdfPageImages = includePageImages;
+        pdfPageImages.clear();
+        pdfImageBytes = 0;
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         picker.addCategory(Intent.CATEGORY_OPENABLE);
         picker.setType("application/pdf");
         try {
-            startActivityForResult(call, picker, "pdfDocumentResult");
+            startActivityForResult(call, picker,
+                    includePageImages ? "drawingPdfDocumentResult" : "pdfDocumentResult");
         } catch (Exception e) {
             pendingCall = null;
+            capturePdfPageImages = false;
             call.reject("PDF निवडता आला नाही: " + e.getMessage());
         }
     }
 
     @ActivityCallback
+    private void drawingPdfDocumentResult(PluginCall call, ActivityResult result) {
+        handlePdfDocumentResult(call, result);
+    }
+
+    @ActivityCallback
     private void pdfDocumentResult(PluginCall call, ActivityResult result) {
+        handlePdfDocumentResult(call, result);
+    }
+
+    private void handlePdfDocumentResult(PluginCall call, ActivityResult result) {
         if (pendingCall == null) return;
         if (result == null || result.getResultCode() != android.app.Activity.RESULT_OK
                 || result.getData() == null || result.getData().getData() == null) {
@@ -136,15 +167,15 @@ public class ScreenUnderstandingPlugin extends Plugin {
             if (pdfDescriptor == null) throw new IllegalStateException("PDF फाइल उघडता आली नाही.");
             pdfRenderer = new PdfRenderer(pdfDescriptor);
             pdfTotalPageCount = pdfRenderer.getPageCount();
-            pdfPageCount = Math.min(pdfTotalPageCount, 10);
+            pdfPageCount = Math.min(pdfTotalPageCount, 25);
             if (pdfPageCount == 0) throw new IllegalStateException("PDF मध्ये पृष्ठे नाहीत.");
             pdfPageIndex = 0;
             pdfText.setLength(0);
             pdfDevanagariRecognizer = TextRecognition.getClient(
                     new DevanagariTextRecognizerOptions.Builder().build());
             pdfLatinRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
-            timeout = () -> finishWithError("PDF वाचण्यासाठी वेळ लागला. लहान PDF पुन्हा निवडा.");
-            handler.postDelayed(timeout, 90000);
+            timeout = () -> finishWithError("PDF वाचण्यासाठी वेळ लागला. कमी पानांचा किंवा स्पष्ट PDF पुन्हा निवडा.");
+            handler.postDelayed(timeout, 180000);
             readNextPdfPage();
         } catch (Exception e) {
             finishWithError("PDF वाचता आला नाही: " + e.getMessage());
@@ -168,13 +199,21 @@ public class ScreenUnderstandingPlugin extends Plugin {
             response.put("message", "PDF मधील मजकूर वाचला.");
             response.put("pagesRead", pdfPageCount);
             response.put("totalPages", pdfTotalPageCount);
+            if (capturePdfPageImages) {
+                JSArray images = new JSArray();
+                for (String image : pdfPageImages) images.put(image);
+                response.put("pageImages", images);
+            }
+            pdfPageImages.clear();
+            pdfImageBytes = 0;
+            capturePdfPageImages = false;
             call.resolve(response);
             return;
         }
         PdfRenderer.Page page = null;
         try {
             page = pdfRenderer.openPage(pdfPageIndex);
-            float scale = Math.min(1f, Math.min(1600f / page.getWidth(), 2200f / page.getHeight()));
+            float scale = Math.min(2f, Math.min(2200f / page.getWidth(), 3000f / page.getHeight()));
             int width = Math.max(1, Math.round(page.getWidth() * scale));
             int height = Math.max(1, Math.round(page.getHeight() * scale));
             Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
@@ -193,6 +232,20 @@ public class ScreenUnderstandingPlugin extends Plugin {
                 pdfText.append("पृष्ठ ").append(currentPage).append("\n");
                 if (!devanagari[0].isEmpty()) pdfText.append(devanagari[0]).append("\n");
                 if (!latin[0].isEmpty() && !latin[0].equals(devanagari[0])) pdfText.append(latin[0]);
+                if (capturePdfPageImages && shouldCapturePdfPage(currentPage)) {
+
+                    String pageImage = encodePdfPageImage(pageBitmap);
+
+                    if (pageImage != null && pdfImageBytes + pageImage.length() <= 1100000) {
+
+                        pdfPageImages.add(pageImage);
+
+                        pdfImageBytes += pageImage.length();
+
+                    }
+
+                }
+
                 pageBitmap.recycle();
                 pdfPageIndex++;
                 readNextPdfPage();
@@ -209,6 +262,74 @@ public class ScreenUnderstandingPlugin extends Plugin {
             finishWithError("PDF पृष्ठ वाचताना त्रुटी: " + e.getMessage());
         }
     }
+
+    private boolean shouldCapturePdfPage(int pageNumber) {
+
+
+        int middle = (pdfPageCount + 1) / 2;
+
+
+        return pageNumber == 1 || pageNumber == middle || pageNumber == pdfPageCount;
+
+
+    }
+
+
+
+    private String encodePdfPageImage(Bitmap source) {
+
+
+        Bitmap scaled = null;
+
+
+        try {
+
+
+            float factor = Math.min(1f, 1100f / Math.max(source.getWidth(), source.getHeight()));
+
+
+            int width = Math.max(1, Math.round(source.getWidth() * factor));
+
+
+            int height = Math.max(1, Math.round(source.getHeight() * factor));
+
+
+            scaled = Bitmap.createScaledBitmap(source, width, height, true);
+
+
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+
+            if (!scaled.compress(Bitmap.CompressFormat.JPEG, 48, output)) return null;
+
+
+            byte[] bytes = output.toByteArray();
+
+
+            if (bytes.length > 260000) return null;
+
+
+            return "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP);
+
+
+        } catch (Exception ignored) {
+
+
+            return null;
+
+
+        } finally {
+
+
+            if (scaled != null && scaled != source && !scaled.isRecycled()) scaled.recycle();
+
+
+        }
+
+
+    }
+
+
 
     private void closePdfResources() {
         if (pdfDevanagariRecognizer != null) { pdfDevanagariRecognizer.close(); pdfDevanagariRecognizer = null; }
@@ -372,6 +493,9 @@ public class ScreenUnderstandingPlugin extends Plugin {
         closeImageRecognizers();
         closeImageLabeler();
         closePdfResources();
+        pdfPageImages.clear();
+        pdfImageBytes = 0;
+        capturePdfPageImages = false;
         if (timeout != null) handler.removeCallbacks(timeout);
         try {
             getContext().stopService(new Intent(getContext(), ShivamScreenCaptureService.class));

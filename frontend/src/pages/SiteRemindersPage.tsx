@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Bell, CalendarDays, Check, Clock3, MapPin, Plus, Trash2, Volume2 } from "lucide-react";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { useTtsStore } from "../lib/tts";
+import { createSiteVisit, fetchSiteVisits, type SiteVisit } from "../lib/api";
 
 type SiteReminder = { id: string; title: string; site: string; date: string; time: string; done: boolean; createdAt: number };
 interface SiteReminderApi {
@@ -27,6 +28,52 @@ export function SiteRemindersPage() {
   const [time, setTime] = useState("08:00");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [visits, setVisits] = useState<SiteVisit[]>([]);
+  const [visitTitle, setVisitTitle] = useState("");
+  const [visitSite, setVisitSite] = useState("");
+  const [visitDate, setVisitDate] = useState(today());
+  const [observations, setObservations] = useState("");
+  const [nextAction, setNextAction] = useState("");
+  const [visitSaving, setVisitSaving] = useState(false);
+  const [visitError, setVisitError] = useState("");
+  const [visitLoading, setVisitLoading] = useState(true);
+
+
+
+  useEffect(() => {
+    let active = true;
+    void fetchSiteVisits().then(data => {
+      if (active) setVisits(data);
+    }).catch(e => {
+      if (active) setVisitError(e instanceof Error ? e.message : "साइट नोंदी मिळाल्या नाहीत.");
+    }).finally(() => {
+      if (active) setVisitLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const saveVisit = async () => {
+    if (!visitTitle.trim() || !observations.trim()) {
+      setVisitError("भेटीचे शीर्षक आणि निरीक्षणे लिहा.");
+      return;
+    }
+    setVisitSaving(true);
+    setVisitError("");
+    try {
+      const saved = await createSiteVisit({
+        title: visitTitle.trim(), site: visitSite.trim(),
+        visit_date: visitDate, observations: observations.trim(),
+        next_action: nextAction.trim()
+      });
+      setVisits(old => [saved, ...old]);
+      setVisitTitle(""); setVisitSite(""); setVisitDate(today());
+      setObservations(""); setNextAction("");
+    } catch (e) {
+      setVisitError(e instanceof Error ? e.message : "नोंद जतन करता आली नाही.");
+    } finally {
+      setVisitSaving(false);
+    }
+  };
 
   const persist = (next: SiteReminder[]) => { setItems(next); localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); };
   const upcoming = useMemo(() => [...items].filter(x => !x.done).sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time)), [items]);
@@ -98,6 +145,33 @@ export function SiteRemindersPage() {
         <button onClick={()=>void complete(item)} title="पूर्ण झाले" className="p-2 rounded-lg" style={{color:"var(--color-success)"}}><Check size={17}/></button><button onClick={()=>void remove(item)} title="हटवा" className="p-2 rounded-lg" style={{color:"var(--color-error)"}}><Trash2 size={16}/></button>
       </article>)}
     </section>
+
+        <section className="rounded-xl p-4 flex flex-col gap-3" style={{background:"var(--color-bg-secondary)",border:"1px solid var(--color-border)"}}>
+          <div>
+            <h2 className="font-semibold">Site Visit Memory</h2>
+            <p className="text-xs mt-1" style={{color:"var(--color-text-secondary)"}}>साइट भेटीतील निरीक्षणे आणि पुढील कृती जतन करा.</p>
+          </div>
+          <input value={visitTitle} onChange={e=>setVisitTitle(e.target.value)} maxLength={180} placeholder="भेटीचे शीर्षक — उदा. स्लॅब तपासणी" className="rounded-lg px-3 py-2 bg-transparent border text-sm" style={{borderColor:"var(--color-border)"}}/>
+          <input value={visitSite} onChange={e=>setVisitSite(e.target.value)} maxLength={160} placeholder="साइट / क्लायंटचे नाव" className="rounded-lg px-3 py-2 bg-transparent border text-sm" style={{borderColor:"var(--color-border)"}}/>
+          <label className="text-xs flex flex-col gap-1" style={{color:"var(--color-text-secondary)"}}>भेटीची तारीख
+            <input type="date" value={visitDate} onChange={e=>setVisitDate(e.target.value)} className="rounded-lg px-3 py-2 bg-transparent border text-sm" style={{color:"var(--color-text)",borderColor:"var(--color-border)"}}/>
+          </label>
+          <textarea value={observations} onChange={e=>setObservations(e.target.value)} maxLength={12000} rows={4} placeholder="साइटवरील निरीक्षणे, कामाची स्थिती..." className="rounded-lg px-3 py-2 bg-transparent border text-sm resize-y" style={{borderColor:"var(--color-border)"}}/>
+          <textarea value={nextAction} onChange={e=>setNextAction(e.target.value)} maxLength={2000} rows={2} placeholder="पुढील कृती / फॉलो-अप (ऐच्छिक)" className="rounded-lg px-3 py-2 bg-transparent border text-sm resize-y" style={{borderColor:"var(--color-border)"}}/>
+          <div className="flex justify-end"><button onClick={()=>void saveVisit()} disabled={visitSaving} className="px-4 py-2 rounded-lg text-sm" style={{background:"var(--color-accent)",color:"var(--color-on-accent)",opacity:visitSaving?0.6:1}}>{visitSaving?"जतन होत आहे...":"भेटीची नोंद जतन करा"}</button></div>
+          {visitError && <p role="alert" className="text-xs" style={{color:"var(--color-error)"}}>{visitError}</p>}
+        </section>
+        <section className="flex flex-col gap-2">
+          <h2 className="font-semibold">जतन केलेल्या साइट भेटी</h2>
+          {visitLoading && <p className="text-sm">नोंदी लोड होत आहेत...</p>}
+          {!visitLoading && visits.length===0 && <p className="text-sm p-3 rounded-lg">अजून साइट भेटींची नोंद नाही.</p>}
+          {visits.map(v=><article key={v.id} className="rounded-xl p-3 flex flex-col gap-2" style={{background:"var(--color-bg-secondary)",border:"1px solid var(--color-border)"}}>
+            <div className="flex items-start justify-between gap-2"><h3 className="font-medium text-sm">{v.title}</h3><span className="text-[11px]">{v.visit_date || "तारीख नाही"}</span></div>
+            {v.site && <p className="text-xs flex items-center gap-1"><MapPin size={12}/>{v.site}</p>}
+            <p className="text-sm whitespace-pre-wrap">{v.observations}</p>
+            {v.next_action && <p className="text-xs whitespace-pre-wrap">पुढील कृती: {v.next_action}</p>}
+          </article>)}
+        </section>
     {items.some(x=>x.done) && <section className="flex flex-col gap-2"><h2 className="font-semibold text-sm" style={{color:"var(--color-text-secondary)"}}>पूर्ण झालेली कामे</h2>{items.filter(x=>x.done).map(item=><div key={item.id} className="flex items-center justify-between gap-2 text-sm p-3 rounded-lg opacity-60" style={{background:"var(--color-bg-secondary)"}}><span className="line-through">{item.title} {item.site && "— "+item.site}</span><button onClick={()=>void remove(item)}><Trash2 size={15}/></button></div>)}</section>}
   </div>;
 }

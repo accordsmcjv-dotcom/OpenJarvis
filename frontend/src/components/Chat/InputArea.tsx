@@ -1,12 +1,12 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { Send, Square, Paperclip, Search, Camera, X, ScanEye, FileText, Image as ImageIcon, Ruler } from 'lucide-react';
+import { Send, Square, Paperclip, Search, Camera, X, ScanEye, FileText, Image as ImageIcon, Ruler, Clipboard } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore, generateId } from '../../lib/store';
 import { streamChat, streamResearch } from '../../lib/sse';
 import { apiFetch, fetchSavings, getBase } from '../../lib/api';
 import { listConnectors, getSyncStatus } from '../../lib/connectors-api';
 import { serializeToolCallArguments } from '../../lib/tool-call';
-import { findShivamContacts, placeShivamCall, openShivamMessageComposer, searchShivamYouTube, type ShivamContact } from '../../lib/shivam-calls';
+import { findShivamContacts, placeShivamCall, openShivamMessageComposer, searchShivamYouTube, type ShivamContact, openShivamApp, openLastShivamApp } from '../../lib/shivam-calls';
 import {
   engineFromCompletionChunk,
   resolveChatEngine,
@@ -14,6 +14,33 @@ import {
 import { MicButton } from './MicButton';
 import { useTtsStore } from '../../lib/tts';
 import { useSpeech } from '../../hooks/useSpeech';
+
+function normalizeShivamVoiceText(text: string): string {
+  let value = String(text ?? '')
+    .normalize('NFKC')
+    .toLocaleLowerCase('mr-IN')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[!?.,;:।॥]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const aliases: Array<[RegExp, string]> = [
+    [/(?<![a-z0-9])you\s+tube(?![a-z0-9])/g, 'youtube'],
+    [/(?<![a-z0-9])whats\s+app(?![a-z0-9])/g, 'whatsapp'],
+    [/(?<![a-z0-9])chalu\s+kara(?![a-z0-9])/g, 'chalu kar'],
+    [/(?<![a-z0-9])suru\s+kara(?![a-z0-9])/g, 'suru kar'],
+    [/(?<![a-z0-9])band\s+kara(?![a-z0-9])/g, 'band kar'],
+    [/(?<![a-z0-9])open\s+kara(?![a-z0-9])/g, 'open kar'],
+    [/(?<![a-z0-9])lava(?![a-z0-9])/g, 'lav'],
+    [/(?<![a-z0-9])kara(?![a-z0-9])/g, 'kar'],
+  ];
+
+  for (const [pattern, replacement] of aliases) {
+    value = value.replace(pattern, replacement);
+  }
+
+  return value.replace(/\s+/g, ' ').trim();
+}
 
 interface ShivamNavigationApi {
   openNavigation(options: { destination: string; mode: 'driving' | 'bicycling' | 'walking' }): Promise<{ opened: boolean; travelMode: string }>;
@@ -32,11 +59,21 @@ interface ShivamNavigationApi {
 const ShivamNavigation = registerPlugin<ShivamNavigationApi>('ShivamDevice');
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
+
+interface ShivamClipboardApi {
+  readClipboard(): Promise<{ text: string }>;
+}
+const ShivamClipboard = registerPlugin<ShivamClipboardApi>('ShivamDevice');
+async function readShivamClipboard() {
+  return ShivamClipboard.readClipboard();
+}
+
 interface ShivamScreenUnderstandingApi {
   captureAndReadScreen(): Promise<{ text: string; message: string }>;
   pickImageAndRead(): Promise<{ text: string; message: string }>;
   pickImageAndDescribe(): Promise<{ text: string; message: string }>;
   pickPdfAndRead(): Promise<{ text: string; message: string; pagesRead: number; totalPages: number }>;
+  pickDrawingPdfAndRead(): Promise<{ text: string; message: string; pagesRead: number; totalPages: number; pageImages?: string[] }>;
 }
 const ShivamScreenUnderstanding = registerPlugin<ShivamScreenUnderstandingApi>('ScreenUnderstanding');
 
@@ -131,7 +168,12 @@ function useResearchCorpusSync(enabled: boolean): {
 
 export function InputArea() {
   const [input, setInput] = useState('');
+  const [clipboardText, setClipboardText] = useState('');
+  const [quickCaptureMode, setQuickCaptureMode] = useState<'task' | 'reminder' | null>(null);
+  const [quickCaptureDue, setQuickCaptureDue] = useState('');
+  const [quickCaptureSaving, setQuickCaptureSaving] = useState(false);
   const [cameraPhoto, setCameraPhoto] = useState<string | null>(null);
+  const [pendingDrawingImages, setPendingDrawingImages] = useState<string[]>([]);
   const [documentAction, setDocumentAction] = useState<string | null>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const previousOutfitPhotoRef = useRef<string | null>(null);
@@ -383,7 +425,7 @@ export function InputArea() {
       setInput('');
     };
 
-    const normalized = content.toLocaleLowerCase('mr-IN').replace(/[!?.,]/g, ' ').replace(/[ ]+/g, ' ').trim();
+    const normalized = normalizeShivamVoiceText(content);
     const deviceStatusIntent = /(फोनची स्थिती|फोनची माहिती|फोनबद्दल सांग|फोन बद्दल सांग|फोनची बॅटरी|बॅटरी किती|battery किती|battery kiti|battery status|फोनची storage|स्टोरेज किती|storage किती|storage kiti|ram किती|रॅम किती|ram kiti|wifi status|wifi chi sthiti|वायफायची स्थिती|हेडफोन जोडले|headphone jodale|ringer status|सायलेंट मोड|डू नॉट डिस्टर्ब|फोन लॉक आहे|device status|phone status|phone chi sthiti|phone chi mahiti|phone baddal sang|phone status sang)/.test(normalized);
     if (deviceStatusIntent && Capacitor.isNativePlatform()) {
       try {
@@ -435,9 +477,24 @@ export function InputArea() {
     const digitText = content.replace(/[०-९]/g, (digit) => String('०१२३४५६७८९'.indexOf(digit)));
     const spokenNumber = digitText.replace(/[^0-9]/g, '');
     const isPhoneNumber = spokenNumber.length >= 7 && spokenNumber.length <= 15;
-    if (/^(कॅमेरा|camera)( उघड| सुरू कर| चालू कर| open| open kar| chalu kar| suru kar| ughad)?$/.test(normalized) || /^(फोटो काढ|photo ghe|photo kadh)$/.test(normalized)) {
+    if (/^(कॅमेरा|camera)( उघड| सुरू कर| चालू कर| open| open kar| chalu kar| suru kar| ughad)?$/.test(normalized)) {
+      if (Capacitor.isNativePlatform()) {
+        try {
+          const result = await openShivamApp('camera');
+          speakCallReply(`${result.appName} उघडत आहे.`);
+        } catch (error) {
+          speakCallReply(error instanceof Error ? error.message : 'Camera उघडता आला नाही.');
+        }
+      } else {
+        cameraInputRef.current?.click();
+        speakCallReply('कॅमेरा उघडत आहे.');
+      }
+      return;
+    }
+
+    if (/^(फोटो काढ|photo ghe|photo kadh)$/.test(normalized)) {
       cameraInputRef.current?.click();
-      speakCallReply('कॅमेरा उघडत आहे. फोटो काढून झाल्यावर मी कपड्यांचा लूक तपासेन.');
+      speakCallReply('फोटो काढण्यासाठी कॅमेरा सुरू करत आहे.');
       return;
     }
 
@@ -651,11 +708,89 @@ export function InputArea() {
       return;
     }
 
+    // General app launcher; dedicated YouTube and WhatsApp flows remain intact.
+
+    const lastAppIntent = /(मागचा अॅप|मागचा app|मागील अॅप|मागील app|शेवटचा अॅप|शेवटचा app|last app|previous app|magcha app|magil app|punha ughad)/.test(normalized);
+
+    const appOpenAction = /(उघड|उघडा|सुरू कर|चालू कर|open|launch|ughad|suru kar|chalu kar)/.test(normalized);
+
+    const hasVideoRequest = /(गाणं|गाणे|गाना|गीत|song|video|व्हिडिओ|विडिओ|लाव|लावा|play|प्ले)/.test(normalized);
+
+    const hasWhatsAppMessage = /(message|मेसेज|संदेश|पाठव|पाठवा|contact|संपर्क)/.test(normalized);
+
+
+    const appTargets: Array<[string, RegExp]> = [
+
+      ["youtube", /youtube|यूट्यूब|यु ट्यूब/],
+
+      ["whatsapp", /whatsapp|व्हॉट्स ?अॅप|वॉट्स ?अॅप|व्हाट्स ?अॅप|वाट्स ?अॅप/],
+
+      ["chrome", /chrome|क्रोम/],
+
+      ["gmail", /gmail|जीमेल/],
+
+      ["maps", /google maps|maps|नकाशे/],
+
+      ["calendar", /calendar|कॅलेंडर/],
+
+      ["photos", /google photos|photos|फोटो/],
+
+      ["files", /file manager|files|फाइल्स/],
+
+      ["camera", /camera|कॅमेरा/],
+
+      ["settings", /settings|setting|सेटिंग्स?|सेटिंग/],
+
+      ["phone", /phone|dialer|फोन/],
+
+    ];
+
+
+    const requestedApp = appTargets.find(([, pattern]) => pattern.test(normalized));
+
+    const shouldOpenApp = lastAppIntent || (
+
+      appOpenAction &&
+
+      !!requestedApp &&
+
+      !(requestedApp[0] === "youtube" && hasVideoRequest) &&
+
+      !(requestedApp[0] === "whatsapp" && hasWhatsAppMessage)
+
+    );
+
+
+    if (shouldOpenApp && Capacitor.isNativePlatform()) {
+
+      try {
+
+        const result = lastAppIntent
+
+          ? await openLastShivamApp()
+
+          : await openShivamApp(requestedApp![0]);
+
+        speakCallReply(`${result.appName} उघडत आहे.`);
+
+      } catch (error) {
+
+        speakCallReply(error instanceof Error ? error.message : 'App उघडता आला नाही.');
+
+      }
+
+      return;
+
+    }
+
+
     const youtubeIntent = /(youtube|यूट्यूब|यु ट्यूब)/.test(normalized)
-      && /(गाणं|गाणे|गाना|गीत|song|video|व्हिडिओ|विडिओ|लाव|लावा|चालू|play|प्ले|सुरू|बघ|दाखव)/.test(normalized);
+      && (/(गाणं|गाणे|गाना|गीत|song|video|व्हिडिओ|विडिओ|लाव|लावा|चालू|play|प्ले|सुरू|बघ|दाखव)/.test(normalized)
+        || /(^|[^a-z0-9])(?:gana|gane|geet|lav|lava|chalu|suru|kar|kara|bagh|dakhav)(?=$|[^a-z0-9])/.test(normalized));
     if (youtubeIntent) {
       const query = normalized
         .replace(/(youtube|यूट्यूब|यु ट्यूब|ला|वर|हे|हा|ही|ते|तो|गाणं|गाणे|गाना|गीत|song|video|व्हिडिओ|विडिओ|लाव|लावा|चालू|कर|करा|play|प्ले|सुरू|बघ|दाखव|मला|जरा|शिवम|shivam|please|now)/g, ' ')
+        .replace(/(^|[^a-z0-9])(?:gana|gane|geet|lav|lava|chalu|suru|kar|kara|bagh|dakhav)(?=$|[^a-z0-9])/g, '$1 ')
         .replace(/[ ]+/g, ' ').trim();
       if (query.length < 2) {
         speakCallReply('शिवम विचारतोय, कोणते गाणे किंवा व्हिडिओ लावू? नाव सांगा.');
@@ -708,7 +843,8 @@ export function InputArea() {
     }
 
     const callIntent = /(कॉल|फोन|call|phone)/.test(normalized)
-      && /(कर|करा|लाव|लावा|lav|kar|call|phone)/.test(normalized);
+      && (/(कर|करा|लाव|लावा|call|phone)/.test(normalized)
+        || /(^|[^a-z0-9])(?:lav|kar)(?=$|[^a-z0-9])/.test(normalized));
     if (callIntent) {
       if (isPhoneNumber) {
         const selected = { name: 'या नंबरवर', number: spokenNumber };
@@ -717,7 +853,8 @@ export function InputArea() {
         return;
       }
       const target = normalized
-        .replace(/(मला|जरा|शिवम|shivam|त्याला|तिला|याला|हिला|त्यांना|यांना|फोन|कॉल|call|phone|लाव|लावा|कर|करा|lav|kara|kar|please|now)/g, ' ')
+        .replace(/(मला|जरा|शिवम|shivam|त्याला|तिला|याला|हिला|त्यांना|यांना|फोन|कॉल|call|phone|लाव|लावा|कर|करा|please|now)/g, ' ')
+        .replace(/(^|[^a-z0-9])(?:lav|kara|kar)(?=$|[^a-z0-9])/g, '$1 ')
         .replace(/(^|\s)(ला|la|या|नंबरवर|नंबर|number|var)(?=\s|$)/g, ' ')
         .replace(/[ ]+/g, ' ').trim();
       setPendingCall({ stage: 'contact', contacts: [] });
@@ -780,6 +917,18 @@ export function InputArea() {
       apiMessages[apiMessages.length - 1].content = parts;
       previousOutfitPhotoRef.current = cameraPhoto;
       setCameraPhoto(null);
+    }
+
+    if (pendingDrawingImages.length > 0 && apiMessages.length > 0) {
+      const lastMessage = apiMessages[apiMessages.length - 1];
+      const drawingParts: Array<Record<string, unknown>> = Array.isArray(lastMessage.content)
+        ? [...lastMessage.content]
+        : [{ type: 'text', text: String(lastMessage.content ?? content) }];
+      for (const pageImage of pendingDrawingImages) {
+        drawingParts.push({ type: 'image_url', image_url: { url: pageImage } });
+      }
+      lastMessage.content = drawingParts;
+      setPendingDrawingImages([]);
     }
 
     const assistantMsg: ChatMessage = {
@@ -1159,6 +1308,7 @@ export function InputArea() {
     pendingCall,
     pendingMessage,
     cameraPhoto,
+    pendingDrawingImages,
   ]);
 
   sendVoiceCommandRef.current = (command: string) => { void sendMessage(command); };
@@ -1172,18 +1322,19 @@ export function InputArea() {
     const labels = { screen: 'स्क्रीन वाचत आहे…', pdf: 'PDF वाचत आहे…', 'image-text': 'फोटोतील मजकूर वाचत आहे…', 'image-describe': 'फोटोचे विश्लेषण करत आहे…', 'drawing-pdf': 'बांधकामाचे Drawing PDF वाचत आहे…', 'drawing-image': 'बांधकामाच्या Drawing मधील मजकूर वाचत आहे…' };
     setDocumentAction(labels[kind]);
     try {
-      const result: { text: string; message: string; pagesRead?: number; totalPages?: number } = kind === 'screen'
+      const result: { text: string; message: string; pagesRead?: number; totalPages?: number; pageImages?: string[] } = kind === 'screen'
         ? await ShivamScreenUnderstanding.captureAndReadScreen()
         : kind === 'pdf'
           ? await ShivamScreenUnderstanding.pickPdfAndRead()
            : kind === 'image-text' || kind === 'drawing-image'
             ? await ShivamScreenUnderstanding.pickImageAndRead()
             : kind === 'drawing-pdf'
-              ? await ShivamScreenUnderstanding.pickPdfAndRead()
+              ? await ShivamScreenUnderstanding.pickDrawingPdfAndRead()
               : await ShivamScreenUnderstanding.pickImageAndDescribe();
       const text = (result.text || '').trim();
+      if (kind === 'drawing-pdf') setPendingDrawingImages(result.pageImages ?? []);
       if (!text) throw new Error('वाचता येण्याजोगी माहिती मिळाली नाही.');
-      const drawingPrompt = 'तुम्ही माझे बांधकाम साइट आणि Drawing Assistant आहात. Drawing मधील उपलब्ध मजकूर आणि माहिती सोप्या, स्पष्ट मराठीत समजावून सांगा. उत्तर या क्रमाने द्या: (1) Drawing चा प्रकार — Plan, Elevation, Section, Architectural की Structural; (2) दिसणाऱ्या खोल्या, जागा, grid, levels आणि notes; (3) स्पष्ट वाचता येणारी मोजमापे आणि त्यांची units; (4) या Drawing नुसार साइटवर कोणते काम समजते आणि कामाचा साधारण क्रम; (5) साइटवर प्रत्यक्ष तपासायच्या गोष्टी; (6) अस्पष्ट किंवा पडताळणी आवश्यक असलेली माहिती. प्रत्येक माप Drawing मध्ये जसे दिसते तसेच लिहा; scale वरून अंदाजे माप काढू नका. OCR मध्ये अक्षरे/अंक चुकीचे असण्याची शक्यता असल्यास ते स्पष्ट सांगा. मजकूर नसलेली चिन्हे किंवा तपशील स्वतःहून ओळखल्याचा दावा करू नका. Structural Drawing मध्ये beam, column, footing, slab, steel किंवा reinforcement चे अंतिम design/size/safety ठरवू नका; त्यासाठी मंजूर Drawing आणि structural engineer ची पडताळणी आवश्यक आहे. माहिती अपुरी असल्यास नेमका कोणता भाग स्पष्ट फोटो किंवा पूर्ण Drawing मध्ये हवा ते सांगा.\\n\\nOCR मधून मिळालेला मजकूर:\\n';
+      const drawingPrompt = 'तुम्ही माझे बांधकाम साइट आणि Drawing Assistant आहात. उपलब्ध PDF पानांच्या प्रतिमा प्रत्यक्ष पाहून Plan layout, भिंती, दरवाजे, खिडक्या, grid, dimensions, levels, symbols, section आणि elevation यांचे निरीक्षण करा. प्रतिमेत स्पष्ट दिसणारी माहिती आणि अंदाज/अस्पष्ट माहिती वेगळी सांगा. प्रतिमेत न दिसणारे तपशील गृहीत धरू नका.  Drawing मधील उपलब्ध मजकूर आणि माहिती सोप्या, स्पष्ट मराठीत समजावून सांगा. उत्तर या क्रमाने द्या: (1) Drawing चा प्रकार — Plan, Elevation, Section, Architectural की Structural; (2) दिसणाऱ्या खोल्या, जागा, grid, levels आणि notes; (3) स्पष्ट वाचता येणारी मोजमापे आणि त्यांची units; (4) या Drawing नुसार साइटवर कोणते काम समजते आणि कामाचा साधारण क्रम; (5) साइटवर प्रत्यक्ष तपासायच्या गोष्टी; (6) अस्पष्ट किंवा पडताळणी आवश्यक असलेली माहिती. प्रत्येक माप Drawing मध्ये जसे दिसते तसेच लिहा; scale वरून अंदाजे माप काढू नका. OCR मध्ये अक्षरे/अंक चुकीचे असण्याची शक्यता असल्यास ते स्पष्ट सांगा. मजकूर नसलेली चिन्हे किंवा तपशील स्वतःहून ओळखल्याचा दावा करू नका. Structural Drawing मध्ये beam, column, footing, slab, steel किंवा reinforcement चे अंतिम design/size/safety ठरवू नका; त्यासाठी मंजूर Drawing आणि structural engineer ची पडताळणी आवश्यक आहे. माहिती अपुरी असल्यास नेमका कोणता भाग स्पष्ट फोटो किंवा पूर्ण Drawing मध्ये हवा ते सांगा.\\n\\nOCR मधून मिळालेला मजकूर:\\n';
       const prefix = kind === 'drawing-pdf' || kind === 'drawing-image' ? drawingPrompt : kind === 'screen' ? 'माझ्या स्क्रीनवरील माहिती समजावून सांगा:' : kind === 'pdf' ? 'या PDF मधील माहिती समजावून सांगा:' : kind === 'image-text' ? 'या फोटोतील मजकूर वाचा आणि समजावून सांगा:' : 'या फोटोतील वस्तू आणि दृश्य ओळखा:';
       setInput(current => current ? current + '\n\n' + prefix + '\n' + text : prefix + '\n' + text);
       toast.success(kind === 'pdf' ? `PDF वाचला: ${result.pagesRead}/${result.totalPages} पाने` : result.message || 'माहिती चॅटमध्ये जोडली.');
@@ -1224,7 +1375,96 @@ export function InputArea() {
           </button>
           {Capacitor.isNativePlatform() && (
             <>
-              <button type="button" onClick={() => void runScreenTool('screen')} disabled={!!documentAction || streamState.isStreaming} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }} title="सध्याच्या स्क्रीनवरील मजकूर वाचा">
+              <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const result = await readShivamClipboard();
+                  const clipText = String(result?.text ?? '').trim();
+                  if (!clipText) {
+                    toast.info('Clipboard मध्ये मजकूर नाही.');
+                    return;
+                  }
+                  const limited = clipText.slice(0, 30000);
+                  setClipboardText(limited);
+                  setInput((current) => current ? current + '\n\n' + limited : limited);
+                  toast.success(clipText.length > 30000
+                    ? 'Clipboard मजकूर 30,000 अक्षरांपर्यंत आणला.'
+                    : 'Clipboard मजकूर चॅटमध्ये आणला.');
+                  textareaRef.current?.focus();
+                } catch (error) {
+                  toast.error(error instanceof Error ? error.message : 'Clipboard वाचता आला नाही.');
+                }
+              }}
+              disabled={streamState.isStreaming || modelLoading || !selectedModel}
+              title="Clipboard मजकूर चॅटमध्ये आणा"
+              aria-label="Clipboard मजकूर चॅटमध्ये आणा"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40"
+              style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}
+            >
+              <Clipboard size={12} /> Clipboard
+            </button>
+            {clipboardText && (
+              <>
+                <button type="button" onClick={() => { setInput(`या मजकुराचा सोप्या मराठीत मुद्देसूद सारांश द्या:\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>सारांश</button>
+                <button type="button" onClick={() => { setInput(`खालील मजकूर अचूक आणि नैसर्गिक मराठीत भाषांतरित करा:\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>मराठी भाषांतर</button>
+                <button type="button" onClick={() => { setInput(`खालील मजकुराला योग्य, नम्र आणि संदर्भानुसार उत्तराचा मसुदा तयार करा. फक्त मसुदा द्या; स्वतःहून पाठवू नका.\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>उत्तराचा मसुदा</button>
+              </>
+            )}
+{clipboardText && (
+  <div className="flex flex-wrap items-center gap-2 w-full">
+    <button type="button" disabled={quickCaptureSaving} onClick={async () => {
+      setQuickCaptureSaving(true);
+      try {
+        const response = await apiFetch('/v1/quick-capture', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'task', text: clipboardText }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'काम सेव्ह करता आले नाही.');
+        toast.success('Clipboard मधील मजकूर काम म्हणून सेव्ह केला.');
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'काम सेव्ह करता आले नाही.');
+      } finally {
+        setQuickCaptureSaving(false);
+      }
+    }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>
+      काम तयार करा
+    </button>
+    <button type="button" onClick={() => setQuickCaptureMode(quickCaptureMode === 'reminder' ? null : 'reminder')} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>
+      आठवण तयार करा
+    </button>
+    {quickCaptureMode === 'reminder' && (
+      <div className="flex flex-wrap items-center gap-2 w-full">
+        <input type="datetime-local" value={quickCaptureDue} onChange={(event) => setQuickCaptureDue(event.target.value)} className="rounded-lg px-2 py-1 text-xs" style={{ border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+        <button type="button" disabled={quickCaptureSaving || !quickCaptureDue} onClick={async () => {
+          setQuickCaptureSaving(true);
+          try {
+            const response = await apiFetch('/v1/quick-capture', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'reminder', text: clipboardText, due: new Date(quickCaptureDue).toISOString() }),
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || 'आठवण सेव्ह करता आली नाही.');
+            toast.success('Clipboard मधील मजकूर आठवण म्हणून सेव्ह केला.');
+            setQuickCaptureMode(null);
+            setQuickCaptureDue('');
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'आठवण सेव्ह करता आली नाही.');
+          } finally {
+            setQuickCaptureSaving(false);
+          }
+        }} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-accent)', color: 'var(--color-accent)' }}>
+          आठवण सेव्ह करा
+        </button>
+        <button type="button" onClick={() => { setQuickCaptureMode(null); setQuickCaptureDue(''); }} className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>रद्द करा</button>
+      </div>
+    )}
+  </div>
+)}
+<button type="button" onClick={() => void runScreenTool('screen')} disabled={!!documentAction || streamState.isStreaming} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }} title="सध्याच्या स्क्रीनवरील मजकूर वाचा">
                 <ScanEye size={12} /> स्क्रीन वाचा
               </button>
               <button type="button" onClick={() => void runScreenTool('pdf')} disabled={!!documentAction || streamState.isStreaming} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }} title="PDF मधील मजकूर वाचा">

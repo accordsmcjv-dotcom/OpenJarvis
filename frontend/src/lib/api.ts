@@ -1306,3 +1306,498 @@ export async function deleteNote(id: string): Promise<void> {
     throw new Error(data.error || "नोंद हटवता आली नाही");
   }
 }
+
+export interface DailyBriefingTask {
+  task: string;
+  done: boolean;
+}
+
+export interface DailyBriefingReminder {
+  id: string;
+  text: string;
+  due: number;
+  due_at: string;
+  repeat: 'daily' | 'weekly' | null;
+  overdue: boolean;
+}
+
+export interface DailyBriefing {
+  generated_at: string;
+  tasks: {
+    total: number;
+    pending: number;
+    completed: number;
+    items: DailyBriefingTask[];
+  };
+  reminders: {
+    total: number;
+    items: DailyBriefingReminder[];
+  };
+}
+
+export async function fetchDailyBriefing(): Promise<DailyBriefing> {
+  const res = await apiFetch('/v1/daily-briefing');
+  if (!res.ok) throw new Error(`Daily Briefing fetch failed: ${res.status}`);
+  return res.json();
+}
+
+
+export interface PriorityItem {
+  type: "task" | "reminder";
+  title: string;
+  priority: "urgent" | "high" | "normal";
+  reason: string;
+  due_at: string | null;
+}
+
+export interface PriorityBriefing {
+  generated_at: string;
+  urgent: number;
+  high: number;
+  total: number;
+  items: PriorityItem[];
+}
+
+export async function fetchPriorityBriefing(): Promise<PriorityBriefing> {
+  const res = await apiFetch("/v1/priority");
+  if (!res.ok) throw new Error(`Priority fetch failed: ${res.status}`);
+  return res.json();
+}
+
+export interface ProactiveSuggestion {
+  success: boolean;
+  generated_at: string;
+  count: number;
+  approval_required: boolean;
+  suggestions: Array<{ kind: string; title: string; action: string }>;
+}
+
+export async function fetchProactiveSuggestions(): Promise<ProactiveSuggestion> {
+  return apiFetch("/v1/proactive-suggestions").then(response => response.json() as Promise<ProactiveSuggestion>);
+}
+
+export async function createSmartReply(message: string, tone = "polite"): Promise<{ success: boolean; draft: string; sent: boolean }> {
+  const res = await apiFetch("/v1/smart-reply", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, tone }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "मसुदा तयार करता आला नाही");
+  return data;
+}
+
+export interface SmartRecallResult {
+  success: boolean;
+  query: string;
+  notes_count: number;
+  notes: Array<Record<string, unknown>>;
+  memory_count: number;
+  memories: Array<Record<string, unknown>>;
+}
+
+export async function fetchSmartRecall(query: string): Promise<SmartRecallResult> {
+  return apiFetch(`/v1/smart-recall?q=${encodeURIComponent(query)}`).then(response => response.json() as Promise<SmartRecallResult>);
+}
+
+export interface NightReview {
+  generated_at: string;
+  tasks: { pending_count: number; pending: string[]; completed_total: number; completion_dates_available: boolean };
+  notes: { today_count: number; items: { title: string; text: string }[] };
+  tomorrow_reminders: { count: number; items: { text: string; due_at: string }[] };
+}
+
+export async function fetchNightReview(): Promise<NightReview> {
+  const res = await apiFetch("/v1/night-review");
+  if (!res.ok) throw new Error(`Night Review failed: ${res.status}`);
+  return res.json();
+}
+
+export interface SiteVisit {
+  id: string; title: string; site: string; visit_date: string;
+  observations: string; next_action: string; created_at: string; updated_at: string;
+}
+
+export async function fetchSiteVisits(query = ""): Promise<SiteVisit[]> {
+  const params = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : "";
+  const res = await apiFetch(`/v1/site-visits${params}`);
+  if (!res.ok) throw new Error(`Site visits fetch failed: ${res.status}`);
+  const data = await res.json();
+  return Array.isArray(data.visits) ? data.visits : [];
+}
+
+export async function createSiteVisit(input: {
+  title: string; site: string; visit_date: string;
+  observations: string; next_action: string;
+}): Promise<SiteVisit> {
+  const res = await apiFetch("/v1/site-visits", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || "साइट व्हिजिट नोंद जतन करता आली नाही.");
+  }
+  return (await res.json()).visit;
+}
+
+export interface GovernmentSchemeSearch {
+  query: string;
+  answer: string;
+  sources: Array<{ title: string; url: string; content: string }>;
+  notice: string;
+}
+
+export async function searchGovernmentSchemes(query: string): Promise<GovernmentSchemeSearch> {
+  const res = await apiFetch("/v1/government-schemes/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || "सरकारी योजना शोधता आली नाही.");
+  }
+  return res.json();
+}
+
+
+export interface SmartActionSuggestion {
+  kind: "task" | "reminder";
+  title: string;
+  suggestion: string;
+  due_at?: string;
+  approval_required: boolean;
+}
+
+export async function fetchSmartActions(): Promise<{ suggestions: SmartActionSuggestion[] }> {
+  const res = await apiFetch('/v1/smart-actions');
+  if (!res.ok) throw new Error(`Smart actions failed: ${res.status}`);
+  return res.json();
+}
+
+export async function saveDecisionMemory(decision: string, confirmed: boolean): Promise<{ success: boolean }> {
+  const res = await apiFetch('/v1/decision-memory', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decision, confirmed }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'निर्णय जतन करता आला नाही.');
+  return data;
+}
+
+export async function actOnReminder(id: string, text: string, due: number, action: "complete" | "5" | "10" | "15" | "30" | "tomorrow"): Promise<{ success: boolean; message: string }> {
+  const res = await apiFetch('/v1/reminders/action', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, text, due, action }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'आठवणीवर कृती करता आली नाही.');
+  return data;
+}
+
+export interface SelfHealthCheck { name: string; status: "ok" | "warning" | "info"; detail: string; free_mb?: number; }
+export interface SelfHealthStatus { generated_at: string; status: "ok" | "warning"; warning_count: number; checks: SelfHealthCheck[]; }
+export async function fetchSelfHealth(): Promise<SelfHealthStatus> {
+  const res = await apiFetch("/v1/self-health");
+  if (!res.ok) throw new Error("Health माहिती मिळाली नाही.");
+  return res.json();
+}
+export interface AttentionItem { type: "task" | "reminder" | "approval"; title: string; level: "urgent" | "high" | "normal"; reason: string; due_at?: string; }
+export interface AttentionFilterResult { generated_at: string; urgent: number; high: number; total: number; items: AttentionItem[]; }
+export async function fetchAttentionFilter(): Promise<AttentionFilterResult> {
+  const res = await apiFetch("/v1/attention-filter");
+  if (!res.ok) throw new Error("Attention माहिती मिळाली नाही.");
+  return res.json();
+}
+
+export interface TimeOptimizerSuggestion {
+  title: string; reminder_text: string; current_due: string; suggested_due: string;
+  reason: string; requires_confirmation: boolean;
+}
+export interface TimeOptimizerResult {
+  generated_at: string; suggestions: TimeOptimizerSuggestion[];
+  conflicts: Array<{ first: string; second: string; time: string; reason: string }>;
+  automatic_reschedule: boolean;
+}
+export async function fetchTimeOptimizer(): Promise<TimeOptimizerResult> {
+  const res = await apiFetch("/v1/time-optimizer");
+  if (!res.ok) throw new Error("वेळ नियोजन माहिती मिळाली नाही.");
+  return res.json();
+}
+export async function rescheduleOptimizedReminder(input: {
+  text: string; old_due: number; new_due: number; confirmed: boolean;
+}): Promise<{ success: boolean; message: string }> {
+  const res = await apiFetch("/v1/time-optimizer/reschedule", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "वेळ बदलता आली नाही.");
+  return data;
+}
+export interface KnowledgeGraphResult {
+  success: boolean;
+  nodes: Array<{ id: string; type: string; label: string; source: string }>;
+  edges: Array<{ from: string; to: string; relation: string }>;
+  node_count: number; edge_count: number;
+}
+export async function fetchKnowledgeGraph(): Promise<KnowledgeGraphResult> {
+  const res = await apiFetch("/v1/knowledge-graph");
+  if (!res.ok) throw new Error("Knowledge Graph माहिती मिळाली नाही.");
+  return res.json();
+}
+export async function saveKnowledgeGraphLink(input: {
+  from: string; to: string; relation: string; confirmed: boolean;
+}): Promise<{ success: boolean }> {
+  const res = await apiFetch("/v1/knowledge-graph/link", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "संबंध जतन करता आला नाही.");
+  return data;
+}
+export interface RiskPredictorResult {
+  generated_at: string; risk_count: number; high: number;
+  automatic_actions_taken: boolean;
+  risks: Array<{ type: string; severity: string; title: string; reason: string; next_action?: string; due_at?: string }>;
+}
+export async function fetchRiskPredictor(): Promise<RiskPredictorResult> {
+  const res = await apiFetch("/v1/risk-predictor");
+  if (!res.ok) throw new Error("जोखीम माहिती मिळाली नाही.");
+  return res.json();
+}
+
+
+// SHIVAM Batch 28–30: Self Learning, Digital Twin, Deep Research
+export interface SelfLearningEntry {
+  id: string;
+  title: string;
+  value: string;
+  category: "preference" | "routine" | "workflow";
+  created_at: string;
+}
+export interface SelfLearningResult {
+  enabled: boolean;
+  entries: SelfLearningEntry[];
+  count: number;
+}
+export interface DigitalTwinResult {
+  enabled: boolean;
+  entry_count: number;
+  categories: Record<string, number>;
+  profile?: SelfLearningEntry[];
+  generated_at?: string;
+  inference?: boolean;
+  message?: string;
+}
+export interface DeepResearchResult {
+  success: boolean;
+  query: string;
+  summary: string;
+  findings: Array<{ title: string; summary: string; url: string }>;
+  sources: Array<{ title: string; summary: string; url: string }>;
+  generated_at: string;
+  note: string;
+}
+export async function fetchSelfLearning(): Promise<SelfLearningResult> {
+  const res = await apiFetch("/v1/self-learning");
+  if (!res.ok) throw new Error("Self Learning माहिती मिळाली नाही.");
+  return res.json();
+}
+export async function updateSelfLearning(input: {
+  action: "enable" | "disable" | "add" | "delete";
+  confirmed: boolean;
+  title?: string;
+  value?: string;
+  category?: "preference" | "routine" | "workflow";
+  id?: string;
+}): Promise<SelfLearningResult> {
+  const res = await apiFetch("/v1/self-learning", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Self Learning बदलता आले नाही.");
+  return data;
+}
+export async function fetchDigitalTwin(): Promise<DigitalTwinResult> {
+  const res = await apiFetch("/v1/digital-twin");
+  if (!res.ok) throw new Error("Digital Twin माहिती मिळाली नाही.");
+  return res.json();
+}
+export async function runDeepResearch(query: string, confirmed: boolean): Promise<DeepResearchResult> {
+  const res = await apiFetch("/v1/deep-research", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query, confirmed }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Deep Research पूर्ण झाले नाही.");
+  return data;
+}
+
+
+export interface WorkOrganizerItem { id:number; task:string; priority:"high"|"medium"|"normal"; reason:string; next_step:string; }
+export interface WorkOrganizerResult { items:WorkOrganizerItem[]; count:number; read_only:boolean; }
+export async function fetchWorkOrganizer():Promise<WorkOrganizerResult> {
+  const r=await apiFetch("/v1/work-organizer");
+  if(!r.ok) throw new Error("कामांची यादी मिळाली नाही.");
+  return r.json();
+}
+export async function createSmartDocument(input:{format:"word"|"excel";title:string;filename:string;content:string;confirmed:true}) {
+  const r=await apiFetch("/v1/documents/create",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
+  const data=await r.json();
+  if(!r.ok) throw new Error(data.error||"दस्तऐवज तयार करता आला नाही.");
+  return data as {success:boolean;filename:string;download_url:string;message:string};
+}
+
+
+export interface BusinessFollowup {
+  id: string; client: string; project: string; due_date: string;
+  note: string; status: "pending" | "completed";
+  created_at: string; updated_at: string;
+}
+
+export async function fetchBusinessFollowups(): Promise<BusinessFollowup[]> {
+  const res = await apiFetch("/v1/business-followups");
+  if (!res.ok) throw new Error("क्लायंट फॉलो-अप मिळवता आले नाहीत.");
+  const data = await res.json();
+  return Array.isArray(data.items) ? data.items : [];
+}
+
+export async function createBusinessFollowup(input: {
+  client: string; project: string; due_date: string; note: string;
+}): Promise<BusinessFollowup> {
+  const res = await apiFetch("/v1/business-followups", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "फॉलो-अप जतन करता आला नाही.");
+  return data.item;
+}
+
+export async function completeBusinessFollowup(id: string): Promise<void> {
+  const res = await apiFetch("/v1/business-followups", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "complete", id }),
+  });
+  if (!res.ok) throw new Error("फॉलो-अप पूर्ण करता आला नाही.");
+}
+
+
+// SHIVAM Features 40-42: Email, Calendar, Finance
+export async function fetchShivamEmailDrafts() {
+ const r=await apiFetch("/v1/email-drafts"); if(!r.ok) throw new Error("ईमेल मसुदे मिळाले नाहीत."); return r.json();
+}
+export async function saveShivamEmailDraft(input:{to:string;subject:string;body:string}) {
+ const r=await apiFetch("/v1/email-drafts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
+ const d=await r.json(); if(!r.ok) throw new Error(d.error||"ईमेल मसुदा जतन झाला नाही."); return d;
+}
+export async function fetchShivamCalendar() {
+ const r=await apiFetch("/v1/calendar-events"); if(!r.ok) throw new Error("Calendar मिळाले नाही."); return r.json();
+}
+export async function addShivamCalendarEvent(input:{title:string;date:string;time:string;note:string}) {
+ const r=await apiFetch("/v1/calendar-events",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
+ const d=await r.json(); if(!r.ok) throw new Error(d.error||"कार्यक्रम जतन झाला नाही."); return d;
+}
+export async function fetchShivamFinance() {
+ const r=await apiFetch("/v1/finance"); if(!r.ok) throw new Error("आर्थिक माहिती मिळाली नाही."); return r.json();
+}
+export async function addShivamFinance(input:{type:"income"|"expense";amount:number;category:string;note:string;date:string}) {
+ const r=await apiFetch("/v1/finance",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
+ const d=await r.json(); if(!r.ok) throw new Error(d.error||"आर्थिक नोंद जतन झाली नाही."); return d;
+}
+
+
+// SHIVAM Feature 44: Read-only File Manager
+export async function fetchShivamFileManager(query="", type="all") {
+  const params = new URLSearchParams({query, type});
+  const r = await apiFetch(`/v1/file-manager?${params.toString()}`);
+  if (!r.ok) throw new Error("फाइल माहिती मिळाली नाही.");
+  return r.json();
+}
+
+
+// SHIVAM Feature 43: Smart Travel Planner
+export async function fetchShivamTravelPlans() {
+  const r = await apiFetch("/v1/travel-plans");
+  if (!r.ok) throw new Error("प्रवासाची माहिती मिळाली नाही.");
+  return r.json();
+}
+export async function addShivamTravelPlan(input: {
+  origin: string;
+  destination: string;
+  date: string;
+  mode: "car" | "bike" | "bus" | "train" | "flight" | "walk";
+  notes: string;
+  checklist: string[];
+}) {
+  const r = await apiFetch("/v1/travel-plans", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "प्रवासाची नोंद जतन झाली नाही.");
+  return d;
+}
+
+// SHIVAM Feature 48: Smart Workflow & Routine Automation
+export type ShivamWorkflowStep = {
+  id: string;
+  title: string;
+  done: boolean;
+};
+
+export type ShivamWorkflow = {
+  id: string;
+  title: string;
+  template: string;
+  steps: ShivamWorkflowStep[];
+  created_at: string;
+  updated_at: string;
+};
+
+export async function fetchShivamWorkflows(): Promise<{items: ShivamWorkflow[]; count: number}> {
+  const r = await apiFetch("/v1/workflows");
+  if (!r.ok) throw new Error("Workflow माहिती मिळाली नाही.");
+  return r.json();
+}
+
+export async function createShivamWorkflow(input: {title: string; template: string; steps: string[]}) {
+  const r = await apiFetch("/v1/workflows", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({action: "create", ...input}),
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "Workflow तयार झाला नाही.");
+  return d;
+}
+
+export async function updateShivamWorkflowStep(input: {workflow_id: string; step_id: string; done: boolean}) {
+  const r = await apiFetch("/v1/workflows", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({action: "update_step", ...input}),
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "Workflow टप्पा अद्ययावत झाला नाही.");
+  return d;
+}
+
+export async function deleteShivamWorkflow(workflow_id: string) {
+  const r = await apiFetch("/v1/workflows", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({action: "delete", workflow_id}),
+  });
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || "Workflow हटवता आला नाही.");
+  return d;
+}

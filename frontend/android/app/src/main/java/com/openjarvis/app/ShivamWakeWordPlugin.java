@@ -130,7 +130,7 @@ public class ShivamWakeWordPlugin extends Plugin {
                         return;
                     }
                     releaseCommandRecognizer();
-                    call.reject("मराठी आवाज ओळखता आला नाही. त्रुटी क्रमांक: " + error);
+                    call.reject(speechErrorMessage(error));
                 }
             });
 
@@ -145,7 +145,15 @@ public class ShivamWakeWordPlugin extends Plugin {
                         new ArrayList<>(java.util.Arrays.asList(
                                 "शिवम", "SHIVAM", "कॉल", "फोन", "व्हॉट्सॲप",
                                 "यूट्यूब", "मेसेज", "हवामान", "बदनेरा", "अमरावती",
-                                "श्रिरामपूर", "रिमाइंडर", "आठवण", "बॅटरी"
+                                "श्रीरामपूर", "रिमाइंडर", "आठवण", "बॅटरी",
+                                "youtube", "whatsapp", "google", "chrome",
+                                "call", "phone", "message", "weather",
+                                "reminder", "battery", "camera", "settings",
+                                "open", "close", "start", "stop",
+                                "ughad", "chalu kar", "suru kar", "band kar",
+                                "lav", "lava", "gana", "gane", "bagh",
+                                "aathav", "athav", "paus", "havaaman",
+                                "berij", "gunakar", "bhagakar", "hishob"
                         )));
             }
             request.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
@@ -179,6 +187,32 @@ public class ShivamWakeWordPlugin extends Plugin {
                 call.reject("आवाज ओळख थांबवता आली नाही: " + e.getMessage());
             }
         });
+    }
+
+
+    private String speechErrorMessage(int error) {
+        switch (error) {
+            case SpeechRecognizer.ERROR_AUDIO:
+                return "मायक्रोफोनमधून आवाज मिळण्यात अडचण आली.";
+            case SpeechRecognizer.ERROR_CLIENT:
+                return "आवाज ओळखण्याची विनंती थांबली. पुन्हा प्रयत्न करा.";
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
+                return "मायक्रोफोनची परवानगी द्या.";
+            case SpeechRecognizer.ERROR_NETWORK:
+                return "इंटरनेट कनेक्शनमध्ये अडचण आली.";
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+                return "इंटरनेटचा प्रतिसाद मिळण्यास वेळ लागला.";
+            case SpeechRecognizer.ERROR_NO_MATCH:
+                return "तुमचे बोलणे समजले नाही. थोडे स्पष्ट बोला.";
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
+                return "आवाज ओळखण्याची सेवा व्यस्त आहे. पुन्हा प्रयत्न करा.";
+            case SpeechRecognizer.ERROR_SERVER:
+                return "Speech Recognition सर्व्हरमध्ये अडचण आली.";
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
+                return "आवाज ऐकू आला नाही. पुन्हा बोला.";
+            default:
+                return "मराठी आवाज ओळखता आला नाही. त्रुटी क्रमांक: " + error;
+        }
     }
 
     private void destroyCommandRecognizer() {
