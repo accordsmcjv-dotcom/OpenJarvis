@@ -685,7 +685,7 @@ export function ChatArea() {
               <div className="shivam-glass-cell"><span className="shivam-glass-icon">⌁</span><span className="shivam-glass-label">NETWORK</span><b>{networkOnline ? networkType.toUpperCase() : 'OFFLINE'}</b></div>
               {deviceTelemetry?.wifiEnabled !== undefined && <div className="shivam-glass-cell"><span className="shivam-glass-icon">◉</span><span className="shivam-glass-label">WI-FI</span><b>{!deviceTelemetry.wifiEnabled ? 'बंद' : deviceTelemetry.wifiConnected ? 'जोडलेले' : 'चालू · जोडलेले नाही'}</b></div>}
               {deviceTelemetry?.headphonesConnected !== undefined && <div className="shivam-glass-cell"><span className="shivam-glass-icon">♫</span><span className="shivam-glass-label">BLUETOOTH / HEADPHONES</span><b>{deviceTelemetry.bluetoothAudioConnected ? 'Bluetooth हेडफोन जोडलेले' : deviceTelemetry.wiredHeadphonesConnected ? 'वायर्ड हेडफोन जोडलेले' : 'हेडफोन जोडलेले नाहीत'}</b></div>}
-              <div className="shivam-glass-cell"><span className="shivam-glass-icon">◷</span><span className="shivam-glass-label">LOCAL TIME</span><b>{hudClock}</b></div>
+              <div className="shivam-glass-cell"><span className="shivam-glass-icon">◷</span><span className="shivam-glass-label">DATE · LOCAL TIME</span><b>{new Date().toLocaleDateString("mr-IN")} · {hudClock}</b></div>
               <div className="shivam-glass-cell">
                 <span className="shivam-glass-icon">♧</span><span className="shivam-glass-label">SMART NOTIFICATIONS</span>
                 <b>{notificationAccessGranted ? 'ACCESS ENABLED' : 'ACCESS OFF'} · {notificationReadingEnabled ? 'VOICE ON' : 'VOICE OFF'}</b>
@@ -787,6 +787,30 @@ export function ChatArea() {
           </div>
         ) : (
           <div className="max-w-[var(--chat-max-width)] mx-auto px-4 py-6">
+            <div className={`shivam-home shivam-home-${reactorState} shivam-chat-mini-reactor`} data-reactor-state={reactorState} aria-label={`SHIVAM ${reactorLabel}`}>
+              <div className="shivam-reactor" aria-hidden="true">
+                <div className="shivam-reactor-ring shivam-ring-outer" />
+                <div className="shivam-reactor-ring shivam-ring-mid" />
+                <div className="shivam-reactor-ring shivam-ring-inner" />
+                <div className="shivam-reactor-cross shivam-cross-a" />
+                <div className="shivam-reactor-cross shivam-cross-b" />
+                <div className="shivam-reactor-core shivam-avatar-core">
+                  <div className="shivam-avatar" aria-hidden="true">
+                    <span className="shivam-avatar-brow" />
+                    <span className="shivam-avatar-eye shivam-avatar-eye-left" />
+                    <span className="shivam-avatar-eye shivam-avatar-eye-right" />
+                    <span className="shivam-avatar-nose" />
+                    <span className="shivam-avatar-mouth" />
+                    <span className="shivam-avatar-scan" />
+                  </div>
+                </div>
+                <span className="shivam-orbit-dot shivam-dot-a" />
+                <span className="shivam-orbit-dot shivam-dot-b" />
+                <span className="shivam-orbit-dot shivam-dot-c" />
+              </div>
+              <div className="shivam-wordmark">SHIVAM</div>
+              <div className="shivam-ready"><span className="hud-heartbeat" /> {reactorLabel}</div>
+            </div>
             {messages.map((msg, i) => {
               const isLastAssistant =
                 i === messages.length - 1 && msg.role === 'assistant';

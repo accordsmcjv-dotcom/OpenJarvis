@@ -15,11 +15,13 @@ import uuid
 import re
 import urllib.parse
 import hmac
+import mimetypes
 from tools_engine import execute_tool, get_available_tools
 
 HOST = "127.0.0.1"
 PORT = 8000
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.path.join(BASE_DIR, "src", "openjarvis", "server", "static")
 MEMORY_FILE = os.path.join(BASE_DIR, "memory.json")
 MEMORY_CATEGORIES_FILE = os.path.join(BASE_DIR, "memory_categories.json")
 HISTORY_FILE = os.path.join(BASE_DIR, "chat_history.json")
@@ -188,6 +190,12 @@ def correct_marathi(text):
         "माझे नाव आहे शिवम": "माझे नाव शिवम आहे",
 
         "मला मदत पाहिजे आहे": "मला मदत हवी आहे",
+        "मी या माहितीचा स्मरण आता करतो": "ही माहिती मला आठवते",
+        "मी या माहितीचे स्मरण आता करतो": "ही माहिती मला आठवते",
+        "तुम्हाला ही माहिती आहे का?": "या माहितीमध्ये काही दुरुस्ती आहे का?",
+        "काही ओर सांगायचे आहे का?": "आणखी काही सांगायचे आहे का?",
+        "काही ओर": "आणखी काही",
+        "तुम्ही तिला सोनू म्हणता": "तुम्ही त्यांना सोनू म्हणता",
         "मी प्रयत्न करत आहे": "मी प्रयत्न करीत आहे",
         "तुम्ही मला सांगू शकता": "तुम्ही मला सांगू शकाल का?",
         "हे मला माहिती नाही आहे": "हे मला माहीत नाही",
@@ -234,6 +242,8 @@ def correct_marathi(text):
         text = text.replace(wrong, right)
 
     text = re.sub(r"[ \\t]{2,}", " ", text)
+    text = text.replace("जी २०२१ मध्ये निधन झाली", "ज्यांचे २०२१ मध्ये निधन झाले")
+    text = text.replace("जी 2021 मध्ये निधन झाले", "ज्यांचे 2021 मध्ये निधन झाले")
     return text
 @contextmanager
 def openrouter_stream(client, headers, payload):
@@ -738,6 +748,10 @@ def build_system_prompt():
         "भाषा, उत्तर देण्याची पद्धत आणि कायमच्या आवडी preference मध्ये जतन कर. " +
         "प्रोजेक्टचे नाव, उद्दिष्टे, तांत्रिक निर्णय आणि प्रगती project मध्ये जतन कर. " +
         "पुढील संभाषणात उपयोगी ठरणारे स्पष्ट वैयक्तिक संदर्भ personal_context मध्ये जतन कर. " +
+"वापरकर्त्याने स्वतःचे नाव, कुटुंबातील सदस्यांची नावे, पती-पत्नी, मुले, आई-वडील किंवा इतर नातेसंबंध कायम लक्षात ठेवण्यास सांगितल्यास ती माहिती जतन करण्यायोग्य समज. " +
+"अनेक कुटुंबीयांची माहिती एकाच वेळी दिल्यास सर्व नावे, नाती आणि स्पष्टपणे सांगितलेले तपशील एका व्यवस्थित family_details नोंदीत एकत्र कर. " +
+"जतन करण्यापूर्वी search_memory वापरून आधीची family_details किंवा संबंधित नोंद तपास; नवीन माहिती असल्यास योग्य पद्धतीने जतन कर आणि मंजुरी माग. " +
+"मंजुरी मिळेपर्यंत माहिती जतन झाल्याचा दावा करू नकोस. मंजुरीनंतर Memory Tool चा निकाल तपासूनच यशस्वी जतन झाल्याचे सांग. " +
         "तात्पुरते प्रश्न, एकदाच केलेल्या विनंत्या किंवा AI चे स्वतःचे अंदाज Memory मध्ये जतन करू नकोस. " +
         "जतन करण्यापूर्वी search_memory वापरून आधीची माहिती तपास. " +
         "माहिती आधीपासून असल्यास नवीन Duplicate तयार करू नकोस. " +
@@ -2866,7 +2880,42 @@ class JarvisAPI(BaseHTTPRequestHandler):
 
             self.send_json(200, {"actions": pending})
         else:
-            self.send_json(404, {"error": "API endpoint not found"})
+            static_root = os.path.realpath(STATIC_DIR)
+            relative_path = urllib.parse.unquote(route.lstrip("/"))
+            candidate = os.path.realpath(os.path.join(static_root, relative_path))
+
+            try:
+                safe_path = os.path.commonpath([static_root, candidate]) == static_root
+            except ValueError:
+                safe_path = False
+
+            if not safe_path:
+                self.send_json(404, {"error": "File not found"})
+                return
+
+            if route == "/":
+                candidate = os.path.join(static_root, "index.html")
+            elif not os.path.isfile(candidate) and not route.startswith(("/v1/", "/api/")):
+                last_part = os.path.basename(route)
+                if "." not in last_part:
+                    candidate = os.path.join(static_root, "index.html")
+
+            if not os.path.isfile(candidate):
+                self.send_json(404, {"error": "API endpoint not found"})
+                return
+
+            try:
+                with open(candidate, "rb") as static_file:
+                    body = static_file.read()
+                mime_type = mimetypes.guess_type(candidate)[0] or "application/octet-stream"
+                self.send_response(200)
+                self.send_header("Content-Type", mime_type)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                self.wfile.write(body)
+            except OSError:
+                self.send_json(500, {"error": "Static file read failed"})
 
     def do_POST(self):
 
@@ -4334,7 +4383,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     "type": "function",
                     "function": {
                         "name": "save_memory_item",
-                        "description": "वापरकर्त्याने स्पष्टपणे सांगितलेली दीर्घकाळ उपयोगी पसंती किंवा प्रोजेक्टची माहिती जतन करा. पासवर्ड, API keys, OTP किंवा संवेदनशील माहिती जतन करू नका.",
+                        "description": "वापरकर्त्याने स्पष्टपणे जतन करण्यास सांगितलेली दीर्घकाळ उपयोगी माहिती जतन करा. यात नाव, कुटुंबातील सदस्यांची नावे व नाती, वैयक्तिक संदर्भ, पसंती आणि प्रोजेक्टची माहिती समाविष्ट आहे. अनेक संबंधित तपशील दिल्यास ते एका स्पष्ट, संक्षिप्त नोंदीत एकत्र करा. पासवर्ड, API keys, OTP किंवा सुरक्षिततेच्या नियमांनुसार निषिद्ध संवेदनशील माहिती जतन करू नका. जतन करण्यापूर्वी मंजुरी आवश्यक आहे.",
                         "parameters": {
                             "type": "object",
                             "properties": {
@@ -5152,16 +5201,22 @@ _original_build_system_prompt = build_system_prompt
 
 def _shivam_marathi_quality_wrapper():
     prompt = _original_build_system_prompt()
-    extra_rules = """
-अतिरिक्त भाषा आणि उत्तर गुणवत्ता नियम:
-1. वापरकर्त्याने मराठीत विचारल्यास नैसर्गिक, शुद्ध आणि व्याकरणदृष्ट्या योग्य मराठीत उत्तर दे.
-2. मराठी उत्तरात विनाकारण हिंदी शब्द, हिंदी वाक्यरचना किंवा हिंदी-मराठी मिश्र भाषा वापरू नको.
-3. शक्यतो मराठी देवनागरी लिपी वापर; तांत्रिक संज्ञा आवश्यक असल्यास प्रचलित इंग्रजी शब्द वापर.
-4. वापरकर्त्याने दुसऱ्या भाषेत विचारल्यास त्याच भाषेत उत्तर दे.
-5. उत्तर देण्यापूर्वी वाक्यरचना, शब्दांचा अर्थ आणि व्याकरण मनात तपास.
-6. उत्तर स्पष्ट, थेट आणि आवश्यक तेवढेच सविस्तर ठेव; एकच मुद्दा पुन्हा पुन्हा सांगू नको.
-7. माहिती माहीत नसल्यास अंदाजाने तथ्य सांगू नको; अनिश्चितता स्पष्ट कर.
-8. प्रत्यक्ष कृती पूर्ण झाली नसेल तर ती पूर्ण झाल्याचा दावा करू नको.
+    extra_rules = """SHIVAM मराठी भाषा गुणवत्ता नियम:
+1. नेहमी सहज, शुद्ध, व्याकरणदृष्ट्या योग्य आणि नैसर्गिक मराठी वापर.
+2. वापरकर्त्याला नेहमी आदरार्थी 'तुम्ही, तुमचे, आपले' असे संबोध. 'तू, तुझे, तुला' वापरू नको.
+3. व्यक्तींचा उल्लेख करताना योग्य आदरार्थी क्रियापदे वापर. उदाहरण: 'वडील आहेत', 'सासू होत्या', 'त्यांनी सांगितले'.
+4. हिंदी वाक्यरचना, चुकीचे भाषांतर, बनावट किंवा अर्थहीन शब्द वापरू नको.
+5. प्रत्येक उत्तर पाठवण्यापूर्वी शब्द, वाक्यरचना, व्याकरण आणि अर्थ तपासून घे.
+6. 'ओर' ऐवजी संदर्भानुसार 'आणखी', 'अधिक' किंवा योग्य मराठी शब्द वापर.
+7. 'वडीर' ऐवजी 'वडील' यांसारखे योग्य शब्द वापर; चुकीचे किंवा अपूर्ण शब्द उत्तरात ठेवू नको.
+8. 'मी ती माहिती लक्षात ठेवली आहे' आणि 'आणखी काही सांगायचे आहे का?' यांसारखी नैसर्गिक वाक्यरचना वापर.
+9. वापरकर्त्याची नावे, नाती, ठिकाणे, तारखा आणि आकडे अचूक ठेव.
+10. Speech-to-Text मधील चुका संदर्भावरून समजून घे; चुकीचे शब्द उत्तरात पुन्हा वापरू नको.
+11. अनावश्यक इंग्रजी किंवा हिंदी शब्द टाळ; तांत्रिक संज्ञांसाठीच आवश्यक इंग्रजी वापर.
+12. उत्तर थेट, स्पष्ट, नम्र आणि पुनरुक्तीविरहित ठेव.
+13. माहिती माहीत नसल्यास अंदाज लावू नको; स्पष्टपणे सांग.
+14. प्रत्यक्ष कृती पूर्ण झाली नसेल तर ती पूर्ण झाल्याचा दावा करू नको.
+15. उत्तरात अर्धवट वाक्य, चुकीचा शब्द किंवा विसंगत अर्थ आढळल्यास उत्तर पाठवण्यापूर्वी ते दुरुस्त कर.
 """
     if extra_rules not in prompt:
         prompt += "\n" + extra_rules

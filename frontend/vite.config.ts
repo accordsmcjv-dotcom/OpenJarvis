@@ -37,6 +37,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+    mode: 'development', // Termux: avoid Terser worker-build failure
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         navigateFallbackDenylist: [/^\/v1\//, /^\/health/, /^\/dashboard/, /^\/api\//],
       },

@@ -11,6 +11,19 @@
 </head>
 <body>
   <div id="root"></div>
+  <script>
+    window.addEventListener('error', function(e) {
+      document.body.insertAdjacentHTML('beforeend',
+        '<pre style="position:fixed;left:0;right:0;bottom:0;max-height:35vh;z-index:99999;background:#180b0b;color:#ffb4b4;padding:16px;overflow:auto;white-space:pre-wrap">JAVASCRIPT ERROR\\n' +
+        String(e.message || e.error || 'Unknown error') + '\\n' +
+        String(e.filename || '') + ':' + String(e.lineno || '') + '</pre>');
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+      document.body.insertAdjacentHTML('beforeend',
+        '<pre style="position:fixed;left:0;right:0;bottom:0;max-height:35vh;z-index:99999;background:#180b0b;color:#ffb4b4;padding:16px;overflow:auto;white-space:pre-wrap">PROMISE ERROR\\n' +
+        String(e.reason?.stack || e.reason || 'Unknown rejection') + '</pre>');
+    });
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
