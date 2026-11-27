@@ -2,6 +2,15 @@ name: Build OpenJarvis Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      build_mode:
+        description: "Compile Java only (no APK) or build APK"
+        required: true
+        type: choice
+        default: compile_only
+        options:
+          - compile_only
+          - apk
 
 jobs:
   build:
@@ -53,13 +62,22 @@ jobs:
         working-directory: frontend
         run: npx --yes --package=@capacitor/cli@8.6.0 cap sync android
 
+      - name: Compile Java only (no APK)
+        if: inputs.build_mode == 'compile_only'
+        working-directory: frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:compileDebugJavaWithJavac
+
       - name: Build APK
+        if: inputs.build_mode == 'apk'
         working-directory: frontend/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
 
       - name: Upload APK
+        if: inputs.build_mode == 'apk'
         uses: actions/upload-artifact@v4
         with:
           name: OpenJarvis-Android-APK
