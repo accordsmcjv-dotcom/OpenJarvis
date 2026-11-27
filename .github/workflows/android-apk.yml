@@ -54,6 +54,8 @@ jobs:
 
       - name: Build frontend
         working-directory: frontend
+        env:
+          OPENJARVIS_ANDROID_BUILD: 'true'
         run: |
           npx tsc -b
           npx vite build --outDir dist
