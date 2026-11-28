@@ -1890,3 +1890,130 @@
   .shivam-earth-core {inset:23% !important}
   .shivam-earth-core::after {bottom:-20%;border-width:3px}
 }
+
+
+/* FIX 3D REACTOR AXIS + CENTERED EARTH + SOLID PEDESTAL */
+.shivam-dashboard-reactor .shivam-reactor {
+  position:relative !important;
+  display:block !important;
+  overflow:visible !important;
+  isolation:isolate !important;
+  transform-style:preserve-3d !important;
+  perspective:1000px !important;
+}
+.shivam-dashboard-reactor .shivam-reactor-ring {
+  position:absolute !important;
+  left:50% !important; top:47% !important;
+  right:auto !important; bottom:auto !important;
+  margin:0 !important;
+  border-radius:50% !important;
+  transform-origin:center center !important;
+}
+.shivam-dashboard-reactor .shivam-ring-outer {
+  width:96% !important;height:62% !important;
+  transform:translate(-50%,-50%) rotateX(67deg) rotateZ(-8deg) !important;
+  border:5px dashed #28dfff !important;
+  box-shadow:0 0 16px #00cfff,0 0 34px rgba(0,156,255,.8),inset 0 0 18px rgba(0,193,255,.35) !important;
+}
+.shivam-dashboard-reactor .shivam-ring-mid {
+  width:78% !important;height:52% !important;
+  transform:translate(-50%,-50%) rotateX(68deg) rotateZ(12deg) !important;
+  border:8px solid #087dff !important;
+  box-shadow:0 0 15px #008cff,0 0 32px rgba(0,177,255,.85),inset 0 0 16px #00cfff !important;
+}
+.shivam-dashboard-reactor .shivam-ring-inner {
+  width:59% !important;height:40% !important;
+  transform:translate(-50%,-50%) rotateX(70deg) rotateZ(-15deg) !important;
+  border:5px solid #ffad3d !important;
+  box-shadow:0 0 14px #ff9b28,0 0 28px rgba(255,151,35,.55),inset 0 0 16px #00bfff !important;
+}
+.shivam-dashboard-reactor .shivam-reactor-core.shivam-earth-core {
+  position:absolute !important;
+  left:50% !important;top:43% !important;
+  right:auto !important;bottom:auto !important;
+  width:58% !important;height:auto !important;
+  aspect-ratio:1 !important;
+  inset:auto !important;
+  margin:0 !important;
+  padding:0 !important;
+  transform:translate(-50%,-50%) translateZ(42px) !important;
+  border:0 !important;
+  border-radius:50% !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  display:grid !important;
+  place-items:center !important;
+  overflow:visible !important;
+  z-index:8 !important;
+}
+.shivam-earth-globe {
+  width:100% !important;height:100% !important;
+  position:relative !important;
+  margin:0 !important;
+  transform:rotateX(-8deg) rotateY(-12deg) translateZ(0) !important;
+  border-radius:50% !important;
+  overflow:visible !important;
+  filter:drop-shadow(0 0 12px #00cfff) drop-shadow(0 0 32px rgba(0,102,255,.9)) !important;
+}
+.shivam-earth-globe svg {width:100% !important;height:100% !important;display:block !important}
+.shivam-earth-core::after {display:none !important}
+.shivam-reactor-base {
+  position:absolute !important;
+  left:50% !important;
+  bottom:-1% !important;
+  width:112% !important;
+  height:27% !important;
+  transform:translateX(-50%) perspective(650px) rotateX(12deg) !important;
+  transform-origin:center bottom !important;
+  z-index:5 !important;
+  pointer-events:none !important;
+  border-radius:50% !important;
+  background:radial-gradient(ellipse at 50% 8%,rgba(0,239,255,.42),rgba(0,93,210,.22) 34%,rgba(0,12,43,.96) 69%,#010817 100%) !important;
+  border:3px solid rgba(0,198,255,.9) !important;
+  box-shadow:0 -8px 18px rgba(0,215,255,.85),0 8px 25px rgba(0,0,0,.85),inset 0 8px 15px rgba(0,236,255,.7),inset 0 -14px 20px #000a24 !important;
+}
+.shivam-base-ring {
+  position:absolute !important;
+  left:50% !important;
+  border-radius:50% !important;
+  transform:translateX(-50%) !important;
+  pointer-events:none !important;
+}
+.shivam-base-ring-top {
+  top:-18% !important;width:88% !important;height:42% !important;
+  border:5px solid #29eaff !important;
+  background:radial-gradient(ellipse,rgba(0,228,255,.65),rgba(0,80,180,.22) 62%,transparent 70%) !important;
+  box-shadow:0 0 14px #00dfff,0 0 30px #007bff,inset 0 0 15px #00cfff !important;
+}
+.shivam-base-ring-mid {
+  top:24% !important;width:100% !important;height:48% !important;
+  border:5px solid #167bff !important;
+  box-shadow:0 0 13px #008cff,inset 0 0 14px #00aaff !important;
+}
+.shivam-base-ring-bottom {
+  bottom:-10% !important;width:112% !important;height:44% !important;
+  border:6px solid #ff9c2e !important;
+  background:linear-gradient(90deg,rgba(255,132,20,.35),rgba(0,140,255,.45),rgba(255,132,20,.35)) !important;
+  box-shadow:0 0 15px #ff9c2e,0 0 26px #007fff,inset 0 0 12px #ffb84d !important;
+}
+.shivam-base-core {
+  position:absolute !important;left:50% !important;top:43% !important;
+  width:42% !important;height:18% !important;transform:translate(-50%,-50%) !important;
+  border-radius:50% !important;background:radial-gradient(ellipse,#55faff 0%,#008eff 34%,#001f68 72%,transparent 100%) !important;
+  filter:blur(2px) !important;box-shadow:0 0 22px #00cfff !important;
+}
+@media (max-width:680px) and (orientation:portrait) {
+  .shivam-dashboard-reactor .shivam-reactor {
+    width:min(82vw,330px) !important;height:min(82vw,330px) !important;
+    margin:0 auto !important;
+  }
+  .shivam-dashboard-reactor .shivam-reactor-core.shivam-earth-core {
+    width:59% !important;top:42% !important;
+  }
+  .shivam-reactor-base {width:114% !important;height:26% !important;bottom:0 !important}
+}
+@media (max-width:900px) and (orientation:landscape) {
+  .shivam-dashboard-reactor .shivam-reactor {
+    width:min(56vh,370px) !important;height:min(56vh,370px) !important;
+  }
+}
