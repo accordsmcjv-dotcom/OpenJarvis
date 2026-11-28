@@ -779,6 +779,12 @@ export function ChatArea() {
               </div>
               <div className="shivam-side-card shivam-tools-card">
                 <div>🟢 हवामान माहिती</div><div>🟢 स्मार्ट शोध</div><div>🟢 कामे आणि आठवण</div><div>🟢 ॲप्स सुरू करा</div><div>🟢 आणि बरेच काही…</div>
+                <div className="shivam-reactor-base" aria-hidden="true">
+                  <div className="shivam-base-ring shivam-base-ring-top" />
+                  <div className="shivam-base-ring shivam-base-ring-mid" />
+                  <div className="shivam-base-ring shivam-base-ring-bottom" />
+                  <div className="shivam-base-core" />
+                </div>
               </div>
             </div>
             <div className="shivam-feature-grid" aria-label="SHIVAM सुविधांचे शॉर्टकट">
