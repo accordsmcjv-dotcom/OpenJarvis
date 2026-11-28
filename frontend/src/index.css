@@ -1416,3 +1416,49 @@
   .shivam-dashboard-layout { grid-template-columns: minmax(0, 1fr) minmax(108px, .82fr); }
   .shivam-dashboard-reactor .shivam-reactor { width: 108px; height: 108px; }
 }
+
+
+/* SHIVAM MOBILE PORTRAIT: Reactor first, compact Glass Panel below */
+@media (max-width: 680px) {
+  .shivam-dashboard-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .shivam-dashboard-identity {
+    order: 0;
+    min-height: 0;
+    gap: 4px;
+  }
+  .shivam-dashboard-panel {
+    order: 1;
+    gap: 7px;
+  }
+  .shivam-dashboard-reactor .shivam-reactor {
+    width: min(54vw, 220px);
+    height: min(54vw, 220px);
+  }
+  .shivam-dashboard-panel .shivam-glass-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .shivam-dashboard-panel .shivam-glass-cell {
+    min-height: 36px;
+    padding: 5px 6px;
+  }
+  .shivam-dashboard-panel .shivam-glass-icon { font-size: 12px; }
+  .shivam-dashboard-panel .shivam-glass-label { font-size: 6px; line-height: 1.15; }
+  .shivam-dashboard-panel .shivam-glass-cell b { font-size: 8px; line-height: 1.2; }
+  .shivam-dashboard-panel .shivam-weather-picker,
+  .shivam-dashboard-panel .shivam-weather-alert,
+  .shivam-dashboard-panel .shivam-weather-forecast { font-size: 10px; }
+  .shivam-dashboard-panel .shivam-weather-forecast { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+}
+@media (max-width: 380px) {
+  .shivam-dashboard-reactor .shivam-reactor {
+    width: min(48vw, 180px);
+    height: min(48vw, 180px);
+  }
+  .shivam-dashboard-panel .shivam-glass-cell b { font-size: 7px; }
+}
