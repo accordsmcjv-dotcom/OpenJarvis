@@ -11,6 +11,14 @@ on:
         options:
           - compile_only
           - apk
+      edition:
+        description: "Full keeps every feature; Safe omits Notification Listener"
+        required: true
+        type: choice
+        default: full
+        options:
+          - full
+          - safe
 
 jobs:
   build:
@@ -67,20 +75,24 @@ jobs:
       - name: Compile Java only (no APK)
         if: inputs.build_mode == 'compile_only'
         working-directory: frontend/android
+        env:
+          EDITION: ${{ inputs.edition }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:compileDebugJavaWithJavac
+          ./gradlew ":app:compile${EDITION^}DebugJavaWithJavac"
 
       - name: Build APK
         if: inputs.build_mode == 'apk'
         working-directory: frontend/android
+        env:
+          EDITION: ${{ inputs.edition }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew "assemble${EDITION^}Debug"
 
       - name: Upload APK
         if: inputs.build_mode == 'apk'
         uses: actions/upload-artifact@v4
         with:
-          name: OpenJarvis-Android-APK
-          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          name: SHIVAM-${{ inputs.edition }}-APK
+          path: frontend/android/app/build/outputs/apk/${{ inputs.edition }}/debug/app-${{ inputs.edition }}-debug.apk
