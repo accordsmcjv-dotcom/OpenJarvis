@@ -1278,3 +1278,56 @@
   .shivam-glass-cell b { font-size: 9px; }
 }
 
+
+
+/* SHIVAM dashboard features: left-aligned vertical stack */
+.shivam-home {
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  text-align: left;
+  gap: 10px;
+  padding: 22px clamp(12px, 2vw, 28px) 30px !important;
+}
+.shivam-home .shivam-home-meta,
+.shivam-home .shivam-wordmark,
+.shivam-home .shivam-subtitle,
+.shivam-home .shivam-voice-wave,
+.shivam-home .shivam-ready,
+.shivam-home h2,
+.shivam-home > p {
+  align-self: flex-start;
+  text-align: left;
+}
+.shivam-home .shivam-glass-hud {
+  width: min(100%, 620px);
+  max-width: 620px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 8px 0;
+  gap: 8px;
+}
+.shivam-home .shivam-glass-cell {
+  width: 100%;
+  min-height: 48px;
+}
+.shivam-home .shivam-weather-picker,
+.shivam-home .shivam-weather-alert,
+.shivam-home .shivam-weather-forecast {
+  width: min(100%, 620px);
+  max-width: 620px;
+  margin-left: 0;
+  margin-right: 0;
+}
+.shivam-home .shivam-weather-alert { justify-content: flex-start; text-align: left; }
+.shivam-home .shivam-weather-forecast { grid-template-columns: minmax(0, 1fr); }
+.shivam-home .shivam-weather-day {
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 9px 12px;
+}
+.shivam-home .shivam-quick-actions {
+  align-items: stretch;
+  flex-direction: column;
+  width: min(100%, 620px);
+  justify-content: flex-start;
+}
+.shivam-home .shivam-quick-actions button { justify-content: flex-start; }
