@@ -1,6 +1,9 @@
 name: Build OpenJarvis Android APK
 
 on:
+  push:
+    branches:
+      - shivam-apk-build
   workflow_dispatch:
     inputs:
       build_mode:
@@ -76,13 +79,13 @@ jobs:
         if: inputs.build_mode == 'compile_only'
         working-directory: frontend/android
         env:
-          EDITION: ${{ inputs.edition }}
+          EDITION: ${{ inputs.edition || 'full' }}
         run: |
           chmod +x gradlew
           ./gradlew ":app:compile${EDITION^}DebugJavaWithJavac"
 
       - name: Build APK
-        if: inputs.build_mode == 'apk'
+        if: inputs.build_mode == 'apk' || github.event_name == 'push'
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition }}
