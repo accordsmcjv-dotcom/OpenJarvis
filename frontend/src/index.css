@@ -1587,3 +1587,85 @@
   }
   .shivam-dashboard-panel .shivam-glass-cell { min-height: 30px; }
 }
+
+
+/* SHIVAM FINAL RESPONSIVE DASHBOARD FIX */
+@media (max-width: 680px) and (orientation: portrait) {
+  .shivam-dashboard-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 10px !important;
+  }
+  .shivam-dashboard-identity {
+    order: 0 !important;
+    width: 100% !important;
+    min-height: auto !important;
+    flex: 0 0 auto !important;
+  }
+  .shivam-dashboard-panel {
+    order: 1 !important;
+    width: 100% !important;
+    flex: 0 0 auto !important;
+  }
+  .shivam-dashboard-panel .shivam-glass-hud {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  .shivam-home {
+    justify-content: flex-start !important;
+    min-height: 100% !important;
+    height: auto !important;
+    padding: 6px 10px 12px !important;
+    gap: 5px !important;
+  }
+  .shivam-dashboard-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.25fr) minmax(120px, .75fr) !important;
+    align-items: start !important;
+    gap: 8px !important;
+    flex: 0 0 auto !important;
+  }
+  .shivam-dashboard-panel {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 6px !important;
+    gap: 5px !important;
+  }
+  .shivam-dashboard-panel .shivam-glass-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+  .shivam-dashboard-panel .shivam-glass-cell {
+    min-height: 29px !important;
+    padding: 4px !important;
+  }
+  .shivam-dashboard-panel .shivam-glass-icon { font-size: 10px !important; }
+  .shivam-dashboard-panel .shivam-glass-label { font-size: 6px !important; line-height: 1.1 !important; }
+  .shivam-dashboard-panel .shivam-glass-cell b { font-size: 7px !important; line-height: 1.15 !important; }
+  .shivam-dashboard-identity {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    order: 1 !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    gap: 3px !important;
+    align-self: start !important;
+  }
+  .shivam-dashboard-reactor .shivam-reactor {
+    width: min(36vh, 180px) !important;
+    height: min(36vh, 180px) !important;
+  }
+  .shivam-dashboard-identity .shivam-wordmark { font-size: 14px !important; }
+  .shivam-dashboard-identity .shivam-subtitle,
+  .shivam-dashboard-identity .shivam-ready { font-size: 8px !important; }
+  .shivam-dashboard-panel .shivam-weather-forecast {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 3px !important;
+  }
+}
