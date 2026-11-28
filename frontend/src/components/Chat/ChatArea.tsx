@@ -654,26 +654,6 @@ export function ChatArea() {
             </div>
             <div className="shivam-hud-corner shivam-hud-corner-left" aria-hidden="true"><span>SYS ONLINE</span><b>01 / CORE</b></div>
             <div className="shivam-hud-corner shivam-hud-corner-right" aria-hidden="true"><span>NEURAL LINK</span><b>SECURE</b></div>
-            <div className="shivam-reactor" aria-hidden="true">
-              <div className="shivam-reactor-ring shivam-ring-outer" />
-              <div className="shivam-reactor-ring shivam-ring-mid" />
-              <div className="shivam-reactor-ring shivam-ring-inner" />
-              <div className="shivam-reactor-cross shivam-cross-a" />
-              <div className="shivam-reactor-cross shivam-cross-b" />
-              <div className="shivam-reactor-core shivam-avatar-core">
-                <div className="shivam-avatar" aria-hidden="true">
-                  <span className="shivam-avatar-brow" />
-                  <span className="shivam-avatar-eye shivam-avatar-eye-left" />
-                  <span className="shivam-avatar-eye shivam-avatar-eye-right" />
-                  <span className="shivam-avatar-nose" />
-                  <span className="shivam-avatar-mouth" />
-                  <span className="shivam-avatar-scan" />
-                </div>
-              </div>
-              <span className="shivam-orbit-dot shivam-dot-a" />
-              <span className="shivam-orbit-dot shivam-dot-b" />
-              <span className="shivam-orbit-dot shivam-dot-c" />
-            </div>
             <div className="shivam-wordmark">SHIVAM</div>
             <div className="shivam-subtitle">कृत्रिम बुद्धिमत्ता</div>
             <div className="shivam-voice-wave" aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <span key={i} style={{ animationDelay: `${i * 55}ms` }} />)}</div>
