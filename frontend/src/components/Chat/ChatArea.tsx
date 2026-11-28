@@ -56,6 +56,7 @@ export function ChatArea() {
   const lastScrollTop = useRef(0);
   const isCurrentChatStreaming = streamState.isStreaming && streamState.conversationId === activeId;
 
+  const [chatInputOpen, setChatInputOpen] = useState(false);
   const [wakeStatus, setWakeStatus] = useState<'listening' | 'capturing' | 'thinking' | 'off'>('off');
   useEffect(() => {
     const handleWakeStatus = (event: Event) => {
@@ -577,7 +578,7 @@ export function ChatArea() {
   const PanelIcon = systemPanelOpen ? PanelRightClose : PanelRightOpen;
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="relative flex flex-col h-full">
       {/* Toggle bar */}
       <div className="flex items-center justify-end px-3 py-1.5 shrink-0">
         <button
@@ -845,7 +846,34 @@ export function ChatArea() {
           </div>
         )}
       </div>
-      <InputArea />
+      {chatInputOpen ? (
+        <div className="relative shrink-0">
+          <button
+            type="button"
+            onClick={() => setChatInputOpen(false)}
+            className="absolute -top-10 right-5 z-50 inline-flex items-center justify-center h-9 w-9 rounded-full shadow-lg"
+            style={{ background: 'var(--color-accent)', color: 'white', border: '1px solid var(--color-border)' }}
+            aria-label="चॅट लिहिण्याची जागा बंद करा"
+            title="चॅट बंद करा"
+          >
+            <X size={18} />
+          </button>
+          <InputArea />
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setChatInputOpen(true)}
+          className="absolute bottom-5 right-5 z-50 inline-flex items-center gap-2 rounded-full px-4 py-3 shadow-xl"
+          style={{ background: 'var(--color-accent)', color: 'white', border: '1px solid var(--color-border)' }}
+          aria-label="SHIVAM ला विचारा"
+          aria-expanded={false}
+          title="SHIVAM ला विचारा"
+        >
+          <MessageSquare size={19} />
+          <span className="text-sm font-medium">SHIVAM ला विचारा</span>
+        </button>
+      )}
     </div>
   );
 }
