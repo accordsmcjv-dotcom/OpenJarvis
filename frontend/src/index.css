@@ -1462,3 +1462,128 @@
   }
   .shivam-dashboard-panel .shivam-glass-cell b { font-size: 7px; }
 }
+
+
+/* SHIVAM NEON GLASS + REACTOR FINISH — responsive portrait/landscape */
+.shivam-dashboard-panel {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(10px, 1.5vw, 18px);
+  border: 1px solid rgba(65, 202, 255, .48);
+  border-radius: 20px;
+  background:
+    linear-gradient(145deg, rgba(10, 75, 122, .34), rgba(2, 13, 31, .72) 52%, rgba(8, 43, 76, .42));
+  box-shadow:
+    0 0 14px rgba(0, 174, 255, .20),
+    0 0 38px rgba(0, 130, 255, .12),
+    inset 0 1px rgba(195, 245, 255, .18),
+    inset 0 0 28px rgba(0, 160, 255, .08);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+}
+.shivam-dashboard-panel::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid rgba(91, 216, 255, .14);
+  border-radius: 15px;
+}
+.shivam-dashboard-panel .shivam-glass-cell {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(76, 199, 255, .32);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(12, 75, 119, .48), rgba(3, 18, 39, .76));
+  box-shadow: inset 0 1px rgba(220, 248, 255, .10), 0 4px 16px rgba(0, 0, 0, .20);
+  transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease;
+}
+.shivam-dashboard-panel .shivam-glass-cell:focus-within {
+  border-color: rgba(83, 224, 255, .86);
+  box-shadow: 0 0 16px rgba(0, 190, 255, .24), inset 0 0 14px rgba(0, 190, 255, .10);
+}
+.shivam-dashboard-panel .shivam-glass-icon {
+  color: #63e4ff;
+  text-shadow: 0 0 12px rgba(0, 196, 255, .82);
+}
+.shivam-dashboard-panel .shivam-glass-label {
+  color: rgba(119, 218, 255, .72);
+  letter-spacing: .13em;
+}
+.shivam-dashboard-panel .shivam-glass-cell b {
+  color: #e1f8ff;
+  text-shadow: 0 0 9px rgba(40, 181, 255, .22);
+}
+.shivam-dashboard-reactor .shivam-reactor {
+  filter: drop-shadow(0 0 18px rgba(0, 181, 255, .34)) drop-shadow(0 0 42px rgba(0, 111, 255, .18));
+}
+.shivam-dashboard-reactor .shivam-reactor-ring {
+  border-color: rgba(70, 213, 255, .56);
+  box-shadow: 0 0 12px rgba(0, 174, 255, .22), inset 0 0 12px rgba(0, 174, 255, .12);
+}
+.shivam-dashboard-reactor .shivam-ring-outer {
+  border-width: 2px;
+  border-color: rgba(37, 184, 255, .72);
+  box-shadow: 0 0 22px rgba(0, 160, 255, .32), inset 0 0 18px rgba(0, 160, 255, .18);
+}
+.shivam-dashboard-reactor .shivam-reactor-core {
+  border-color: rgba(154, 239, 255, .92);
+  box-shadow: 0 0 24px rgba(0, 202, 255, .72), 0 0 66px rgba(0, 132, 255, .36), inset 0 0 24px rgba(79, 216, 255, .36);
+}
+.shivam-dashboard-identity .shivam-wordmark {
+  color: #e8faff;
+  text-shadow: 0 0 12px rgba(0, 184, 255, .65), 0 0 32px rgba(0, 125, 255, .36);
+  letter-spacing: .28em;
+}
+.shivam-dashboard-identity .shivam-subtitle,
+.shivam-dashboard-identity .shivam-ready {
+  color: rgba(139, 226, 255, .84);
+  text-shadow: 0 0 10px rgba(0, 166, 255, .28);
+}
+
+/* Portrait: reactor above the unchanged glass features. */
+@media (max-width: 680px) and (orientation: portrait) {
+  .shivam-home { gap: 9px; padding: 12px 9px 22px !important; }
+  .shivam-dashboard-layout { display: flex; flex-direction: column; gap: 10px; }
+  .shivam-dashboard-identity { order: 0; }
+  .shivam-dashboard-panel { order: 1; border-radius: 16px; padding: 9px; }
+  .shivam-dashboard-panel .shivam-glass-cell { border-radius: 9px; }
+}
+
+/* Landscape: automatically place glass features on the left and reactor on the right. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .shivam-home { padding: 7px 12px 16px !important; gap: 6px; }
+  .shivam-dashboard-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(150px, .88fr);
+    align-items: center;
+    gap: 10px;
+  }
+  .shivam-dashboard-panel { order: 0; padding: 8px; gap: 6px; border-radius: 14px; }
+  .shivam-dashboard-panel .shivam-glass-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .shivam-dashboard-panel .shivam-glass-cell { min-height: 34px; padding: 5px; }
+  .shivam-dashboard-panel .shivam-glass-icon { font-size: 12px; }
+  .shivam-dashboard-panel .shivam-glass-label { font-size: 6px; }
+  .shivam-dashboard-panel .shivam-glass-cell b { font-size: 8px; line-height: 1.2; }
+  .shivam-dashboard-identity { order: 1; min-height: 0; gap: 4px; }
+  .shivam-dashboard-reactor .shivam-reactor {
+    width: min(43vh, 220px);
+    height: min(43vh, 220px);
+  }
+  .shivam-dashboard-identity .shivam-wordmark { font-size: 16px; }
+  .shivam-dashboard-identity .shivam-subtitle { font-size: 9px; }
+  .shivam-dashboard-identity .shivam-ready { font-size: 9px; }
+  .shivam-dashboard-panel .shivam-weather-forecast { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  .shivam-home-meta, .shivam-hud-corner { display: none; }
+  .shivam-dashboard-reactor .shivam-reactor {
+    width: min(38vh, 170px);
+    height: min(38vh, 170px);
+  }
+  .shivam-dashboard-panel .shivam-glass-cell { min-height: 30px; }
+}
