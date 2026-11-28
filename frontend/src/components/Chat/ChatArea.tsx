@@ -656,6 +656,11 @@ export function ChatArea() {
             <div className="shivam-hud-corner shivam-hud-corner-left" aria-hidden="true"><span>SYS ONLINE</span><b>01 / CORE</b></div>
             <div className="shivam-hud-corner shivam-hud-corner-right" aria-hidden="true"><span>NEURAL LINK</span><b>SECURE</b></div>
             <div className="shivam-dashboard-layout">
+              <div className="shivam-side-card shivam-voice-card">
+                <div className="shivam-side-wave" aria-hidden="true">▁▂▃▅▇▅▃▂▁</div>
+                <strong>काय विचारायचे?</strong>
+                <span>मी इथेच आहे…</span>
+              </div>
               <div className="shivam-dashboard-panel">
             <div className="shivam-glass-hud" aria-label="SHIVAM live device telemetry">
               <div className="shivam-glass-cell"><span className="shivam-glass-icon">◈</span><span className="shivam-glass-label">CORE</span><b>ONLINE</b></div>
@@ -754,6 +759,23 @@ export function ChatArea() {
             <div className="shivam-voice-wave" aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <span key={i} style={{ animationDelay: `${i * 55}ms` }} />)}</div>
             <div className="shivam-ready"><span className="hud-heartbeat" /> {reactorLabel} <span>•</span> प्रणाली सज्ज</div>
               </div>
+              <div className="shivam-side-card shivam-tools-card">
+                <div>🟢 हवामान माहिती</div><div>🟢 स्मार्ट शोध</div><div>🟢 कामे आणि आठवण</div><div>🟢 ॲप्स सुरू करा</div><div>🟢 आणि बरेच काही…</div>
+              </div>
+            </div>
+            <div className="shivam-feature-grid" aria-label="SHIVAM सुविधांचे शॉर्टकट">
+              <button onClick={() => navigate('/dashboard')}><span>☀️</span>हवामान पाहा</button>
+              <button onClick={() => navigate('/site-reminders')}><span>☑️</span>कामे जोडा</button>
+              <button onClick={() => navigate('/site-reminders')}><span>🔔</span>आठवण लावा</button>
+              <button onClick={() => navigate('/agents')}><span>▦</span>ॲप्स उघडा</button>
+              <button onClick={() => navigate('/notes')}><span>📖</span>नोट्स घ्या</button>
+              <button onClick={() => navigate('/smart-converter')}><span>▦</span>कॅल्क्युलेटर</button>
+              <button onClick={() => navigate('/data-sources')}><span>⌕</span>डीप रिसर्च</button>
+              <button onClick={() => navigate('/smart-converter')}><span>▤</span>क्लिपबोर्ड</button>
+              <button onClick={() => navigate('/data-sources')}><span>PDF</span>PDF वाचा</button>
+              <button onClick={() => navigate('/photo-editor')}><span>▧</span>फोटो ओळखा</button>
+              <button onClick={() => navigate('/smart-converter')}><span>✎</span>Drawing PDF</button>
+              <button onClick={() => navigate('/photo-editor')}><span>▧</span>Drawing फोटो</button>
             </div>
             <h2 className="text-sm font-medium mt-5 mb-2" style={{ color: 'var(--color-text-secondary)' }}>
               {getGreeting()}
