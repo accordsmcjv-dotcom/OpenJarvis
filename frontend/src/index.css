@@ -1216,3 +1216,65 @@
     height: 170px;
   }
 }
+
+/* SHIVAM FULL-SCREEN HOME DASHBOARD OVERRIDE */
+.shivam-home {
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  justify-content: space-evenly;
+  padding: clamp(18px, 3vh, 36px) clamp(12px, 3vw, 32px);
+}
+.shivam-reactor {
+  width: clamp(260px, min(58vw, 43vh), 500px);
+  max-width: min(78vw, 500px);
+  flex: 0 0 auto;
+}
+.shivam-glass-hud {
+  width: min(96%, 1400px);
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.2vw, 14px);
+  margin: clamp(16px, 2.5vh, 28px) auto 8px;
+}
+.shivam-glass-cell {
+  min-width: 0;
+  width: 100%;
+  min-height: 58px;
+  box-sizing: border-box;
+  padding: 10px clamp(10px, 1.5vw, 18px);
+  grid-template-columns: auto minmax(0, 1fr);
+  border-radius: 12px;
+}
+.shivam-glass-label { font-size: 9px; }
+.shivam-glass-cell b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+}
+@media (min-width: 760px) {
+  .shivam-glass-hud { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+  .shivam-home { padding-left: 4vw; padding-right: 4vw; }
+  .shivam-reactor { width: clamp(360px, 38vh, 500px); }
+  .shivam-glass-hud { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .shivam-home { padding: 22px 10px 28px; }
+  .shivam-reactor {
+    width: min(76vw, 36vh);
+    min-width: 250px;
+  }
+  .shivam-glass-hud {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-top: 16px;
+  }
+  .shivam-glass-cell { padding: 9px 7px; }
+  .shivam-glass-label { font-size: 8px; }
+  .shivam-glass-cell b { font-size: 9px; }
+}
+
