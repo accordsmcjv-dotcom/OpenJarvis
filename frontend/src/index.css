@@ -2764,3 +2764,64 @@
   .shivam-dashboard-right { max-height: none !important; }
   .shivam-tools-card { max-height: none !important; }
 }
+
+
+/* SHIVAM live reactor motion: keep the approved artwork and panels unchanged. */
+.shivam-reactor-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.shivam-reactor-stage img {
+  position: relative;
+  z-index: 1;
+  animation: shivam-reactor-float 7s ease-in-out infinite;
+  transform-origin: 50% 50%;
+  will-change: transform, filter;
+}
+.shivam-reactor-stage::before,
+.shivam-reactor-stage::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 48%;
+  width: 66%;
+  height: 31%;
+  border: 2px solid rgba(190, 218, 232, .72);
+  border-left-color: rgba(95, 205, 255, .95);
+  border-right-color: rgba(95, 205, 255, .22);
+  border-radius: 50%;
+  box-shadow: 0 0 9px rgba(85, 193, 255, .34), inset 0 0 8px rgba(85, 193, 255, .14);
+  pointer-events: none;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.shivam-reactor-stage::before {
+  animation: shivam-reactor-orbit-a 13s linear infinite;
+}
+.shivam-reactor-stage::after {
+  width: 73%;
+  height: 25%;
+  border-width: 1px;
+  border-color: rgba(215, 230, 238, .62);
+  border-top-color: rgba(91, 202, 255, .96);
+  animation: shivam-reactor-orbit-b 17s linear infinite reverse;
+}
+@keyframes shivam-reactor-orbit-a {
+  from { transform: translate(-50%, -50%) perspective(700px) rotateX(67deg) rotateZ(0deg); }
+  to   { transform: translate(-50%, -50%) perspective(700px) rotateX(67deg) rotateZ(360deg); }
+}
+@keyframes shivam-reactor-orbit-b {
+  from { transform: translate(-50%, -50%) perspective(700px) rotateX(58deg) rotateZ(0deg); }
+  to   { transform: translate(-50%, -50%) perspective(700px) rotateX(58deg) rotateZ(360deg); }
+}
+@keyframes shivam-reactor-float {
+  0%, 100% { transform: translateY(0) scale(1); filter: brightness(1); }
+  50% { transform: translateY(-3px) scale(1.008); filter: brightness(1.045); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shivam-reactor-stage img,
+  .shivam-reactor-stage::before,
+  .shivam-reactor-stage::after { animation: none !important; }
+}
