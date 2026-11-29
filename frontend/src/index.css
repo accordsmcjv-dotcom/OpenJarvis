@@ -2112,3 +2112,43 @@
   .shivam-base-core,
   .shivam-orbit-dot { animation-duration:30s !important; }
 }
+
+
+/* Globe surface rotation: keep the spherical shell fixed while its continents turn. */
+.shivam-earth-globe svg {
+  animation:none !important;
+  transform:none !important;
+  overflow:visible;
+}
+.shivam-earth-globe svg .shivam-earth-land {
+  transform-box:fill-box;
+  transform-origin:50% 50%;
+  transform-style:preserve-3d;
+  animation:shivam-land-turn 18s linear infinite;
+  filter:drop-shadow(0 0 5px rgba(90,255,255,.65));
+}
+@keyframes shivam-land-turn {
+  0% { transform:perspective(420px) rotateY(0deg) scaleX(1); }
+  25% { transform:perspective(420px) rotateY(90deg) scaleX(.55); }
+  50% { transform:perspective(420px) rotateY(180deg) scaleX(.16); }
+  75% { transform:perspective(420px) rotateY(270deg) scaleX(.55); }
+  100% { transform:perspective(420px) rotateY(360deg) scaleX(1); }
+}
+.shivam-earth-globe::after {
+  content:"";
+  position:absolute;
+  inset:9%;
+  border-radius:50%;
+  pointer-events:none;
+  background:linear-gradient(105deg,transparent 28%,rgba(120,255,255,.12) 48%,transparent 66%);
+  mix-blend-mode:screen;
+  animation:shivam-earth-scan 7s ease-in-out infinite;
+}
+@keyframes shivam-earth-scan {
+  0%,100% { opacity:.25; transform:translateX(-8%); }
+  50% { opacity:.8; transform:translateX(8%); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .shivam-earth-globe svg .shivam-earth-land { animation-duration:60s !important; }
+  .shivam-earth-globe::after { animation:none; }
+}
