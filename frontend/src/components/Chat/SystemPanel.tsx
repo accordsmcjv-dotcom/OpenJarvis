@@ -387,7 +387,7 @@ export function SystemPanel() {
 
           <button
             onClick={() => setOptInModalOpen(true)}
-            className="w-full flex items-center gap-2 rounded-lg px-3 py-2.5 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2 rounded-lg px-3 py-1.5 transition-colors cursor-pointer"
             style={{
               background: optInEnabled
                 ? 'var(--color-accent-subtle)'
