@@ -28,31 +28,6 @@ export function DashboardPage() {
   const [priority, setPriority] = useState<PriorityBriefing | null>(null);
   const [nightReview, setNightReview] = useState<NightReview | null>(null);
   const ttsState = useTtsStore((s) => s.state);
-  const activeId = useAppStore((s) => s.activeId);
-  const streamState = useAppStore((s) => s.streamState);
-  const isExecuting = streamState.isStreaming && streamState.conversationId === activeId;
-  const [wakeStatus, setWakeStatus] = useState<'listening' | 'capturing' | 'thinking' | 'off'>('off');
-
-  useEffect(() => {
-    const handleWakeStatus = (event: Event) => {
-      const next = (event as CustomEvent<string>).detail;
-      if (next === 'listening' || next === 'capturing' || next === 'thinking' || next === 'off') {
-        setWakeStatus(next);
-      }
-    };
-    window.addEventListener('shivamWakeStatus', handleWakeStatus);
-    return () => window.removeEventListener('shivamWakeStatus', handleWakeStatus);
-  }, []);
-
-  const reactorState = isExecuting ? 'executing'
-    : ttsState === 'speaking' ? 'speaking'
-    : wakeStatus === 'capturing' || wakeStatus === 'listening' ? 'listening'
-    : wakeStatus === 'thinking' || ttsState === 'loading' ? 'thinking' : 'idle';
-
-  const reactorLabel = reactorState === 'listening' ? 'ऐकत आहे'
-    : reactorState === 'thinking' ? 'विचार करत आहे'
-    : reactorState === 'speaking' ? 'बोलत आहे'
-    : reactorState === 'executing' ? 'काम सुरू आहे' : 'तयार आहे';
   const [proactive, setProactive] = useState<{ suggestions: Array<{ kind: string; title: string; action: string }> } | null>(null);
 
   const [recallQuery, setRecallQuery] = useState('');
@@ -417,33 +392,7 @@ export function DashboardPage() {
   return (
     <div className="flex-1 overflow-y-auto px-6 py-8">
       <div className="max-w-5xl mx-auto space-y-5">
-        <section className="hud-panel rounded-2xl p-5 flex flex-col items-center justify-center gap-2">
-        <div className={`shivam-home shivam-home-${reactorState} shivam-dashboard-reactor`} aria-label="SHIVAM Reactor">
-          <div className="shivam-reactor" aria-hidden="true">
-            <div className="shivam-reactor-ring shivam-ring-outer" />
-            <div className="shivam-reactor-ring shivam-ring-mid" />
-            <div className="shivam-reactor-ring shivam-ring-inner" />
-            <div className="shivam-reactor-cross shivam-cross-a" />
-            <div className="shivam-reactor-cross shivam-cross-b" />
-            <div className="shivam-reactor-core shivam-avatar-core">
-              <div className="shivam-avatar" aria-hidden="true">
-                <span className="shivam-avatar-brow" />
-                <span className="shivam-avatar-eye shivam-avatar-eye-left" />
-                <span className="shivam-avatar-eye shivam-avatar-eye-right" />
-                <span className="shivam-avatar-nose" />
-                <span className="shivam-avatar-mouth" />
-                <span className="shivam-avatar-scan" />
-              </div>
-            </div>
-            <span className="shivam-orbit-dot shivam-dot-a" />
-            <span className="shivam-orbit-dot shivam-dot-b" />
-            <span className="shivam-orbit-dot shivam-dot-c" />
-          </div>
-          <div className="shivam-wordmark">SHIVAM</div>
-          <div className="shivam-ready"><span className="hud-heartbeat" /> {reactorLabel}</div>
-        </div>
-      </section>
-<header className="flex flex-wrap items-center justify-between gap-3">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
               SHIVAM — Daily Briefing
