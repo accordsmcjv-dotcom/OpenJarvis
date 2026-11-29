@@ -755,7 +755,7 @@ export function ChatArea() {
                     <circle cx="150" cy="150" r="128" fill="none" stroke="#23dfff" strokeWidth="3" opacity=".8" filter="url(#earthGlow)"/>
                     <g clipPath="url(#earthClip)">
                       <circle cx="150" cy="150" r="119" fill="url(#earthOcean)"/>
-                      <path d="M35 86 L55 66 77 60 88 73 108 70 121 88 113 103 94 110 88 128 67 137 57 121 43 118Z M120 34 L139 42 149 59 137 72 121 67Z M132 91 L158 82 177 91 185 109 171 124 180 141 169 157 177 178 163 197 151 221 137 207 133 185 120 167 124 145 111 126Z M183 65 L206 59 228 73 244 92 230 109 210 103 198 119 181 109 174 91Z M194 145 L218 137 237 151 229 173 208 184 192 169Z M80 188 L101 180 116 193 111 216 91 226 73 211Z" fill="#42f7ff" opacity=".72" stroke="#9affff" strokeWidth="2"/>
+                      <path className="shivam-earth-land" d="M35 86 L55 66 77 60 88 73 108 70 121 88 113 103 94 110 88 128 67 137 57 121 43 118Z M120 34 L139 42 149 59 137 72 121 67Z M132 91 L158 82 177 91 185 109 171 124 180 141 169 157 177 178 163 197 151 221 137 207 133 185 120 167 124 145 111 126Z M183 65 L206 59 228 73 244 92 230 109 210 103 198 119 181 109 174 91Z M194 145 L218 137 237 151 229 173 208 184 192 169Z M80 188 L101 180 116 193 111 216 91 226 73 211Z" fill="#42f7ff" opacity=".72" stroke="#9affff" strokeWidth="2"/>
                       <path d="M25 150H275 M150 25V275 M52 92Q150 150 248 92 M52 208Q150 150 248 208" stroke="#8cfaff" strokeWidth="1" opacity=".38" fill="none"/>
                       <circle cx="150" cy="150" r="117" fill="url(#earthShine)"/>
                       {Array.from({length:34},(_,i)=><circle key={i} cx={42+(i*47)%216} cy={42+(i*71)%216} r={i%4===0?2:1} fill="#bfffff" opacity=".8"/>)}
