@@ -3560,3 +3560,21 @@
     line-height: 1.05 !important;
   }
 }
+
+
+/* True 3D enclosure: each orbit is split at the globe silhouette.
+   Rear arcs pass behind Earth; front arcs and their single satellite pass over it. */
+.shivam-reactor-earth { z-index: 4 !important; }
+.shivam-reactor-orbit.shivam-orbit-back {
+  z-index: 2 !important;
+  clip-path: inset(0 0 49% 0);
+  pointer-events: none;
+}
+.shivam-reactor-orbit.shivam-orbit-front {
+  z-index: 5 !important;
+  clip-path: inset(49% 0 0 0);
+  pointer-events: none;
+}
+.shivam-reactor-orbit.shivam-orbit-front .shivam-satellite {
+  z-index: 6;
+}
