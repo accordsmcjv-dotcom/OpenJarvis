@@ -665,7 +665,9 @@ export function ChatArea() {
                 <strong>Chat Dashboard</strong>
                 <span>मी इथेच आहे…</span>
               </div>
-              <div className="shivam-dashboard-panel">
+              <div className="shivam-dashboard-right">
+                <div className="shivam-dashboard-panel">
+                  <div className="shivam-panel-title">▥ System Overview</div>
             <div className="shivam-glass-hud" aria-label="SHIVAM live device telemetry">
               <div className="shivam-glass-cell"><span className="shivam-glass-icon">◈</span><span className="shivam-glass-label">CORE</span><b>ONLINE</b></div>
               <div className="shivam-glass-cell"><span className="shivam-glass-icon">⌁</span><span className="shivam-glass-label">VOICE</span><b>{reactorState === 'listening' ? 'ACTIVE' : reactorState === 'speaking' ? 'SPEAK' : 'READY'}</b></div>
@@ -734,6 +736,17 @@ export function ChatArea() {
                 ))}
               </div>
             )}
+                </div>
+                <div className="shivam-quick-access-panel">
+                  <div className="shivam-panel-title">ϟ Quick Access</div>
+                  <div className="shivam-quick-access-grid">
+                    <button onClick={() => navigate('/dashboard')}><span>♡</span>Self Health</button>
+                    <button onClick={() => navigate('/dashboard')}><span>◎</span>Attention</button>
+                    <button onClick={() => navigate('/dashboard')}><span>▦</span>Daily Briefing</button>
+                    <button onClick={() => navigate('/agents')}><span>♧</span>Digital Twin</button>
+                    <button onClick={() => navigate('/site-reminders')}><span>☑</span>Work Organizer</button>
+                  </div>
+                </div>
               </div>
               <div className="shivam-dashboard-identity">
                 <div className="shivam-dashboard-reactor shivam-home-reactor" data-reactor-state={reactorState}>
