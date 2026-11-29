@@ -1,0 +1,170 @@
+import { useEffect, useRef } from 'react';
+
+const vertexShader = `
+attribute vec3 aPosition;
+attribute vec3 aNormal;
+attribute vec2 aUv;
+uniform mat4 uProjection;
+uniform mat4 uView;
+uniform mat4 uModel;
+varying vec3 vNormal;
+varying vec3 vPosition;
+varying vec2 vUv;
+void main() {
+  vec4 world = uModel * vec4(aPosition, 1.0);
+  vPosition = world.xyz;
+  vNormal = mat3(uModel) * aNormal;
+  vUv = aUv;
+  gl_Position = uProjection * uView * world;
+}`;
+
+const fragmentShader = `
+precision highp float;
+varying vec3 vNormal;
+varying vec3 vPosition;
+varying vec2 vUv;
+uniform float uTime;
+uniform vec2 uResolution;
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f*f*(3.0-2.0*f);
+  return mix(mix(hash(i), hash(i+vec2(1.0,0.0)), f.x),
+             mix(hash(i+vec2(0.0,1.0)), hash(i+vec2(1.0,1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i=0; i<5; i++) { v += noise(p)*a; p*=2.03; a*=0.5; }
+  return v;
+}
+void main() {
+  vec3 n = normalize(vNormal);
+  vec3 lightDir = normalize(vec3(-0.45, 0.55, 1.0));
+  float diffuse = max(dot(n, lightDir), 0.0);
+  float edge = pow(1.0-max(dot(n, vec3(0.0,0.0,1.0)),0.0), 2.2);
+  vec2 uv = vUv;
+  float lat = abs(uv.y-0.5);
+  float land = fbm(vec2(uv.x*7.0, uv.y*5.0) + vec2(0.0, uTime*0.001));
+  land += 0.23*sin(uv.x*31.0 + sin(uv.y*18.0))*sin(uv.y*23.0);
+  float continents = smoothstep(0.535, 0.57, land);
+  continents *= smoothstep(0.49, 0.12, lat);
+  float detail = fbm(uv*vec2(115.0,65.0));
+  float oceanNoise = fbm(uv*vec2(90.0,45.0));
+  vec3 ocean = mix(vec3(0.004,0.035,0.16), vec3(0.015,0.25,0.56), diffuse*0.7 + oceanNoise*0.18);
+  ocean += vec3(0.0,0.12,0.2)*pow(max(dot(reflect(-lightDir,n),vec3(0.0,0.0,1.0)),0.0),18.0);
+  vec3 landColor = mix(vec3(0.02,0.30,0.32), vec3(0.18,0.95,0.78), detail*0.65+diffuse*0.25);
+  landColor += vec3(0.06,0.18,0.12)*smoothstep(0.65,0.9,detail);
+  vec3 color = mix(ocean, landColor, continents);
+  float lonGrid = smoothstep(0.985,1.0,abs(sin(uv.x*6.28318*12.0)));
+  float latGrid = smoothstep(0.988,1.0,abs(sin((uv.y-0.5)*3.14159*12.0)));
+  color += vec3(0.02,0.20,0.27)*max(lonGrid,latGrid)*0.32;
+  color *= 0.42 + diffuse*0.75;
+  color += vec3(0.02,0.52,0.9)*edge*0.9;
+  float clouds = smoothstep(0.69,0.78,fbm(uv*vec2(32.0,19.0)+vec2(uTime*0.002,0.0)));
+  color = mix(color, vec3(0.55,0.92,1.0), clouds*0.14);
+  gl_FragColor = vec4(color,1.0);
+}`;
+
+function shader(gl: WebGLRenderingContext, type: number, source: string) {
+  const s = gl.createShader(type);
+  if (!s) return null;
+  gl.shaderSource(s, source);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { gl.deleteShader(s); return null; }
+  return s;
+}
+function matrixPerspective(fov: number, aspect: number, near: number, far: number) {
+  const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+  return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+}
+function rotationY(a: number) {
+  const c=Math.cos(a), s=Math.sin(a);
+  return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
+}
+function rotationX(a: number) {
+  const c=Math.cos(a), s=Math.sin(a);
+  return new Float32Array([1,0,0,0, 0,c,s,0, 0,-s,c,0, 0,0,0,1]);
+}
+function translation(z: number) {
+  return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,z,1]);
+}
+function multiply(a: Float32Array, b: Float32Array) {
+  const out=new Float32Array(16);
+  for(let c=0;c<4;c++) for(let r=0;r<4;r++)
+    out[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];
+  return out;
+}
+
+export function ShivamEarth3D() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas=canvasRef.current;
+    if(!canvas) return;
+    const gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});
+    if(!gl) return;
+    const vs=shader(gl,gl.VERTEX_SHADER,vertexShader), fs=shader(gl,gl.FRAGMENT_SHADER,fragmentShader);
+    if(!vs||!fs) return;
+    const program=gl.createProgram();
+    if(!program) return;
+    gl.attachShader(program,vs); gl.attachShader(program,fs); gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)) return;
+    gl.useProgram(program);
+    const positions:number[]=[], normals:number[]=[], uvs:number[]=[], indices:number[]=[];
+    const rows=72, cols=108;
+    for(let y=0;y<=rows;y++){
+      const v=y/rows, phi=v*Math.PI;
+      for(let x=0;x<=cols;x++){
+        const u=x/cols, theta=u*Math.PI*2;
+        const px=-Math.cos(theta)*Math.sin(phi), py=Math.cos(phi), pz=Math.sin(theta)*Math.sin(phi);
+        positions.push(px,py,pz); normals.push(px,py,pz); uvs.push(u,v);
+      }
+    }
+    for(let y=0;y<rows;y++) for(let x=0;x<cols;x++){
+      const a=y*(cols+1)+x,b=a+cols+1;
+      indices.push(a,b,a+1,b,b+1,a+1);
+    }
+    const bind=(name:string,data:number[],size:number)=>{
+      const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+      const loc=gl.getAttribLocation(program,name); gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);
+    };
+    bind('aPosition',positions,3); bind('aNormal',normals,3); bind('aUv',uvs,2);
+    const ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+    const projectionLoc=gl.getUniformLocation(program,'uProjection');
+    const viewLoc=gl.getUniformLocation(program,'uView');
+    const modelLoc=gl.getUniformLocation(program,'uModel');
+    const timeLoc=gl.getUniformLocation(program,'uTime');
+    const resolutionLoc=gl.getUniformLocation(program,'uResolution');
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let frame=0, started=0, disposed=false;
+    const resize=()=>{
+      const rect=canvas.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,1.5);
+      const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
+    };
+    const draw=(now:number)=>{
+      if(disposed) return;
+      resize(); if(!started) started=now;
+      const t=(now-started)/1000, aspect=canvas.width/Math.max(1,canvas.height);
+      gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+      gl.uniformMatrix4fv(projectionLoc,false,matrixPerspective(0.78,aspect,0.1,20));
+      gl.uniformMatrix4fv(viewLoc,false,translation(-2.9));
+      const spin=reduced?0.12:t*0.22;
+      const model=multiply(rotationY(spin),rotationX(-0.12));
+      gl.uniformMatrix4fv(modelLoc,false,model);
+      gl.uniform1f(timeLoc,t); gl.uniform2f(resolutionLoc,canvas.width,canvas.height);
+      gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);
+      if(!reduced) frame=requestAnimationFrame(draw);
+    };
+    const observer=new ResizeObserver(()=>{resize();if(reduced)draw(performance.now());});
+    observer.observe(canvas);
+    frame=requestAnimationFrame(draw);
+    return ()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();gl.getExtension('WEBGL_lose_context')?.loseContext();};
+  },[]);
+  return <canvas ref={canvasRef} className="shivam-earth-3d" aria-label="फिरती त्रिमितीय पृथ्वी" role="img" />;
+}
