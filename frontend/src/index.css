@@ -3578,3 +3578,96 @@
 .shivam-reactor-orbit.shivam-orbit-front .shivam-satellite {
   z-index: 6;
 }
+
+
+/* Satellite is kept outside the clipped front-half orbit arc. */
+.shivam-reactor-orbit.shivam-orbit-front .shivam-satellite {
+  top: calc(100% - 8px);
+}
+
+/* Phone landscape: keep navigation, the live 3D Reactor and the untouched
+   System Overview glass panel visible together instead of stacking vertically. */
+@media (max-width: 760px) and (orientation: landscape) {
+  .shivam-home {
+    min-height: 100%;
+    height: auto !important;
+    justify-content: flex-start !important;
+    padding: 8px !important;
+  }
+  .shivam-topbar {
+    flex: 0 0 auto;
+    margin-bottom: 6px;
+  }
+  .shivam-dashboard-layout {
+    display: grid !important;
+    grid-template-columns: minmax(104px, .62fr) minmax(170px, 1fr) minmax(190px, 1.05fr) !important;
+    grid-template-areas: "nav reactor panel" !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    flex: 1 0 auto;
+  }
+  .shivam-nav-rail {
+    grid-area: nav !important;
+    order: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    max-height: 54vh !important;
+    overflow-y: auto !important;
+    padding: 8px !important;
+  }
+  .shivam-nav-rail button {
+    min-height: 36px !important;
+    padding: 6px !important;
+    font-size: 9px !important;
+  }
+  .shivam-nav-rail .shivam-nav-chat { min-height: 42px !important; }
+  .shivam-dashboard-identity {
+    grid-area: reactor !important;
+    order: 0 !important;
+    min-width: 0;
+    justify-content: center;
+  }
+  .shivam-dashboard-reactor {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .shivam-reactor-stage {
+    max-height: 54vh;
+    width: 100%;
+  }
+  .shivam-dashboard-right {
+    grid-area: panel !important;
+    order: 0 !important;
+    max-height: 54vh !important;
+    overflow-y: auto !important;
+  }
+  .shivam-dashboard-panel .shivam-glass-hud {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .shivam-bottom-bar {
+    flex: 0 0 auto;
+    min-height: 46px;
+    margin-top: 6px;
+  }
+  .shivam-bottom-mic { width: 38px; height: 38px; font-size: 18px; }
+}
+
+/* Portrait phones retain the complete Reactor + Glass Panel home composition. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .shivam-home {
+    min-height: 100%;
+    height: auto !important;
+    overflow: visible;
+  }
+  .shivam-dashboard-layout {
+    width: 100%;
+    min-height: 0;
+  }
+  .shivam-dashboard-identity { width: 100%; }
+  .shivam-dashboard-right {
+    width: 100%;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
