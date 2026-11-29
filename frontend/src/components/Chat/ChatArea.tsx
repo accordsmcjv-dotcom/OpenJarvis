@@ -744,13 +744,17 @@ export function ChatArea() {
                       <i /><i /><i />
                     </div>
                     <div className="shivam-reactor-energy-beam" />
-                    <div className="shivam-reactor-orbit shivam-orbit-one"><span className="shivam-satellite"><i /></span></div>
-                    <div className="shivam-reactor-orbit shivam-orbit-two"><span className="shivam-satellite"><i /></span></div>
-                    <div className="shivam-reactor-orbit shivam-orbit-three"><span className="shivam-satellite"><i /></span></div>
-                    <div className="shivam-reactor-orbit shivam-orbit-four"><span className="shivam-satellite"><i /></span></div>
+                    <div className="shivam-reactor-orbit shivam-orbit-one shivam-orbit-back" />
+                    <div className="shivam-reactor-orbit shivam-orbit-two shivam-orbit-back" />
+                    <div className="shivam-reactor-orbit shivam-orbit-three shivam-orbit-back" />
+                    <div className="shivam-reactor-orbit shivam-orbit-four shivam-orbit-back" />
                     <div className="shivam-reactor-earth">
                       <ShivamEarth3D />
                     </div>
+                    <div className="shivam-reactor-orbit shivam-orbit-one shivam-orbit-front"><span className="shivam-satellite"><i /></span></div>
+                    <div className="shivam-reactor-orbit shivam-orbit-two shivam-orbit-front"><span className="shivam-satellite"><i /></span></div>
+                    <div className="shivam-reactor-orbit shivam-orbit-three shivam-orbit-front"><span className="shivam-satellite"><i /></span></div>
+                    <div className="shivam-reactor-orbit shivam-orbit-four shivam-orbit-front"><span className="shivam-satellite"><i /></span></div>
                     <span className="shivam-reactor-stage-glow" />
                     <div className="shivam-reactor-platform">
                       <i /><i /><i /><b /><b />
