@@ -94,7 +94,7 @@ public class ShivamLiveWallpaperService extends WallpaperService {
                 p.setShader(null);
 
                 // Upper crown/base is aligned above the Earth, balanced with the lower pedestal.
-                float upperBaseTop=cy-r*1.16f, upperBaseBottom=cy-r*.91f;
+                float upperBaseTop=cy-r*1.06f, upperBaseBottom=cy-r*.81f;
                 p.setColor(Color.argb(205,5,52,91));
                 c.drawRoundRect(cx-r*.72f,upperBaseTop,cx+r*.72f,upperBaseBottom,r*.12f,r*.12f,p);
                 p.setStyle(Paint.Style.STROKE);
