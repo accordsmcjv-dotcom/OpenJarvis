@@ -649,13 +649,16 @@ export function ChatArea() {
       >
         {isEmpty ? (
           <div className={`shivam-home shivam-home-${reactorState} flex flex-col items-center justify-center h-full px-4`} data-reactor-state={reactorState}>
-            <div className="shivam-home-meta">
-              <span className="hud-heartbeat" /> वैयक्तिक AI प्रणाली
-              <span className="shivam-meta-line" />
-              <span>SHIVAM·01</span>
+            <div className="shivam-topbar">
+              <div className="shivam-brand"><strong>SHIVAM</strong><span>Beyond JARVIS</span></div>
+              <div className="shivam-top-tagline">Always With You</div>
+              <div className="shivam-top-status">
+                <span className="shivam-top-time">{hudClock}</span>
+                <span>{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                <span className="shivam-top-weather">☼ {weatherLocation?.name ?? weatherCity} · {weatherSummary}</span>
+                <span aria-label="Wi-Fi">⌁</span><span aria-label="Bluetooth">ᛒ</span><span aria-label="Headphones">♫</span><span aria-label="Notifications">♧</span>
+              </div>
             </div>
-            <div className="shivam-hud-corner shivam-hud-corner-left" aria-hidden="true"><span>SYS ONLINE</span><b>01 / CORE</b></div>
-            <div className="shivam-hud-corner shivam-hud-corner-right" aria-hidden="true"><span>NEURAL LINK</span><b>SECURE</b></div>
             <div className="shivam-dashboard-layout">
               <div className="shivam-side-card shivam-voice-card">
                 <div className="shivam-side-wave" aria-hidden="true">▁▂▃▅▇▅▃▂▁</div>
@@ -764,6 +767,13 @@ export function ChatArea() {
               </div>
               <div className="shivam-side-card shivam-tools-card">
                 <div className="shivam-feature-grid" aria-label="SHIVAM सुविधांचे शॉर्टकट">
+                  <button className="shivam-nav-active" onClick={() => navigate('/dashboard')}><span>⌘</span>Reactor</button>
+                  <button onClick={() => navigate('/dashboard')}><span>♡</span>Self Health</button>
+                  <button onClick={() => navigate('/dashboard')}><span>◎</span>Attention</button>
+                  <button onClick={() => navigate('/dashboard')}><span>▦</span>Daily Briefing</button>
+                  <button onClick={() => navigate('/agents')}><span>♧</span>Digital Twin</button>
+                  <button onClick={() => navigate('/site-reminders')}><span>☑</span>Work Organizer</button>
+                  <div className="shivam-nav-divider" />
                   <button onClick={() => navigate('/dashboard')}><span>☀️</span>हवामान पाहा</button>
                   <button onClick={() => navigate('/site-reminders')}><span>☑️</span>कामे जोडा</button>
                   <button onClick={() => navigate('/site-reminders')}><span>🔔</span>आठवण लावा</button>
@@ -778,6 +788,12 @@ export function ChatArea() {
                   <button onClick={() => navigate('/photo-editor')}><span>▧</span>Drawing फोटो</button>
                 </div>
               </div>
+            </div>
+            <div className="shivam-bottom-bar">
+              <div className="shivam-bottom-listening"><span className="shivam-bottom-wave">▁▃▅▇▅▃▁</span><b>{wakeStatus === 'listening' ? 'Listening...' : wakeStatus === 'capturing' ? 'Capturing...' : wakeStatus === 'thinking' ? 'Thinking...' : 'Voice Ready'}</b></div>
+              <button type="button" className="shivam-bottom-mic" onClick={() => setChatInputOpen(true)} aria-label="SHIVAM शी बोला">🎙</button>
+              <div className="shivam-bottom-ready"><i /> <b>SHIVAM Ready</b></div>
+              <div className="shivam-bottom-eq">▂▅▇▅▃</div>
             </div>
             <h2 className="text-sm font-medium mt-5 mb-2" style={{ color: 'var(--color-text-secondary)' }}>
               {getGreeting()}
