@@ -49,7 +49,7 @@ void main() {
   float land = fbm(vec2(uv.x*7.0, uv.y*5.0) + vec2(0.0, uTime*0.001));
   land += 0.23*sin(uv.x*31.0 + sin(uv.y*18.0))*sin(uv.y*23.0);
   float continents = smoothstep(0.535, 0.57, land);
-  continents *= smoothstep(0.49, 0.12, lat);
+  continents *= 1.0-smoothstep(0.12, 0.49, lat);
   float detail = fbm(uv*vec2(115.0,65.0));
   float oceanNoise = fbm(uv*vec2(90.0,45.0));
   vec3 ocean = mix(vec3(0.004,0.035,0.16), vec3(0.015,0.25,0.56), diffuse*0.7 + oceanNoise*0.18);
@@ -151,7 +151,7 @@ export function ShivamEarth3D() {
       resize(); if(!started) started=now;
       const t=(now-started)/1000, aspect=canvas.width/Math.max(1,canvas.height);
       gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+      gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
       gl.uniformMatrix4fv(projectionLoc,false,matrixPerspective(0.78,aspect,0.1,20));
       gl.uniformMatrix4fv(viewLoc,false,translation(-2.9));
       const spin=reduced?0.12:t*0.22;
