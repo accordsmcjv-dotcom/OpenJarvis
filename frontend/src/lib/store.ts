@@ -191,6 +191,7 @@ interface AppState {
   optInModalOpen: boolean;
 
   // Actions: conversations
+  goHome: () => void;
   loadConversations: () => void;
   importOverlayConversation: () => Promise<void>;
   createConversation: (model?: string) => string;
@@ -308,6 +309,14 @@ export const useAppStore = create<AppState>((set, get) => {
     optInModalOpen: false,
 
     // ── Conversations ───────────────────────────────────────────────
+
+    // Show the home HUD on launch without deleting saved conversations.
+    goHome: () => {
+      const store = loadConversations();
+      store.activeId = null;
+      saveConversations(store);
+      set({ activeId: null, messages: [] });
+    },
 
     loadConversations: () => {
       const store = loadConversations();
