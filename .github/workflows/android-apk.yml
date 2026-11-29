@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - shivam-apk-build
+      - shivam-reactor-final-layout
   workflow_dispatch:
     inputs:
       build_mode:
