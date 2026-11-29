@@ -5,6 +5,7 @@ on:
     branches:
       - shivam-apk-build
       - shivam-reactor-final-layout
+      - shivam-home-screen-battery-saver
   workflow_dispatch:
     inputs:
       build_mode:
@@ -77,7 +78,7 @@ jobs:
         run: npx --yes --package=@capacitor/cli@8.6.0 cap sync android
 
       - name: Compile Java only (no APK)
-        if: inputs.build_mode == 'compile_only'
+        if: inputs.build_mode == 'compile_only' || (github.event_name == 'push' && github.ref == 'refs/heads/shivam-home-screen-battery-saver')
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition || 'full' }}
@@ -86,7 +87,7 @@ jobs:
           ./gradlew ":app:compile${EDITION^}DebugJavaWithJavac"
 
       - name: Build APK
-        if: inputs.build_mode == 'apk' || github.event_name == 'push'
+        if: inputs.build_mode == 'apk' || (github.event_name == 'push' && (github.ref == 'refs/heads/shivam-apk-build' || github.ref == 'refs/heads/shivam-reactor-final-layout'))
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition || 'full' }}
@@ -95,7 +96,7 @@ jobs:
           ./gradlew "assemble${EDITION^}Debug"
 
       - name: Upload APK
-        if: inputs.build_mode == 'apk' || github.event_name == 'push'
+        if: inputs.build_mode == 'apk' || (github.event_name == 'push' && (github.ref == 'refs/heads/shivam-apk-build' || github.ref == 'refs/heads/shivam-reactor-final-layout'))
         uses: actions/upload-artifact@v4
         with:
           name: SHIVAM-${{ inputs.edition || 'full' }}-APK
