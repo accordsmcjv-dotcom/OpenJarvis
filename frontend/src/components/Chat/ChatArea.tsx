@@ -751,14 +751,20 @@ export function ChatArea() {
               <div className="shivam-dashboard-identity">
                 <div className="shivam-dashboard-reactor shivam-home-reactor" data-reactor-state={reactorState}>
                   <div className="shivam-reactor-stage" aria-hidden="true">
-                    <div className="shivam-reactor-ceiling" />
+                    <div className="shivam-reactor-ceiling">
+                      <i /><i /><i />
+                    </div>
                     <div className="shivam-reactor-energy-beam" />
+                    <div className="shivam-reactor-orbit shivam-orbit-one"><span className="shivam-satellite"><i /></span></div>
+                    <div className="shivam-reactor-orbit shivam-orbit-two"><span className="shivam-satellite"><i /></span></div>
+                    <div className="shivam-reactor-orbit shivam-orbit-three"><span className="shivam-satellite"><i /></span></div>
+                    <div className="shivam-reactor-orbit shivam-orbit-four"><span className="shivam-satellite"><i /></span></div>
                     <div className="shivam-reactor-earth">
                       <ShivamEarth3D />
                     </div>
                     <span className="shivam-reactor-stage-glow" />
                     <div className="shivam-reactor-platform">
-                      <i /><i /><i />
+                      <i /><i /><i /><b /><b />
                     </div>
                   </div>
                 </div>
