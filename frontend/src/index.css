@@ -3165,37 +3165,6 @@
 
 
 /* Reference-match polish: one continuous left navigation rail, restrained steel palette. */
-@media (min-width:761px) {
-  .shivam-dashboard-layout {
-    grid-template-columns:minmax(170px,.74fr) minmax(0,1.72fr) minmax(270px,.98fr) !important;
-    grid-template-rows:minmax(0,1fr) auto !important;
-    grid-template-areas:"voice reactor panel" "tools reactor panel" !important;
-    column-gap:clamp(12px,1.4vw,22px) !important;
-    row-gap:0 !important;
-    align-items:stretch !important;
-  }
-  .shivam-voice-card {
-    border-radius:18px 18px 0 0 !important;
-    border-bottom:0 !important;
-    margin:0 !important;
-    min-height:92px !important;
-    box-shadow:0 10px 26px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.1) !important;
-  }
-  .shivam-tools-card {
-    border-radius:0 0 18px 18px !important;
-    border-top:1px solid rgba(150,190,210,.22) !important;
-    margin:0 !important;
-    padding-top:10px !important;
-    background:linear-gradient(180deg,rgba(10,24,35,.94),rgba(4,12,20,.96)) !important;
-    box-shadow:0 12px 28px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.07) !important;
-  }
-  .shivam-dashboard-identity {
-    align-self:stretch !important;
-    display:flex;
-    align-items:center;
-  }
-  .shivam-dashboard-reactor { width:100% !important; }
-}
 .shivam-feature-grid button,
 .shivam-feature-grid button:nth-child(3n+1),
 .shivam-feature-grid button:nth-child(3n+2),
@@ -3227,17 +3196,6 @@
 .shivam-reactor-platform,
 .shivam-reactor-ceiling {
   filter:saturate(.72);
-}
-@media (max-width:760px) {
-  .shivam-dashboard-layout {
-    grid-template-columns:minmax(0,1fr) !important;
-    grid-template-areas:"reactor" "panel" "voice" "tools" !important;
-    row-gap:10px !important;
-  }
-  .shivam-voice-card,.shivam-tools-card {
-    border-radius:14px !important;
-    border:1px solid rgba(153,184,201,.32) !important;
-  }
 }
 
 
