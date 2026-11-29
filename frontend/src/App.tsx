@@ -53,6 +53,10 @@ export default function App() {
   const setOptInModalOpen = useAppStore((s) => s.setOptInModalOpen);
   const markOptInModalSeen = useAppStore((s) => s.markOptInModalSeen);
   const savings = useAppStore((s) => s.savings);
+  const goHome = useAppStore((s) => s.goHome);
+
+  // Always land on the SHIVAM home HUD at app launch; saved chats remain available.
+  useEffect(() => { goHome(); }, [goHome]);
 
   // Apply theme class to <html>
   useEffect(() => {
