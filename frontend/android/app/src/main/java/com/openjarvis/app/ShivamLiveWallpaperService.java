@@ -69,16 +69,42 @@ public class ShivamLiveWallpaperService extends WallpaperService {
                 if(c==null)return;
                 int w=c.getWidth(), h=c.getHeight();
                 c.drawColor(Color.rgb(2,8,22));
-                float cx=w*0.34f, cy=h*0.51f, r=Math.min(w*0.205f,h*0.31f);
+                // Keep Earth and its pedestal together inside the orbit ring.
+                float cx=w*0.34f, cy=h*0.49f;
+                float r=Math.min(w*0.145f,h*0.245f);
+                float ringRx=r*2.02f, ringRy=r*1.52f;
+
+                // Outer orbit is drawn first so the Earth and pedestal sit inside it.
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(2f,r*.035f));
+                p.setColor(Color.argb(210,75,218,255));
+                c.save();
+                c.rotate(lowPower?0:phase*24,cx,cy);
+                c.drawOval(cx-ringRx,cy-ringRy,cx+ringRx,cy+ringRy,p);
+                c.restore();
+                p.setStrokeWidth(Math.max(1f,r*.012f));
+                p.setColor(Color.argb(100,70,190,255));
+                c.drawOval(cx-r*1.82f,cy-r*1.34f,cx+r*1.82f,cy+r*1.34f,p);
+
+                // Globe.
+                p.setStyle(Paint.Style.FILL);
                 p.setShader(new RadialGradient(cx-r*.28f,cy-r*.32f,r*1.5f,
                     new int[]{Color.rgb(90,220,255),Color.rgb(12,83,160),Color.rgb(2,14,43)},null,Shader.TileMode.CLAMP));
-                c.drawCircle(cx,cy,r,p); p.setShader(null);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(2f,r*.035f));
+                c.drawCircle(cx,cy-r*.12f,r,p);
+                p.setShader(null);
+
+                // Pedestal is visually attached to the globe and remains within the ring.
+                float baseTop=cy+r*.70f, baseBottom=cy+r*1.04f;
+                p.setColor(Color.argb(210,5,52,91));
+                c.drawRoundRect(cx-r*.88f,baseTop,cx+r*.88f,baseBottom,r*.13f,r*.13f,p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(2f,r*.025f));
                 p.setColor(Color.argb(220,75,218,255));
-                c.save(); c.rotate(lowPower?0:phase*32,cx,cy); c.drawOval(cx-r*1.58f,cy-r*.43f,cx+r*1.58f,cy+r*.43f,p); c.restore();
-                p.setStrokeWidth(Math.max(1f,r*.012f)); p.setColor(Color.argb(110,70,190,255));
-                c.drawCircle(cx,cy,r*1.78f,p); p.setStyle(Paint.Style.FILL);
-                p.setColor(Color.argb(150,0,170,255)); c.drawRoundRect(cx-r*1.15f,cy+r*1.12f,cx+r*1.15f,cy+r*1.25f,r*.1f,r*.1f,p);
+                c.drawRoundRect(cx-r*.88f,baseTop,cx+r*.88f,baseBottom,r*.13f,r*.13f,p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(Color.argb(170,0,190,255));
+                c.drawRoundRect(cx-r*1.02f,baseBottom-r*.05f,cx+r*1.02f,baseBottom+r*.09f,r*.08f,r*.08f,p);
+
                 float panelX=w*.62f;
                 p.setColor(Color.argb(170,8,28,54)); c.drawRoundRect(panelX,h*.20f,w*.96f,h*.80f,24,24,p);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(Color.argb(190,70,210,255));
