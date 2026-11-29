@@ -69,65 +69,91 @@ public class ShivamLiveWallpaperService extends WallpaperService {
                 if(c==null)return;
                 int w=c.getWidth(), h=c.getHeight();
                 c.drawColor(Color.rgb(2,8,22));
-                // Keep Earth and its pedestal together inside the orbit ring.
-                float cx=w*0.34f, cy=h*0.49f;
-                float r=Math.min(w*0.145f,h*0.245f);
-                float ringRx=r*2.02f, ringRy=r*1.52f;
+                // Responsive Reactor: central Earth, four independent orbit rings, one satellite per ring.
+                boolean portrait = h > w;
+                float cx = portrait ? w * 0.50f : w * 0.29f;
+                float cy = portrait ? h * 0.32f : h * 0.49f;
+                float r = portrait ? Math.min(w * 0.105f, h * 0.085f) : Math.min(w * 0.115f, h * 0.235f);
+                float[] ringRx = {r * 2.02f, r * 1.86f, r * 2.02f, r * 1.86f};
+                float[] ringRy = {r * 1.34f, r * 1.52f, r * 1.34f, r * 1.52f};
+                float[] ringTilt = {0f, 42f, 90f, 138f};
 
-                // Outer orbit is drawn first so the Earth and pedestal sit inside it.
+                // Draw four complete elliptical orbits around the Earth.
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(Math.max(2f,r*.035f));
-                p.setColor(Color.argb(210,75,218,255));
-                c.save();
-                c.rotate(lowPower?0:phase*24,cx,cy);
-                c.drawOval(cx-ringRx,cy-ringRy,cx+ringRx,cy+ringRy,p);
-                c.restore();
-                p.setStrokeWidth(Math.max(1f,r*.012f));
-                p.setColor(Color.argb(100,70,190,255));
-                c.drawOval(cx-r*1.82f,cy-r*1.34f,cx+r*1.82f,cy+r*1.34f,p);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                for (int i = 0; i < 4; i++) {
+                    c.save();
+                    c.rotate(ringTilt[i], cx, cy);
+                    p.setStrokeWidth(Math.max(2f, r * (i == 0 ? 0.030f : 0.018f)));
+                    p.setColor(Color.argb(i == 0 ? 225 : 145, 65, 205, 255));
+                    c.drawOval(cx - ringRx[i], cy - ringRy[i], cx + ringRx[i], cy + ringRy[i], p);
+                    c.restore();
+                }
 
-                // Globe.
+                // Earth stays in the center; no upper crown or lower pedestal is drawn.
                 p.setStyle(Paint.Style.FILL);
-                p.setShader(new RadialGradient(cx-r*.28f,cy-r*.32f,r*1.5f,
-                    new int[]{Color.rgb(90,220,255),Color.rgb(12,83,160),Color.rgb(2,14,43)},null,Shader.TileMode.CLAMP));
-                c.drawCircle(cx,cy-r*.12f,r,p);
+                p.setShader(new RadialGradient(cx - r * 0.30f, cy - r * 0.34f, r * 1.48f,
+                    new int[]{Color.rgb(115, 230, 255), Color.rgb(18, 105, 190), Color.rgb(2, 14, 43)},
+                    null, Shader.TileMode.CLAMP));
+                c.drawCircle(cx, cy, r, p);
                 p.setShader(null);
-
-                // Upper crown/base is aligned above the Earth, balanced with the lower pedestal.
-                float upperBaseTop=cy-r*1.46f, upperBaseBottom=cy-r*1.20f;
-                p.setColor(Color.argb(205,5,52,91));
-                c.drawRoundRect(cx-r*.72f,upperBaseTop,cx+r*.72f,upperBaseBottom,r*.12f,r*.12f,p);
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(Math.max(2f,r*.022f));
-                p.setColor(Color.argb(220,75,218,255));
-                c.drawRoundRect(cx-r*.72f,upperBaseTop,cx+r*.72f,upperBaseBottom,r*.12f,r*.12f,p);
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(Color.argb(155,0,190,255));
-                c.drawRoundRect(cx-r*.84f,upperBaseBottom-r*.035f,cx+r*.84f,upperBaseBottom+r*.045f,r*.07f,r*.07f,p);
+                p.setStrokeWidth(Math.max(1.5f, r * 0.025f));
+                p.setColor(Color.argb(190, 100, 225, 255));
+                c.drawCircle(cx, cy, r, p);
 
-                // Pedestal is visually attached to the globe and remains within the ring.
-                float baseTop=cy+r*.94f, baseBottom=cy+r*1.20f;
-                p.setColor(Color.argb(210,5,52,91));
-                c.drawRoundRect(cx-r*.88f,baseTop,cx+r*.88f,baseBottom,r*.13f,r*.13f,p);
+                // Four satellites orbit independently, exactly one on each ring.
+                for (int i = 0; i < 4; i++) {
+                    float angle = phase * (i % 2 == 0 ? 1.0f : -0.82f) + i * 1.5707963f;
+                    float ox = (float) Math.cos(angle) * ringRx[i];
+                    float oy = (float) Math.sin(angle) * ringRy[i];
+                    double tilt = Math.toRadians(ringTilt[i]);
+                    float sx = cx + ox * (float) Math.cos(tilt) - oy * (float) Math.sin(tilt);
+                    float sy = cy + ox * (float) Math.sin(tilt) + oy * (float) Math.cos(tilt);
+                    float sr = Math.max(4f, r * 0.105f);
+                    c.save();
+                    c.rotate((float) Math.toDegrees(angle) + ringTilt[i], sx, sy);
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setStrokeWidth(Math.max(1.2f, sr * 0.22f));
+                    p.setColor(Color.argb(220, 95, 225, 255));
+                    c.drawLine(sx - sr * 2.5f, sy, sx + sr * 2.5f, sy, p);
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(Color.rgb(45, 175, 235));
+                    c.drawRoundRect(sx - sr * 2.4f, sy - sr * 0.48f, sx - sr * 0.65f, sy + sr * 0.48f, sr * 0.12f, sr * 0.12f, p);
+                    c.drawRoundRect(sx + sr * 0.65f, sy - sr * 0.48f, sx + sr * 2.4f, sy + sr * 0.48f, sr * 0.12f, sr * 0.12f, p);
+                    p.setColor(Color.WHITE);
+                    c.drawCircle(sx, sy, sr * 0.72f, p);
+                    p.setColor(Color.rgb(70, 225, 255));
+                    c.drawCircle(sx, sy, sr * 0.42f, p);
+                    c.restore();
+                }
+
+                // Keep the Glass Panel's information and styling; only place it responsively.
+                float panelX = portrait ? w * 0.05f : w * 0.62f;
+                float panelTop = portrait ? h * 0.64f : h * 0.20f;
+                float panelBottom = portrait ? h * 0.96f : h * 0.80f;
+                float panelRight = portrait ? w * 0.95f : w * 0.96f;
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(Color.argb(170, 8, 28, 54));
+                c.drawRoundRect(panelX, panelTop, panelRight, panelBottom, 24, 24, p);
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(Math.max(2f,r*.025f));
-                p.setColor(Color.argb(220,75,218,255));
-                c.drawRoundRect(cx-r*.88f,baseTop,cx+r*.88f,baseBottom,r*.13f,r*.13f,p);
+                p.setStrokeWidth(2);
+                p.setColor(Color.argb(190, 70, 210, 255));
+                c.drawRoundRect(panelX, panelTop, panelRight, panelBottom, 24, 24, p);
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(Color.argb(170,0,190,255));
-                c.drawRoundRect(cx-r*.96f,baseBottom-r*.05f,cx+r*.96f,baseBottom+r*.09f,r*.08f,r*.08f,p);
-
-                float panelX=w*.62f;
-                p.setColor(Color.argb(170,8,28,54)); c.drawRoundRect(panelX,h*.20f,w*.96f,h*.80f,24,24,p);
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2); p.setColor(Color.argb(190,70,210,255));
-                c.drawRoundRect(panelX,h*.20f,w*.96f,h*.80f,24,24,p); p.setStyle(Paint.Style.FILL);
-                p.setColor(Color.WHITE); p.setTextSize(Math.max(20,w*.027f)); c.drawText("SHIVAM",panelX+24,h*.31f,p);
-                p.setColor(Color.rgb(90,220,255)); p.setTextSize(Math.max(13,w*.016f)); c.drawText("REACTOR  •  SYSTEM",panelX+24,h*.38f,p);
-                p.setColor(Color.LTGRAY); p.setTextSize(Math.max(12,w*.014f));
-                c.drawText("BATTERY     "+battery+"%",panelX+24,h*.49f,p);
-                c.drawText(lowPower?"POWER SAVE  •  ON":"POWER SAVE  •  READY",panelX+24,h*.57f,p);
-                c.drawText("Tap anywhere to open SHIVAM",panelX+24,h*.70f,p);
-                p.setColor(Color.argb(120,70,190,255)); c.drawRect(0,h*.94f,w,h,p);
+                p.setColor(Color.WHITE);
+                p.setTextSize(Math.max(20, w * (portrait ? 0.045f : 0.027f)));
+                c.drawText("SHIVAM", panelX + 24, panelTop + (panelBottom - panelTop) * 0.18f, p);
+                p.setColor(Color.rgb(90, 220, 255));
+                p.setTextSize(Math.max(13, w * (portrait ? 0.026f : 0.016f)));
+                c.drawText("REACTOR  •  SYSTEM", panelX + 24, panelTop + (panelBottom - panelTop) * 0.34f, p);
+                p.setColor(Color.LTGRAY);
+                p.setTextSize(Math.max(12, w * (portrait ? 0.023f : 0.014f)));
+                c.drawText("BATTERY     " + battery + "%", panelX + 24, panelTop + (panelBottom - panelTop) * 0.54f, p);
+                c.drawText(lowPower ? "POWER SAVE  •  ON" : "POWER SAVE  •  READY", panelX + 24, panelTop + (panelBottom - panelTop) * 0.68f, p);
+                c.drawText("Tap anywhere to open SHIVAM", panelX + 24, panelTop + (panelBottom - panelTop) * 0.86f, p);
+                p.setColor(Color.argb(120, 70, 190, 255));
+                c.drawRect(0, h * 0.985f, w, h, p);
             } catch(Exception ignored) { } finally { if(c!=null) try{holder.unlockCanvasAndPost(c);}catch(Exception ignored){} }
         }
         @Override public void onDestroy(){ handler.removeCallbacks(frame); try{unregisterReceiver(powerReceiver);}catch(Exception ignored){} super.onDestroy(); }
