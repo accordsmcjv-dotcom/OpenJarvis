@@ -4,4 +4,5 @@
     <string name="title_activity_main">SHIVAM</string>
     <string name="package_name">com.openjarvis.app</string>
     <string name="custom_url_scheme">com.openjarvis.app</string>
+    <string name="shivam_widget_description">SHIVAM Reactor — स्पर्श करून अॅप उघडा</string>
 </resources>
