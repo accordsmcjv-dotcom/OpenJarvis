@@ -232,7 +232,7 @@ export function SystemPanel() {
             type="button"
             onClick={readScreen}
             disabled={!isAndroid || screenBusy}
-            className="w-full flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-50"
             style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)', border: '1px solid var(--color-border)' }}
           >
             {screenBusy ? <Loader2 size={14} className="animate-spin" /> : <ScanEye size={14} />}
@@ -242,7 +242,7 @@ export function SystemPanel() {
             type="button"
             onClick={readImage}
             disabled={!isAndroid || screenBusy}
-            className="w-full mt-2 flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium disabled:opacity-50"
+            className="w-full mt-2 flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-50"
             style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }}
           >
             {screenBusy ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
@@ -252,7 +252,7 @@ export function SystemPanel() {
             type="button"
             onClick={readPdf}
             disabled={!isAndroid || screenBusy}
-            className="w-full mt-2 flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium disabled:opacity-50"
+            className="w-full mt-2 flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-50"
             style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }}
           >
             {screenBusy ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
@@ -262,7 +262,7 @@ export function SystemPanel() {
             type="button"
             onClick={readScene}
             disabled={!isAndroid || screenBusy}
-            className="w-full mt-2 flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-xs font-medium disabled:opacity-50"
+            className="w-full mt-2 flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-50"
             style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)' }}
           >
             {screenBusy ? <Loader2 size={14} className="animate-spin" /> : <ScanEye size={14} />}
