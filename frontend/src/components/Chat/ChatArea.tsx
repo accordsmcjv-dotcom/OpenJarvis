@@ -736,34 +736,12 @@ export function ChatArea() {
             )}
               </div>
               <div className="shivam-dashboard-identity">
-                <div className="shivam-dashboard-reactor shivam-home-reactor">
-            <div className="shivam-reactor" aria-hidden="true">
-              <div className="shivam-reactor-ring shivam-ring-outer" />
-              <div className="shivam-reactor-ring shivam-ring-mid" />
-              <div className="shivam-reactor-ring shivam-ring-inner" />
-              <div className="shivam-reactor-cross shivam-cross-a" />
-              <div className="shivam-reactor-cross shivam-cross-b" />
-              <div className="shivam-reactor-core shivam-earth-core">
-                <div className="shivam-earth-globe">
-                  <ShivamEarth3D />                 <span className="shivam-earth-title">SHIVAM</span>
-                  <span className="shivam-earth-tagline">Always With You</span>
+                <div className="shivam-dashboard-reactor shivam-home-reactor" data-reactor-state={reactorState}>
+                  <div className="shivam-reactor-stage" aria-hidden="true">
+                    <img src="/shivam-reactor-stage.jpg" alt="" />
+                    <span className="shivam-reactor-stage-glow" />
+                  </div>
                 </div>
-              </div>
-              <span className="shivam-orbit-dot shivam-dot-a" />
-              <span className="shivam-orbit-dot shivam-dot-b" />
-              <span className="shivam-orbit-dot shivam-dot-c" />
-              <div className="shivam-reactor-base" aria-hidden="true">
-                <div className="shivam-base-ring shivam-base-ring-top" />
-                <div className="shivam-base-ring shivam-base-ring-mid" />
-                <div className="shivam-base-ring shivam-base-ring-bottom" />
-                <div className="shivam-base-core" />
-              </div>
-            </div>
-                </div>
-            <div className="shivam-wordmark">SHIVAM</div>
-            <div className="shivam-subtitle">कृत्रिम बुद्धिमत्ता</div>
-            <div className="shivam-voice-wave" aria-hidden="true">{Array.from({ length: 15 }, (_, i) => <span key={i} style={{ animationDelay: `${i * 55}ms` }} />)}</div>
-            <div className="shivam-ready"><span className="hud-heartbeat" /> {reactorLabel} <span>•</span> प्रणाली सज्ज</div>
               </div>
               <div className="shivam-side-card shivam-tools-card">
                 <div className="shivam-feature-grid" aria-label="SHIVAM सुविधांचे शॉर्टकट">
