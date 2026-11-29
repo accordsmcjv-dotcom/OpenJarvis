@@ -93,6 +93,18 @@ public class ShivamLiveWallpaperService extends WallpaperService {
                 c.drawCircle(cx,cy-r*.12f,r,p);
                 p.setShader(null);
 
+                // Upper crown/base is aligned above the Earth, balanced with the lower pedestal.
+                float upperBaseTop=cy-r*1.16f, upperBaseBottom=cy-r*.91f;
+                p.setColor(Color.argb(205,5,52,91));
+                c.drawRoundRect(cx-r*.72f,upperBaseTop,cx+r*.72f,upperBaseBottom,r*.12f,r*.12f,p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(2f,r*.022f));
+                p.setColor(Color.argb(220,75,218,255));
+                c.drawRoundRect(cx-r*.72f,upperBaseTop,cx+r*.72f,upperBaseBottom,r*.12f,r*.12f,p);
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(Color.argb(155,0,190,255));
+                c.drawRoundRect(cx-r*.84f,upperBaseBottom-r*.035f,cx+r*.84f,upperBaseBottom+r*.045f,r*.07f,r*.07f,p);
+
                 // Pedestal is visually attached to the globe and remains within the ring.
                 float baseTop=cy+r*.70f, baseBottom=cy+r*1.04f;
                 p.setColor(Color.argb(210,5,52,91));
