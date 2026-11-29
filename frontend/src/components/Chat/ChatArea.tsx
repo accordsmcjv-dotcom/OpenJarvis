@@ -37,13 +37,6 @@ interface ShivamDevicePlugin {
 }
 const ShivamDevice = registerPlugin<ShivamDevicePlugin>('ShivamDevice');
 
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'शुभ सकाळ';
-  if (hour < 18) return 'शुभ दुपार';
-  return 'शुभ संध्याकाळ';
-}
-
 export function ChatArea() {
   const activeId = useAppStore((s) => s.activeId);
   const messages = useAppStore((s) => s.messages);
