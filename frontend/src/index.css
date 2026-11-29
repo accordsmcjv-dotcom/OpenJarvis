@@ -3458,3 +3458,83 @@
   .shivam-nav-rail { display: none !important; }
   .shivam-dashboard-right { max-height: 72vh !important; overflow-y: auto !important; }
 }
+
+
+/* SHIVAM landscape-first phone layout + globe foreground correction (2026-11-29). */
+/* Draw the globe in front of the orbital tracks so it reads as enclosed by them. */
+.shivam-reactor-stage { isolation: isolate !important; position: relative !important; }
+.shivam-reactor-energy-beam { z-index: 1 !important; }
+.shivam-reactor-stage-glow { z-index: 2 !important; }
+.shivam-reactor-ceiling,
+.shivam-reactor-platform { z-index: 2 !important; }
+.shivam-reactor-orbit { z-index: 3 !important; }
+.shivam-reactor-earth { z-index: 5 !important; }
+
+/* A phone runs SHIVAM in landscape: reactor left, existing glass modules right. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .shivam-home {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    padding: 5px 8px !important;
+  }
+  .shivam-topbar {
+    margin-bottom: 4px !important;
+    padding: 4px 8px !important;
+  }
+  .shivam-dashboard-layout {
+    display: grid !important;
+    width: 100% !important;
+    height: calc(100dvh - 112px) !important;
+    min-height: 0 !important;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    grid-template-areas: "reactor panel" !important;
+    gap: 8px !important;
+    align-items: stretch !important;
+  }
+  .shivam-nav-rail { display: none !important; }
+  .shivam-dashboard-identity {
+    grid-area: reactor !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .shivam-dashboard-reactor { width: 100% !important; height: 100% !important; }
+  .shivam-reactor-stage {
+    width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: auto !important;
+    overflow: visible !important;
+  }
+  .shivam-reactor-ceiling {
+    top: 2% !important;
+    width: 66% !important;
+    height: 24% !important;
+  }
+  .shivam-reactor-earth {
+    top: 50% !important;
+    width: min(43%, 250px) !important;
+  }
+  .shivam-reactor-platform {
+    bottom: 2% !important;
+    width: 90% !important;
+    height: 22% !important;
+  }
+  .shivam-reactor-orbit { top: 50% !important; }
+  .shivam-dashboard-right {
+    grid-area: panel !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow: auto !important;
+    gap: 6px !important;
+  }
+  .shivam-dashboard-panel,
+  .shivam-quick-access-panel { width: 100% !important; min-width: 0 !important; }
+  .shivam-bottom-bar { min-height: 40px !important; margin-top: 4px !important; }
+}
