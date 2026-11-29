@@ -660,11 +660,7 @@ export function ChatArea() {
               </div>
             </div>
             <div className="shivam-dashboard-layout">
-              <div className="shivam-side-card shivam-voice-card">
-                <div className="shivam-side-wave" aria-hidden="true">▁▂▃▅▇▅▃▂▁</div>
-                <strong>Chat Dashboard</strong>
-                <span>मी इथेच आहे…</span>
-              </div>
+
               <div className="shivam-dashboard-right">
                 <div className="shivam-dashboard-panel">
                   <div className="shivam-panel-title">▥ System Overview</div>
@@ -769,29 +765,16 @@ export function ChatArea() {
                   </div>
                 </div>
               </div>
-              <div className="shivam-side-card shivam-tools-card">
-                <div className="shivam-feature-grid" aria-label="SHIVAM सुविधांचे शॉर्टकट">
-                  <button className="shivam-nav-active" onClick={() => navigate('/dashboard')}><span>⌘</span>Reactor</button>
-                  <button onClick={() => navigate('/dashboard')}><span>♡</span>Self Health</button>
-                  <button onClick={() => navigate('/dashboard')}><span>◎</span>Attention</button>
-                  <button onClick={() => navigate('/dashboard')}><span>▦</span>Daily Briefing</button>
-                  <button onClick={() => navigate('/agents')}><span>♧</span>Digital Twin</button>
-                  <button onClick={() => navigate('/site-reminders')}><span>☑</span>Work Organizer</button>
-                  <div className="shivam-nav-divider" />
-                  <button onClick={() => navigate('/dashboard')}><span>☀️</span>हवामान पाहा</button>
-                  <button onClick={() => navigate('/site-reminders')}><span>☑️</span>कामे जोडा</button>
-                  <button onClick={() => navigate('/site-reminders')}><span>🔔</span>आठवण लावा</button>
-                  <button onClick={() => navigate('/agents')}><span>▦</span>ॲप्स उघडा</button>
-                  <button onClick={() => navigate('/notes')}><span>📖</span>नोट्स घ्या</button>
-                  <button onClick={() => navigate('/smart-converter')}><span>▦</span>कॅल्क्युलेटर</button>
-                  <button onClick={() => navigate('/data-sources')}><span>⌕</span>डीप रिसर्च</button>
-                  <button onClick={() => navigate('/smart-converter')}><span>▤</span>क्लिपबोर्ड</button>
-                  <button onClick={() => navigate('/data-sources')}><span>PDF</span>PDF वाचा</button>
-                  <button onClick={() => navigate('/photo-editor')}><span>▧</span>फोटो ओळखा</button>
-                  <button onClick={() => navigate('/smart-converter')}><span>✎</span>Drawing PDF</button>
-                  <button onClick={() => navigate('/photo-editor')}><span>▧</span>Drawing फोटो</button>
-                </div>
-              </div>
+              <nav className="shivam-side-card shivam-nav-rail" aria-label="SHIVAM मुख्य मेनू">
+                <button className="shivam-nav-chat" onClick={() => navigate('/dashboard')}><span>▤</span><b>Chat Dashboard</b></button>
+                <div className="shivam-nav-divider" />
+                <button className="shivam-nav-active" onClick={() => navigate('/dashboard')}><span>⌘</span>Reactor</button>
+                <button onClick={() => navigate('/dashboard')}><span>♡</span>Self Health</button>
+                <button onClick={() => navigate('/dashboard')}><span>◎</span>Attention</button>
+                <button onClick={() => navigate('/dashboard')}><span>▦</span>Daily Briefing</button>
+                <button onClick={() => navigate('/agents')}><span>♧</span>Digital Twin</button>
+                <button onClick={() => navigate('/site-reminders')}><span>☑</span>Work Organizer</button>
+              </nav>
             </div>
             <div className="shivam-bottom-bar">
               <div className="shivam-bottom-listening"><span className="shivam-bottom-wave">▁▃▅▇▅▃▁</span><b>{wakeStatus === 'listening' ? 'Listening...' : wakeStatus === 'capturing' ? 'Capturing...' : wakeStatus === 'thinking' ? 'Thinking...' : 'Voice Ready'}</b></div>
@@ -799,44 +782,7 @@ export function ChatArea() {
               <div className="shivam-bottom-ready"><i /> <b>SHIVAM Ready</b></div>
               <div className="shivam-bottom-eq">▂▅▇▅▃</div>
             </div>
-            <h2 className="text-sm font-medium mt-5 mb-2" style={{ color: 'var(--color-text-secondary)' }}>
-              {getGreeting()}
-            </h2>
-            <p className="text-sm text-center max-w-sm mb-6" style={{ color: 'var(--color-text-secondary)' }}>
-              तुमचा वैयक्तिक AI सहाय्यक. मी तुमची काय मदत करू?
-            </p>
 
-            {/* Quick action hints */}
-            <div className="shivam-quick-actions flex gap-3">
-              <button
-                onClick={() => navigate('/data-sources')}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs cursor-pointer transition-colors"
-                style={{
-                  background: 'var(--color-bg-secondary)',
-                  border: '1px solid var(--color-border)',
-                  color: 'var(--color-text-secondary)',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-accent)')}
-                onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-border)')}
-              >
-                <Database size={14} style={{ color: 'var(--color-accent)' }} />
-                डेटा स्रोत जोडा
-              </button>
-              <button
-                onClick={() => { navigate('/data-sources'); setTimeout(() => window.dispatchEvent(new CustomEvent('switch-tab', { detail: 'messaging' })), 100); }}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs cursor-pointer transition-colors"
-                style={{
-                  background: 'var(--color-bg-secondary)',
-                  border: '1px solid var(--color-border)',
-                  color: 'var(--color-text-secondary)',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.borderColor = 'var(--color-accent)')}
-                onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--color-border)')}
-              >
-                <MessageSquare size={14} style={{ color: 'var(--color-accent)' }} />
-                मेसेजिंग सुविधा सुरू करा
-              </button>
-            </div>
           </div>
         ) : (
           <div className="max-w-[var(--chat-max-width)] mx-auto px-4 py-6">
