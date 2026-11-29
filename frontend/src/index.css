@@ -3538,3 +3538,25 @@
   .shivam-quick-access-panel { width: 100% !important; min-width: 0 !important; }
   .shivam-bottom-bar { min-height: 40px !important; margin-top: 4px !important; }
 }
+
+/* Reference screenshot correction: shorten only the tall Glass Panel cells on landscape phones. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .shivam-dashboard-panel .shivam-glass-cell {
+    min-height: 30px !important;
+    padding: 3px 4px !important;
+    row-gap: 1px !important;
+  }
+  .shivam-dashboard-panel .shivam-glass-icon {
+    font-size: 9px !important;
+    line-height: 1 !important;
+  }
+  .shivam-dashboard-panel .shivam-glass-label {
+    font-size: 5px !important;
+    line-height: 1 !important;
+    letter-spacing: .04em !important;
+  }
+  .shivam-dashboard-panel .shivam-glass-cell b {
+    font-size: 6px !important;
+    line-height: 1.05 !important;
+  }
+}
