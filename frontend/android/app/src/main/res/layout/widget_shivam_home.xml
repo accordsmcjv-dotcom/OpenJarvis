@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/shivam_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/shivam_widget_background"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="10dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:text="SHIVAM"
+        android:textColor="#EAF8FF"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.12" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:text="BEYOND JARVIS"
+        android:textColor="#79CDEB"
+        android:textSize="8sp"
+        android:letterSpacing="0.12" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="18dp"
+        android:layout_marginBottom="18dp">
+
+        <ImageView
+            android:layout_width="190dp"
+            android:layout_height="76dp"
+            android:layout_gravity="center"
+            android:rotation="-24"
+            android:src="@drawable/shivam_widget_orbit"
+            android:contentDescription="@null" />
+        <ImageView
+            android:layout_width="174dp"
+            android:layout_height="92dp"
+            android:layout_gravity="center"
+            android:rotation="58"
+            android:src="@drawable/shivam_widget_orbit"
+            android:contentDescription="@null" />
+        <ImageView
+            android:layout_width="150dp"
+            android:layout_height="112dp"
+            android:layout_gravity="center"
+            android:rotation="-66"
+            android:src="@drawable/shivam_widget_orbit"
+            android:contentDescription="@null" />
+        <ImageView
+            android:layout_width="210dp"
+            android:layout_height="58dp"
+            android:layout_gravity="center"
+            android:rotation="12"
+            android:src="@drawable/shivam_widget_orbit"
+            android:contentDescription="@null" />
+
+        <View
+            android:layout_width="68dp"
+            android:layout_height="68dp"
+            android:layout_gravity="center"
+            android:background="@drawable/shivam_widget_earth" />
+
+        <View
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_gravity="center"
+            android:translationX="86dp"
+            android:translationY="-23dp"
+            android:background="@drawable/shivam_widget_satellite" />
+        <View
+            android:layout_width="9dp"
+            android:layout_height="9dp"
+            android:layout_gravity="center"
+            android:translationX="-73dp"
+            android:translationY="35dp"
+            android:background="@drawable/shivam_widget_satellite" />
+        <View
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:layout_gravity="center"
+            android:translationX="28dp"
+            android:translationY="48dp"
+            android:background="@drawable/shivam_widget_satellite" />
+        <View
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:layout_gravity="center"
+            android:translationX="-42dp"
+            android:translationY="-50dp"
+            android:background="@drawable/shivam_widget_satellite" />
+    </FrameLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:text="TAP TO OPEN"
+        android:textColor="#9BDDF4"
+        android:textSize="8sp"
+        android:letterSpacing="0.16" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:text="● READY"
+        android:textColor="#67E6B0"
+        android:textSize="8sp"
+        android:letterSpacing="0.10" />
+</FrameLayout>
