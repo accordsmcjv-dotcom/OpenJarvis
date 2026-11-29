@@ -2825,3 +2825,163 @@
   .shivam-reactor-stage::before,
   .shivam-reactor-stage::after { animation: none !important; }
 }
+
+
+/* Live 3D reactor replacement for the damaged flat screenshot asset. */
+.shivam-reactor-stage {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 865 / 695 !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background:
+    radial-gradient(ellipse at 50% 52%, rgba(26,105,151,.22), transparent 46%),
+    radial-gradient(ellipse at 50% 92%, rgba(17,116,176,.18), transparent 36%),
+    linear-gradient(180deg, rgba(4,12,20,.28), rgba(2,8,14,.62)) !important;
+}
+.shivam-reactor-stage img { display: none !important; }
+.shivam-reactor-stage::before,
+.shivam-reactor-stage::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 47%;
+  width: 78%;
+  height: 30%;
+  border: 2px solid rgba(170,220,244,.78);
+  border-left-color: rgba(72,190,255,.96);
+  border-right-color: rgba(72,190,255,.28);
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(72,190,255,.48), inset 0 0 10px rgba(72,190,255,.14);
+  pointer-events: none;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.shivam-reactor-stage::before {
+  animation: shivam-reactor-orbit-a 13s linear infinite;
+}
+.shivam-reactor-stage::after {
+  width: 86%;
+  height: 23%;
+  border-width: 1px;
+  border-color: rgba(216,238,248,.58);
+  border-top-color: rgba(86,205,255,.98);
+  animation: shivam-reactor-orbit-b 18s linear infinite reverse;
+}
+.shivam-reactor-ceiling {
+  position: absolute;
+  z-index: 2;
+  top: -4%;
+  left: 50%;
+  width: 58%;
+  height: 26%;
+  transform: translateX(-50%);
+  border: 9px solid rgba(104,145,166,.62);
+  border-bottom-width: 13px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(8,30,45,.95) 42%, rgba(30,68,88,.82) 54%, rgba(2,9,16,.94) 72%);
+  box-shadow: 0 0 0 5px rgba(150,191,210,.13), 0 0 24px rgba(65,174,230,.38), inset 0 0 22px rgba(73,177,226,.32);
+}
+.shivam-reactor-ceiling::after {
+  content: "";
+  position: absolute;
+  inset: 16%;
+  border: 4px solid rgba(94,199,246,.78);
+  border-radius: 50%;
+  box-shadow: 0 0 14px rgba(64,184,246,.72), inset 0 0 16px rgba(64,184,246,.3);
+  animation: shivam-ceiling-pulse 4s ease-in-out infinite;
+}
+.shivam-reactor-energy-beam {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 20%;
+  bottom: 12%;
+  width: 24%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, transparent, rgba(65,176,239,.12) 18%, rgba(80,197,255,.22) 50%, rgba(65,176,239,.16) 82%, transparent);
+  filter: blur(12px);
+  animation: shivam-energy-flow 3.8s ease-in-out infinite;
+}
+.shivam-reactor-earth {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 46%;
+  width: min(43%, 360px);
+  aspect-ratio: 1;
+  transform: translate(-50%,-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(1,22,42,.12) 58%, rgba(45,173,238,.16) 68%, transparent 74%);
+  filter: drop-shadow(0 0 16px rgba(63,185,255,.5));
+}
+.shivam-reactor-earth .shivam-earth-3d {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 50%;
+}
+.shivam-reactor-stage-glow {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 49%;
+  width: 52%;
+  aspect-ratio: 1;
+  transform: translate(-50%,-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 58%, rgba(57,173,234,.13) 68%, transparent 75%);
+  box-shadow: 0 0 42px rgba(47,164,228,.15);
+  pointer-events: none;
+}
+.shivam-reactor-platform {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 4%;
+  width: 86%;
+  height: 21%;
+  transform: translateX(-50%);
+  border: 7px solid rgba(112,151,169,.65);
+  border-top-color: rgba(164,209,231,.92);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(20,106,157,.48), rgba(4,15,24,.92) 58%, rgba(2,7,12,.98));
+  box-shadow: 0 0 0 5px rgba(171,208,223,.11), 0 0 24px rgba(45,172,238,.36), inset 0 8px 20px rgba(81,185,236,.24);
+}
+.shivam-reactor-platform i {
+  position: absolute;
+  left: 50%;
+  top: 15%;
+  width: 78%;
+  height: 38%;
+  transform: translateX(-50%);
+  border: 2px solid rgba(92,199,247,.75);
+  border-radius: 50%;
+  box-shadow: 0 0 9px rgba(65,181,239,.55);
+}
+.shivam-reactor-platform i:nth-child(2) { width: 91%; top: 30%; opacity: .65; }
+.shivam-reactor-platform i:nth-child(3) { width: 64%; top: 2%; opacity: .8; }
+@keyframes shivam-reactor-orbit-a {
+  from { transform: translate(-50%,-50%) perspective(700px) rotateX(67deg) rotateZ(0deg); }
+  to { transform: translate(-50%,-50%) perspective(700px) rotateX(67deg) rotateZ(360deg); }
+}
+@keyframes shivam-reactor-orbit-b {
+  from { transform: translate(-50%,-50%) perspective(700px) rotateX(58deg) rotateZ(0deg); }
+  to { transform: translate(-50%,-50%) perspective(700px) rotateX(58deg) rotateZ(360deg); }
+}
+@keyframes shivam-ceiling-pulse {
+  0%,100% { opacity:.62; filter:brightness(.9); }
+  50% { opacity:1; filter:brightness(1.35); }
+}
+@keyframes shivam-energy-flow {
+  0%,100% { opacity:.42; transform:translateX(-50%) scaleX(.72); }
+  50% { opacity:.95; transform:translateX(-50%) scaleX(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shivam-reactor-stage::before,
+  .shivam-reactor-stage::after,
+  .shivam-reactor-ceiling::after,
+  .shivam-reactor-energy-beam { animation: none !important; }
+}
