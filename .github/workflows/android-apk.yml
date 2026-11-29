@@ -78,7 +78,7 @@ jobs:
         run: npx --yes --package=@capacitor/cli@8.6.0 cap sync android
 
       - name: Compile Java only (no APK)
-        if: inputs.build_mode == 'compile_only' || (github.event_name == 'push' && github.ref == 'refs/heads/shivam-home-screen-battery-saver')
+        if: inputs.build_mode == 'compile_only'
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition || 'full' }}
@@ -87,7 +87,7 @@ jobs:
           ./gradlew ":app:compile${EDITION^}DebugJavaWithJavac"
 
       - name: Build APK
-        if: inputs.build_mode == 'apk' || (github.event_name == 'push' && (github.ref == 'refs/heads/shivam-apk-build' || github.ref == 'refs/heads/shivam-reactor-final-layout'))
+        if: inputs.build_mode == 'apk' || (github.event_name == 'push' && (github.ref == 'refs/heads/shivam-home-screen-battery-saver' || github.ref == 'refs/heads/shivam-apk-build' || github.ref == 'refs/heads/shivam-reactor-final-layout'))
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition || 'full' }}
