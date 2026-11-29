@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - personal-jarvis
+      - shivam-reactor-final-layout
   workflow_dispatch:
 
 permissions:
