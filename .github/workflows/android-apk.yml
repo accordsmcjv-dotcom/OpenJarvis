@@ -64,6 +64,13 @@ jobs:
           npm ls @capacitor/android
           test -d node_modules/@capacitor/android
 
+      - name: Verify SHIVAM launcher widget resources
+        run: |
+          test -f frontend/android/app/src/main/java/com/openjarvis/app/ShivamHomeWidgetProvider.java
+          test -f frontend/android/app/src/main/res/layout/widget_shivam_home.xml
+          test -f frontend/android/app/src/main/res/xml/shivam_home_widget_info.xml
+          grep -q 'ShivamHomeWidgetProvider' frontend/android/app/src/main/AndroidManifest.xml
+
       - name: Build frontend
         working-directory: frontend
         env:
