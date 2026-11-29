@@ -2482,3 +2482,121 @@
 @media (prefers-reduced-motion:reduce) {
   .shivam-dashboard-reactor .shivam-reactor::after { animation:none !important; }
 }
+
+/* Reference HUD header/sidebar/footer details. */
+.shivam-topbar {
+  position:relative;
+  z-index:3;
+  width:100%;
+  min-height:62px;
+  display:grid;
+  grid-template-columns:minmax(180px,.8fr) minmax(150px,1fr) minmax(360px,1.8fr);
+  align-items:center;
+  gap:14px;
+  padding:8px 16px;
+  margin:0 0 clamp(8px,1.2vh,16px);
+  border:1px solid rgba(165,201,219,.36);
+  border-radius:14px;
+  background:linear-gradient(100deg,rgba(4,13,22,.94),rgba(18,38,52,.78),rgba(4,13,22,.94));
+  box-shadow:inset 0 1px rgba(255,255,255,.14),0 8px 24px rgba(0,0,0,.34),0 0 18px rgba(37,155,215,.12);
+}
+.shivam-brand { display:flex; flex-direction:column; line-height:1; }
+.shivam-brand strong {
+  font-size:clamp(22px,2.1vw,34px);
+  font-style:italic;
+  font-weight:900;
+  letter-spacing:.07em;
+  color:#eaf4f8;
+  text-shadow:0 2px 0 #506875,0 0 18px rgba(70,177,224,.36);
+}
+.shivam-brand span { margin:4px 0 0 5px; color:#a9c6d6; font-size:11px; letter-spacing:.12em; }
+.shivam-top-tagline {
+  text-align:center;
+  color:#d8e9f2;
+  font-size:clamp(14px,1.5vw,22px);
+  font-style:italic;
+  letter-spacing:.06em;
+  text-shadow:0 0 14px rgba(83,194,246,.75);
+}
+.shivam-top-status {
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:clamp(7px,1vw,16px);
+  color:rgba(224,239,246,.88);
+  font-size:clamp(9px,.8vw,12px);
+  white-space:nowrap;
+}
+.shivam-top-time { font-size:clamp(15px,1.45vw,22px); font-weight:700; color:#f2f8fb; }
+.shivam-top-weather { color:#b9d9e7; }
+.shivam-nav-divider {
+  height:1px;
+  margin:5px 3px;
+  background:linear-gradient(90deg,transparent,rgba(112,191,226,.55),transparent);
+}
+.shivam-feature-grid button.shivam-nav-active {
+  border-color:rgba(72,190,255,.78) !important;
+  background:linear-gradient(100deg,rgba(0,130,255,.36),rgba(10,35,56,.75)) !important;
+  box-shadow:inset 0 0 18px rgba(0,145,255,.18),0 0 12px rgba(0,140,255,.18);
+  color:#f2fbff !important;
+}
+.shivam-feature-grid button.shivam-nav-active span { color:#73d7ff; }
+.shivam-bottom-bar {
+  position:relative;
+  z-index:3;
+  width:100%;
+  min-height:64px;
+  display:grid;
+  grid-template-columns:1fr 74px 1fr 54px;
+  align-items:center;
+  gap:12px;
+  padding:6px 18px;
+  margin-top:clamp(8px,1.2vh,16px);
+  border:1px solid rgba(116,191,224,.62);
+  border-radius:18px;
+  background:linear-gradient(100deg,rgba(3,13,22,.96),rgba(13,35,50,.88),rgba(3,13,22,.96));
+  box-shadow:inset 0 1px rgba(255,255,255,.12),0 0 18px rgba(0,143,222,.2),0 10px 24px rgba(0,0,0,.36);
+}
+.shivam-bottom-listening,.shivam-bottom-ready { display:flex; align-items:center; gap:12px; color:#d7eff9; font-size:clamp(11px,1vw,15px); }
+.shivam-bottom-wave { color:#42caff; font-size:25px; letter-spacing:2px; text-shadow:0 0 12px #008fff; }
+.shivam-bottom-mic {
+  width:58px;
+  height:58px;
+  justify-self:center;
+  border-radius:50%;
+  border:2px solid #68d7ff;
+  background:radial-gradient(circle at 35% 30%,#2d9ed1,#071c33 70%);
+  color:#e8faff;
+  font-size:26px;
+  box-shadow:0 0 0 5px rgba(37,150,218,.18),0 0 24px rgba(0,156,255,.7),inset 0 0 12px rgba(177,238,255,.55);
+}
+.shivam-bottom-ready { justify-content:center; }
+.shivam-bottom-ready i {
+  width:11px;height:11px;border-radius:50%;background:#42ef89;
+  box-shadow:0 0 12px #36ed86;
+}
+.shivam-bottom-eq { justify-self:end; color:#58bfe9; letter-spacing:2px; font-size:20px; text-shadow:0 0 10px #168dd1; }
+@media (max-width:760px) {
+  .shivam-topbar {
+    grid-template-columns:1fr 1fr;
+    min-height:0;
+    padding:9px 11px;
+    gap:7px;
+  }
+  .shivam-top-tagline { text-align:right; }
+  .shivam-top-status { grid-column:1 / -1; justify-content:space-between; gap:6px; font-size:9px; }
+  .shivam-top-time { font-size:15px; }
+  .shivam-bottom-bar {
+    grid-template-columns:1fr 58px 1fr;
+    padding:6px 9px;
+    gap:6px;
+  }
+  .shivam-bottom-mic { width:48px;height:48px;font-size:22px; }
+  .shivam-bottom-eq { display:none; }
+  .shivam-bottom-listening,.shivam-bottom-ready { gap:5px; font-size:10px; }
+  .shivam-bottom-wave { font-size:17px; }
+  .shivam-feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  .shivam-feature-grid button { padding:6px !important; font-size:9px !important; gap:5px; }
+  .shivam-feature-grid button span { width:16px;min-width:16px;font-size:12px; }
+}
