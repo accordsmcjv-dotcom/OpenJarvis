@@ -2152,3 +2152,14 @@
   .shivam-earth-globe svg .shivam-earth-land { animation-duration:60s !important; }
   .shivam-earth-globe::after { animation:none; }
 }
+
+
+/* Real WebGL globe canvas */
+.shivam-earth-globe .shivam-earth-3d {
+  display:block !important;
+  width:100% !important;
+  height:100% !important;
+  aspect-ratio:1 / 1;
+  border-radius:50%;
+  filter:drop-shadow(0 0 8px rgba(0,220,255,.35));
+}
