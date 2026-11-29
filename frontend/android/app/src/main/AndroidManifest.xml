@@ -38,6 +38,19 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+
+        <receiver
+            android:name=".ShivamHomeWidgetProvider"
+            android:label="@string/app_name"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/shivam_home_widget_info" />
+        </receiver>
+
         <receiver android:name=".SiteReminderReceiver" android:enabled="true" android:exported="false" />
         <receiver android:name=".SiteReminderBootReceiver" android:enabled="true" android:exported="false">
             <intent-filter>
