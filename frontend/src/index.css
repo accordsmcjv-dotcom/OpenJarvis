@@ -2708,3 +2708,59 @@
   }
   .shivam-quick-access-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+
+
+/* Approved SHIVAM home layout: left navigation, center reactor, right glass HUD. */
+.shivam-dashboard-layout {
+  grid-template-columns: minmax(156px, .72fr) minmax(0, 1.72fr) minmax(260px, .96fr) !important;
+  grid-template-rows: minmax(0, 1fr) auto !important;
+  grid-template-areas: "voice reactor panel" "tools reactor panel" !important;
+  align-items: stretch !important;
+  gap: clamp(10px, 1.35vw, 22px) !important;
+}
+.shivam-dashboard-identity {
+  min-width: 0;
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+}
+.shivam-dashboard-reactor {
+  width: min(100%, 760px) !important;
+}
+.shivam-reactor-stage {
+  aspect-ratio: 865 / 695 !important;
+  border: 1px solid rgba(149, 202, 229, .22);
+  border-radius: 16px !important;
+  background: #050b12;
+}
+.shivam-reactor-stage img {
+  object-fit: contain !important;
+  object-position: center !important;
+}
+.shivam-tools-card {
+  max-height: min(64vh, 640px) !important;
+  overflow-y: auto !important;
+}
+.shivam-dashboard-right {
+  max-height: min(82vh, 900px) !important;
+}
+.shivam-dashboard-panel {
+  border-color: rgba(101, 190, 235, .48) !important;
+  background: linear-gradient(145deg, rgba(12, 39, 58, .76), rgba(2, 10, 18, .88)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.12), 0 14px 34px rgba(0,0,0,.42), 0 0 18px rgba(0,139,218,.14) !important;
+}
+.shivam-quick-access-panel {
+  border-color: rgba(101, 190, 235, .42) !important;
+}
+@media (max-width: 760px) {
+  .shivam-dashboard-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto auto auto !important;
+    grid-template-areas: "reactor" "panel" "voice" "tools" !important;
+    align-items: center !important;
+  }
+  .shivam-dashboard-reactor { width: min(96vw, 520px) !important; }
+  .shivam-reactor-stage { aspect-ratio: 865 / 695 !important; }
+  .shivam-dashboard-right { max-height: none !important; }
+  .shivam-tools-card { max-height: none !important; }
+}
