@@ -784,10 +784,6 @@
   background-size: 44px 44px;
   mask-image: linear-gradient(to bottom, black, transparent 82%);
 }
-@keyframes shivam-hud-breathe {
-  0%, 100% { opacity: 0.48; scale: 0.98; }
-  50% { opacity: 0.9; scale: 1.02; }
-}
 @media (prefers-reduced-motion: reduce) {
   .hud-backdrop::before { animation: none; }
 }
@@ -797,31 +793,16 @@
 .shivam-home { position: relative; isolation: isolate; overflow: hidden; }
 .shivam-home-meta { display:flex; align-items:center; gap:9px; margin-bottom:clamp(8px,2vh,22px); color:rgba(104,220,255,.62); font:10px var(--font-hud); letter-spacing:.22em; }
 .shivam-meta-line { width:clamp(28px,8vw,76px); height:1px; background:linear-gradient(90deg,rgba(34,211,238,.45),transparent); }
-.shivam-reactor { position:relative; width:clamp(190px,43vw,290px); aspect-ratio:1; display:grid; place-items:center; filter:drop-shadow(0 0 28px rgba(0,190,255,.16)); }
-.shivam-reactor::before { content:""; position:absolute; inset:20%; border-radius:50%; background:radial-gradient(circle,rgba(0,190,255,.17),rgba(0,90,180,.07) 48%,transparent 72%); animation:shivam-core-pulse 3.2s ease-in-out infinite; }
-.shivam-reactor-ring { position:absolute; border-radius:50%; border:1px solid rgba(65,207,255,.28); }
-.shivam-ring-outer { inset:2%; border-style:dashed; border-color:rgba(65,207,255,.36); animation:shivam-spin 32s linear infinite; }
-.shivam-ring-mid { inset:12%; border-width:2px; border-color:rgba(65,207,255,.2) transparent rgba(65,207,255,.5) transparent; animation:shivam-spin 13s linear infinite reverse; }
-.shivam-ring-inner { inset:23%; border-color:rgba(105,224,255,.48); box-shadow:inset 0 0 22px rgba(0,190,255,.12),0 0 22px rgba(0,190,255,.12); }
-.shivam-reactor-cross { position:absolute; background:rgba(65,207,255,.22); }
 .shivam-cross-a { width:1px; height:100%; }
 .shivam-cross-b { width:100%; height:1px; }
-.shivam-reactor-core { position:relative; z-index:1; width:31%; aspect-ratio:1; display:grid; place-items:center; border-radius:50%; color:#b9f4ff; border:1px solid rgba(124,230,255,.72); background:radial-gradient(circle at 38% 32%,rgba(160,245,255,.32),rgba(0,111,180,.24) 48%,rgba(2,12,28,.94) 76%); box-shadow:0 0 18px rgba(0,190,255,.45),0 0 55px rgba(0,145,255,.24),inset 0 0 20px rgba(65,207,255,.28); animation:shivam-core-pulse 3.2s ease-in-out infinite; }
-.shivam-orbit-dot { position:absolute; width:6px; height:6px; border-radius:50%; background:#9ceeff; box-shadow:0 0 12px 3px rgba(65,207,255,.55); }
 .shivam-dot-a { top:12%; left:28%; }.shivam-dot-b { right:10%; top:53%; }.shivam-dot-c { bottom:16%; left:25%; }
-.shivam-wordmark { margin-top:-2px; color:#d9f8ff; font:500 clamp(25px,6vw,36px) var(--font-display); letter-spacing:.38em; padding-left:.38em; text-shadow:0 0 18px rgba(34,211,238,.38); }
 .shivam-subtitle { margin-top:3px; color:rgba(117,218,255,.56); font:9px var(--font-hud); letter-spacing:.36em; }
-.shivam-ready { display:flex; align-items:center; gap:9px; margin-top:17px; color:rgba(114,222,255,.78); font:9px var(--font-hud); letter-spacing:.14em; }
-.shivam-ready > span:not(.hud-heartbeat) { color:rgba(114,222,255,.38); }
 .shivam-quick-actions { flex-wrap:wrap; justify-content:center; }
 
 
 /* Holographic glass telemetry + cinematic boot reveal */
 .shivam-home { animation:shivam-wake-in 900ms cubic-bezier(.18,.72,.22,1) both; }
 .shivam-home::after { content:""; position:absolute; inset:7% 3%; z-index:-1; pointer-events:none; border:1px solid rgba(72,205,255,.10); border-radius:24px; background:linear-gradient(135deg,rgba(28,166,220,.045),transparent 38%,rgba(12,77,130,.055)); box-shadow:inset 0 0 42px rgba(0,160,220,.035),0 0 45px rgba(0,125,190,.035); }
-.shivam-reactor { transform:perspective(850px) rotateX(7deg); transform-style:preserve-3d; }
-.shivam-reactor-ring { backface-visibility:hidden; }
-.shivam-reactor-core { transform:translateZ(22px); }
 .shivam-hud-corner { position:absolute; top:clamp(20px,6vh,58px); display:flex; flex-direction:column; gap:5px; color:rgba(111,220,255,.48); font:8px var(--font-hud); letter-spacing:.13em; line-height:1.4; }
 .shivam-hud-corner b { color:rgba(161,238,255,.82); font-weight:500; }
 .shivam-hud-corner-left { left:clamp(12px,5vw,48px); text-align:left; }
@@ -836,7 +817,6 @@
 .shivam-home-listening .shivam-glass-cell:nth-child(2) { border-color:rgba(91,230,255,.56); box-shadow:0 0 18px rgba(34,211,238,.12),inset 0 0 12px rgba(34,211,238,.08); }
 .shivam-home-thinking .shivam-glass-cell:first-child,
 .shivam-home-executing .shivam-glass-cell:first-child { border-color:rgba(91,230,255,.48); }
-@keyframes shivam-wake-in { from { opacity:0; filter:blur(9px) brightness(1.8); transform:scale(.975); } 65% { opacity:1; filter:blur(0) brightness(1.15); } to { opacity:1; filter:blur(0) brightness(1); transform:scale(1); } }
 @media (max-width:420px) {
  .shivam-hud-corner { top:14px; font-size:7px; }
  .shivam-hud-corner-left { left:9px; }
@@ -844,38 +824,12 @@
  .shivam-glass-hud { gap:5px; }
  .shivam-glass-cell { min-width:0; padding:7px 8px 6px; column-gap:5px; }
 }
-
-/* SHIVAM's abstract 3D holographic identity */
-.shivam-avatar-core { overflow:visible; }
-.shivam-avatar { position:relative; width:76%; height:82%; border-radius:48% 48% 42% 42% / 42% 42% 52% 52%; transform:translateZ(18px); background:linear-gradient(145deg,rgba(169,247,255,.22),rgba(28,145,204,.12) 38%,rgba(1,16,38,.82) 78%); border:1px solid rgba(153,239,255,.78); box-shadow:inset 0 0 18px rgba(93,221,255,.25),0 0 18px rgba(45,207,255,.22); clip-path:polygon(12% 0,88% 0,100% 28%,91% 76%,72% 100%,28% 100%,9% 76%,0 28%); }
-.shivam-avatar::before { content:""; position:absolute; inset:5% 12% 12%; border-radius:48%; border:1px solid rgba(120,226,255,.25); box-shadow:inset 0 0 18px rgba(65,207,255,.14); }
-.shivam-avatar-brow { position:absolute; top:31%; left:22%; width:56%; height:1px; background:linear-gradient(90deg,transparent,#aaf5ff,transparent); opacity:.7; }
-.shivam-avatar-eye { position:absolute; top:39%; width:21%; height:7%; border-radius:50% 50% 45% 45%; background:#bdf8ff; box-shadow:0 0 5px 2px rgba(74,222,255,.9),0 0 13px 4px rgba(34,211,238,.48); animation:shivam-eye-glow 3s ease-in-out infinite; }
-.shivam-avatar-eye-left { left:19%; }.shivam-avatar-eye-right { right:19%; }
-.shivam-avatar-nose { position:absolute; top:43%; left:48%; width:4%; height:22%; background:linear-gradient(180deg,rgba(158,239,255,.62),transparent); filter:drop-shadow(0 0 4px #38cfff); }
-.shivam-avatar-mouth { position:absolute; left:38%; bottom:21%; width:24%; height:2px; border-radius:50%; background:#8beaff; box-shadow:0 0 8px rgba(34,211,238,.9); transform-origin:center; }
-.shivam-avatar-scan { position:absolute; inset:0; background:linear-gradient(180deg,transparent 40%,rgba(114,232,255,.28) 50%,transparent 60%); animation:shivam-avatar-scan 4s linear infinite; }
-.shivam-home-speaking .shivam-avatar-core { box-shadow:0 0 28px rgba(0,220,255,.72),0 0 78px rgba(0,145,255,.42),inset 0 0 28px rgba(65,207,255,.48); }
-.shivam-home-speaking .shivam-avatar-mouth { animation:shivam-mouth-talk .19s ease-in-out infinite alternate; }
-.shivam-home-speaking .shivam-avatar-eye { animation-duration:.65s; }
 .shivam-home-speaking .shivam-voice-wave span { animation:shivam-wave .24s ease-in-out infinite alternate; }
 .shivam-home-speaking .shivam-glass-cell:nth-child(2) { border-color:rgba(91,230,255,.65); box-shadow:0 0 20px rgba(34,211,238,.18),inset 0 0 12px rgba(34,211,238,.1); }
 .shivam-home-speaking .shivam-glass-cell:nth-child(2) b { color:#c5f8ff; }
-@keyframes shivam-mouth-talk { from { transform:scaleY(1); width:19%; left:40.5%; } to { transform:scaleY(4); width:25%; left:37.5%; } }
-@keyframes shivam-eye-glow { 0%,100% { opacity:.72; filter:brightness(.9); } 50% { opacity:1; filter:brightness(1.5); } }
-@keyframes shivam-avatar-scan { from { transform:translateY(-100%); } to { transform:translateY(100%); } }
-@media (prefers-reduced-motion:reduce) { .shivam-avatar-scan,.shivam-avatar-eye,.shivam-home-speaking .shivam-avatar-mouth { animation:none; } }
 @media (prefers-reduced-motion:reduce) { .shivam-home { animation:none; } }
 .shivam-home { transition: filter 360ms ease; }
 .shivam-home-listening { filter: drop-shadow(0 0 22px rgba(34,211,238,.12)); }
-.shivam-home-listening .shivam-reactor-ring { border-color:rgba(93,230,255,.58); }
-.shivam-home-listening .shivam-ring-outer { animation-duration:12s; }
-.shivam-home-listening .shivam-reactor-core,
-.shivam-home-listening .shivam-reactor::before { animation-duration:1.05s; }
-.shivam-home-thinking .shivam-reactor-core { box-shadow:0 0 24px rgba(0,190,255,.65),0 0 72px rgba(0,145,255,.38),inset 0 0 24px rgba(65,207,255,.38); }
-.shivam-home-executing .shivam-ring-outer { animation-duration:7s; border-color:rgba(130,236,255,.72); }
-.shivam-home-executing .shivam-ring-mid { animation-duration:4s; }
-.shivam-home-executing .shivam-reactor-core { animation-duration:.72s; }
 .shivam-voice-wave { height:22px; display:flex; align-items:center; justify-content:center; gap:4px; margin-top:13px; opacity:.82; }
 .shivam-voice-wave span { width:2px; height:4px; border-radius:3px; background:linear-gradient(180deg,#a8f1ff,#22d3ee); box-shadow:0 0 8px rgba(34,211,238,.65); transform-origin:center; }
 .shivam-home-listening .shivam-voice-wave span { animation:shivam-wave .72s ease-in-out infinite alternate; }
@@ -883,11 +837,8 @@
 .shivam-home-executing .shivam-voice-wave span { animation:shivam-wave .42s ease-in-out infinite alternate; }
 .shivam-home-thinking .shivam-voice-wave span:nth-child(3n),
 .shivam-home-executing .shivam-voice-wave span:nth-child(3n) { animation-duration:.28s; }
-@keyframes shivam-wave { from { height:4px; opacity:.45; } to { height:20px; opacity:1; } }
-@keyframes shivam-spin { to { transform:rotate(360deg); } }
-@keyframes shivam-core-pulse { 0%,100% { transform:scale(.97); opacity:.78; } 50% { transform:scale(1.035); opacity:1; } }
-@media (max-width:420px) { .shivam-reactor { width:clamp(174px,48vw,220px); } .shivam-home-meta { margin-bottom:6px; } .shivam-ready { font-size:8px; } }
-@media (prefers-reduced-motion:reduce) { .shivam-ring-outer,.shivam-ring-mid,.shivam-reactor-core,.shivam-reactor::before { animation:none; } .shivam-voice-wave span { animation:none !important; height:4px; } }
+@media (max-width:420px) { .shivam-home-meta { margin-bottom:6px; } }
+@media (prefers-reduced-motion:reduce) { .shivam-voice-wave span { animation:none !important; height:4px; } }
 
 /* SHIVAM weather city selector */
 .shivam-weather-picker { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:9px; margin:10px 0 0; color:rgba(133,220,245,.68); font:9px var(--font-hud); letter-spacing:.08em; }
@@ -912,26 +863,6 @@
 .shivam-weather-alert { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; width:min(100%,620px); margin:9px auto 0; padding:8px 10px; border:1px solid rgba(245,190,90,.28); border-radius:8px; background:linear-gradient(100deg,rgba(115,75,18,.16),rgba(4,25,42,.32)); color:rgba(255,220,160,.88); font:9px var(--font-hud); text-align:center; }
 .shivam-weather-alert b { color:#ffd99a; letter-spacing:.12em; font-weight:600; }
 .shivam-weather-alert > span:last-child { color:rgba(220,237,245,.82); font-family:var(--font-sans); letter-spacing:0; }
-
-
-/* State-linked holographic expression details */
-.shivam-home-idle .shivam-avatar-eye { animation:shivam-idle-blink 5.8s ease-in-out infinite; }
-.shivam-home-listening .shivam-avatar-scan { animation-duration:1.8s; opacity:.9; }
-.shivam-home-listening .shivam-avatar-eye { transform:scaleY(1.22); }
-.shivam-home-thinking .shivam-avatar-scan { animation-duration:1.1s; }
-.shivam-home-thinking .shivam-avatar-eye { animation-duration:.9s; filter:brightness(1.45); }
-.shivam-home-executing .shivam-avatar-scan { animation-duration:.65s; }
-.shivam-home-executing .shivam-avatar-mouth { width:17%; left:41.5%; opacity:.65; }
-@keyframes shivam-idle-blink {
-  0%, 42%, 46%, 100% { transform:scaleY(1); }
-  44% { transform:scaleY(.08); }
-}
-@media (prefers-reduced-motion:reduce) {
-  .shivam-home-idle .shivam-avatar-eye,
-  .shivam-home-listening .shivam-avatar-scan,
-  .shivam-home-thinking .shivam-avatar-scan,
-  .shivam-home-executing .shivam-avatar-scan { animation:none; }
-}
 
 /* SHIVAM HUD: compact-screen layout and complete reduced-motion support */
 @media (max-width: 380px) {
@@ -967,255 +898,8 @@
     opacity: .65;
   }
 }
-
-
-
-/* SHIVAM REACTOR UPGRADE 2026-11-25 */
-.shivam-ring-inner {
-  animation: shivam-spin 24s linear infinite;
-  border-style: dotted;
-}
-.shivam-ring-outer::after,
-.shivam-ring-mid::after,
-.shivam-ring-inner::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -3px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #a8f1ff;
-  box-shadow: 0 0 9px 3px rgba(34,211,238,.65);
-  transform: translateX(-50%);
-}
-.shivam-ring-mid::after {
-  top: auto;
-  bottom: -3px;
-  width: 4px;
-  height: 4px;
-  background: #38dfff;
-}
-.shivam-ring-inner::after {
-  top: 50%;
-  left: auto;
-  right: -3px;
-  width: 3px;
-  height: 3px;
-  transform: translateY(-50%);
-}
-.shivam-orbit-dot {
-  animation: shivam-orbit-glint 2.8s ease-in-out infinite;
-}
 .shivam-dot-b { animation-delay: .9s; }
 .shivam-dot-c { animation-delay: 1.8s; }
-.shivam-reactor-cross {
-  opacity: .65;
-  animation: shivam-cross-pulse 5s ease-in-out infinite;
-}
-@keyframes shivam-orbit-glint {
-  0%, 100% { opacity: .45; filter: brightness(.8); transform: scale(.8); }
-  50% { opacity: 1; filter: brightness(1.6); transform: scale(1.45); }
-}
-@keyframes shivam-cross-pulse {
-  0%, 100% { opacity: .28; }
-  50% { opacity: .72; }
-}
-.shivam-home-listening .shivam-ring-inner {
-  animation-duration: 8s;
-}
-.shivam-home-thinking .shivam-ring-inner {
-  animation-duration: 5s;
-}
-.shivam-home-executing .shivam-ring-inner {
-  animation-duration: 2.8s;
-}
-@media (prefers-reduced-motion: reduce) {
-  .shivam-ring-inner,
-  .shivam-orbit-dot,
-  .shivam-reactor-cross {
-    animation: none !important;
-  }
-}
-
-
-
-/* SHIVAM HOLOGRAPHIC FACE DEPTH 2026-11-25 */
-.shivam-avatar {
-  transform: translateZ(24px);
-  filter: drop-shadow(0 0 9px rgba(56,211,255,.28));
-  box-shadow:
-    inset 0 0 22px rgba(93,221,255,.3),
-    inset 0 -12px 24px rgba(0,80,150,.2),
-    0 0 22px rgba(45,207,255,.3);
-}
-.shivam-avatar::after {
-  content: "";
-  position: absolute;
-  inset: 9% 15%;
-  border-left: 1px solid rgba(153,239,255,.22);
-  border-right: 1px solid rgba(153,239,255,.22);
-  border-radius: 45%;
-  pointer-events: none;
-}
-.shivam-avatar-brow {
-  box-shadow: 0 0 8px rgba(170,245,255,.65);
-}
-.shivam-avatar-eye {
-  transition: opacity .2s ease, filter .2s ease;
-}
-.shivam-avatar-nose {
-  box-shadow: 0 0 9px rgba(56,207,255,.35);
-}
-.shivam-avatar-mouth {
-  box-shadow: 0 0 10px rgba(34,211,238,.8);
-}
-.shivam-reactor-core {
-  transform: translateZ(26px);
-  transform-style: preserve-3d;
-}
-.shivam-avatar-scan {
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .shivam-avatar-scan,
-  .shivam-avatar-eye {
-    animation: none !important;
-  }
-}
-
-
-
-/* SHIVAM FIVE STATE MOTION UPGRADE 2026-11-25 */
-.shivam-home-idle .shivam-reactor-core {
-  animation: shivam-core-pulse 3.2s ease-in-out infinite;
-}
-.shivam-home-listening .shivam-reactor-core {
-  animation: shivam-listen-core .85s ease-in-out infinite alternate;
-}
-.shivam-home-thinking .shivam-reactor-core {
-  animation: shivam-think-core 1.2s ease-in-out infinite alternate;
-}
-.shivam-home-speaking .shivam-reactor-core {
-  animation: shivam-speak-core .55s ease-in-out infinite alternate;
-}
-.shivam-home-executing .shivam-reactor-core {
-  animation: shivam-execute-core .42s ease-in-out infinite alternate;
-}
-.shivam-home-listening .shivam-avatar-scan {
-  animation-duration: 1.4s;
-}
-.shivam-home-thinking .shivam-avatar-scan {
-  animation-duration: .8s;
-}
-.shivam-home-speaking .shivam-avatar-scan {
-  animation-duration: 1.1s;
-}
-.shivam-home-executing .shivam-avatar-scan {
-  animation-duration: .5s;
-}
-@keyframes shivam-listen-core {
-  from { filter: brightness(1); box-shadow: 0 0 18px rgba(0,190,255,.45), inset 0 0 20px rgba(65,207,255,.28); }
-  to { filter: brightness(1.65); box-shadow: 0 0 38px rgba(0,220,255,.8), inset 0 0 28px rgba(65,207,255,.5); }
-}
-@keyframes shivam-think-core {
-  from { filter: hue-rotate(0deg) brightness(1.05); }
-  to { filter: hue-rotate(24deg) brightness(1.8); }
-}
-@keyframes shivam-speak-core {
-  from { transform: translateZ(26px) scale(.98); }
-  to { transform: translateZ(26px) scale(1.07); }
-}
-@keyframes shivam-execute-core {
-  from { transform: translateZ(26px) scale(.96); filter: brightness(1.1); }
-  to { transform: translateZ(26px) scale(1.1); filter: brightness(1.9); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .shivam-home-idle .shivam-reactor-core,
-  .shivam-home-listening .shivam-reactor-core,
-  .shivam-home-thinking .shivam-reactor-core,
-  .shivam-home-speaking .shivam-reactor-core,
-  .shivam-home-executing .shivam-reactor-core {
-    animation: none !important;
-  }
-}
-
-/* SHIVAM ACTIVE CHAT MINI REACTOR */
-.shivam-chat-mini-reactor {
-  width: 100%;
-  min-height: 205px;
-  height: auto;
-  padding: 12px 0 18px;
-  margin: 0 auto 20px;
-  overflow: hidden;
-  gap: 5px;
-}
-.shivam-chat-mini-reactor .shivam-reactor {
-  width: clamp(112px, 27vw, 158px);
-  height: clamp(112px, 27vw, 158px);
-  flex: 0 0 auto;
-}
-.shivam-chat-mini-reactor .shivam-wordmark {
-  font-size: 15px;
-  letter-spacing: 0.28em;
-}
-.shivam-chat-mini-reactor .shivam-ready {
-  margin-top: 2px;
-  font-size: 11px;
-}
-@media (max-width: 420px) {
-  .shivam-chat-mini-reactor {
-    min-height: 178px;
-    padding: 8px 0 14px;
-    margin-bottom: 14px;
-  }
-  .shivam-chat-mini-reactor .shivam-reactor {
-    width: 112px;
-    height: 112px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .shivam-chat-mini-reactor *,
-  .shivam-chat-mini-reactor *::before,
-  .shivam-chat-mini-reactor *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* SHIVAM DASHBOARD REACTOR SIZE 2026-11-25 */
-.shivam-dashboard-reactor {
-  width: 100%;
-  min-height: 260px;
-  padding: 18px 0 20px;
-  margin: 0 auto 16px;
-  gap: 8px;
-}
-.shivam-dashboard-reactor .shivam-reactor {
-  width: clamp(170px, 34vw, 230px);
-  height: clamp(170px, 34vw, 230px);
-  flex: 0 0 auto;
-}
-.shivam-dashboard-reactor .shivam-wordmark {
-  font-size: 18px;
-  letter-spacing: 0.32em;
-}
-.shivam-dashboard-reactor .shivam-ready {
-  margin-top: 4px;
-  font-size: 12px;
-}
-@media (max-width: 420px) {
-  .shivam-dashboard-reactor {
-    min-height: 230px;
-    padding: 12px 0 16px;
-  }
-  .shivam-dashboard-reactor .shivam-reactor {
-    width: 170px;
-    height: 170px;
-  }
-}
 
 /* SHIVAM FULL-SCREEN HOME DASHBOARD OVERRIDE */
 .shivam-home {
@@ -1224,11 +908,6 @@
   box-sizing: border-box;
   justify-content: space-evenly;
   padding: clamp(18px, 3vh, 36px) clamp(12px, 3vw, 32px);
-}
-.shivam-reactor {
-  width: clamp(260px, min(58vw, 43vh), 500px);
-  max-width: min(78vw, 500px);
-  flex: 0 0 auto;
 }
 .shivam-glass-hud {
   width: min(96%, 1400px);
@@ -1258,15 +937,10 @@
 }
 @media (min-width: 1100px) {
   .shivam-home { padding-left: 4vw; padding-right: 4vw; }
-  .shivam-reactor { width: clamp(360px, 38vh, 500px); }
   .shivam-glass-hud { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 420px) {
   .shivam-home { padding: 22px 10px 28px; }
-  .shivam-reactor {
-    width: min(76vw, 36vh);
-    min-width: 250px;
-  }
   .shivam-glass-hud {
     width: 100%;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1347,38 +1021,6 @@
 .shivam-dashboard-panel .shivam-weather-forecast {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.shivam-dashboard-identity {
-  min-width: 0;
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 8px;
-}
-.shivam-dashboard-reactor {
-  width: 100%;
-  min-height: 0;
-  height: auto;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-}
-.shivam-dashboard-reactor .shivam-reactor {
-  width: clamp(190px, 30vw, 390px);
-  height: clamp(190px, 30vw, 390px);
-  max-width: 100%;
-  flex: 0 0 auto;
-}
-.shivam-dashboard-identity .shivam-wordmark { font-size: clamp(18px, 2vw, 28px); }
-.shivam-dashboard-identity .shivam-subtitle,
-.shivam-dashboard-identity .shivam-voice-wave,
-.shivam-dashboard-identity .shivam-ready { align-self: center; text-align: center; }
 .shivam-home > h2 { align-self: center; margin-top: 4px; }
 .shivam-home > p { align-self: center; text-align: center; }
 .shivam-home .shivam-quick-actions {
@@ -1402,19 +1044,11 @@
   }
   .shivam-dashboard-panel .shivam-glass-label { font-size: 7px; }
   .shivam-dashboard-panel .shivam-glass-cell b { font-size: 9px; line-height: 1.25; }
-  .shivam-dashboard-reactor .shivam-reactor {
-    width: min(42vw, 190px);
-    height: min(42vw, 190px);
-  }
-  .shivam-dashboard-identity .shivam-wordmark { font-size: 14px; letter-spacing: .2em; }
-  .shivam-dashboard-identity .shivam-subtitle { font-size: 9px; }
-  .shivam-dashboard-identity .shivam-ready { font-size: 9px; }
   .shivam-dashboard-panel .shivam-weather-forecast { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .shivam-home .shivam-quick-actions { width: 100%; flex-direction: column; }
 }
 @media (max-width: 360px) {
   .shivam-dashboard-layout { grid-template-columns: minmax(0, 1fr) minmax(108px, .82fr); }
-  .shivam-dashboard-reactor .shivam-reactor { width: 108px; height: 108px; }
 }
 
 
@@ -1456,10 +1090,6 @@
   .shivam-dashboard-panel .shivam-weather-forecast { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 }
 @media (max-width: 380px) {
-  .shivam-dashboard-reactor .shivam-reactor {
-    width: min(48vw, 180px);
-    height: min(48vw, 180px);
-  }
   .shivam-dashboard-panel .shivam-glass-cell b { font-size: 7px; }
 }
 
@@ -1515,32 +1145,6 @@
   color: #e1f8ff;
   text-shadow: 0 0 9px rgba(40, 181, 255, .22);
 }
-.shivam-dashboard-reactor .shivam-reactor {
-  filter: drop-shadow(0 0 18px rgba(0, 181, 255, .34)) drop-shadow(0 0 42px rgba(0, 111, 255, .18));
-}
-.shivam-dashboard-reactor .shivam-reactor-ring {
-  border-color: rgba(70, 213, 255, .56);
-  box-shadow: 0 0 12px rgba(0, 174, 255, .22), inset 0 0 12px rgba(0, 174, 255, .12);
-}
-.shivam-dashboard-reactor .shivam-ring-outer {
-  border-width: 2px;
-  border-color: rgba(37, 184, 255, .72);
-  box-shadow: 0 0 22px rgba(0, 160, 255, .32), inset 0 0 18px rgba(0, 160, 255, .18);
-}
-.shivam-dashboard-reactor .shivam-reactor-core {
-  border-color: rgba(154, 239, 255, .92);
-  box-shadow: 0 0 24px rgba(0, 202, 255, .72), 0 0 66px rgba(0, 132, 255, .36), inset 0 0 24px rgba(79, 216, 255, .36);
-}
-.shivam-dashboard-identity .shivam-wordmark {
-  color: #e8faff;
-  text-shadow: 0 0 12px rgba(0, 184, 255, .65), 0 0 32px rgba(0, 125, 255, .36);
-  letter-spacing: .28em;
-}
-.shivam-dashboard-identity .shivam-subtitle,
-.shivam-dashboard-identity .shivam-ready {
-  color: rgba(139, 226, 255, .84);
-  text-shadow: 0 0 10px rgba(0, 166, 255, .28);
-}
 
 /* Portrait: reactor above the unchanged glass features. */
 @media (max-width: 680px) and (orientation: portrait) {
@@ -1581,10 +1185,6 @@
 }
 @media (max-height: 380px) and (orientation: landscape) {
   .shivam-home-meta, .shivam-hud-corner { display: none; }
-  .shivam-dashboard-reactor .shivam-reactor {
-    width: min(38vh, 170px);
-    height: min(38vh, 170px);
-  }
   .shivam-dashboard-panel .shivam-glass-cell { min-height: 30px; }
 }
 
@@ -1647,23 +1247,6 @@
   .shivam-dashboard-panel .shivam-glass-icon { font-size: 10px !important; }
   .shivam-dashboard-panel .shivam-glass-label { font-size: 6px !important; line-height: 1.1 !important; }
   .shivam-dashboard-panel .shivam-glass-cell b { font-size: 7px !important; line-height: 1.15 !important; }
-  .shivam-dashboard-identity {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    order: 1 !important;
-    width: 100% !important;
-    min-height: 0 !important;
-    height: auto !important;
-    gap: 3px !important;
-    align-self: start !important;
-  }
-  .shivam-dashboard-reactor .shivam-reactor {
-    width: min(36vh, 180px) !important;
-    height: min(36vh, 180px) !important;
-  }
-  .shivam-dashboard-identity .shivam-wordmark { font-size: 14px !important; }
-  .shivam-dashboard-identity .shivam-subtitle,
-  .shivam-dashboard-identity .shivam-ready { font-size: 8px !important; }
   .shivam-dashboard-panel .shivam-weather-forecast {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     gap: 3px !important;
@@ -1720,19 +1303,6 @@
 .shivam-side-card span {color:#c9e8ff}
 .shivam-tools-card {grid-column:3;grid-row:1;text-align:left;gap:14px;padding-left:22px}
 .shivam-tools-card div {white-space:normal}
-.shivam-dashboard-identity {
-  grid-column:2 !important;
-  grid-row:1 !important;
-  width:100% !important;
-  min-height:0 !important;
-  gap:8px !important;
-  padding:12px 0 !important;
-}
-.shivam-dashboard-reactor .shivam-reactor {
-  width:clamp(240px,34vw,470px) !important;
-  height:clamp(240px,34vw,470px) !important;
-  filter:drop-shadow(0 0 26px rgba(0,174,255,.72));
-}
 .shivam-dashboard-panel {
   grid-column:1 / -1 !important;
   grid-row:2 !important;
@@ -1791,186 +1361,22 @@
 .shivam-feature-grid button span {font-size:clamp(23px,2.6vw,38px);line-height:1.1}
 @media (max-width: 760px) and (orientation: portrait) {
   .shivam-dashboard-layout {grid-template-columns:minmax(0,1fr) !important;gap:10px !important}
-  .shivam-dashboard-identity {grid-column:1 !important;grid-row:1 !important;order:0 !important}
   .shivam-voice-card {grid-column:1;grid-row:2;min-height:95px}
   .shivam-tools-card {grid-column:1;grid-row:3;min-height:110px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:left}
   .shivam-dashboard-panel {grid-column:1 !important;grid-row:4 !important}
   .shivam-dashboard-panel .shivam-glass-hud {grid-template-columns:repeat(2,minmax(0,1fr)) !important}
   .shivam-dashboard-panel .shivam-glass-cell {min-height:66px !important}
-  .shivam-dashboard-reactor .shivam-reactor {width:min(72vw,330px) !important;height:min(72vw,330px) !important}
   .shivam-feature-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:9px}
   .shivam-feature-grid button {min-height:88px}
 }
 @media (max-width: 900px) and (orientation: landscape) {
   .shivam-dashboard-layout {grid-template-columns:minmax(110px,.72fr) minmax(190px,1.35fr) minmax(110px,.72fr) !important;gap:7px !important}
   .shivam-side-card {min-height:135px;padding:9px 7px;gap:8px;font-size:clamp(10px,1.5vw,14px)}
-  .shivam-dashboard-reactor .shivam-reactor {width:min(48vh,300px) !important;height:min(48vh,300px) !important}
   .shivam-dashboard-panel .shivam-glass-hud {grid-template-columns:repeat(6,minmax(0,1fr)) !important;gap:5px !important}
   .shivam-dashboard-panel .shivam-glass-cell {min-height:48px !important;padding:5px !important}
   .shivam-feature-grid {grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px}
   .shivam-feature-grid button {min-height:72px;padding:5px;font-size:10px}
   .shivam-feature-grid button span {font-size:22px}
-}
-
-
-/* Holographic 3D Earth reactor core */
-.shivam-dashboard-reactor .shivam-reactor {
-  isolation:isolate !important;
-  perspective:1100px !important;
-  transform-style:preserve-3d !important;
-  overflow:visible !important;
-  background:
-    radial-gradient(ellipse at 50% 48%,rgba(0,220,255,.2),transparent 42%),
-    radial-gradient(ellipse at 50% 86%,rgba(0,105,255,.17),transparent 48%);
-}
-.shivam-earth-core {
-  inset:22% !important;
-  border:0 !important;
-  background:transparent !important;
-  box-shadow:none !important;
-  overflow:visible !important;
-  display:grid !important;
-  place-items:center !important;
-  transform-style:preserve-3d !important;
-}
-.shivam-earth-globe {
-  position:relative;
-  width:100%;
-  aspect-ratio:1;
-  border-radius:50%;
-  transform:rotateX(-9deg) rotateY(-13deg);
-  filter:drop-shadow(0 0 16px rgba(0,202,255,.8)) drop-shadow(0 0 34px rgba(0,97,255,.55));
-  animation:shivam-earth-float 7s ease-in-out infinite;
-}
-.shivam-earth-globe svg {width:100%;height:100%;display:block;overflow:visible}
-.shivam-earth-title {
-  position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);
-  color:#fff;font-size:clamp(15px,3.2vw,31px);font-weight:900;letter-spacing:.04em;
-  text-shadow:0 0 7px #fff,0 0 17px #00bfff,0 3px 2px #00112c;
-  white-space:nowrap;
-}
-.shivam-earth-tagline {
-  position:absolute;left:50%;top:59%;transform:translateX(-50%);
-  color:#ffd65a;font-family:Georgia,serif;font-style:italic;
-  font-size:clamp(8px,1.6vw,15px);white-space:nowrap;
-  text-shadow:0 0 9px rgba(255,170,20,.8);
-}
-.shivam-earth-core::after {
-  content:"";
-  position:absolute;
-  left:-19%;right:-19%;bottom:-26%;
-  height:24%;
-  border-radius:50%;
-  background:
-    radial-gradient(ellipse at center,rgba(0,247,255,.48),rgba(0,83,255,.24) 38%,transparent 70%);
-  border:5px solid rgba(0,187,255,.86);
-  box-shadow:0 0 12px #00cfff,0 0 32px rgba(0,119,255,.9),inset 0 0 20px #00cfff;
-  transform:rotateX(65deg);
-}
-.shivam-dashboard-reactor .shivam-ring-outer {
-  border:5px dashed rgba(0,204,255,.95) !important;
-  box-shadow:0 0 16px #00bfff,inset 0 0 16px rgba(0,180,255,.28) !important;
-  transform:rotateX(68deg) rotateZ(-12deg) !important;
-}
-.shivam-dashboard-reactor .shivam-ring-mid {
-  border:7px solid rgba(0,143,255,.95) !important;
-  box-shadow:0 0 12px #008dff,0 0 28px rgba(0,191,255,.8),inset 0 0 14px #00bfff !important;
-  transform:rotateX(68deg) rotateZ(14deg) !important;
-}
-.shivam-dashboard-reactor .shivam-ring-inner {
-  border:4px solid rgba(255,163,53,.92) !important;
-  box-shadow:0 0 12px #ff9f2e,0 0 25px rgba(0,160,255,.8) !important;
-  transform:rotateX(72deg) rotateZ(-22deg) !important;
-}
-@keyframes shivam-earth-float {
-  0%,100% {transform:translateY(0) rotateX(-9deg) rotateY(-13deg)}
-  50% {transform:translateY(-7px) rotateX(-5deg) rotateY(13deg)}
-}
-@media (max-width:760px) and (orientation:portrait) {
-  .shivam-earth-core {inset:23% !important}
-  .shivam-earth-core::after {bottom:-20%;border-width:3px}
-}
-
-
-/* FIX 3D REACTOR AXIS + CENTERED EARTH + SOLID PEDESTAL */
-.shivam-dashboard-reactor .shivam-reactor {
-  position:relative !important;
-  display:block !important;
-  overflow:visible !important;
-  isolation:isolate !important;
-  transform-style:preserve-3d !important;
-  perspective:1000px !important;
-}
-.shivam-dashboard-reactor .shivam-reactor-ring {
-  position:absolute !important;
-  left:50% !important; top:47% !important;
-  right:auto !important; bottom:auto !important;
-  margin:0 !important;
-  border-radius:50% !important;
-  transform-origin:center center !important;
-}
-.shivam-dashboard-reactor .shivam-ring-outer {
-  width:96% !important;height:62% !important;
-  transform:translate(-50%,-50%) rotateX(67deg) rotateZ(-8deg);
-  border:5px dashed #28dfff !important;
-  box-shadow:0 0 16px #00cfff,0 0 34px rgba(0,156,255,.8),inset 0 0 18px rgba(0,193,255,.35) !important;
-}
-.shivam-dashboard-reactor .shivam-ring-mid {
-  width:78% !important;height:52% !important;
-  transform:translate(-50%,-50%) rotateX(68deg) rotateZ(12deg);
-  border:8px solid #087dff !important;
-  box-shadow:0 0 15px #008cff,0 0 32px rgba(0,177,255,.85),inset 0 0 16px #00cfff !important;
-}
-.shivam-dashboard-reactor .shivam-ring-inner {
-  width:59% !important;height:40% !important;
-  transform:translate(-50%,-50%) rotateX(70deg) rotateZ(-15deg);
-  border:5px solid #ffad3d !important;
-  box-shadow:0 0 14px #ff9b28,0 0 28px rgba(255,151,35,.55),inset 0 0 16px #00bfff !important;
-}
-.shivam-dashboard-reactor .shivam-reactor-core.shivam-earth-core {
-  position:absolute !important;
-  left:50% !important;top:43% !important;
-  right:auto !important;bottom:auto !important;
-  width:58% !important;height:auto !important;
-  aspect-ratio:1 !important;
-  inset:auto !important;
-  margin:0 !important;
-  padding:0 !important;
-  transform:translate(-50%,-50%) translateZ(42px) !important;
-  border:0 !important;
-  border-radius:50% !important;
-  background:transparent !important;
-  box-shadow:none !important;
-  display:grid !important;
-  place-items:center !important;
-  overflow:visible !important;
-  z-index:8 !important;
-}
-.shivam-earth-globe {
-  width:100% !important;height:100% !important;
-  position:relative !important;
-  margin:0 !important;
-  transform:rotateX(-8deg) rotateY(-12deg) translateZ(0) !important;
-  border-radius:50% !important;
-  overflow:visible !important;
-  filter:drop-shadow(0 0 12px #00cfff) drop-shadow(0 0 32px rgba(0,102,255,.9)) !important;
-}
-.shivam-earth-globe svg {width:100% !important;height:100% !important;display:block !important}
-.shivam-earth-core::after {display:none !important}
-.shivam-reactor-base {
-  position:absolute !important;
-  left:50% !important;
-  bottom:-1% !important;
-  width:112% !important;
-  height:27% !important;
-  transform:translateX(-50%) perspective(650px) rotateX(12deg) !important;
-  transform-origin:center bottom !important;
-  z-index:5 !important;
-  pointer-events:none !important;
-  border-radius:50% !important;
-  background:radial-gradient(ellipse at 50% 8%,rgba(0,239,255,.42),rgba(0,93,210,.22) 34%,rgba(0,12,43,.96) 69%,#010817 100%) !important;
-  border:3px solid rgba(0,198,255,.9) !important;
-  box-shadow:0 -8px 18px rgba(0,215,255,.85),0 8px 25px rgba(0,0,0,.85),inset 0 8px 15px rgba(0,236,255,.7),inset 0 -14px 20px #000a24 !important;
 }
 .shivam-base-ring {
   position:absolute !important;
@@ -2002,66 +1408,6 @@
   border-radius:50% !important;background:radial-gradient(ellipse,#55faff 0%,#008eff 34%,#001f68 72%,transparent 100%) !important;
   filter:blur(2px) !important;box-shadow:0 0 22px #00cfff !important;
 }
-@media (max-width:680px) and (orientation:portrait) {
-  .shivam-dashboard-reactor .shivam-reactor {
-    width:min(82vw,330px) !important;height:min(82vw,330px) !important;
-    margin:0 auto !important;
-  }
-  .shivam-dashboard-reactor .shivam-reactor-core.shivam-earth-core {
-    width:59% !important;top:42% !important;
-  }
-  .shivam-reactor-base {width:114% !important;height:26% !important;bottom:0 !important}
-}
-@media (max-width:900px) and (orientation:landscape) {
-  .shivam-dashboard-reactor .shivam-reactor {
-    width:min(56vh,370px) !important;height:min(56vh,370px) !important;
-  }
-}
-
-
-/* SHIVAM REACTOR MOTION — independent orbital and pedestal rotation */
-.shivam-dashboard-reactor .shivam-reactor-ring {
-  will-change: transform;
-  backface-visibility: visible;
-}
-.shivam-dashboard-reactor .shivam-ring-outer {
-  animation: shivam-orbit-outer 22s linear infinite !important;
-}
-.shivam-dashboard-reactor .shivam-ring-mid {
-  animation: shivam-orbit-mid 15s linear infinite !important;
-}
-.shivam-dashboard-reactor .shivam-ring-inner {
-  animation: shivam-orbit-inner 10s linear infinite !important;
-}
-@keyframes shivam-orbit-outer {
-  from { transform:translate(-50%,-50%) rotateX(67deg) rotateZ(-8deg); }
-  to   { transform:translate(-50%,-50%) rotateX(67deg) rotateZ(352deg); }
-}
-@keyframes shivam-orbit-mid {
-  from { transform:translate(-50%,-50%) rotateX(68deg) rotateZ(12deg); }
-  to   { transform:translate(-50%,-50%) rotateX(68deg) rotateZ(-348deg); }
-}
-@keyframes shivam-orbit-inner {
-  from { transform:translate(-50%,-50%) rotateX(70deg) rotateZ(-15deg); }
-  to   { transform:translate(-50%,-50%) rotateX(70deg) rotateZ(345deg); }
-}
-.shivam-earth-globe {
-  transform-style:preserve-3d;
-  perspective:900px;
-}
-.shivam-earth-globe svg {
-  transform-origin:50% 50%;
-  transform-style:preserve-3d;
-  animation:shivam-earth-spin 34s linear infinite;
-  will-change:transform;
-}
-@keyframes shivam-earth-spin {
-  from { transform:rotateY(0deg) rotateZ(0deg); }
-  to   { transform:rotateY(360deg) rotateZ(0deg); }
-}
-.shivam-reactor-base {
-  transform-style:preserve-3d;
-}
 .shivam-base-ring {
   transform-style:preserve-3d;
   will-change:transform;
@@ -2075,94 +1421,11 @@
 .shivam-base-ring-bottom {
   animation:shivam-base-bottom 24s linear infinite !important;
 }
-@keyframes shivam-base-top {
-  from { transform:translateX(-50%) rotateZ(0deg) rotateX(5deg); }
-  to   { transform:translateX(-50%) rotateZ(360deg) rotateX(5deg); }
-}
-@keyframes shivam-base-mid {
-  from { transform:translateX(-50%) rotateZ(0deg) rotateX(-7deg); }
-  to   { transform:translateX(-50%) rotateZ(-360deg) rotateX(-7deg); }
-}
-@keyframes shivam-base-bottom {
-  from { transform:translateX(-50%) rotateZ(0deg) rotateX(9deg); }
-  to   { transform:translateX(-50%) rotateZ(360deg) rotateX(9deg); }
-}
 .shivam-base-core {
   animation:shivam-base-pulse 2.4s ease-in-out infinite alternate;
 }
-@keyframes shivam-base-pulse {
-  from { opacity:.58; filter:blur(3px); box-shadow:0 0 14px #00cfff,0 0 26px #007bff; }
-  to { opacity:1; filter:blur(1px); box-shadow:0 0 28px #72ffff,0 0 54px #008cff,0 0 76px rgba(0,210,255,.7); }
-}
-.shivam-orbit-dot {
-  animation:shivam-orbit-particle 5s linear infinite;
-  box-shadow:0 0 8px #fff,0 0 18px #00dfff,0 0 28px #008cff;
-}
 .shivam-dot-b { animation-duration:7s; animation-direction:reverse; }
 .shivam-dot-c { animation-duration:9s; }
-@keyframes shivam-orbit-particle {
-  0% { opacity:.35; filter:brightness(.8); }
-  50% { opacity:1; filter:brightness(1.8); }
-  100% { opacity:.35; filter:brightness(.8); }
-}
-@media (prefers-reduced-motion:reduce) {
-  .shivam-dashboard-reactor .shivam-reactor-ring,
-  .shivam-earth-globe svg,
-  .shivam-base-ring,
-  .shivam-base-core,
-  .shivam-orbit-dot { animation-duration:30s !important; }
-}
-
-
-/* Globe surface rotation: keep the spherical shell fixed while its continents turn. */
-.shivam-earth-globe svg {
-  animation:none !important;
-  transform:none !important;
-  overflow:visible;
-}
-.shivam-earth-globe svg .shivam-earth-land {
-  transform-box:fill-box;
-  transform-origin:50% 50%;
-  transform-style:preserve-3d;
-  animation:shivam-land-turn 18s linear infinite;
-  filter:drop-shadow(0 0 5px rgba(90,255,255,.65));
-}
-@keyframes shivam-land-turn {
-  0% { transform:perspective(420px) rotateY(0deg) scaleX(1); }
-  25% { transform:perspective(420px) rotateY(90deg) scaleX(.55); }
-  50% { transform:perspective(420px) rotateY(180deg) scaleX(.16); }
-  75% { transform:perspective(420px) rotateY(270deg) scaleX(.55); }
-  100% { transform:perspective(420px) rotateY(360deg) scaleX(1); }
-}
-.shivam-earth-globe::after {
-  content:"";
-  position:absolute;
-  inset:9%;
-  border-radius:50%;
-  pointer-events:none;
-  background:linear-gradient(105deg,transparent 28%,rgba(120,255,255,.12) 48%,transparent 66%);
-  mix-blend-mode:screen;
-  animation:shivam-earth-scan 7s ease-in-out infinite;
-}
-@keyframes shivam-earth-scan {
-  0%,100% { opacity:.25; transform:translateX(-8%); }
-  50% { opacity:.8; transform:translateX(8%); }
-}
-@media (prefers-reduced-motion:reduce) {
-  .shivam-earth-globe svg .shivam-earth-land { animation-duration:60s !important; }
-  .shivam-earth-globe::after { animation:none; }
-}
-
-
-/* Real WebGL globe canvas */
-.shivam-earth-globe .shivam-earth-3d {
-  display:block !important;
-  width:100% !important;
-  height:100% !important;
-  aspect-ratio:1 / 1;
-  border-radius:50%;
-  filter:drop-shadow(0 0 8px rgba(0,220,255,.35));
-}
 
 
 /* SHIVAM cinematic physical reactor layout — reference composition */
@@ -2200,27 +1463,6 @@
 .shivam-voice-card { grid-area: voice; }
 .shivam-tools-card { grid-area: tools; }
 .shivam-dashboard-panel { grid-area: panel; max-height: min(72vh, 760px); overflow-y: auto; scrollbar-width: thin; }
-.shivam-dashboard-identity { grid-area: reactor; min-height: 0; justify-content: center; }
-.shivam-dashboard-reactor .shivam-reactor {
-  width: clamp(250px, 34vw, 510px);
-  height: auto;
-  aspect-ratio: 1;
-  filter: drop-shadow(0 18px 26px rgba(0,0,0,.62)) drop-shadow(0 0 22px rgba(116,166,190,.13));
-}
-.shivam-reactor::before {
-  background: radial-gradient(circle, rgba(121,157,174,.18), rgba(45,73,88,.10) 48%, transparent 72%);
-}
-.shivam-reactor-ring { border-color: rgba(174,194,204,.38); }
-.shivam-ring-outer { border-color: rgba(177,194,202,.56); border-style: solid; border-width: 2px; }
-.shivam-ring-mid { border-color: rgba(146,171,184,.48) transparent rgba(190,207,215,.62) transparent; border-width: 4px; }
-.shivam-ring-inner { border-color: rgba(196,211,218,.62); box-shadow: inset 0 0 22px rgba(128,161,177,.12), 0 0 18px rgba(126,162,180,.14); }
-.shivam-reactor-core {
-  color: #e1e8eb;
-  border-color: rgba(201,215,221,.76);
-  background: radial-gradient(circle at 38% 32%, rgba(221,232,237,.24), rgba(74,103,119,.25) 48%, rgba(5,12,18,.96) 76%);
-  box-shadow: 0 0 20px rgba(129,164,180,.22), 0 0 55px rgba(71,106,124,.18), inset 0 0 20px rgba(164,190,201,.16);
-}
-.shivam-orbit-dot { background: #d7e1e5; box-shadow: 0 0 10px 2px rgba(189,210,220,.42); }
 .shivam-glass-cell {
   border-color: rgba(172,193,203,.24);
   background: linear-gradient(145deg, rgba(120,145,157,.14), rgba(7,15,21,.66));
@@ -2239,8 +1481,6 @@
   -webkit-backdrop-filter: blur(14px);
 }
 .shivam-home-meta, .shivam-hud-corner { color: rgba(190,207,215,.68); }
-.shivam-ready { color: rgba(218,229,234,.82); }
-.shivam-wordmark { color: #e4ebee; text-shadow: 0 3px 18px rgba(0,0,0,.8); }
 .shivam-subtitle { color: rgba(192,209,217,.7); }
 @media (max-width: 760px) {
   .shivam-home { min-height: 100%; height: auto; padding: 12px 10px 18px; }
@@ -2250,11 +1490,6 @@
     grid-template-areas: "reactor reactor" "panel panel" "voice tools";
     align-items: center;
     gap: 10px;
-  }
-  .shivam-dashboard-identity { min-height: 0; }
-  .shivam-dashboard-reactor .shivam-reactor {
-    width: min(72vw, 310px);
-    height: auto;
   }
   .shivam-dashboard-panel { max-height: none; overflow: visible; }
   .shivam-dashboard-panel .shivam-glass-hud {
@@ -2365,99 +1600,6 @@
   box-shadow:inset 0 1px rgba(245,250,252,.08),0 18px 45px rgba(0,0,0,.38);
   backdrop-filter:blur(18px);
 }
-.shivam-dashboard-identity {
-  align-self:center;
-  gap:clamp(3px,.8vh,10px);
-}
-.shivam-dashboard-reactor .shivam-reactor {
-  width:clamp(330px,39vw,590px) !important;
-  height:auto !important;
-  aspect-ratio:1;
-  filter:drop-shadow(0 28px 34px rgba(0,0,0,.72)) drop-shadow(0 0 28px rgba(112,171,196,.2)) !important;
-}
-/* A machined upper crown above the globe, with concentric steel lips. */
-.shivam-dashboard-reactor .shivam-reactor::after {
-  content:"";
-  position:absolute;
-  z-index:7;
-  left:50%;
-  top:-5%;
-  width:49%;
-  height:19%;
-  transform:translateX(-50%) rotateX(64deg);
-  transform-style:preserve-3d;
-  border:7px solid #71858e;
-  border-radius:50%;
-  background:
-    radial-gradient(ellipse at 50% 42%,rgba(91,221,245,.32),rgba(11,30,41,.9) 58%,#050b10 72%);
-  box-shadow:
-    0 3px 0 #d2dce0,
-    0 8px 0 #263b46,
-    0 13px 18px rgba(0,0,0,.85),
-    inset 0 3px 5px rgba(242,250,252,.55),
-    inset 0 -8px 12px rgba(0,0,0,.9),
-    0 0 18px rgba(75,194,226,.3);
-  pointer-events:none;
-}
-.shivam-dashboard-reactor .shivam-reactor-base {
-  z-index:8;
-  left:50%;
-  bottom:-4% !important;
-  width:120% !important;
-  height:31% !important;
-  transform:translateX(-50%);
-  border-radius:50%;
-  background:
-    linear-gradient(180deg,rgba(180,198,205,.28),rgba(20,34,43,.94) 18%,rgba(3,9,14,.98) 72%,rgba(82,111,126,.55));
-  border:2px solid rgba(180,202,212,.64);
-  box-shadow:
-    0 8px 0 #253842,
-    0 14px 0 #101d25,
-    0 22px 18px rgba(0,0,0,.88),
-    inset 0 4px 8px rgba(238,248,252,.35),
-    inset 0 -10px 18px rgba(0,0,0,.95);
-}
-.shivam-dashboard-reactor .shivam-base-ring-top {
-  top:-13% !important;
-  width:78% !important;
-  height:42% !important;
-  border:5px solid #b4c5cb !important;
-  background:linear-gradient(180deg,rgba(210,224,229,.38),rgba(11,29,39,.82)) !important;
-  box-shadow:0 3px 0 #30444e,0 0 16px rgba(103,219,241,.35),inset 0 3px 6px rgba(255,255,255,.45) !important;
-}
-.shivam-dashboard-reactor .shivam-base-ring-mid {
-  top:20% !important;
-  width:100% !important;
-  height:46% !important;
-  border:6px solid #647b86 !important;
-  background:linear-gradient(90deg,rgba(5,14,21,.95),rgba(121,148,160,.48),rgba(5,14,21,.95)) !important;
-  box-shadow:0 5px 0 #1a2c36,inset 0 2px 6px rgba(255,255,255,.35),0 0 12px rgba(63,171,208,.24) !important;
-}
-.shivam-dashboard-reactor .shivam-base-ring-bottom {
-  bottom:-8% !important;
-  width:114% !important;
-  height:40% !important;
-  border:7px solid #8398a1 !important;
-  background:linear-gradient(90deg,#263c47,#9babb1 18%,#1a303b 48%,#9babb1 82%,#263c47) !important;
-  box-shadow:0 5px 0 #0b141b,0 10px 14px rgba(0,0,0,.9),inset 0 3px 7px rgba(255,255,255,.4) !important;
-}
-.shivam-dashboard-reactor .shivam-base-core {
-  top:45% !important;
-  width:52% !important;
-  height:22% !important;
-  background:radial-gradient(ellipse,#d4fbff 0%,#46cce9 20%,#075a91 48%,rgba(1,13,29,.94) 74%) !important;
-  box-shadow:0 0 22px #4bd9ff,0 0 48px rgba(0,149,255,.7),inset 0 0 18px #d2fbff !important;
-}
-.shivam-dashboard-reactor .shivam-reactor-ring {
-  border-color:rgba(192,211,220,.76);
-  box-shadow:0 0 14px rgba(111,198,225,.3),inset 0 0 12px rgba(160,199,214,.15);
-}
-.shivam-dashboard-reactor .shivam-ring-outer { border-width:4px; }
-.shivam-dashboard-reactor .shivam-ring-mid { border-width:7px; }
-.shivam-dashboard-reactor .shivam-ring-inner { border-width:5px; }
-.shivam-earth-globe .shivam-earth-3d {
-  filter:drop-shadow(0 0 12px rgba(53,196,255,.52)) !important;
-}
 @media (max-width:760px) {
   .shivam-home { min-height:100% !important; height:auto !important; }
   .shivam-home::after { background-size:180% 50%; opacity:.55; }
@@ -2467,9 +1609,6 @@
     grid-template-areas:"reactor reactor" "panel panel" "voice tools" !important;
     gap:10px !important;
   }
-  .shivam-dashboard-reactor .shivam-reactor {
-    width:min(78vw,360px) !important;
-  }
   .shivam-dashboard-panel { max-height:none !important; }
   .shivam-tools-card { max-height:none; }
   .shivam-feature-grid button { min-height:34px; font-size:10px !important; }
@@ -2478,9 +1617,6 @@
 @media (max-width:390px) {
   .shivam-dashboard-panel .shivam-glass-hud { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
   .shivam-tools-card { padding:8px !important; }
-}
-@media (prefers-reduced-motion:reduce) {
-  .shivam-dashboard-reactor .shivam-reactor::after { animation:none !important; }
 }
 
 /* Reference HUD header/sidebar/footer details. */
@@ -2601,43 +1737,6 @@
   .shivam-feature-grid button span { width:16px;min-width:16px;font-size:12px; }
 }
 
-/* The central scene uses the exact approved reference composition: ceiling ring, globe, orbit bands and machined platform. */
-.shivam-dashboard-reactor {
-  width:clamp(360px,47vw,720px);
-  max-width:100%;
-  margin:0 auto;
-}
-.shivam-reactor-stage {
-  position:relative;
-  width:100%;
-  aspect-ratio:875 / 750;
-  overflow:hidden;
-  border-radius:12px;
-  isolation:isolate;
-  filter:drop-shadow(0 24px 28px rgba(0,0,0,.62)) drop-shadow(0 0 24px rgba(34,160,224,.22));
-}
-.shivam-reactor-stage img {
-  display:block;
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  object-position:center;
-}
-.shivam-reactor-stage-glow {
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  background:
-    linear-gradient(180deg,rgba(1,8,15,.12),transparent 20%,transparent 80%,rgba(1,8,15,.16)),
-    radial-gradient(ellipse at 50% 48%,transparent 46%,rgba(0,13,25,.14) 100%);
-  box-shadow:inset 0 0 0 1px rgba(157,215,239,.12),inset 0 0 42px rgba(4,19,31,.16);
-}
-.shivam-dashboard-identity { width:100%; }
-@media (max-width:760px) {
-  .shivam-dashboard-reactor { width:min(96vw,470px); }
-  .shivam-reactor-stage { border-radius:8px; }
-}
-
 /* Right-hand System Overview and separate Quick Access block. */
 .shivam-dashboard-right {
   grid-area:panel;
@@ -2718,25 +1817,6 @@
   align-items: stretch !important;
   gap: clamp(10px, 1.35vw, 22px) !important;
 }
-.shivam-dashboard-identity {
-  min-width: 0;
-  align-self: center;
-  justify-self: center;
-  width: 100%;
-}
-.shivam-dashboard-reactor {
-  width: min(100%, 760px) !important;
-}
-.shivam-reactor-stage {
-  aspect-ratio: 865 / 695 !important;
-  border: 1px solid rgba(149, 202, 229, .22);
-  border-radius: 16px !important;
-  background: #050b12;
-}
-.shivam-reactor-stage img {
-  object-fit: contain !important;
-  object-position: center !important;
-}
 .shivam-tools-card {
   max-height: min(64vh, 640px) !important;
   overflow-y: auto !important;
@@ -2759,292 +1839,8 @@
     grid-template-areas: "reactor" "panel" "voice" "tools" !important;
     align-items: center !important;
   }
-  .shivam-dashboard-reactor { width: min(96vw, 520px) !important; }
-  .shivam-reactor-stage { aspect-ratio: 865 / 695 !important; }
   .shivam-dashboard-right { max-height: none !important; }
   .shivam-tools-card { max-height: none !important; }
-}
-
-
-/* SHIVAM live reactor motion: keep the approved artwork and panels unchanged. */
-.shivam-reactor-stage {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-}
-.shivam-reactor-stage img {
-  position: relative;
-  z-index: 1;
-  animation: shivam-reactor-float 7s ease-in-out infinite;
-  transform-origin: 50% 50%;
-  will-change: transform, filter;
-}
-.shivam-reactor-stage::before,
-.shivam-reactor-stage::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  top: 48%;
-  width: 66%;
-  height: 31%;
-  border: 2px solid rgba(190, 218, 232, .72);
-  border-left-color: rgba(95, 205, 255, .95);
-  border-right-color: rgba(95, 205, 255, .22);
-  border-radius: 50%;
-  box-shadow: 0 0 9px rgba(85, 193, 255, .34), inset 0 0 8px rgba(85, 193, 255, .14);
-  pointer-events: none;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-.shivam-reactor-stage::before {
-  animation: shivam-reactor-orbit-a 13s linear infinite;
-}
-.shivam-reactor-stage::after {
-  width: 73%;
-  height: 25%;
-  border-width: 1px;
-  border-color: rgba(215, 230, 238, .62);
-  border-top-color: rgba(91, 202, 255, .96);
-  animation: shivam-reactor-orbit-b 17s linear infinite reverse;
-}
-@keyframes shivam-reactor-orbit-a {
-  from { transform: translate(-50%, -50%) perspective(700px) rotateX(67deg) rotateZ(0deg); }
-  to   { transform: translate(-50%, -50%) perspective(700px) rotateX(67deg) rotateZ(360deg); }
-}
-@keyframes shivam-reactor-orbit-b {
-  from { transform: translate(-50%, -50%) perspective(700px) rotateX(58deg) rotateZ(0deg); }
-  to   { transform: translate(-50%, -50%) perspective(700px) rotateX(58deg) rotateZ(360deg); }
-}
-@keyframes shivam-reactor-float {
-  0%, 100% { transform: translateY(0) scale(1); filter: brightness(1); }
-  50% { transform: translateY(-3px) scale(1.008); filter: brightness(1.045); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .shivam-reactor-stage img,
-  .shivam-reactor-stage::before,
-  .shivam-reactor-stage::after { animation: none !important; }
-}
-
-
-/* Live 3D reactor replacement for the damaged flat screenshot asset. */
-.shivam-reactor-stage {
-  display: block;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  aspect-ratio: 865 / 695 !important;
-  border: 0 !important;
-  border-radius: 18px !important;
-  background:
-    radial-gradient(ellipse at 50% 52%, rgba(26,105,151,.22), transparent 46%),
-    radial-gradient(ellipse at 50% 92%, rgba(17,116,176,.18), transparent 36%),
-    linear-gradient(180deg, rgba(4,12,20,.28), rgba(2,8,14,.62)) !important;
-}
-.shivam-reactor-stage img { display: none !important; }
-.shivam-reactor-stage::before,
-.shivam-reactor-stage::after {
-  content: "";
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  top: 47%;
-  width: 78%;
-  height: 30%;
-  border: 2px solid rgba(170,220,244,.78);
-  border-left-color: rgba(72,190,255,.96);
-  border-right-color: rgba(72,190,255,.28);
-  border-radius: 50%;
-  box-shadow: 0 0 10px rgba(72,190,255,.48), inset 0 0 10px rgba(72,190,255,.14);
-  pointer-events: none;
-  transform-style: preserve-3d;
-  will-change: transform;
-}
-.shivam-reactor-stage::before {
-  animation: shivam-reactor-orbit-a 13s linear infinite;
-}
-.shivam-reactor-stage::after {
-  width: 86%;
-  height: 23%;
-  border-width: 1px;
-  border-color: rgba(216,238,248,.58);
-  border-top-color: rgba(86,205,255,.98);
-  animation: shivam-reactor-orbit-b 18s linear infinite reverse;
-}
-.shivam-reactor-ceiling {
-  position: absolute;
-  z-index: 2;
-  top: -4%;
-  left: 50%;
-  width: 58%;
-  height: 26%;
-  transform: translateX(-50%);
-  border: 9px solid rgba(104,145,166,.62);
-  border-bottom-width: 13px;
-  border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(8,30,45,.95) 42%, rgba(30,68,88,.82) 54%, rgba(2,9,16,.94) 72%);
-  box-shadow: 0 0 0 5px rgba(150,191,210,.13), 0 0 24px rgba(65,174,230,.38), inset 0 0 22px rgba(73,177,226,.32);
-}
-.shivam-reactor-ceiling::after {
-  content: "";
-  position: absolute;
-  inset: 16%;
-  border: 4px solid rgba(94,199,246,.78);
-  border-radius: 50%;
-  box-shadow: 0 0 14px rgba(64,184,246,.72), inset 0 0 16px rgba(64,184,246,.3);
-  animation: shivam-ceiling-pulse 4s ease-in-out infinite;
-}
-.shivam-reactor-energy-beam {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 20%;
-  bottom: 12%;
-  width: 24%;
-  transform: translateX(-50%);
-  background: linear-gradient(180deg, transparent, rgba(65,176,239,.12) 18%, rgba(80,197,255,.22) 50%, rgba(65,176,239,.16) 82%, transparent);
-  filter: blur(12px);
-  animation: shivam-energy-flow 3.8s ease-in-out infinite;
-}
-.shivam-reactor-earth {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  top: 46%;
-  width: min(43%, 360px);
-  aspect-ratio: 1;
-  transform: translate(-50%,-50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(1,22,42,.12) 58%, rgba(45,173,238,.16) 68%, transparent 74%);
-  filter: drop-shadow(0 0 16px rgba(63,185,255,.5));
-}
-.shivam-reactor-earth .shivam-earth-3d {
-  width: 100% !important;
-  height: 100% !important;
-  border-radius: 50%;
-}
-.shivam-reactor-stage-glow {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  top: 49%;
-  width: 52%;
-  aspect-ratio: 1;
-  transform: translate(-50%,-50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, transparent 58%, rgba(57,173,234,.13) 68%, transparent 75%);
-  box-shadow: 0 0 42px rgba(47,164,228,.15);
-  pointer-events: none;
-}
-.shivam-reactor-platform {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: 4%;
-  width: 86%;
-  height: 21%;
-  transform: translateX(-50%);
-  border: 7px solid rgba(112,151,169,.65);
-  border-top-color: rgba(164,209,231,.92);
-  border-radius: 50%;
-  background: radial-gradient(ellipse, rgba(20,106,157,.48), rgba(4,15,24,.92) 58%, rgba(2,7,12,.98));
-  box-shadow: 0 0 0 5px rgba(171,208,223,.11), 0 0 24px rgba(45,172,238,.36), inset 0 8px 20px rgba(81,185,236,.24);
-}
-.shivam-reactor-platform i {
-  position: absolute;
-  left: 50%;
-  top: 15%;
-  width: 78%;
-  height: 38%;
-  transform: translateX(-50%);
-  border: 2px solid rgba(92,199,247,.75);
-  border-radius: 50%;
-  box-shadow: 0 0 9px rgba(65,181,239,.55);
-}
-.shivam-reactor-platform i:nth-child(2) { width: 91%; top: 30%; opacity: .65; }
-.shivam-reactor-platform i:nth-child(3) { width: 64%; top: 2%; opacity: .8; }
-@keyframes shivam-reactor-orbit-a {
-  from { transform: translate(-50%,-50%) perspective(700px) rotateX(67deg) rotateZ(0deg); }
-  to { transform: translate(-50%,-50%) perspective(700px) rotateX(67deg) rotateZ(360deg); }
-}
-@keyframes shivam-reactor-orbit-b {
-  from { transform: translate(-50%,-50%) perspective(700px) rotateX(58deg) rotateZ(0deg); }
-  to { transform: translate(-50%,-50%) perspective(700px) rotateX(58deg) rotateZ(360deg); }
-}
-@keyframes shivam-ceiling-pulse {
-  0%,100% { opacity:.62; filter:brightness(.9); }
-  50% { opacity:1; filter:brightness(1.35); }
-}
-@keyframes shivam-energy-flow {
-  0%,100% { opacity:.42; transform:translateX(-50%) scaleX(.72); }
-  50% { opacity:.95; transform:translateX(-50%) scaleX(1.12); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .shivam-reactor-stage::before,
-  .shivam-reactor-stage::after,
-  .shivam-reactor-ceiling::after,
-  .shivam-reactor-energy-beam { animation: none !important; }
-}
-
-
-/* Final reactor detailing: layered metallic rings, orbiting satellites and machined base. */
-.shivam-reactor-stage {
-  overflow: visible;
-  isolation: isolate;
-}
-.shivam-reactor-ceiling {
-  z-index: 6 !important;
-  top: -3% !important;
-  width: 60% !important;
-  height: 25% !important;
-  border: 10px solid #718b9b !important;
-  border-top-color: #c4d8e2 !important;
-  border-bottom-color: #314b5b !important;
-  box-shadow:
-    0 0 0 4px rgba(190,218,232,.18),
-    0 0 0 10px rgba(35,66,83,.42),
-    0 0 24px rgba(67,178,235,.48),
-    inset 0 5px 15px rgba(226,244,251,.2),
-    inset 0 -10px 20px rgba(0,0,0,.72) !important;
-}
-.shivam-reactor-ceiling::before {
-  content:"";
-  position:absolute;
-  inset:-17%;
-  border:3px solid rgba(179,211,226,.58);
-  border-bottom-color:rgba(51,145,188,.85);
-  border-radius:50%;
-  box-shadow:0 0 12px rgba(74,190,245,.45);
-}
-.shivam-reactor-ceiling i {
-  position:absolute;
-  left:50%;
-  top:50%;
-  width:76%;
-  height:76%;
-  border:2px solid rgba(91,194,240,.8);
-  border-radius:50%;
-  transform:translate(-50%,-50%);
-  box-shadow:0 0 10px rgba(65,183,241,.62), inset 0 0 8px rgba(65,183,241,.3);
-}
-.shivam-reactor-ceiling i:nth-child(2) { width:58%;height:58%;border-color:rgba(209,231,240,.68); }
-.shivam-reactor-ceiling i:nth-child(3) { width:35%;height:35%;border-width:4px;border-color:rgba(66,176,228,.88); }
-.shivam-reactor-earth { z-index:4 !important; }
-.shivam-reactor-orbit {
-  position:absolute;
-  z-index:5;
-  left:50%;
-  top:46%;
-  width:88%;
-  height:34%;
-  border:2px solid rgba(192,225,240,.86);
-  border-left-color:rgba(59,186,246,.98);
-  border-right-color:rgba(76,177,224,.3);
-  border-radius:50%;
-  transform-style:preserve-3d;
-  transform-origin:center;
-  pointer-events:none;
-  box-shadow:0 0 9px rgba(74,190,247,.34),inset 0 0 8px rgba(74,190,247,.13);
 }
 .shivam-orbit-one { animation:shivam-orbit-one 13s linear infinite; }
 .shivam-orbit-two {
@@ -3066,22 +1862,6 @@
   border-color:rgba(180,218,237,.5);
   border-left-color:rgba(78,193,248,.92);
   animation:shivam-orbit-four 25s linear infinite reverse;
-}
-@keyframes shivam-orbit-one {
-  from { transform:translate(-50%,-50%) perspective(850px) rotateX(68deg) rotateZ(0deg); }
-  to { transform:translate(-50%,-50%) perspective(850px) rotateX(68deg) rotateZ(360deg); }
-}
-@keyframes shivam-orbit-two {
-  from { transform:translate(-50%,-50%) perspective(850px) rotateX(55deg) rotateZ(0deg); }
-  to { transform:translate(-50%,-50%) perspective(850px) rotateX(55deg) rotateZ(360deg); }
-}
-@keyframes shivam-orbit-three {
-  from { transform:translate(-50%,-50%) perspective(850px) rotateX(76deg) rotateZ(0deg); }
-  to { transform:translate(-50%,-50%) perspective(850px) rotateX(76deg) rotateZ(360deg); }
-}
-@keyframes shivam-orbit-four {
-  from { transform:translate(-50%,-50%) perspective(850px) rotateX(48deg) rotateZ(0deg); }
-  to { transform:translate(-50%,-50%) perspective(850px) rotateX(48deg) rotateZ(360deg); }
 }
 .shivam-satellite {
   position:absolute;
@@ -3114,53 +1894,9 @@
   background:#eafaff;
   box-shadow:0 0 6px #72d7ff;
 }
-.shivam-reactor-platform {
-  z-index:6 !important;
-  bottom:3% !important;
-  height:22% !important;
-  border:8px solid #657f90 !important;
-  border-top-color:#d1e3eb !important;
-  border-bottom-color:#263d4c !important;
-  box-shadow:
-    0 0 0 4px rgba(198,221,232,.16),
-    0 0 0 10px rgba(43,74,91,.38),
-    0 0 27px rgba(48,172,233,.46),
-    inset 0 8px 17px rgba(208,236,247,.22),
-    inset 0 -12px 20px rgba(0,0,0,.82) !important;
-}
-.shivam-reactor-platform::before,
-.shivam-reactor-platform::after {
-  content:"";
-  position:absolute;
-  left:50%;
-  width:108%;
-  height:46%;
-  border:2px solid rgba(185,219,234,.72);
-  border-radius:50%;
-  transform:translateX(-50%);
-  box-shadow:0 0 8px rgba(79,188,240,.48);
-}
-.shivam-reactor-platform::before { top:-13%; }
-.shivam-reactor-platform::after { bottom:-14%;width:94%;border-color:rgba(76,177,225,.72); }
-.shivam-reactor-platform b {
-  position:absolute;
-  top:48%;
-  width:7%;
-  height:5px;
-  border-radius:5px;
-  background:#66cfff;
-  box-shadow:0 0 8px #55c7ff,0 0 16px rgba(57,174,234,.8);
-}
-.shivam-reactor-platform b:nth-of-type(1) { left:16%; }
-.shivam-reactor-platform b:nth-of-type(2) { right:16%; }
 @media (max-width:760px) {
-  .shivam-reactor-stage { overflow:hidden; }
-  .shivam-reactor-orbit { width:92%; }
   .shivam-orbit-four { width:105%; }
   .shivam-satellite { transform:translateX(-50%) scale(.78); }
-}
-@media (prefers-reduced-motion:reduce) {
-  .shivam-reactor-orbit { animation:none !important; }
 }
 
 
@@ -3184,19 +1920,6 @@
   box-shadow:inset 0 0 18px rgba(94,186,226,.12),0 0 14px rgba(64,161,208,.16) !important;
 }
 .shivam-feature-grid button.shivam-nav-active span { color:#d4f1ff !important; }
-.shivam-reactor-stage {
-  background:
-    radial-gradient(ellipse at 50% 52%,rgba(35,116,157,.24),transparent 44%),
-    radial-gradient(ellipse at 50% 100%,rgba(26,99,133,.22),transparent 36%),
-    linear-gradient(180deg,rgba(7,16,24,.08),rgba(2,8,14,.38)) !important;
-}
-.shivam-reactor-energy-beam {
-  background:linear-gradient(180deg,transparent,rgba(112,184,216,.1) 18%,rgba(105,206,246,.24) 50%,rgba(112,184,216,.1) 82%,transparent) !important;
-}
-.shivam-reactor-platform,
-.shivam-reactor-ceiling {
-  filter:saturate(.72);
-}
 
 
 /* Exact reference composition: a single uninterrupted vertical navigation rail. */
@@ -3271,7 +1994,6 @@
     align-items:stretch !important;
     gap:10px !important;
   }
-  .shivam-dashboard-identity { order:0 !important; }
   .shivam-dashboard-right { order:1 !important; }
   .shivam-nav-rail {
     order:2 !important;
@@ -3314,7 +2036,6 @@
   gap: clamp(8px, 1.2vw, 18px) !important;
 }
 .shivam-nav-rail { grid-area: nav !important; min-width: 0; }
-.shivam-dashboard-identity { grid-area: reactor !important; min-width: 0; }
 .shivam-dashboard-right {
   grid-area: panel !important;
   min-width: 0;
@@ -3323,15 +2044,6 @@
   overflow-x: hidden !important;
   overflow-y: auto !important;
 }
-
-/* The upper crown and lower platform sit behind the globe, not over it. */
-.shivam-reactor-stage { isolation: isolate !important; }
-.shivam-reactor-energy-beam { z-index: 1 !important; }
-.shivam-reactor-ceiling { z-index: 2 !important; }
-.shivam-reactor-platform { z-index: 2 !important; }
-.shivam-reactor-earth { z-index: 4 !important; }
-.shivam-reactor-orbit { z-index: 5 !important; }
-.shivam-reactor-stage-glow { z-index: 3 !important; }
 
 /* Portrait phones: Reactor on the left, the unchanged Glass Panel on the right. */
 @media (max-width: 760px) and (orientation: portrait) {
@@ -3459,17 +2171,6 @@
   .shivam-dashboard-right { max-height: 72vh !important; overflow-y: auto !important; }
 }
 
-
-/* SHIVAM landscape-first phone layout + globe foreground correction (2026-11-29). */
-/* Draw the globe in front of the orbital tracks so it reads as enclosed by them. */
-.shivam-reactor-stage { isolation: isolate !important; position: relative !important; }
-.shivam-reactor-energy-beam { z-index: 1 !important; }
-.shivam-reactor-stage-glow { z-index: 2 !important; }
-.shivam-reactor-ceiling,
-.shivam-reactor-platform { z-index: 2 !important; }
-.shivam-reactor-orbit { z-index: 3 !important; }
-.shivam-reactor-earth { z-index: 5 !important; }
-
 /* A phone runs SHIVAM in landscape: reactor left, existing glass modules right. */
 @media (orientation: landscape) and (max-height: 600px) {
   .shivam-home {
@@ -3559,30 +2260,6 @@
     font-size: 6px !important;
     line-height: 1.05 !important;
   }
-}
-
-
-/* True 3D enclosure: each orbit is split at the globe silhouette.
-   Rear arcs pass behind Earth; front arcs and their single satellite pass over it. */
-.shivam-reactor-earth { z-index: 4 !important; }
-.shivam-reactor-orbit.shivam-orbit-back {
-  z-index: 2 !important;
-  clip-path: inset(0 0 49% 0);
-  pointer-events: none;
-}
-.shivam-reactor-orbit.shivam-orbit-front {
-  z-index: 5 !important;
-  clip-path: inset(49% 0 0 0);
-  pointer-events: none;
-}
-.shivam-reactor-orbit.shivam-orbit-front .shivam-satellite {
-  z-index: 6;
-}
-
-
-/* Satellite is kept outside the clipped front-half orbit arc. */
-.shivam-reactor-orbit.shivam-orbit-front .shivam-satellite {
-  top: calc(100% - 8px);
 }
 
 /* Phone landscape: keep navigation, the live 3D Reactor and the untouched
@@ -3719,114 +2396,6 @@
     flex-direction: column !important;
   }
 }
-
-
-/* SHIVAM premium Arc Reactor: Earth, orbital rings, satellites and pedestal removed. */
-.shivam-reactor-stage {
-  display:grid !important;
-  place-items:center !important;
-  width:100% !important;
-  aspect-ratio:1 / 1 !important;
-  max-height:min(66vh,620px) !important;
-  overflow:visible !important;
-  isolation:isolate;
-  background:radial-gradient(ellipse at 50% 52%,rgba(0,177,255,.17),rgba(0,40,76,.08) 36%,transparent 68%) !important;
-}
-.shivam-arc-reactor {
-  --arc-cyan:#72eaff;
-  --arc-blue:#168dff;
-  position:relative;
-  width:min(78%,440px);
-  aspect-ratio:1;
-  display:grid;
-  place-items:center;
-  isolation:isolate;
-  perspective:900px;
-  transform-style:preserve-3d;
-  filter:drop-shadow(0 0 20px rgba(0,173,255,.28));
-}
-.shivam-arc-reactor > span { position:absolute; display:block; }
-.arc-reactor-aura {
-  inset:8%;
-  border-radius:50%;
-  background:radial-gradient(circle,rgba(29,190,255,.28),rgba(5,69,129,.14) 42%,transparent 70%);
-  filter:blur(12px);
-  animation:arcAura 3.6s ease-in-out infinite;
-}
-.arc-reactor-halo {
-  inset:13%;
-  border-radius:50%;
-  border:2px solid rgba(97,220,255,.7);
-  box-shadow:0 0 12px rgba(0,174,255,.8),inset 0 0 18px rgba(0,154,255,.35);
-  transform:rotateX(68deg) rotateZ(-18deg);
-}
-.arc-reactor-halo-back { inset:8%; border-width:5px; opacity:.42; transform:rotateX(72deg) rotateZ(24deg) translateZ(-24px); }
-.arc-reactor-halo-front { inset:17%; border-width:3px; transform:rotateX(68deg) rotateZ(-18deg) translateZ(28px); }
-.arc-reactor-coil {
-  inset:21%;
-  border-radius:50%;
-  border:clamp(8px,1.7vw,16px) solid transparent;
-  background:linear-gradient(145deg,#e9fbff 0%,#3b9fce 18%,#0b355d 34%,#9ceeff 49%,#125d91 66%,#d6f8ff 82%,#16446c 100%) border-box;
-  box-shadow:0 8px 18px rgba(0,0,0,.62),inset 0 2px 7px rgba(255,255,255,.7),0 0 16px rgba(33,180,255,.6);
-  transform:rotateX(14deg) rotateY(-12deg);
-}
-.arc-reactor-coil-outer { inset:17%; }
-.arc-reactor-coil-inner { inset:31%; border-width:clamp(6px,1.2vw,11px); transform:rotateX(-12deg) rotateY(15deg); }
-.arc-reactor-bridge {
-  width:56%; height:9%;
-  border-radius:9px;
-  background:linear-gradient(180deg,#e7fbff,#398dbd 28%,#092d50 55%,#65dfff 82%,#0a355b);
-  border:1px solid rgba(177,239,255,.82);
-  box-shadow:0 4px 12px rgba(0,0,0,.65),0 0 13px rgba(0,177,255,.7),inset 0 2px 4px rgba(255,255,255,.75);
-  transform:translateZ(24px);
-}
-.arc-reactor-bridge-horizontal { transform:translateZ(26px) rotate(0deg); }
-.arc-reactor-bridge-vertical { transform:translateZ(28px) rotate(90deg); }
-.arc-reactor-core-shell {
-  width:39%; aspect-ratio:1; border-radius:50%;
-  display:grid; place-items:center;
-  background:linear-gradient(145deg,#f5fdff,#4b9fc4 20%,#071d35 43%,#80dfff 62%,#123d62 82%,#e9fbff);
-  padding:7%;
-  box-shadow:0 8px 16px rgba(0,0,0,.72),0 0 22px rgba(0,178,255,.78),inset 0 2px 5px #fff;
-  transform:translateZ(42px);
-}
-.arc-reactor-core {
-  width:100%; height:100%; border-radius:50%; position:relative;
-  display:grid; place-items:center; overflow:hidden;
-  background:radial-gradient(circle at 50% 45%,#f4ffff 0%,#a8f5ff 12%,#37c9ff 26%,#0874c8 46%,#031a3a 72%,#010916 100%);
-  border:2px solid rgba(205,249,255,.9);
-  box-shadow:inset 0 0 16px #b4f8ff,inset 0 -12px 24px #001126,0 0 25px #20bfff;
-}
-.arc-reactor-core-light {
-  position:absolute; inset:13%; border-radius:50%;
-  border:2px solid rgba(225,252,255,.88);
-  box-shadow:0 0 12px #a8f5ff,inset 0 0 13px #58dfff;
-  animation:arcCorePulse 2.8s ease-in-out infinite;
-}
-.arc-reactor-core-mark {
-  color:#eaffff; font:900 clamp(22px,5vw,48px)/1 system-ui,sans-serif;
-  text-shadow:0 0 7px #fff,0 0 20px #4bdcff,0 0 35px #008cff;
-  transform:translateZ(8px);
-}
-.arc-reactor-energy {
-  width:2px; height:84%; top:8%; left:50%;
-  background:linear-gradient(transparent,rgba(129,236,255,.9),transparent);
-  box-shadow:0 0 9px #4bdcff;
-  opacity:.55;
-}
-.arc-reactor-energy-two { transform:rotate(90deg); }
-.arc-reactor-caption {
-  top:88%; color:#8ceaff; font:600 9px/1.2 system-ui,sans-serif;
-  letter-spacing:.28em; text-shadow:0 0 9px #008dff;
-}
-.shivam-dashboard-reactor[data-reactor-state="listening"] .shivam-arc-reactor,
-.shivam-home-listening .shivam-arc-reactor { filter:drop-shadow(0 0 28px rgba(0,205,255,.72)); }
-.shivam-dashboard-reactor[data-reactor-state="thinking"] .arc-reactor-halo,
-.shivam-home-thinking .arc-reactor-halo { animation:arcScan 1.8s linear infinite; }
-.shivam-dashboard-reactor[data-reactor-state="speaking"] .arc-reactor-core-light,
-.shivam-home-speaking .arc-reactor-core-light { animation-duration:.55s; }
-.shivam-dashboard-reactor[data-reactor-state="executing"] .arc-reactor-coil,
-.shivam-home-executing .arc-reactor-coil { filter:brightness(1.35); }
 @keyframes arcAura { 0%,100%{opacity:.62;transform:scale(.96)} 50%{opacity:1;transform:scale(1.06)} }
 @keyframes arcCorePulse { 0%,100%{opacity:.72;transform:scale(.94)} 50%{opacity:1;transform:scale(1.04)} }
 @keyframes arcScan { to{transform:rotateX(68deg) rotateZ(342deg)} }
@@ -3863,9 +2432,6 @@
 .shivam-weather-picker button:focus-visible {
   outline:2px solid #75e8ff !important;
   outline-offset:2px;
-}
-@media (prefers-reduced-motion:reduce) {
-  .shivam-arc-reactor *, .shivam-arc-reactor { animation:none !important; transition:none !important; }
 }
 
 
@@ -3914,151 +2480,6 @@
   .shivam-top-icons { gap:4px; }
 }
 
-
-/* SHIVAM final visual pass: faceted 3D core, no orbital rings or platform. */
-.shivam-arc-reactor {
-  width:min(82%,480px);
-  perspective:1100px;
-  transform-style:preserve-3d;
-  filter:drop-shadow(0 18px 24px rgba(0,0,0,.55)) drop-shadow(0 0 24px rgba(0,174,255,.34));
-}
-.arc-reactor-aura {
-  inset:14%;
-  border-radius:50%;
-  background:radial-gradient(ellipse,rgba(47,205,255,.34) 0%,rgba(7,105,183,.2) 38%,transparent 72%);
-  filter:blur(18px);
-  animation:shivamCoreBreath 3.2s ease-in-out infinite;
-}
-.arc-reactor-armor {
-  position:absolute;
-  display:block;
-  clip-path:polygon(25% 2%,75% 2%,98% 25%,98% 75%,75% 98%,25% 98%,2% 75%,2% 25%);
-  background:linear-gradient(145deg,#e8faff 0%,#6b9eb8 9%,#183b55 22%,#071827 43%,#4c9dbd 58%,#d9f8ff 68%,#163d5b 82%,#020b16 100%);
-  box-shadow:inset 0 3px 5px rgba(255,255,255,.75),inset 0 -12px 18px rgba(0,0,0,.8),0 12px 18px rgba(0,0,0,.65),0 0 18px rgba(0,170,255,.28);
-  transform-style:preserve-3d;
-}
-.arc-reactor-armor-back { inset:15%; transform:rotateX(58deg) rotateZ(12deg) translateZ(-22px); }
-.arc-reactor-armor-mid {
-  inset:21%;
-  background:linear-gradient(135deg,#f2fdff,#3d718d 12%,#061827 34%,#8ddff3 48%,#173c5a 63%,#020b15 100%);
-  transform:rotateX(52deg) rotateY(-8deg) translateZ(-5px);
-}
-.arc-reactor-armor-mid::after {
-  content:"";
-  position:absolute;
-  inset:13%;
-  clip-path:inherit;
-  background:linear-gradient(145deg,#071b2d,#b9f2ff 17%,#16496b 35%,#020b16 58%,#6bdcff 78%,#071827);
-  box-shadow:inset 0 4px 9px rgba(255,255,255,.55),inset 0 -8px 14px rgba(0,0,0,.8);
-}
-.arc-reactor-fin {
-  position:absolute;
-  width:13%;
-  height:27%;
-  left:43.5%;
-  top:11%;
-  display:block;
-  clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);
-  background:linear-gradient(90deg,#071827,#9deeff 24%,#286485 48%,#e5fbff 65%,#102b43);
-  box-shadow:inset 0 2px 5px #e8fbff,0 7px 10px rgba(0,0,0,.7),0 0 10px rgba(0,183,255,.55);
-  transform-origin:50% 145%;
-}
-.arc-reactor-fin-a { transform:translateZ(20px) rotate(0deg); }
-.arc-reactor-fin-b { transform:translateZ(20px) rotate(90deg); }
-.arc-reactor-fin-c { transform:translateZ(20px) rotate(180deg); }
-.arc-reactor-fin-d { transform:translateZ(20px) rotate(270deg); }
-.arc-reactor-bridge {
-  position:absolute;
-  width:49%;
-  height:8%;
-  left:25.5%;
-  top:46%;
-  border:1px solid rgba(219,249,255,.9);
-  border-radius:5px;
-  background:linear-gradient(180deg,#f4fdff 0%,#5bb9dc 23%,#103c5b 52%,#a2efff 78%,#09243c 100%);
-  box-shadow:inset 0 2px 4px rgba(255,255,255,.85),0 7px 10px rgba(0,0,0,.7),0 0 15px rgba(0,178,255,.65);
-}
-.arc-reactor-bridge-horizontal { transform:translateZ(34px); }
-.arc-reactor-bridge-vertical { transform:translateZ(36px) rotate(90deg); }
-.arc-reactor-core-shell {
-  width:37%;
-  aspect-ratio:1;
-  display:grid;
-  place-items:center;
-  padding:5%;
-  clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);
-  background:linear-gradient(145deg,#f5fdff 0%,#8cb8c9 10%,#153b57 25%,#020c18 48%,#9deeff 66%,#1b5478 82%,#f0fcff 100%);
-  box-shadow:inset 0 3px 7px #fff,inset 0 -12px 18px #00101e,0 14px 22px rgba(0,0,0,.8),0 0 28px rgba(0,183,255,.8);
-  transform:translateZ(52px) rotateX(8deg);
-}
-.arc-reactor-core {
-  width:100%;
-  height:100%;
-  position:relative;
-  display:grid;
-  place-items:center;
-  overflow:hidden;
-  clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);
-  background:radial-gradient(circle at 48% 40%,#fff 0%,#c9faff 8%,#5ce2ff 22%,#078bdc 43%,#032b55 68%,#010916 100%);
-  box-shadow:inset 0 0 20px #b4f8ff,inset 0 -15px 25px #001126,0 0 28px #20bfff;
-}
-.arc-reactor-core-light {
-  position:absolute;
-  inset:0;
-  border:0;
-  border-radius:0;
-  background:radial-gradient(circle,rgba(255,255,255,.94) 0%,rgba(129,239,255,.7) 13%,rgba(20,179,255,.26) 34%,transparent 68%);
-  box-shadow:none;
-  animation:shivamCorePulse 2.1s ease-in-out infinite;
-}
-.arc-reactor-core-mark {
-  z-index:1;
-  color:#f2ffff;
-  font:900 clamp(22px,5vw,48px)/1 system-ui,sans-serif;
-  text-shadow:0 0 8px #fff,0 0 22px #4bdcff,0 0 40px #008cff;
-  transform:translateZ(12px);
-}
-.arc-reactor-energy {
-  position:absolute;
-  width:2px;
-  height:78%;
-  top:11%;
-  left:50%;
-  background:linear-gradient(transparent,rgba(151,244,255,.95),transparent);
-  box-shadow:0 0 11px #4bdcff;
-  opacity:.42;
-  transform:translateZ(42px);
-}
-.arc-reactor-energy-two { transform:translateZ(43px) rotate(90deg); }
-.arc-reactor-caption {
-  top:91%;
-  color:#a5edff;
-  font:700 9px/1.2 system-ui,sans-serif;
-  letter-spacing:.24em;
-  text-shadow:0 0 10px #008dff;
-}
-.shivam-home-listening .shivam-arc-reactor,
-.shivam-dashboard-reactor[data-reactor-state="listening"] .shivam-arc-reactor {
-  filter:drop-shadow(0 0 34px rgba(0,215,255,.9)) brightness(1.18);
-  animation:shivamListeningPulse .85s ease-in-out infinite alternate;
-}
-.shivam-home-thinking .arc-reactor-armor,
-.shivam-dashboard-reactor[data-reactor-state="thinking"] .arc-reactor-armor {
-  animation:shivamThinkingTilt 2.2s ease-in-out infinite alternate;
-}
-.shivam-home-speaking .arc-reactor-core-light,
-.shivam-dashboard-reactor[data-reactor-state="speaking"] .arc-reactor-core-light {
-  animation-duration:.48s;
-}
-.shivam-home-executing .arc-reactor-fin,
-.shivam-dashboard-reactor[data-reactor-state="executing"] .arc-reactor-fin {
-  filter:brightness(1.55) drop-shadow(0 0 8px #38dfff);
-}
-@keyframes shivamCoreBreath { 0%,100%{opacity:.55;transform:scale(.94)} 50%{opacity:1;transform:scale(1.08)} }
-@keyframes shivamCorePulse { 0%,100%{opacity:.65;transform:scale(.92)} 50%{opacity:1;transform:scale(1.08)} }
-@keyframes shivamListeningPulse { from{filter:drop-shadow(0 0 18px rgba(0,190,255,.55))} to{filter:drop-shadow(0 0 42px rgba(0,225,255,.95))} }
-@keyframes shivamThinkingTilt { from{transform:rotateX(48deg) rotateY(-5deg) translateZ(-5px)} to{transform:rotateX(58deg) rotateY(7deg) translateZ(4px)} }
-
 /* Equal square Quick Access buttons; keep rounded corners and existing labels/order. */
 .shivam-quick-access-grid button {
   width:100% !important;
@@ -4079,9 +2500,4 @@
 .shivam-quick-access-grid button:focus-visible {
   outline:2px solid #8ceeff !important;
   outline-offset:2px;
-}
-@media (prefers-reduced-motion:reduce) {
-  .shivam-arc-reactor *,
-  .shivam-arc-reactor,
-  .shivam-quick-access-grid button { animation:none !important; transition:none !important; }
 }
