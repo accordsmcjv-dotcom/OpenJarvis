@@ -664,6 +664,27 @@ export function ChatArea() {
             <div className="shivam-dashboard-layout">
 
               <div className="shivam-dashboard-right">
+                <div
+                  className="shivam-core-ball-stage"
+                  aria-label="SHIVAM blue core"
+                  role="img"
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 'clamp(150px, 25vh, 230px)', padding: '12px 0 16px', overflow: 'hidden' }}
+                >
+                  <div
+                    className="shivam-core-ball"
+                    style={{
+                      position: 'relative', width: 'clamp(112px, 19vw, 174px)', aspectRatio: '1 / 1',
+                      borderRadius: '50%',
+                      background: 'radial-gradient(circle at 34% 27%, #e4fbff 0%, #91eaff 7%, #36bfff 19%, #087bdc 43%, #03418e 68%, #01152f 100%)',
+                      border: '1px solid rgba(143,231,255,.9)',
+                      boxShadow: 'inset -16px -19px 30px rgba(0,8,35,.72), inset 9px 8px 18px rgba(224,250,255,.42), 0 0 22px rgba(0,174,255,.72), 0 0 58px rgba(0,115,255,.38), 0 18px 32px rgba(0,0,0,.48)',
+                    }}
+                  >
+                    <span aria-hidden="true" style={{ position: 'absolute', left: '17%', top: '14%', width: '27%', height: '15%', borderRadius: '50%', background: 'rgba(230,252,255,.62)', filter: 'blur(7px)', transform: 'rotate(-28deg)' }} />
+                    <span aria-hidden="true" style={{ position: 'absolute', right: '15%', bottom: '18%', width: '30%', height: '24%', borderRadius: '50%', background: 'rgba(0,12,55,.58)', filter: 'blur(12px)' }} />
+                    <span aria-hidden="true" style={{ position: 'absolute', inset: '9%', borderRadius: '50%', border: '1px solid rgba(191,243,255,.18)' }} />
+                  </div>
+                </div>
                 <div className="shivam-dashboard-panel">
                   <div className="shivam-panel-title">▥ System Overview</div>
             <div className="shivam-glass-hud" aria-label="SHIVAM live device telemetry">
