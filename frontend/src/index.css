@@ -1044,19 +1044,12 @@
     align-items: stretch;
     gap: 10px;
   }
-  .shivam-dashboard-identity {
-    order: 0;
-    min-height: 0;
-    gap: 4px;
-  }
+
   .shivam-dashboard-panel {
     order: 1;
     gap: 7px;
   }
-  .shivam-dashboard-reactor .shivam-reactor {
-    width: min(54vw, 220px);
-    height: min(54vw, 220px);
-  }
+
   .shivam-dashboard-panel .shivam-glass-hud {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 5px;
@@ -1134,7 +1127,7 @@
 @media (max-width: 680px) and (orientation: portrait) {
   .shivam-home { gap: 9px; padding: 12px 9px 22px !important; }
   .shivam-dashboard-layout { display: flex; flex-direction: column; gap: 10px; }
-  .shivam-dashboard-identity { order: 0; }
+
   .shivam-dashboard-panel { order: 1; border-radius: 16px; padding: 9px; }
   .shivam-dashboard-panel .shivam-glass-cell { border-radius: 9px; }
 }
@@ -1157,14 +1150,11 @@
   .shivam-dashboard-panel .shivam-glass-icon { font-size: 12px; }
   .shivam-dashboard-panel .shivam-glass-label { font-size: 6px; }
   .shivam-dashboard-panel .shivam-glass-cell b { font-size: 8px; line-height: 1.2; }
-  .shivam-dashboard-identity { order: 1; min-height: 0; gap: 4px; }
-  .shivam-dashboard-reactor .shivam-reactor {
-    width: min(43vh, 220px);
-    height: min(43vh, 220px);
-  }
-  .shivam-dashboard-identity .shivam-wordmark { font-size: 16px; }
-  .shivam-dashboard-identity .shivam-subtitle { font-size: 9px; }
-  .shivam-dashboard-identity .shivam-ready { font-size: 9px; }
+
+
+
+
+
   .shivam-dashboard-panel .shivam-weather-forecast { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-height: 380px) and (orientation: landscape) {
@@ -1181,12 +1171,7 @@
     width: 100% !important;
     gap: 10px !important;
   }
-  .shivam-dashboard-identity {
-    order: 0 !important;
-    width: 100% !important;
-    min-height: auto !important;
-    flex: 0 0 auto !important;
-  }
+
   .shivam-dashboard-panel {
     order: 1 !important;
     width: 100% !important;
@@ -1803,7 +1788,7 @@
     width:100%; height:1px; flex:0 0 1px;
     margin:3px 0 5px; background:rgba(164,195,210,.22);
   }
-  .shivam-dashboard-identity {  }
+
   .shivam-dashboard-right { grid-area:panel !important; }
 }
 @media (max-width:760px) {
@@ -1872,41 +1857,13 @@
     gap: 6px !important;
   }
   .shivam-nav-rail { display: none !important; }
-  .shivam-dashboard-identity {
-    
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    align-self: center !important;
-    overflow: visible !important;
-  }
-  .shivam-dashboard-reactor {
-    width: 100% !important;
-    max-width: none !important;
-    margin: 0 !important;
-  }
-  .shivam-reactor-stage {
-    width: 100% !important;
-    aspect-ratio: 0.78 / 1 !important;
-    overflow: visible !important;
-  }
-  .shivam-reactor-ceiling {
-    top: 5% !important;
-    width: 72% !important;
-    height: 17% !important;
-    border-width: 5px !important;
-  }
-  .shivam-reactor-earth {
-    top: 48% !important;
-    width: 58% !important;
-  }
-  .shivam-reactor-platform {
-    bottom: 5% !important;
-    width: 94% !important;
-    height: 15% !important;
-    border-width: 5px !important;
-  }
-  .shivam-reactor-orbit { top: 48% !important; }
+
+
+
+
+
+
+
   .shivam-dashboard-right {
     grid-area: panel !important;
     display: flex !important;
@@ -1996,36 +1953,13 @@
     align-items: stretch !important;
   }
   .shivam-nav-rail { display: none !important; }
-  .shivam-dashboard-identity {
-    
-    min-width: 0 !important;
-    min-height: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-  .shivam-dashboard-reactor { width: 100% !important; height: 100% !important; }
-  .shivam-reactor-stage {
-    width: 100% !important;
-    height: 100% !important;
-    aspect-ratio: auto !important;
-    overflow: visible !important;
-  }
-  .shivam-reactor-ceiling {
-    top: 2% !important;
-    width: 66% !important;
-    height: 24% !important;
-  }
-  .shivam-reactor-earth {
-    top: 50% !important;
-    width: min(43%, 250px) !important;
-  }
-  .shivam-reactor-platform {
-    bottom: 2% !important;
-    width: 90% !important;
-    height: 22% !important;
-  }
-  .shivam-reactor-orbit { top: 50% !important; }
+
+
+
+
+
+
+
   .shivam-dashboard-right {
     grid-area: panel !important;
     display: flex !important;
@@ -2099,20 +2033,9 @@
     font-size: 9px !important;
   }
   .shivam-nav-rail .shivam-nav-chat { min-height: 42px !important; }
-  .shivam-dashboard-identity {
-    
-    order: 0 !important;
-    min-width: 0;
-    justify-content: center;
-  }
-  .shivam-dashboard-reactor {
-    width: 100% !important;
-    max-width: 100% !important;
-  }
-  .shivam-reactor-stage {
-    max-height: 54vh;
-    width: 100%;
-  }
+
+
+
   .shivam-dashboard-right {
     grid-area: panel !important;
     order: 0 !important;
@@ -2141,7 +2064,7 @@
     width: 100%;
     min-height: 0;
   }
-  .shivam-dashboard-identity { width: 100%; }
+
   .shivam-dashboard-right {
     width: 100%;
     max-height: none !important;
@@ -2166,26 +2089,9 @@
     gap: 12px !important;
     align-items: start !important;
   }
-  .shivam-dashboard-identity {
-    
-    width: 100% !important;
-    min-height: 0 !important;
-    align-self: stretch !important;
-  }
-  .shivam-dashboard-reactor {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 auto !important;
-  }
-  .shivam-reactor-stage {
-    width: min(100%, 520px) !important;
-    max-width: 520px !important;
-    aspect-ratio: 1 / 1 !important;
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-    margin-inline: auto !important;
-  }
+
+
+
   .shivam-dashboard-right {
     grid-area: panel !important;
     width: 100% !important;
