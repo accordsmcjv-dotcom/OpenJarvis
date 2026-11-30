@@ -3913,3 +3913,175 @@
   .shivam-top-timeblock .shivam-top-time { font-size:17px; }
   .shivam-top-icons { gap:4px; }
 }
+
+
+/* SHIVAM final visual pass: faceted 3D core, no orbital rings or platform. */
+.shivam-arc-reactor {
+  width:min(82%,480px);
+  perspective:1100px;
+  transform-style:preserve-3d;
+  filter:drop-shadow(0 18px 24px rgba(0,0,0,.55)) drop-shadow(0 0 24px rgba(0,174,255,.34));
+}
+.arc-reactor-aura {
+  inset:14%;
+  border-radius:50%;
+  background:radial-gradient(ellipse,rgba(47,205,255,.34) 0%,rgba(7,105,183,.2) 38%,transparent 72%);
+  filter:blur(18px);
+  animation:shivamCoreBreath 3.2s ease-in-out infinite;
+}
+.arc-reactor-armor {
+  position:absolute;
+  display:block;
+  clip-path:polygon(25% 2%,75% 2%,98% 25%,98% 75%,75% 98%,25% 98%,2% 75%,2% 25%);
+  background:linear-gradient(145deg,#e8faff 0%,#6b9eb8 9%,#183b55 22%,#071827 43%,#4c9dbd 58%,#d9f8ff 68%,#163d5b 82%,#020b16 100%);
+  box-shadow:inset 0 3px 5px rgba(255,255,255,.75),inset 0 -12px 18px rgba(0,0,0,.8),0 12px 18px rgba(0,0,0,.65),0 0 18px rgba(0,170,255,.28);
+  transform-style:preserve-3d;
+}
+.arc-reactor-armor-back { inset:15%; transform:rotateX(58deg) rotateZ(12deg) translateZ(-22px); }
+.arc-reactor-armor-mid {
+  inset:21%;
+  background:linear-gradient(135deg,#f2fdff,#3d718d 12%,#061827 34%,#8ddff3 48%,#173c5a 63%,#020b15 100%);
+  transform:rotateX(52deg) rotateY(-8deg) translateZ(-5px);
+}
+.arc-reactor-armor-mid::after {
+  content:"";
+  position:absolute;
+  inset:13%;
+  clip-path:inherit;
+  background:linear-gradient(145deg,#071b2d,#b9f2ff 17%,#16496b 35%,#020b16 58%,#6bdcff 78%,#071827);
+  box-shadow:inset 0 4px 9px rgba(255,255,255,.55),inset 0 -8px 14px rgba(0,0,0,.8);
+}
+.arc-reactor-fin {
+  position:absolute;
+  width:13%;
+  height:27%;
+  left:43.5%;
+  top:11%;
+  display:block;
+  clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);
+  background:linear-gradient(90deg,#071827,#9deeff 24%,#286485 48%,#e5fbff 65%,#102b43);
+  box-shadow:inset 0 2px 5px #e8fbff,0 7px 10px rgba(0,0,0,.7),0 0 10px rgba(0,183,255,.55);
+  transform-origin:50% 145%;
+}
+.arc-reactor-fin-a { transform:translateZ(20px) rotate(0deg); }
+.arc-reactor-fin-b { transform:translateZ(20px) rotate(90deg); }
+.arc-reactor-fin-c { transform:translateZ(20px) rotate(180deg); }
+.arc-reactor-fin-d { transform:translateZ(20px) rotate(270deg); }
+.arc-reactor-bridge {
+  position:absolute;
+  width:49%;
+  height:8%;
+  left:25.5%;
+  top:46%;
+  border:1px solid rgba(219,249,255,.9);
+  border-radius:5px;
+  background:linear-gradient(180deg,#f4fdff 0%,#5bb9dc 23%,#103c5b 52%,#a2efff 78%,#09243c 100%);
+  box-shadow:inset 0 2px 4px rgba(255,255,255,.85),0 7px 10px rgba(0,0,0,.7),0 0 15px rgba(0,178,255,.65);
+}
+.arc-reactor-bridge-horizontal { transform:translateZ(34px); }
+.arc-reactor-bridge-vertical { transform:translateZ(36px) rotate(90deg); }
+.arc-reactor-core-shell {
+  width:37%;
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  padding:5%;
+  clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);
+  background:linear-gradient(145deg,#f5fdff 0%,#8cb8c9 10%,#153b57 25%,#020c18 48%,#9deeff 66%,#1b5478 82%,#f0fcff 100%);
+  box-shadow:inset 0 3px 7px #fff,inset 0 -12px 18px #00101e,0 14px 22px rgba(0,0,0,.8),0 0 28px rgba(0,183,255,.8);
+  transform:translateZ(52px) rotateX(8deg);
+}
+.arc-reactor-core {
+  width:100%;
+  height:100%;
+  position:relative;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);
+  background:radial-gradient(circle at 48% 40%,#fff 0%,#c9faff 8%,#5ce2ff 22%,#078bdc 43%,#032b55 68%,#010916 100%);
+  box-shadow:inset 0 0 20px #b4f8ff,inset 0 -15px 25px #001126,0 0 28px #20bfff;
+}
+.arc-reactor-core-light {
+  position:absolute;
+  inset:0;
+  border:0;
+  border-radius:0;
+  background:radial-gradient(circle,rgba(255,255,255,.94) 0%,rgba(129,239,255,.7) 13%,rgba(20,179,255,.26) 34%,transparent 68%);
+  box-shadow:none;
+  animation:shivamCorePulse 2.1s ease-in-out infinite;
+}
+.arc-reactor-core-mark {
+  z-index:1;
+  color:#f2ffff;
+  font:900 clamp(22px,5vw,48px)/1 system-ui,sans-serif;
+  text-shadow:0 0 8px #fff,0 0 22px #4bdcff,0 0 40px #008cff;
+  transform:translateZ(12px);
+}
+.arc-reactor-energy {
+  position:absolute;
+  width:2px;
+  height:78%;
+  top:11%;
+  left:50%;
+  background:linear-gradient(transparent,rgba(151,244,255,.95),transparent);
+  box-shadow:0 0 11px #4bdcff;
+  opacity:.42;
+  transform:translateZ(42px);
+}
+.arc-reactor-energy-two { transform:translateZ(43px) rotate(90deg); }
+.arc-reactor-caption {
+  top:91%;
+  color:#a5edff;
+  font:700 9px/1.2 system-ui,sans-serif;
+  letter-spacing:.24em;
+  text-shadow:0 0 10px #008dff;
+}
+.shivam-home-listening .shivam-arc-reactor,
+.shivam-dashboard-reactor[data-reactor-state="listening"] .shivam-arc-reactor {
+  filter:drop-shadow(0 0 34px rgba(0,215,255,.9)) brightness(1.18);
+  animation:shivamListeningPulse .85s ease-in-out infinite alternate;
+}
+.shivam-home-thinking .arc-reactor-armor,
+.shivam-dashboard-reactor[data-reactor-state="thinking"] .arc-reactor-armor {
+  animation:shivamThinkingTilt 2.2s ease-in-out infinite alternate;
+}
+.shivam-home-speaking .arc-reactor-core-light,
+.shivam-dashboard-reactor[data-reactor-state="speaking"] .arc-reactor-core-light {
+  animation-duration:.48s;
+}
+.shivam-home-executing .arc-reactor-fin,
+.shivam-dashboard-reactor[data-reactor-state="executing"] .arc-reactor-fin {
+  filter:brightness(1.55) drop-shadow(0 0 8px #38dfff);
+}
+@keyframes shivamCoreBreath { 0%,100%{opacity:.55;transform:scale(.94)} 50%{opacity:1;transform:scale(1.08)} }
+@keyframes shivamCorePulse { 0%,100%{opacity:.65;transform:scale(.92)} 50%{opacity:1;transform:scale(1.08)} }
+@keyframes shivamListeningPulse { from{filter:drop-shadow(0 0 18px rgba(0,190,255,.55))} to{filter:drop-shadow(0 0 42px rgba(0,225,255,.95))} }
+@keyframes shivamThinkingTilt { from{transform:rotateX(48deg) rotateY(-5deg) translateZ(-5px)} to{transform:rotateX(58deg) rotateY(7deg) translateZ(4px)} }
+
+/* Equal square Quick Access buttons; keep rounded corners and existing labels/order. */
+.shivam-quick-access-grid button {
+  width:100% !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  aspect-ratio:1 / 1 !important;
+  padding:8px 5px !important;
+  border-radius:12px !important;
+  border:1px solid rgba(119,220,255,.55) !important;
+  background:linear-gradient(145deg,rgba(41,104,135,.82),rgba(3,19,33,.96)) !important;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.2),inset 0 -8px 14px rgba(0,0,0,.32),0 7px 14px rgba(0,0,0,.38),0 0 12px rgba(0,165,235,.2) !important;
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease !important;
+}
+.shivam-quick-access-grid button:active {
+  transform:translateY(2px) scale(.97) !important;
+  box-shadow:inset 0 3px 9px rgba(0,0,0,.5),0 0 18px rgba(0,200,255,.52) !important;
+}
+.shivam-quick-access-grid button:focus-visible {
+  outline:2px solid #8ceeff !important;
+  outline-offset:2px;
+}
+@media (prefers-reduced-motion:reduce) {
+  .shivam-arc-reactor *,
+  .shivam-arc-reactor,
+  .shivam-quick-access-grid button { animation:none !important; transition:none !important; }
+}
