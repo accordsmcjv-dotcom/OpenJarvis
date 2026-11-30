@@ -683,6 +683,9 @@ export function ChatArea() {
                     <span aria-hidden="true" style={{ position: 'absolute', left: '17%', top: '14%', width: '27%', height: '15%', borderRadius: '50%', background: 'rgba(230,252,255,.62)', filter: 'blur(7px)', transform: 'rotate(-28deg)' }} />
                     <span aria-hidden="true" style={{ position: 'absolute', right: '15%', bottom: '18%', width: '30%', height: '24%', borderRadius: '50%', background: 'rgba(0,12,55,.58)', filter: 'blur(12px)' }} />
                     <span aria-hidden="true" style={{ position: 'absolute', inset: '9%', borderRadius: '50%', border: '1px solid rgba(191,243,255,.18)' }} />
+                    <span aria-hidden="true" className="shivam-core-plasma" />
+                    <span aria-hidden="true" className="shivam-core-nucleus" />
+                    <span aria-hidden="true" className="shivam-core-current" />
                   </div>
                 </div>
                 <div className="shivam-dashboard-panel">
