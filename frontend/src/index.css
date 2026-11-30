@@ -2308,3 +2308,50 @@
   .shivam-home-executing .shivam-core-ball,
   .shivam-home-speaking .shivam-core-ball { animation:none !important; }
 }
+
+
+/* SHIVAM Core Ball: internal aurora flow and moving specular highlight. */
+@keyframes shivam-core-aurora {
+  0% { background-position:0% 45%; opacity:.34; }
+  50% { background-position:100% 55%; opacity:.7; }
+  100% { background-position:0% 45%; opacity:.34; }
+}
+@keyframes shivam-core-glint {
+  0%,100% { transform:translate(-34%,-28%) rotate(-24deg); opacity:.12; }
+  48% { transform:translate(30%,24%) rotate(-24deg); opacity:.48; }
+}
+.shivam-core-ball {
+  position:relative;
+  isolation:isolate;
+}
+.shivam-core-ball::before {
+  content:"";
+  position:absolute;
+  inset:2%;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:1;
+  background:
+    radial-gradient(ellipse at 28% 32%,rgba(176,250,255,.5),transparent 25%),
+    radial-gradient(ellipse at 72% 68%,rgba(0,115,255,.52),transparent 38%),
+    linear-gradient(125deg,transparent 18%,rgba(79,226,255,.24) 43%,rgba(5,65,210,.12) 62%,transparent 82%);
+  background-size:170% 170%;
+  mix-blend-mode:screen;
+  animation:shivam-core-aurora 7s ease-in-out infinite;
+}
+.shivam-core-ball::after {
+  content:"";
+  position:absolute;
+  inset:7% 12%;
+  border-radius:50%;
+  pointer-events:none;
+  z-index:2;
+  background:linear-gradient(112deg,transparent 34%,rgba(220,253,255,.48) 48%,rgba(95,220,255,.18) 53%,transparent 66%);
+  filter:blur(5px);
+  mix-blend-mode:screen;
+  animation:shivam-core-glint 5.5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion:reduce) {
+  .shivam-core-ball::before,
+  .shivam-core-ball::after { animation:none !important; }
+}
