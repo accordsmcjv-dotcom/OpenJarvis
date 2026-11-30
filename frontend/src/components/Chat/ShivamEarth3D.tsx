@@ -25,6 +25,7 @@ varying vec3 vPosition;
 varying vec2 vUv;
 uniform float uTime;
 uniform vec2 uResolution;
+uniform float uPulse;
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
@@ -75,7 +76,7 @@ void main() {
   float clouds = smoothstep(0.60,0.77,fbm(uv*vec2(36.0,21.0)+vec2(uTime*0.0018,0.0)));
   color = mix(color,vec3(0.72,0.86,0.94),clouds*0.24);
   color *= 0.30 + diffuse*0.92;
-  color += vec3(0.025,0.36,0.62)*edge*1.12;
+  color += vec3(0.025,0.36,0.62)*edge*(1.12+uPulse*1.8);
   color += vec3(0.0,0.12,0.22)*pow(max(dot(reflect(-lightDir,n),vec3(0.0,0.0,1.0)),0.0),22.0);
   gl_FragColor = vec4(color,1.0);
 }`;
@@ -153,7 +154,9 @@ export function ShivamEarth3D() {
     const timeLoc=gl.getUniformLocation(program,'uTime');
     const resolutionLoc=gl.getUniformLocation(program,'uResolution');
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let frame=0, started=0, disposed=false;
+    let frame=0, started=0, disposed=false, voiceState='idle';
+    const onVoiceState=(event:Event)=>{voiceState=String((event as CustomEvent<string>).detail||'idle');};
+    window.addEventListener('shivamWakeStatus',onVoiceState);
     const resize=()=>{
       const rect=canvas.getBoundingClientRect(), dpr=Math.min(window.devicePixelRatio||1,1.5);
       const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -167,7 +170,12 @@ export function ShivamEarth3D() {
       gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
       gl.uniformMatrix4fv(projectionLoc,false,matrixPerspective(0.78,aspect,0.1,20));
       gl.uniformMatrix4fv(viewLoc,false,translation(-2.9));
-      const spin=reduced?0.12:t*0.22;
+      const rates:Record<string,number>={listening:0.34,capturing:0.62,thinking:0.28,speaking:0.78};
+      const rate=rates[voiceState]??0.22;
+      const spin=reduced?0.12:t*rate;
+      const pulse=(voiceState==='idle'?0.08:0.45+0.25*Math.sin(t*4.2));
+      const pulseLoc=gl.getUniformLocation(program,'uPulse');
+      gl.uniform1f(pulseLoc,pulse);
       const model=multiply(rotationY(spin),rotationX(-0.12));
       gl.uniformMatrix4fv(modelLoc,false,model);
       gl.uniform1f(timeLoc,t); gl.uniform2f(resolutionLoc,canvas.width,canvas.height);
@@ -177,7 +185,7 @@ export function ShivamEarth3D() {
     const observer=new ResizeObserver(()=>{resize();if(reduced)draw(performance.now());});
     observer.observe(canvas);
     frame=requestAnimationFrame(draw);
-    return ()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();gl.getExtension('WEBGL_lose_context')?.loseContext();};
+    return ()=>{disposed=true;cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('shivamWakeStatus',onVoiceState);gl.getExtension('WEBGL_lose_context')?.loseContext();};
   },[]);
   return <canvas ref={canvasRef} className="shivam-earth-3d" aria-label="फिरती त्रिमितीय पृथ्वी" role="img" />;
 }
