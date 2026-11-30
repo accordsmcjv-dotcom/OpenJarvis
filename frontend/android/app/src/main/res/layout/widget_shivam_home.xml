@@ -62,40 +62,45 @@
             android:src="@drawable/shivam_widget_orbit"
             android:contentDescription="@null" />
 
-        <View
+        <ImageView
             android:layout_width="78dp"
             android:layout_height="78dp"
             android:layout_gravity="center"
-            android:background="@drawable/shivam_widget_earth" />
+            android:src="@drawable/shivam_widget_earth"
+            android:contentDescription="@null" />
 
-        <View
+        <ImageView
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:layout_gravity="center"
             android:translationX="92dp"
             android:translationY="-25dp"
-            android:background="@drawable/shivam_widget_satellite" />
-        <View
+            android:src="@drawable/shivam_widget_satellite"
+            android:contentDescription="@null" />
+        <ImageView
             android:layout_width="9dp"
             android:layout_height="9dp"
             android:layout_gravity="center"
             android:translationX="-80dp"
             android:translationY="38dp"
-            android:background="@drawable/shivam_widget_satellite" />
-        <View
+            android:src="@drawable/shivam_widget_satellite"
+            android:contentDescription="@null" />
+        <ImageView
             android:layout_width="8dp"
             android:layout_height="8dp"
             android:layout_gravity="center"
             android:translationX="30dp"
             android:translationY="54dp"
-            android:background="@drawable/shivam_widget_satellite" />
-        <View
+            android:src="@drawable/shivam_widget_satellite"
+            android:contentDescription="@null" />
+        <ImageView
             android:layout_width="8dp"
             android:layout_height="8dp"
             android:layout_gravity="center"
             android:translationX="-46dp"
             android:translationY="-56dp"
-            android:background="@drawable/shivam_widget_satellite" />
+            android:src="@drawable/shivam_widget_satellite"
+            android:contentDescription="@null" />
     </FrameLayout>
 
     <TextView
