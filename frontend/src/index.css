@@ -3719,3 +3719,151 @@
     flex-direction: column !important;
   }
 }
+
+
+/* SHIVAM premium Arc Reactor: Earth, orbital rings, satellites and pedestal removed. */
+.shivam-reactor-stage {
+  display:grid !important;
+  place-items:center !important;
+  width:100% !important;
+  aspect-ratio:1 / 1 !important;
+  max-height:min(66vh,620px) !important;
+  overflow:visible !important;
+  isolation:isolate;
+  background:radial-gradient(ellipse at 50% 52%,rgba(0,177,255,.17),rgba(0,40,76,.08) 36%,transparent 68%) !important;
+}
+.shivam-arc-reactor {
+  --arc-cyan:#72eaff;
+  --arc-blue:#168dff;
+  position:relative;
+  width:min(78%,440px);
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  isolation:isolate;
+  perspective:900px;
+  transform-style:preserve-3d;
+  filter:drop-shadow(0 0 20px rgba(0,173,255,.28));
+}
+.shivam-arc-reactor > span { position:absolute; display:block; }
+.arc-reactor-aura {
+  inset:8%;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(29,190,255,.28),rgba(5,69,129,.14) 42%,transparent 70%);
+  filter:blur(12px);
+  animation:arcAura 3.6s ease-in-out infinite;
+}
+.arc-reactor-halo {
+  inset:13%;
+  border-radius:50%;
+  border:2px solid rgba(97,220,255,.7);
+  box-shadow:0 0 12px rgba(0,174,255,.8),inset 0 0 18px rgba(0,154,255,.35);
+  transform:rotateX(68deg) rotateZ(-18deg);
+}
+.arc-reactor-halo-back { inset:8%; border-width:5px; opacity:.42; transform:rotateX(72deg) rotateZ(24deg) translateZ(-24px); }
+.arc-reactor-halo-front { inset:17%; border-width:3px; transform:rotateX(68deg) rotateZ(-18deg) translateZ(28px); }
+.arc-reactor-coil {
+  inset:21%;
+  border-radius:50%;
+  border:clamp(8px,1.7vw,16px) solid transparent;
+  background:linear-gradient(145deg,#e9fbff 0%,#3b9fce 18%,#0b355d 34%,#9ceeff 49%,#125d91 66%,#d6f8ff 82%,#16446c 100%) border-box;
+  box-shadow:0 8px 18px rgba(0,0,0,.62),inset 0 2px 7px rgba(255,255,255,.7),0 0 16px rgba(33,180,255,.6);
+  transform:rotateX(14deg) rotateY(-12deg);
+}
+.arc-reactor-coil-outer { inset:17%; }
+.arc-reactor-coil-inner { inset:31%; border-width:clamp(6px,1.2vw,11px); transform:rotateX(-12deg) rotateY(15deg); }
+.arc-reactor-bridge {
+  width:56%; height:9%;
+  border-radius:9px;
+  background:linear-gradient(180deg,#e7fbff,#398dbd 28%,#092d50 55%,#65dfff 82%,#0a355b);
+  border:1px solid rgba(177,239,255,.82);
+  box-shadow:0 4px 12px rgba(0,0,0,.65),0 0 13px rgba(0,177,255,.7),inset 0 2px 4px rgba(255,255,255,.75);
+  transform:translateZ(24px);
+}
+.arc-reactor-bridge-horizontal { transform:translateZ(26px) rotate(0deg); }
+.arc-reactor-bridge-vertical { transform:translateZ(28px) rotate(90deg); }
+.arc-reactor-core-shell {
+  width:39%; aspect-ratio:1; border-radius:50%;
+  display:grid; place-items:center;
+  background:linear-gradient(145deg,#f5fdff,#4b9fc4 20%,#071d35 43%,#80dfff 62%,#123d62 82%,#e9fbff);
+  padding:7%;
+  box-shadow:0 8px 16px rgba(0,0,0,.72),0 0 22px rgba(0,178,255,.78),inset 0 2px 5px #fff;
+  transform:translateZ(42px);
+}
+.arc-reactor-core {
+  width:100%; height:100%; border-radius:50%; position:relative;
+  display:grid; place-items:center; overflow:hidden;
+  background:radial-gradient(circle at 50% 45%,#f4ffff 0%,#a8f5ff 12%,#37c9ff 26%,#0874c8 46%,#031a3a 72%,#010916 100%);
+  border:2px solid rgba(205,249,255,.9);
+  box-shadow:inset 0 0 16px #b4f8ff,inset 0 -12px 24px #001126,0 0 25px #20bfff;
+}
+.arc-reactor-core-light {
+  position:absolute; inset:13%; border-radius:50%;
+  border:2px solid rgba(225,252,255,.88);
+  box-shadow:0 0 12px #a8f5ff,inset 0 0 13px #58dfff;
+  animation:arcCorePulse 2.8s ease-in-out infinite;
+}
+.arc-reactor-core-mark {
+  color:#eaffff; font:900 clamp(22px,5vw,48px)/1 system-ui,sans-serif;
+  text-shadow:0 0 7px #fff,0 0 20px #4bdcff,0 0 35px #008cff;
+  transform:translateZ(8px);
+}
+.arc-reactor-energy {
+  width:2px; height:84%; top:8%; left:50%;
+  background:linear-gradient(transparent,rgba(129,236,255,.9),transparent);
+  box-shadow:0 0 9px #4bdcff;
+  opacity:.55;
+}
+.arc-reactor-energy-two { transform:rotate(90deg); }
+.arc-reactor-caption {
+  top:88%; color:#8ceaff; font:600 9px/1.2 system-ui,sans-serif;
+  letter-spacing:.28em; text-shadow:0 0 9px #008dff;
+}
+.shivam-dashboard-reactor[data-reactor-state="listening"] .shivam-arc-reactor,
+.shivam-home-listening .shivam-arc-reactor { filter:drop-shadow(0 0 28px rgba(0,205,255,.72)); }
+.shivam-dashboard-reactor[data-reactor-state="thinking"] .arc-reactor-halo,
+.shivam-home-thinking .arc-reactor-halo { animation:arcScan 1.8s linear infinite; }
+.shivam-dashboard-reactor[data-reactor-state="speaking"] .arc-reactor-core-light,
+.shivam-home-speaking .arc-reactor-core-light { animation-duration:.55s; }
+.shivam-dashboard-reactor[data-reactor-state="executing"] .arc-reactor-coil,
+.shivam-home-executing .arc-reactor-coil { filter:brightness(1.35); }
+@keyframes arcAura { 0%,100%{opacity:.62;transform:scale(.96)} 50%{opacity:1;transform:scale(1.06)} }
+@keyframes arcCorePulse { 0%,100%{opacity:.72;transform:scale(.94)} 50%{opacity:1;transform:scale(1.04)} }
+@keyframes arcScan { to{transform:rotateX(68deg) rotateZ(342deg)} }
+
+/* Raised glass depth and tactile feedback; content and feature order remain untouched. */
+.shivam-dashboard-panel,
+.shivam-quick-access-panel {
+  background:linear-gradient(145deg,rgba(20,48,67,.84),rgba(3,13,25,.94)) !important;
+  border:1px solid rgba(111,211,245,.42) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.17),inset 0 -12px 22px rgba(0,0,0,.25),0 12px 30px rgba(0,0,0,.35),0 0 18px rgba(0,155,230,.12) !important;
+  backdrop-filter:blur(18px) saturate(145%);
+}
+.shivam-glass-cell {
+  background:linear-gradient(145deg,rgba(24,64,86,.72),rgba(4,20,35,.9)) !important;
+  border:1px solid rgba(105,206,241,.32) !important;
+  border-radius:10px !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.14),inset 0 -5px 12px rgba(0,0,0,.24),0 4px 10px rgba(0,0,0,.22) !important;
+}
+.shivam-quick-access-grid button,
+.shivam-glass-cell button,
+.shivam-weather-picker button {
+  transition:transform .16s ease,box-shadow .16s ease,filter .16s ease !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.18),0 4px 10px rgba(0,0,0,.28),0 0 9px rgba(0,162,230,.12) !important;
+}
+.shivam-quick-access-grid button:active,
+.shivam-glass-cell button:active,
+.shivam-weather-picker button:active {
+  transform:translateY(2px) scale(.985) !important;
+  filter:brightness(1.2);
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.35),0 0 15px rgba(0,190,255,.38) !important;
+}
+.shivam-quick-access-grid button:focus-visible,
+.shivam-glass-cell button:focus-visible,
+.shivam-weather-picker button:focus-visible {
+  outline:2px solid #75e8ff !important;
+  outline-offset:2px;
+}
+@media (prefers-reduced-motion:reduce) {
+  .shivam-arc-reactor *, .shivam-arc-reactor { animation:none !important; transition:none !important; }
+}
