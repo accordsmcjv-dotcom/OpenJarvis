@@ -446,13 +446,13 @@ export function ChatArea() {
     };
   }, []);
 
-  const reactorState = isCurrentChatStreaming ? 'executing'
+  const voiceState = isCurrentChatStreaming ? 'executing'
     : ttsPlaybackState === 'speaking' ? 'speaking'
     : wakeStatus === 'capturing' || wakeStatus === 'listening' ? 'listening'
     : wakeStatus === 'thinking' || ttsPlaybackState === 'loading' ? 'thinking' : 'idle';
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent('shivamWakeStatus', { detail: reactorState }));
-  }, [reactorState]);
+    window.dispatchEvent(new CustomEvent('shivamWakeStatus', { detail: voiceState }));
+  }, [voiceState]);
 
   // Autoplay: speak a reply once it is finished, never while it streams -- a
   // partial sentence would be synthesized and then cut off by the next chunk.
@@ -639,7 +639,7 @@ export function ChatArea() {
         className="flex-1 overflow-y-auto"
       >
         {isEmpty ? (
-          <div className={`shivam-home shivam-home-${reactorState} flex flex-col items-center justify-center h-full px-4`} data-reactor-state={reactorState}>
+          <div className={`shivam-home shivam-home-${voiceState} flex flex-col items-center justify-center h-full px-4`} data-voice-state={voiceState}>
             <div className="shivam-topbar">
               <div className="shivam-top-location">
                 <span>⌖ {weatherLocation?.name ?? weatherCity}</span>
@@ -668,7 +668,7 @@ export function ChatArea() {
                   <div className="shivam-panel-title">▥ System Overview</div>
             <div className="shivam-glass-hud" aria-label="SHIVAM live device telemetry">
               <div className="shivam-glass-cell"><span className="shivam-glass-icon">◈</span><span className="shivam-glass-label">CORE</span><b>ONLINE</b></div>
-              <div className="shivam-glass-cell"><span className="shivam-glass-icon">⌁</span><span className="shivam-glass-label">VOICE</span><b>{reactorState === 'listening' ? 'ACTIVE' : reactorState === 'speaking' ? 'SPEAK' : 'READY'}</b></div>
+              <div className="shivam-glass-cell"><span className="shivam-glass-icon">⌁</span><span className="shivam-glass-label">VOICE</span><b>{voiceState === 'listening' ? 'ACTIVE' : voiceState === 'speaking' ? 'SPEAK' : 'READY'}</b></div>
               <div className="shivam-glass-cell"><span className="shivam-glass-icon">ϟ</span><span className="shivam-glass-label">BATTERY</span><b>{deviceTelemetry?.batteryPercent === undefined && batteryLevel === null ? 'N/A' : `${deviceTelemetry?.batteryPercent ?? batteryLevel}% · ${(deviceTelemetry?.charging ?? batteryCharging) === null ? '—' : (deviceTelemetry?.charging ?? batteryCharging) ? 'CHARGING' : 'ON BATTERY'}`}</b></div>
               <div className="shivam-glass-cell"><span className="shivam-glass-icon">⌁</span><span className="shivam-glass-label">NETWORK</span><b>{networkOnline ? networkType.toUpperCase() : 'OFFLINE'}</b></div>
               {deviceTelemetry?.wifiEnabled !== undefined && <div className="shivam-glass-cell"><span className="shivam-glass-icon">◉</span><span className="shivam-glass-label">WI-FI</span><b>{!deviceTelemetry.wifiEnabled ? 'बंद' : deviceTelemetry.wifiConnected ? 'जोडलेले' : 'चालू · जोडलेले नाही'}</b></div>}
