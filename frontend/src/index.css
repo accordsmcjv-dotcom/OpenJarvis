@@ -2271,3 +2271,40 @@
   outline:2px solid #8ceeff !important;
   outline-offset:2px;
 }
+
+
+/* SHIVAM Core Ball voice-reactive effects */
+@keyframes shivam-wave {
+  from { transform:scaleY(.55); opacity:.68; }
+  to { transform:scaleY(2.25); opacity:1; }
+}
+@keyframes shivam-core-idle {
+  0%,100% { transform:scale(1); filter:brightness(1); }
+  50% { transform:scale(1.025); filter:brightness(1.12); }
+}
+@keyframes shivam-core-listening {
+  0%,100% { transform:scale(1); box-shadow:inset -16px -19px 30px rgba(0,8,35,.72),inset 9px 8px 18px rgba(224,250,255,.42),0 0 24px rgba(0,205,255,.8),0 0 66px rgba(0,145,255,.52),0 0 100px rgba(0,195,255,.18),0 18px 32px rgba(0,0,0,.48); }
+  50% { transform:scale(1.045); box-shadow:inset -16px -19px 30px rgba(0,8,35,.62),inset 9px 8px 18px rgba(224,250,255,.52),0 0 38px rgba(0,225,255,1),0 0 88px rgba(0,145,255,.72),0 0 130px rgba(0,195,255,.3),0 18px 32px rgba(0,0,0,.48); }
+}
+@keyframes shivam-core-speaking {
+  0%,100% { transform:scale(1); filter:brightness(1.05); }
+  25% { transform:scale(1.055); filter:brightness(1.28); }
+  55% { transform:scale(.99); filter:brightness(1.12); }
+  78% { transform:scale(1.035); filter:brightness(1.22); }
+}
+@keyframes shivam-core-thinking {
+  0%,100% { filter:hue-rotate(0deg) brightness(1); }
+  50% { filter:hue-rotate(18deg) brightness(1.22); }
+}
+.shivam-core-ball { animation:shivam-core-idle 3.8s ease-in-out infinite; will-change:transform,filter,box-shadow; }
+.shivam-home-listening .shivam-core-ball { animation:shivam-core-listening 1.15s ease-in-out infinite; }
+.shivam-home-thinking .shivam-core-ball,
+.shivam-home-executing .shivam-core-ball { animation:shivam-core-thinking 1.1s ease-in-out infinite; }
+.shivam-home-speaking .shivam-core-ball { animation:shivam-core-speaking .52s ease-in-out infinite; }
+@media (prefers-reduced-motion:reduce) {
+  .shivam-core-ball,
+  .shivam-home-listening .shivam-core-ball,
+  .shivam-home-thinking .shivam-core-ball,
+  .shivam-home-executing .shivam-core-ball,
+  .shivam-home-speaking .shivam-core-ball { animation:none !important; }
+}
