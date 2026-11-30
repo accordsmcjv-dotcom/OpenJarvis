@@ -2,7 +2,6 @@ import { useRef, useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { MessageBubble } from './MessageBubble';
 import { InputArea } from './InputArea';
-import { ShivamEarth3D } from './ShivamEarth3D';
 import { StreamingDots } from './StreamingDots';
 import { useAppStore } from '../../lib/store';
 import { shouldAutoplayFinishedReply, useTtsStore } from '../../lib/tts';
@@ -451,11 +450,6 @@ export function ChatArea() {
     : ttsPlaybackState === 'speaking' ? 'speaking'
     : wakeStatus === 'capturing' || wakeStatus === 'listening' ? 'listening'
     : wakeStatus === 'thinking' || ttsPlaybackState === 'loading' ? 'thinking' : 'idle';
-  const reactorLabel = reactorState === 'listening' ? 'ऐकत आहे'
-    : reactorState === 'thinking' ? 'विचार करत आहे'
-    : reactorState === 'speaking' ? 'बोलत आहे'
-    : reactorState === 'executing' ? 'काम सुरू आहे' : 'तुमच्या सेवेत';
-
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('shivamWakeStatus', { detail: reactorState }));
   }, [reactorState]);
@@ -752,13 +746,6 @@ export function ChatArea() {
                   </div>
                 </div>
               </div>
-              <div className="shivam-dashboard-identity">
-                <div className="shivam-dashboard-reactor shivam-home-reactor" data-reactor-state={reactorState}>
-                  <div className="shivam-reactor-stage" aria-hidden="true">
-                    <ShivamEarth3D />
-                  </div>
-                </div>
-              </div>
               <nav className="shivam-side-card shivam-nav-rail" aria-label="SHIVAM मुख्य मेनू">
                 <button className="shivam-nav-chat" onClick={() => navigate('/dashboard')}><span>▤</span><b>Chat Dashboard</b></button>
                 <div className="shivam-nav-divider" />
@@ -779,30 +766,6 @@ export function ChatArea() {
           </div>
         ) : (
           <div className="max-w-[var(--chat-max-width)] mx-auto px-4 py-6">
-            <div className={`shivam-home shivam-home-${reactorState} shivam-chat-mini-reactor`} data-reactor-state={reactorState} aria-label={`SHIVAM ${reactorLabel}`}>
-              <div className="shivam-reactor" aria-hidden="true">
-                <div className="shivam-reactor-ring shivam-ring-outer" />
-                <div className="shivam-reactor-ring shivam-ring-mid" />
-                <div className="shivam-reactor-ring shivam-ring-inner" />
-                <div className="shivam-reactor-cross shivam-cross-a" />
-                <div className="shivam-reactor-cross shivam-cross-b" />
-                <div className="shivam-reactor-core shivam-avatar-core">
-                  <div className="shivam-avatar" aria-hidden="true">
-                    <span className="shivam-avatar-brow" />
-                    <span className="shivam-avatar-eye shivam-avatar-eye-left" />
-                    <span className="shivam-avatar-eye shivam-avatar-eye-right" />
-                    <span className="shivam-avatar-nose" />
-                    <span className="shivam-avatar-mouth" />
-                    <span className="shivam-avatar-scan" />
-                  </div>
-                </div>
-                <span className="shivam-orbit-dot shivam-dot-a" />
-                <span className="shivam-orbit-dot shivam-dot-b" />
-                <span className="shivam-orbit-dot shivam-dot-c" />
-              </div>
-              <div className="shivam-wordmark">SHIVAM</div>
-              <div className="shivam-ready"><span className="hud-heartbeat" /> {reactorLabel}</div>
-            </div>
             {messages.map((msg, i) => {
               const isLastAssistant =
                 i === messages.length - 1 && msg.role === 'assistant';
