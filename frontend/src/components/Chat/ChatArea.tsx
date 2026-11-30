@@ -456,6 +456,10 @@ export function ChatArea() {
     : reactorState === 'speaking' ? 'बोलत आहे'
     : reactorState === 'executing' ? 'काम सुरू आहे' : 'तुमच्या सेवेत';
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('shivamWakeStatus', { detail: reactorState }));
+  }, [reactorState]);
+
   // Autoplay: speak a reply once it is finished, never while it streams -- a
   // partial sentence would be synthesized and then cut off by the next chunk.
   // autoSpokenId fences the message so re-renders cannot repeat it.
