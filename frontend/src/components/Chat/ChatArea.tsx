@@ -753,7 +753,6 @@ export function ChatArea() {
               <nav className="shivam-side-card shivam-nav-rail" aria-label="SHIVAM मुख्य मेनू">
                 <button className="shivam-nav-chat" onClick={() => navigate('/dashboard')}><span>▤</span><b>Chat Dashboard</b></button>
                 <div className="shivam-nav-divider" />
-                <button className="shivam-nav-active" onClick={() => navigate('/dashboard')}><span>⌘</span>Reactor</button>
                 <button onClick={() => navigate('/dashboard')}><span>♡</span>Self Health</button>
                 <button onClick={() => navigate('/dashboard')}><span>◎</span>Attention</button>
                 <button onClick={() => navigate('/dashboard')}><span>▦</span>Daily Briefing</button>
