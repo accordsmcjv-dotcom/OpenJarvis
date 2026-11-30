@@ -655,7 +655,16 @@ export function ChatArea() {
               <div className="shivam-top-timeblock">
                 <strong className="shivam-top-time">{hudClock}</strong>
                 <span>{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                <div className="shivam-top-icons"><span aria-label="Wi-Fi">⌁</span><span aria-label="Bluetooth">ᛒ</span><span aria-label="Headphones">♫</span><span aria-label="Notifications">♧</span></div>
+                <div className="shivam-top-icons" aria-label="डिव्हाइस स्थिती">
+                  <span aria-label={networkOnline ? `Network ${networkType}` : 'Offline'} title={networkOnline ? `Network: ${networkType}` : 'इंटरनेट बंद'}>{networkOnline ? '⌁' : '⊘'}</span>
+                  <span aria-label={deviceTelemetry?.wifiConnected ? 'Wi-Fi जोडलेले' : 'Wi-Fi जोडलेले नाही'} title={deviceTelemetry?.wifiEnabled ? (deviceTelemetry.wifiConnected ? 'Wi-Fi जोडलेले' : 'Wi-Fi चालू, जोडलेले नाही') : 'Wi-Fi बंद'}>{deviceTelemetry?.wifiConnected ? '◉' : '⌁'}</span>
+                  <span aria-label={deviceTelemetry?.bluetoothAudioConnected ? 'Bluetooth जोडलेले' : 'Bluetooth audio नाही'} title={deviceTelemetry?.bluetoothAudioConnected ? 'Bluetooth audio जोडलेले' : 'Bluetooth audio जोडलेले नाही'}>ᛒ</span>
+                  <span aria-label={deviceTelemetry?.headphonesConnected ? 'हेडफोन जोडलेले' : 'हेडफोन नाहीत'} title={deviceTelemetry?.headphonesConnected ? 'हेडफोन जोडलेले' : 'हेडफोन जोडलेले नाहीत'}>♫</span>
+                  <span aria-label={notificationAccessGranted ? 'सूचना परवानगी सुरू' : 'सूचना परवानगी बंद'} title={notificationAccessGranted ? 'Notification access सुरू' : 'Notification access बंद'}>♧</span>
+                  <span aria-label={deviceTelemetry?.ringerMode ?? 'आवाज स्थिती'} title={`आवाज: ${deviceTelemetry?.ringerMode ?? 'माहिती उपलब्ध नाही'}`}>{deviceTelemetry?.ringerMode === 'SILENT' ? '◌' : deviceTelemetry?.ringerMode === 'VIBRATE' ? '⌁' : '♫'}</span>
+                  {deviceTelemetry?.dndStatus && <span aria-label={`DND ${deviceTelemetry.dndStatus}`} title={`DND: ${deviceTelemetry.dndStatus}`}>⛨</span>}
+                  {batteryLevel !== null && <span aria-label={`Battery ${batteryLevel}%`} title={`बॅटरी ${batteryLevel}%${batteryCharging ? ' · चार्जिंग' : ''}`}>ϟ {batteryLevel}%</span>}
+                </div>
               </div>
             </div>
             <div className="shivam-dashboard-layout">
