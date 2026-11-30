@@ -789,7 +789,7 @@
 }
 
 
-/* ── SHIVAM cinematic reactor interface ───────────────────────────── */
+
 .shivam-home { position: relative; isolation: isolate; overflow: hidden; }
 .shivam-home-meta { display:flex; align-items:center; gap:9px; margin-bottom:clamp(8px,2vh,22px); color:rgba(104,220,255,.62); font:10px var(--font-hud); letter-spacing:.22em; }
 .shivam-meta-line { width:clamp(28px,8vw,76px); height:1px; background:linear-gradient(90deg,rgba(34,211,238,.45),transparent); }
@@ -956,7 +956,7 @@
 
 
 
-/* SHIVAM FULL-SCREEN DASHBOARD: Glass Panel left, Reactor right */
+
 .shivam-home {
   width: 100%;
   min-height: 100%;
@@ -973,16 +973,6 @@
 .shivam-home .shivam-home-meta { align-self: center; }
 .shivam-home .shivam-hud-corner-left { left: 10px; }
 .shivam-home .shivam-hud-corner-right { right: 10px; }
-.shivam-dashboard-layout {
-  width: 100%;
-  max-width: 1500px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(260px, .92fr);
-  align-items: center;
-  gap: clamp(12px, 2.5vw, 34px);
-  flex: 1 0 auto;
-}
 .shivam-dashboard-panel {
   min-width: 0;
   width: 100%;
@@ -1029,11 +1019,6 @@
   flex-wrap: wrap;
 }
 @media (max-width: 680px) {
-  .shivam-dashboard-layout {
-    grid-template-columns: minmax(0, 1.05fr) minmax(118px, .95fr);
-    gap: 8px;
-    align-items: start;
-  }
   .shivam-dashboard-panel .shivam-glass-hud {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
@@ -1048,11 +1033,10 @@
   .shivam-home .shivam-quick-actions { width: 100%; flex-direction: column; }
 }
 @media (max-width: 360px) {
-  .shivam-dashboard-layout { grid-template-columns: minmax(0, 1fr) minmax(108px, .82fr); }
 }
 
 
-/* SHIVAM MOBILE PORTRAIT: Reactor first, compact Glass Panel below */
+
 @media (max-width: 680px) {
   .shivam-dashboard-layout {
     display: flex;
@@ -1094,7 +1078,7 @@
 }
 
 
-/* SHIVAM NEON GLASS + REACTOR FINISH — responsive portrait/landscape */
+
 .shivam-dashboard-panel {
   position: relative;
   isolation: isolate;
@@ -1146,7 +1130,7 @@
   text-shadow: 0 0 9px rgba(40, 181, 255, .22);
 }
 
-/* Portrait: reactor above the unchanged glass features. */
+
 @media (max-width: 680px) and (orientation: portrait) {
   .shivam-home { gap: 9px; padding: 12px 9px 22px !important; }
   .shivam-dashboard-layout { display: flex; flex-direction: column; gap: 10px; }
@@ -1155,7 +1139,7 @@
   .shivam-dashboard-panel .shivam-glass-cell { border-radius: 9px; }
 }
 
-/* Landscape: automatically place glass features on the left and reactor on the right. */
+
 @media (max-width: 900px) and (orientation: landscape) {
   .shivam-home { padding: 7px 12px 16px !important; gap: 6px; }
   .shivam-dashboard-layout {
@@ -1221,13 +1205,6 @@
     padding: 6px 10px 12px !important;
     gap: 5px !important;
   }
-  .shivam-dashboard-layout {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1.25fr) minmax(120px, .75fr) !important;
-    align-items: start !important;
-    gap: 8px !important;
-    flex: 0 0 auto !important;
-  }
   .shivam-dashboard-panel {
     grid-column: 1 !important;
     grid-row: 1 !important;
@@ -1267,14 +1244,6 @@
     radial-gradient(ellipse at 50% 80%, rgba(0,190,255,.10), transparent 45%),
     #020711;
   overflow: visible !important;
-}
-.shivam-dashboard-layout {
-  width: 100% !important;
-  display: grid !important;
-  grid-template-columns: minmax(150px,.78fr) minmax(280px,1.55fr) minmax(150px,.78fr) !important;
-  grid-template-rows: auto auto !important;
-  align-items: center !important;
-  gap: 12px !important;
 }
 .shivam-side-card {
   min-width: 0;
@@ -1360,7 +1329,6 @@
 .shivam-feature-grid button:nth-child(3n){border-color:#ff9b20;background:linear-gradient(145deg,rgba(133,49,12,.9),rgba(50,12,24,.98))}
 .shivam-feature-grid button span {font-size:clamp(23px,2.6vw,38px);line-height:1.1}
 @media (max-width: 760px) and (orientation: portrait) {
-  .shivam-dashboard-layout {grid-template-columns:minmax(0,1fr) !important;gap:10px !important}
   .shivam-voice-card {grid-column:1;grid-row:2;min-height:95px}
   .shivam-tools-card {grid-column:1;grid-row:3;min-height:110px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:left}
   .shivam-dashboard-panel {grid-column:1 !important;grid-row:4 !important}
@@ -1370,7 +1338,6 @@
   .shivam-feature-grid button {min-height:88px}
 }
 @media (max-width: 900px) and (orientation: landscape) {
-  .shivam-dashboard-layout {grid-template-columns:minmax(110px,.72fr) minmax(190px,1.35fr) minmax(110px,.72fr) !important;gap:7px !important}
   .shivam-side-card {min-height:135px;padding:9px 7px;gap:8px;font-size:clamp(10px,1.5vw,14px)}
   .shivam-dashboard-panel .shivam-glass-hud {grid-template-columns:repeat(6,minmax(0,1fr)) !important;gap:5px !important}
   .shivam-dashboard-panel .shivam-glass-cell {min-height:48px !important;padding:5px !important}
@@ -1378,57 +1345,11 @@
   .shivam-feature-grid button {min-height:72px;padding:5px;font-size:10px}
   .shivam-feature-grid button span {font-size:22px}
 }
-.shivam-base-ring {
-  position:absolute !important;
-  left:50% !important;
-  border-radius:50% !important;
-  transform:translateX(-50%);
-  pointer-events:none !important;
-}
-.shivam-base-ring-top {
-  top:-18% !important;width:88% !important;height:42% !important;
-  border:5px solid #29eaff !important;
-  background:radial-gradient(ellipse,rgba(0,228,255,.65),rgba(0,80,180,.22) 62%,transparent 70%) !important;
-  box-shadow:0 0 14px #00dfff,0 0 30px #007bff,inset 0 0 15px #00cfff !important;
-}
-.shivam-base-ring-mid {
-  top:24% !important;width:100% !important;height:48% !important;
-  border:5px solid #167bff !important;
-  box-shadow:0 0 13px #008cff,inset 0 0 14px #00aaff !important;
-}
-.shivam-base-ring-bottom {
-  bottom:-10% !important;width:112% !important;height:44% !important;
-  border:6px solid #ff9c2e !important;
-  background:linear-gradient(90deg,rgba(255,132,20,.35),rgba(0,140,255,.45),rgba(255,132,20,.35)) !important;
-  box-shadow:0 0 15px #ff9c2e,0 0 26px #007fff,inset 0 0 12px #ffb84d !important;
-}
-.shivam-base-core {
-  position:absolute !important;left:50% !important;top:43% !important;
-  width:42% !important;height:18% !important;transform:translate(-50%,-50%) !important;
-  border-radius:50% !important;background:radial-gradient(ellipse,#55faff 0%,#008eff 34%,#001f68 72%,transparent 100%) !important;
-  filter:blur(2px) !important;box-shadow:0 0 22px #00cfff !important;
-}
-.shivam-base-ring {
-  transform-style:preserve-3d;
-  will-change:transform;
-}
-.shivam-base-ring-top {
-  animation:shivam-base-top 12s linear infinite !important;
-}
-.shivam-base-ring-mid {
-  animation:shivam-base-mid 18s linear infinite !important;
-}
-.shivam-base-ring-bottom {
-  animation:shivam-base-bottom 24s linear infinite !important;
-}
-.shivam-base-core {
-  animation:shivam-base-pulse 2.4s ease-in-out infinite alternate;
-}
 .shivam-dot-b { animation-duration:7s; animation-direction:reverse; }
 .shivam-dot-c { animation-duration:9s; }
 
 
-/* SHIVAM cinematic physical reactor layout — reference composition */
+
 .shivam-home {
   min-height: 100%;
   height: 100%;
@@ -1448,17 +1369,6 @@
     linear-gradient(180deg, rgba(6,12,17,.2), rgba(6,12,17,.76)),
     radial-gradient(ellipse at 50% 78%, rgba(113,143,159,.13), transparent 55%),
     repeating-linear-gradient(90deg, transparent 0 74px, rgba(185,205,214,.018) 75px 76px);
-}
-.shivam-dashboard-layout {
-  width: 100%;
-  max-width: 1600px;
-  min-height: 0;
-  flex: 1 1 auto;
-  grid-template-columns: minmax(118px, .68fr) minmax(0, 1.42fr) minmax(220px, .9fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  grid-template-areas: "voice reactor panel" "tools reactor panel";
-  align-items: center;
-  gap: clamp(10px, 1.5vw, 22px);
 }
 .shivam-voice-card { grid-area: voice; }
 .shivam-tools-card { grid-area: tools; }
@@ -1484,13 +1394,6 @@
 .shivam-subtitle { color: rgba(192,209,217,.7); }
 @media (max-width: 760px) {
   .shivam-home { min-height: 100%; height: auto; padding: 12px 10px 18px; }
-  .shivam-dashboard-layout {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
-    grid-template-areas: "reactor reactor" "panel panel" "voice tools";
-    align-items: center;
-    gap: 10px;
-  }
   .shivam-dashboard-panel { max-height: none; overflow: visible; }
   .shivam-dashboard-panel .shivam-glass-hud {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1502,7 +1405,7 @@
   .shivam-dashboard-panel .shivam-glass-hud { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* SHIVAM reference-match pass 2: cinematic environment, centered reactor, left console. */
+
 .shivam-home {
   position:relative !important;
   isolation:isolate;
@@ -1534,14 +1437,6 @@
 }
 .shivam-home > * { position:relative; z-index:1; }
 .shivam-home-meta,.shivam-hud-corner { z-index:2; }
-.shivam-dashboard-layout {
-  position:relative;
-  z-index:2;
-  grid-template-columns:minmax(150px,.72fr) minmax(0,1.55fr) minmax(245px,.92fr) !important;
-  grid-template-rows:minmax(0,1fr) auto;
-  grid-template-areas:"voice reactor panel" "tools reactor panel" !important;
-  gap:clamp(12px,1.7vw,26px) !important;
-}
 .shivam-voice-card {
   min-height:110px;
   display:flex;
@@ -1603,12 +1498,6 @@
 @media (max-width:760px) {
   .shivam-home { min-height:100% !important; height:auto !important; }
   .shivam-home::after { background-size:180% 50%; opacity:.55; }
-  .shivam-dashboard-layout {
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
-    grid-template-rows:auto auto auto !important;
-    grid-template-areas:"reactor reactor" "panel panel" "voice tools" !important;
-    gap:10px !important;
-  }
   .shivam-dashboard-panel { max-height:none !important; }
   .shivam-tools-card { max-height:none; }
   .shivam-feature-grid button { min-height:34px; font-size:10px !important; }
@@ -1807,16 +1696,6 @@
   }
   .shivam-quick-access-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
-
-
-/* Approved SHIVAM home layout: left navigation, center reactor, right glass HUD. */
-.shivam-dashboard-layout {
-  grid-template-columns: minmax(156px, .72fr) minmax(0, 1.72fr) minmax(260px, .96fr) !important;
-  grid-template-rows: minmax(0, 1fr) auto !important;
-  grid-template-areas: "voice reactor panel" "tools reactor panel" !important;
-  align-items: stretch !important;
-  gap: clamp(10px, 1.35vw, 22px) !important;
-}
 .shivam-tools-card {
   max-height: min(64vh, 640px) !important;
   overflow-y: auto !important;
@@ -1833,70 +1712,10 @@
   border-color: rgba(101, 190, 235, .42) !important;
 }
 @media (max-width: 760px) {
-  .shivam-dashboard-layout {
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: auto auto auto auto !important;
-    grid-template-areas: "reactor" "panel" "voice" "tools" !important;
-    align-items: center !important;
-  }
   .shivam-dashboard-right { max-height: none !important; }
   .shivam-tools-card { max-height: none !important; }
 }
-.shivam-orbit-one { animation:shivam-orbit-one 13s linear infinite; }
-.shivam-orbit-two {
-  width:98%;height:25%;
-  border-width:1px;
-  border-color:rgba(207,228,238,.74);
-  border-top-color:#70d4ff;
-  animation:shivam-orbit-two 17s linear infinite reverse;
-}
-.shivam-orbit-three {
-  width:77%;height:45%;
-  border-width:1px;
-  border-color:rgba(106,195,235,.78);
-  animation:shivam-orbit-three 21s linear infinite;
-}
-.shivam-orbit-four {
-  width:105%;height:19%;
-  border-width:2px;
-  border-color:rgba(180,218,237,.5);
-  border-left-color:rgba(78,193,248,.92);
-  animation:shivam-orbit-four 25s linear infinite reverse;
-}
-.shivam-satellite {
-  position:absolute;
-  left:50%;
-  top:-9px;
-  width:17px;
-  height:12px;
-  border:1px solid #d8edf7;
-  border-radius:3px;
-  background:linear-gradient(145deg,#f1fbff,#54778b 55%,#172d3a);
-  box-shadow:0 0 9px rgba(101,207,255,.95),0 0 18px rgba(62,173,233,.55);
-  transform:translateX(-50%);
-}
-.shivam-satellite::before,
-.shivam-satellite::after {
-  content:"";
-  position:absolute;
-  top:2px;
-  width:12px;
-  height:7px;
-  border:1px solid rgba(135,208,244,.9);
-  background:repeating-linear-gradient(90deg,#123a58 0 3px,#5a9cc1 3px 4px);
-}
-.shivam-satellite::before { right:100%;margin-right:2px; }
-.shivam-satellite::after { left:100%;margin-left:2px; }
-.shivam-satellite i {
-  position:absolute;
-  left:50%;top:-4px;
-  width:3px;height:4px;
-  background:#eafaff;
-  box-shadow:0 0 6px #72d7ff;
-}
 @media (max-width:760px) {
-  .shivam-orbit-four { width:105%; }
-  .shivam-satellite { transform:translateX(-50%) scale(.78); }
 }
 
 
@@ -1927,7 +1746,7 @@
   .shivam-dashboard-layout {
     grid-template-columns:minmax(174px,.72fr) minmax(0,1.72fr) minmax(270px,.98fr) !important;
     grid-template-rows:minmax(0,1fr) !important;
-    grid-template-areas:"nav reactor panel" !important;
+    
     align-items:stretch !important;
   }
   .shivam-nav-rail {
@@ -1984,16 +1803,10 @@
     width:100%; height:1px; flex:0 0 1px;
     margin:3px 0 5px; background:rgba(164,195,210,.22);
   }
-  .shivam-dashboard-identity { grid-area:reactor !important; }
+  .shivam-dashboard-identity {  }
   .shivam-dashboard-right { grid-area:panel !important; }
 }
 @media (max-width:760px) {
-  .shivam-dashboard-layout {
-    display:flex !important;
-    flex-direction:column !important;
-    align-items:stretch !important;
-    gap:10px !important;
-  }
   .shivam-dashboard-right { order:1 !important; }
   .shivam-nav-rail {
     order:2 !important;
@@ -2023,18 +1836,6 @@
   .shivam-nav-rail .shivam-nav-chat { grid-column:1/-1; }
   .shivam-nav-rail .shivam-nav-divider { display:none; }
 }
-
-
-/* SHIVAM final mobile side-by-side + globe/base depth correction (2026-11-29). */
-/* Keep the three main regions in their intended desktop positions. */
-.shivam-dashboard-layout {
-  display: grid !important;
-  grid-template-columns: minmax(132px, .58fr) minmax(0, 1.55fr) minmax(235px, .92fr) !important;
-  grid-template-rows: minmax(0, 1fr) !important;
-  grid-template-areas: "nav reactor panel" !important;
-  align-items: stretch !important;
-  gap: clamp(8px, 1.2vw, 18px) !important;
-}
 .shivam-nav-rail { grid-area: nav !important; min-width: 0; }
 .shivam-dashboard-right {
   grid-area: panel !important;
@@ -2045,7 +1846,7 @@
   overflow-y: auto !important;
 }
 
-/* Portrait phones: Reactor on the left, the unchanged Glass Panel on the right. */
+
 @media (max-width: 760px) and (orientation: portrait) {
   .shivam-home {
     height: 100% !important;
@@ -2066,13 +1867,13 @@
     min-height: 0 !important;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr) !important;
     grid-template-rows: minmax(0, 1fr) !important;
-    grid-template-areas: "reactor panel" !important;
+    
     align-items: stretch !important;
     gap: 6px !important;
   }
   .shivam-nav-rail { display: none !important; }
   .shivam-dashboard-identity {
-    grid-area: reactor !important;
+    
     width: 100% !important;
     min-width: 0 !important;
     min-height: 0 !important;
@@ -2165,13 +1966,13 @@
   .shivam-dashboard-layout {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr) !important;
     grid-template-rows: minmax(0, 1fr) !important;
-    grid-template-areas: "reactor panel" !important;
+    
   }
   .shivam-nav-rail { display: none !important; }
   .shivam-dashboard-right { max-height: 72vh !important; overflow-y: auto !important; }
 }
 
-/* A phone runs SHIVAM in landscape: reactor left, existing glass modules right. */
+
 @media (orientation: landscape) and (max-height: 600px) {
   .shivam-home {
     height: 100dvh !important;
@@ -2190,13 +1991,13 @@
     min-height: 0 !important;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr) !important;
     grid-template-rows: minmax(0, 1fr) !important;
-    grid-template-areas: "reactor panel" !important;
+    
     gap: 8px !important;
     align-items: stretch !important;
   }
   .shivam-nav-rail { display: none !important; }
   .shivam-dashboard-identity {
-    grid-area: reactor !important;
+    
     min-width: 0 !important;
     min-height: 0 !important;
     display: flex !important;
@@ -2262,8 +2063,7 @@
   }
 }
 
-/* Phone landscape: keep navigation, the live 3D Reactor and the untouched
-   System Overview glass panel visible together instead of stacking vertically. */
+
 @media (max-width: 760px) and (orientation: landscape) {
   .shivam-home {
     min-height: 100%;
@@ -2278,7 +2078,7 @@
   .shivam-dashboard-layout {
     display: grid !important;
     grid-template-columns: minmax(104px, .62fr) minmax(170px, 1fr) minmax(190px, 1.05fr) !important;
-    grid-template-areas: "nav reactor panel" !important;
+    
     align-items: stretch !important;
     gap: 8px !important;
     flex: 1 0 auto;
@@ -2300,7 +2100,7 @@
   }
   .shivam-nav-rail .shivam-nav-chat { min-height: 42px !important; }
   .shivam-dashboard-identity {
-    grid-area: reactor !important;
+    
     order: 0 !important;
     min-width: 0;
     justify-content: center;
@@ -2330,7 +2130,7 @@
   .shivam-bottom-mic { width: 38px; height: 38px; font-size: 18px; }
 }
 
-/* Portrait phones retain the complete Reactor + Glass Panel home composition. */
+
 @media (max-width: 760px) and (orientation: portrait) {
   .shivam-home {
     min-height: 100%;
@@ -2350,7 +2150,7 @@
 }
 
 
-/* SHIVAM portrait layout: enlarge Reactor, place the existing Glass Panel beneath it. */
+
 @media (max-width: 760px) and (orientation: portrait) {
   .shivam-home {
     height: auto !important;
@@ -2362,12 +2162,12 @@
   .shivam-dashboard-layout {
     grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: auto auto !important;
-    grid-template-areas: "reactor" "panel" !important;
+    
     gap: 12px !important;
     align-items: start !important;
   }
   .shivam-dashboard-identity {
-    grid-area: reactor !important;
+    
     width: 100% !important;
     min-height: 0 !important;
     align-self: stretch !important;
@@ -2396,9 +2196,6 @@
     flex-direction: column !important;
   }
 }
-@keyframes arcAura { 0%,100%{opacity:.62;transform:scale(.96)} 50%{opacity:1;transform:scale(1.06)} }
-@keyframes arcCorePulse { 0%,100%{opacity:.72;transform:scale(.94)} 50%{opacity:1;transform:scale(1.04)} }
-@keyframes arcScan { to{transform:rotateX(68deg) rotateZ(342deg)} }
 
 /* Raised glass depth and tactile feedback; content and feature order remain untouched. */
 .shivam-dashboard-panel,
@@ -2500,4 +2297,24 @@
 .shivam-quick-access-grid button:focus-visible {
   outline:2px solid #8ceeff !important;
   outline-offset:2px;
+}
+
+
+/* SHIVAM home: navigation on the left, unchanged Glass Panel on the right. */
+.shivam-dashboard-layout {
+  display: grid !important;
+  grid-template-columns: minmax(112px, .34fr) minmax(0, 1.66fr) !important;
+  grid-template-areas: "nav panel" !important;
+  align-items: start !important;
+  gap: clamp(8px, 1.2vw, 18px) !important;
+  width: 100%;
+  min-width: 0;
+}
+.shivam-nav-rail { grid-area: nav !important; }
+.shivam-dashboard-right { grid-area: panel !important; min-width: 0; }
+@media (max-width: 600px) {
+  .shivam-dashboard-layout {
+    grid-template-columns: minmax(82px, .34fr) minmax(0, 1.66fr) !important;
+    gap: 6px !important;
+  }
 }
