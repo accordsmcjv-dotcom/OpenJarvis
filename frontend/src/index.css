@@ -2403,3 +2403,53 @@
 @media (prefers-reduced-motion:reduce) {
   .shivam-core-plasma,.shivam-core-current,.shivam-core-nucleus { animation:none !important; }
 }
+
+
+/* SHIVAM Core Ball side motherboard: illuminated PCB traces, kept behind the orb. */
+.shivam-core-ball-stage {
+  position:relative !important;
+  isolation:isolate;
+}
+.shivam-core-ball-stage::before {
+  content:"";
+  position:absolute;
+  inset:8% 1%;
+  z-index:0;
+  pointer-events:none;
+  opacity:.82;
+  background:
+    radial-gradient(circle at 7% 28%,rgba(116,239,255,.95) 0 2px,rgba(0,190,255,.32) 3px,transparent 8px),
+    radial-gradient(circle at 17% 72%,rgba(116,239,255,.9) 0 2px,rgba(0,190,255,.3) 3px,transparent 8px),
+    radial-gradient(circle at 31% 17%,rgba(116,239,255,.9) 0 2px,rgba(0,190,255,.28) 3px,transparent 8px),
+    radial-gradient(circle at 69% 17%,rgba(116,239,255,.9) 0 2px,rgba(0,190,255,.28) 3px,transparent 8px),
+    radial-gradient(circle at 83% 72%,rgba(116,239,255,.9) 0 2px,rgba(0,190,255,.3) 3px,transparent 8px),
+    radial-gradient(circle at 94% 28%,rgba(116,239,255,.95) 0 2px,rgba(0,190,255,.32) 3px,transparent 8px),
+    linear-gradient(90deg,transparent 0 3%,rgba(38,190,255,.72) 3% 3.35%,transparent 3.35% 12%,rgba(38,190,255,.5) 12% 12.3%,transparent 12.3% 22%,rgba(38,190,255,.55) 22% 22.3%,transparent 22.3% 77%,rgba(38,190,255,.55) 77% 77.3%,transparent 77.3% 88%,rgba(38,190,255,.5) 88% 88.3%,transparent 88.3% 96%,rgba(38,190,255,.72) 96% 96.35%,transparent 96.35%),
+    linear-gradient(0deg,transparent 0 18%,rgba(38,190,255,.55) 18% 18.5%,transparent 18.5% 38%,rgba(38,190,255,.45) 38% 38.4%,transparent 38.4% 62%,rgba(38,190,255,.45) 62% 62.4%,transparent 62.4% 82%,rgba(38,190,255,.55) 82% 82.5%,transparent 82.5%);
+  filter:drop-shadow(0 0 5px rgba(0,190,255,.62));
+  mask-image:linear-gradient(90deg,#000 0%,#000 27%,transparent 42%,transparent 58%,#000 73%,#000 100%);
+}
+.shivam-core-ball-stage::after {
+  content:"";
+  position:absolute;
+  inset:13% 2%;
+  z-index:0;
+  pointer-events:none;
+  border-top:1px solid rgba(83,220,255,.22);
+  border-bottom:1px solid rgba(83,220,255,.22);
+  background:
+    repeating-linear-gradient(90deg,transparent 0 18px,rgba(51,190,255,.11) 18px 19px,transparent 19px 36px),
+    linear-gradient(90deg,rgba(0,126,210,.08),transparent 35%,transparent 65%,rgba(0,126,210,.08));
+  box-shadow:0 0 18px rgba(0,155,255,.12),inset 0 0 18px rgba(0,155,255,.08);
+}
+.shivam-core-ball-stage .shivam-core-ball {
+  z-index:1;
+}
+@media (max-width:600px) {
+  .shivam-core-ball-stage::before { inset:12% 0; opacity:.66; }
+  .shivam-core-ball-stage::after { inset:18% 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .shivam-core-ball-stage::before,
+  .shivam-core-ball-stage::after { filter:none; }
+}
