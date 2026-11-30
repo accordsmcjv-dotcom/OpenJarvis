@@ -3,7 +3,6 @@ export function ShivamEarth3D() {
   return (
     <div className="shivam-arc-reactor" role="img" aria-label="SHIVAM 3D Voice Reactive Energy Core">
       <span className="arc-reactor-aura" />
-      <span className="arc-reactor-shadow-base" />
       <span className="arc-reactor-armor arc-reactor-armor-back" />
       <span className="arc-reactor-armor arc-reactor-armor-mid" />
       <span className="arc-reactor-fin arc-reactor-fin-a" />
