@@ -2481,3 +2481,39 @@
   }
   .shivam-bottom-bar { flex: 0 0 auto !important; }
 }
+
+
+/* Realistic depth treatment for the side PCB circuit field. */
+.shivam-core-ball-stage {
+  perspective: 1100px !important;
+  transform-style: preserve-3d !important;
+}
+.shivam-core-ball-stage::before {
+  background-size: 100% 100% !important;
+  opacity: .96 !important;
+  transform: translateZ(-24px) rotateX(3deg) scale(1.035) !important;
+  filter: drop-shadow(0 2px 2px rgba(0,8,22,.85))
+          drop-shadow(0 0 4px rgba(38,213,255,.75))
+          drop-shadow(0 0 16px rgba(0,112,255,.42)) !important;
+}
+.shivam-core-ball-stage::after {
+  opacity: .8 !important;
+  background:
+    radial-gradient(ellipse at 7% 20%,rgba(130,244,255,.95) 0 2px,rgba(0,190,255,.38) 3px,transparent 11px),
+    radial-gradient(ellipse at 19% 78%,rgba(130,244,255,.85) 0 2px,rgba(0,190,255,.3) 3px,transparent 10px),
+    radial-gradient(ellipse at 81% 20%,rgba(130,244,255,.95) 0 2px,rgba(0,190,255,.38) 3px,transparent 11px),
+    radial-gradient(ellipse at 93% 78%,rgba(130,244,255,.85) 0 2px,rgba(0,190,255,.3) 3px,transparent 10px),
+    radial-gradient(ellipse at 50% 50%,rgba(0,65,120,.12),transparent 65%) !important;
+  transform: translateZ(-12px) !important;
+  filter: drop-shadow(0 0 7px rgba(0,184,255,.8)) !important;
+}
+@media (max-width:760px) {
+  .shivam-core-ball-stage::before {
+    transform: translateZ(-16px) rotateX(2deg) scale(1.02) !important;
+    filter: drop-shadow(0 0 4px rgba(38,213,255,.7)) drop-shadow(0 0 12px rgba(0,112,255,.35)) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shivam-core-ball-stage::before,
+  .shivam-core-ball-stage::after { transform:none !important; }
+}
