@@ -2405,5 +2405,47 @@
 }
 
 
-/* Side motherboard grid/traces removed as requested; keep the Core Ball itself unchanged. */
+/* SHIVAM Core Ball: detailed PCB traces on both sides, matching the earlier blue circuit-board concept. */
+.shivam-core-ball-stage {
+  position:relative !important;
+  isolation:isolate;
+}
+.shivam-core-ball-stage::before {
+  content:"";
+  position:absolute;
+  inset:5% 0;
+  z-index:0;
+  pointer-events:none;
+  opacity:.9;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 500' fill='none'%3E%3Cg stroke='%233bdcff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' opacity='.82'%3E%3Cpath d='M0 82h92l28 28h90l34 34h74l38 38h74'/%3E%3Cpath d='M0 176h66l32 32h78l28 28h96l34 34h68'/%3E%3Cpath d='M0 330h86l34-34h82l30-30h78l28-28h62'/%3E%3Cpath d='M0 420h120l30-30h74l34-34h82l28-28h52'/%3E%3Cpath d='M1000 82h-92l-28 28h-90l-34 34h-74l-38 38h-74'/%3E%3Cpath d='M1000 176h-66l-32 32h-78l-28 28h-96l-34 34h-68'/%3E%3Cpath d='M1000 330h-86l-34-34h-82l-30-30h-78l-28-28h-62'/%3E%3Cpath d='M1000 420H880l-30-30h-74l-34-34h-82l-28-28h-52'/%3E%3C/g%3E%3Cg stroke='%2389f2ff' stroke-width='1.4' opacity='.7'%3E%3Crect x='142' y='58' width='76' height='42' rx='5'/%3E%3Crect x='782' y='58' width='76' height='42' rx='5'/%3E%3Crect x='112' y='365' width='64' height='38' rx='4'/%3E%3Crect x='824' y='365' width='64' height='38' rx='4'/%3E%3Cpath d='M154 58v-12m16 12V42m16 16V46m16 12V42M794 58V46m16 12V42m16 16V46m16 12V42M124 365v-12m16 12v-16m16 16v-12m16 12v-16M836 365v-12m16 12v-16m16 16v-12m16 12v-16'/%3E%3C/g%3E%3Cg fill='%2379edff'%3E%3Ccircle cx='92' cy='82' r='4'/%3E%3Ccircle cx='210' cy='110' r='4'/%3E%3Ccircle cx='324' cy='144' r='4'/%3E%3Ccircle cx='338' cy='270' r='4'/%3E%3Ccircle cx='202' cy='296' r='4'/%3E%3Ccircle cx='120' cy='390' r='4'/%3E%3Ccircle cx='908' cy='82' r='4'/%3E%3Ccircle cx='790' cy='110' r='4'/%3E%3Ccircle cx='676' cy='144' r='4'/%3E%3Ccircle cx='662' cy='270' r='4'/%3E%3Ccircle cx='798' cy='296' r='4'/%3E%3Ccircle cx='880' cy='390' r='4'/%3E%3C/g%3E%3Cg stroke='%2300aaff' stroke-width='1' opacity='.55'%3E%3Cpath d='M28 118h26m-13-13v26M950 118h26m-13-13v26M40 374h28m-14-14v28M932 374h28m-14-14v28'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:100% 100%;
+  filter:drop-shadow(0 0 5px rgba(0,190,255,.55)) drop-shadow(0 0 13px rgba(0,120,255,.28));
+  mask-image:linear-gradient(90deg,#000 0%,#000 30%,transparent 43%,transparent 57%,#000 70%,#000 100%);
+  -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 30%,transparent 43%,transparent 57%,#000 70%,#000 100%);
+}
+.shivam-core-ball-stage::after {
+  content:"";
+  position:absolute;
+  inset:9% 1%;
+  z-index:0;
+  pointer-events:none;
+  opacity:.46;
+  background:
+    radial-gradient(circle at 8% 22%,rgba(89,231,255,.9) 0 1.5px,transparent 3px),
+    radial-gradient(circle at 18% 82%,rgba(89,231,255,.8) 0 1.5px,transparent 3px),
+    radial-gradient(circle at 82% 22%,rgba(89,231,255,.8) 0 1.5px,transparent 3px),
+    radial-gradient(circle at 92% 82%,rgba(89,231,255,.9) 0 1.5px,transparent 3px);
+  filter:drop-shadow(0 0 5px rgba(0,190,255,.7));
+}
+.shivam-core-ball-stage .shivam-core-ball { position:relative; z-index:1; }
+@media (max-width:600px) {
+  .shivam-core-ball-stage::before { inset:9% 0; opacity:.72; }
+  .shivam-core-ball-stage::after { inset:12% 0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .shivam-core-ball-stage::before,
+  .shivam-core-ball-stage::after { filter:none; }
+}
 
