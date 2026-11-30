@@ -647,13 +647,15 @@ export function ChatArea() {
         {isEmpty ? (
           <div className={`shivam-home shivam-home-${reactorState} flex flex-col items-center justify-center h-full px-4`} data-reactor-state={reactorState}>
             <div className="shivam-topbar">
-              <div className="shivam-brand"><strong>SHIVAM</strong><span>Beyond JARVIS</span></div>
-              <div className="shivam-top-tagline">Always With You</div>
-              <div className="shivam-top-status">
-                <span className="shivam-top-time">{hudClock}</span>
+              <div className="shivam-top-location">
+                <span>⌖ {weatherLocation?.name ?? weatherCity}</span>
+                <b>☼ {weatherSummary}</b>
+              </div>
+              <div className="shivam-brand"><strong>SHIVAM</strong><span>BEYOND JARVIS</span></div>
+              <div className="shivam-top-timeblock">
+                <strong className="shivam-top-time">{hudClock}</strong>
                 <span>{new Date().toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                <span className="shivam-top-weather">☼ {weatherLocation?.name ?? weatherCity} · {weatherSummary}</span>
-                <span aria-label="Wi-Fi">⌁</span><span aria-label="Bluetooth">ᛒ</span><span aria-label="Headphones">♫</span><span aria-label="Notifications">♧</span>
+                <div className="shivam-top-icons"><span aria-label="Wi-Fi">⌁</span><span aria-label="Bluetooth">ᛒ</span><span aria-label="Headphones">♫</span><span aria-label="Notifications">♧</span></div>
               </div>
             </div>
             <div className="shivam-dashboard-layout">
