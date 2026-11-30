@@ -3671,3 +3671,51 @@
     overflow: visible !important;
   }
 }
+
+
+/* SHIVAM portrait layout: enlarge Reactor, place the existing Glass Panel beneath it. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .shivam-home {
+    height: auto !important;
+    min-height: 100dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+  .shivam-dashboard-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    grid-template-areas: "reactor" "panel" !important;
+    gap: 12px !important;
+    align-items: start !important;
+  }
+  .shivam-dashboard-identity {
+    grid-area: reactor !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    align-self: stretch !important;
+  }
+  .shivam-dashboard-reactor {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+  }
+  .shivam-reactor-stage {
+    width: min(100%, 520px) !important;
+    max-width: 520px !important;
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin-inline: auto !important;
+  }
+  .shivam-dashboard-right {
+    grid-area: panel !important;
+    width: 100% !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+}
