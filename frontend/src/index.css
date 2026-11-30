@@ -3867,3 +3867,49 @@
 @media (prefers-reduced-motion:reduce) {
   .shivam-arc-reactor *, .shivam-arc-reactor { animation:none !important; transition:none !important; }
 }
+
+
+/* Top identity strip: place location/weather left, SHIVAM centered, live clock right. */
+.shivam-topbar {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important;
+  align-items:center !important;
+  gap:12px !important;
+}
+.shivam-top-location,
+.shivam-top-timeblock {
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  min-width:0;
+  color:#a9d9ec;
+  font-size:clamp(9px,1.05vw,12px);
+  letter-spacing:.08em;
+  text-shadow:0 0 8px rgba(0,160,235,.25);
+}
+.shivam-top-location { align-items:flex-start; }
+.shivam-top-location b { color:#78dfff; font-weight:600; }
+.shivam-brand { grid-column:2; grid-row:1; text-align:center; }
+.shivam-brand strong {
+  display:block;
+  color:#e7faff;
+  letter-spacing:.32em;
+  text-shadow:0 0 9px rgba(86,212,255,.72),0 0 22px rgba(0,134,255,.5);
+}
+.shivam-brand span { display:block; color:#72dfff; letter-spacing:.24em; }
+.shivam-top-timeblock { align-items:flex-end; text-align:right; }
+.shivam-top-timeblock .shivam-top-time {
+  color:#e9fbff;
+  font-size:clamp(17px,2vw,25px);
+  line-height:1;
+  letter-spacing:.08em;
+}
+.shivam-top-icons { display:flex; gap:9px; color:#72dfff; }
+@media (max-width:600px) {
+  .shivam-topbar { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important; gap:5px !important; padding:6px !important; }
+  .shivam-top-location,.shivam-top-timeblock { font-size:8px; }
+  .shivam-brand strong { font-size:12px; letter-spacing:.2em; }
+  .shivam-brand span { font-size:7px; letter-spacing:.12em; }
+  .shivam-top-timeblock .shivam-top-time { font-size:17px; }
+  .shivam-top-icons { gap:4px; }
+}
