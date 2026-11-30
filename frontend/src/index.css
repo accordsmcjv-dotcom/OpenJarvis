@@ -2449,3 +2449,35 @@
   .shivam-core-ball-stage::after { filter:none; }
 }
 
+
+
+/* SHIVAM portrait: keep the complete home HUD within the device viewport. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .shivam-home {
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: max(6px, env(safe-area-inset-top)) 7px max(6px, env(safe-area-inset-bottom)) !important;
+  }
+  .shivam-topbar { flex: 0 0 auto !important; }
+  .shivam-dashboard-layout {
+    flex: 1 1 auto !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    overflow: hidden !important;
+  }
+  .shivam-dashboard-right {
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+  .shivam-bottom-bar { flex: 0 0 auto !important; }
+}
