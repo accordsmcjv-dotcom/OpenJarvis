@@ -4,6 +4,9 @@ apply plugin: 'com.chaquo.python'
 android {
     namespace = "com.openjarvis.app"
     compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures {
+        buildConfig true
+    }
     defaultConfig {
         applicationId "com.openjarvis.app"
         minSdkVersion rootProject.ext.minSdkVersion
