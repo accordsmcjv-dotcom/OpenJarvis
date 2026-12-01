@@ -93,7 +93,7 @@ jobs:
           ./gradlew ":app:compile${EDITION^}DebugJavaWithJavac"
 
       - name: Build APK
-        if: inputs.build_mode == 'apk'
+        if: inputs.build_mode == 'apk' || github.event_name == 'push'
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition || 'full' }}
@@ -102,7 +102,7 @@ jobs:
           ./gradlew "assemble${EDITION^}Debug"
 
       - name: Upload APK
-        if: inputs.build_mode == 'apk'
+        if: inputs.build_mode == 'apk' || github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: SHIVAM-${{ inputs.edition || 'full' }}-APK
