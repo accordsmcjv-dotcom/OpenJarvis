@@ -6,7 +6,7 @@ import { StreamingDots } from './StreamingDots';
 import { useAppStore } from '../../lib/store';
 import { shouldAutoplayFinishedReply, useTtsStore } from '../../lib/tts';
 import { stripThinkTags } from '../../lib/message-text';
-import { PanelRightOpen, PanelRightClose, Database, MessageSquare, X } from 'lucide-react';
+import { PanelRightOpen, PanelRightClose, Database, MessageSquare, X, Grid3X3, Search, ArrowLeft } from 'lucide-react';
 import { listConnectors } from '../../lib/connectors-api';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
@@ -36,6 +36,12 @@ interface ShivamDevicePlugin {
 }
 const ShivamDevice = registerPlugin<ShivamDevicePlugin>('ShivamDevice');
 
+interface ShivamAppDrawerPlugin {
+  getApps(): Promise<{ apps: Array<{ name: string; packageName: string }> }>;
+  launchApp(options: { packageName: string }): Promise<void>;
+}
+const ShivamAppDrawer = registerPlugin<ShivamAppDrawerPlugin>('ShivamAppDrawer');
+
 export function ChatArea() {
   const activeId = useAppStore((s) => s.activeId);
   const messages = useAppStore((s) => s.messages);
@@ -50,6 +56,25 @@ export function ChatArea() {
   const isCurrentChatStreaming = streamState.isStreaming && streamState.conversationId === activeId;
 
   const [chatInputOpen, setChatInputOpen] = useState(false);
+  const [appDrawerOpen, setAppDrawerOpen] = useState(false);
+  const [appDrawerSearch, setAppDrawerSearch] = useState('');
+  const [installedApps, setInstalledApps] = useState<Array<{ name: string; packageName: string }>>([]);
+  const [appDrawerLoading, setAppDrawerLoading] = useState(false);
+  const [appDrawerError, setAppDrawerError] = useState('');
+  const openAppDrawer = async () => {
+    setAppDrawerOpen(true);
+    if (!Capacitor.isNativePlatform()) { setAppDrawerError('ही सुविधा Android अॅपमध्ये उपलब्ध आहे.'); return; }
+    setAppDrawerLoading(true); setAppDrawerError('');
+    try {
+      const result = await ShivamAppDrawer.getApps();
+      setInstalledApps(result.apps.slice().sort((a, b) => a.name.localeCompare(b.name, 'mr')));
+    } catch (error) { setAppDrawerError(error instanceof Error ? error.message : 'अॅप्सची यादी मिळाली नाही.'); }
+    finally { setAppDrawerLoading(false); }
+  };
+  const launchInstalledApp = async (packageName: string) => {
+    try { await ShivamAppDrawer.launchApp({ packageName }); }
+    catch (error) { setAppDrawerError(error instanceof Error ? error.message : 'अॅप उघडता आले नाही.'); }
+  };
   const [wakeStatus, setWakeStatus] = useState<'listening' | 'capturing' | 'thinking' | 'off'>('off');
   useEffect(() => {
     const handleWakeStatus = (event: Event) => {
@@ -772,6 +797,7 @@ export function ChatArea() {
               </div>
               <nav className="shivam-side-card shivam-nav-rail" aria-label="SHIVAM मुख्य मेनू">
                 <button className="shivam-nav-chat" onClick={() => navigate('/dashboard')}><span>▤</span><b>Chat Dashboard</b></button>
+                <button onClick={() => void openAppDrawer()}><span>▦</span>सर्व अॅप्स</button>
                 <div className="shivam-nav-divider" />
                 <button onClick={() => navigate('/dashboard')}><span>♡</span>Self Health</button>
                 <button onClick={() => navigate('/dashboard')}><span>◎</span>Attention</button>
@@ -780,6 +806,29 @@ export function ChatArea() {
                 <button onClick={() => navigate('/site-reminders')}><span>☑</span>Work Organizer</button>
               </nav>
             </div>
+            {appDrawerOpen && (
+              <div role="dialog" aria-modal="true" aria-label="फोनवरील सर्व अॅप्स" className="fixed inset-0 z-[100] flex flex-col p-4 sm:p-6" style={{ background: 'rgba(2,10,25,.97)', color: '#eaf8ff', backdropFilter: 'blur(18px)' }}>
+                <div className="flex items-center gap-3 mb-4">
+                  <button type="button" onClick={() => { setAppDrawerOpen(false); setAppDrawerSearch(''); }} className="rounded-full p-2" aria-label="मागे जा"><ArrowLeft size={22} /></button>
+                  <div className="min-w-0 flex-1"><div className="font-semibold tracking-widest">SHIVAM APP DRAWER</div><div className="text-xs opacity-60">फोनवरील स्थापित अॅप्स</div></div>
+                  <Grid3X3 size={22} />
+                </div>
+                <div className="flex items-center gap-2 rounded-xl px-3 py-2 mb-4" style={{ background: 'rgba(110,200,255,.10)', border: '1px solid rgba(110,200,255,.22)' }}>
+                  <Search size={18} />
+                  <input value={appDrawerSearch} onChange={(event) => setAppDrawerSearch(event.target.value)} placeholder="अॅप शोधा..." aria-label="अॅप शोधा" className="w-full bg-transparent outline-none text-base" />
+                </div>
+                {appDrawerLoading ? <div className="text-center py-10 opacity-70">अॅप्सची यादी आणत आहे…</div>
+                  : appDrawerError ? <div role="alert" className="text-center py-6 text-sm">{appDrawerError}</div>
+                  : <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 overflow-y-auto pb-6">
+                    {installedApps.filter((app) => app.name.toLocaleLowerCase().includes(appDrawerSearch.toLocaleLowerCase())).map((app) => (
+                      <button key={app.packageName} type="button" onClick={() => void launchInstalledApp(app.packageName)} className="min-h-24 rounded-xl flex flex-col items-center justify-center gap-2 p-2 text-center" style={{ background: 'rgba(50,130,190,.13)', border: '1px solid rgba(110,200,255,.17)' }}>
+                        <span className="flex items-center justify-center rounded-2xl w-11 h-11 text-xl font-semibold" style={{ background: 'linear-gradient(145deg,#168bcb,#06345f)', boxShadow: '0 0 18px rgba(0,170,255,.25)' }}>{app.name.trim().charAt(0).toUpperCase()}</span>
+                        <span className="text-xs leading-tight break-words">{app.name}</span>
+                      </button>
+                    ))}
+                  </div>}
+              </div>
+            )}
             <div className="shivam-bottom-bar">
               <div className="shivam-bottom-listening"><span className="shivam-bottom-wave">▁▃▅▇▅▃▁</span><b>{wakeStatus === 'listening' ? 'Listening...' : wakeStatus === 'capturing' ? 'Capturing...' : wakeStatus === 'thinking' ? 'Thinking...' : 'Voice Ready'}</b></div>
               <button type="button" className="shivam-bottom-mic" onClick={() => setChatInputOpen(true)} aria-label="SHIVAM शी बोला">🎙</button>
