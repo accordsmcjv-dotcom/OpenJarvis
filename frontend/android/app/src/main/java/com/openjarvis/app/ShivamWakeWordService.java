@@ -178,11 +178,14 @@ public class ShivamWakeWordService extends Service {
                     int count = audioInput.read(pcm, 0, pcm.length, AudioRecord.READ_BLOCKING);
                     if (count <= 0) continue;
 
+                    // AudioRecord may return fewer than FRAME_SIZE samples.
+                    // Pass only the fresh samples; never decode stale tail values.
+                    float[] freshSamples = new float[count];
                     for (int i = 0; i < count; i++) {
-                        samples[i] = pcm[i] / 32768.0f;
+                        freshSamples[i] = pcm[i] / 32768.0f;
                     }
 
-                    stream.acceptWaveform(samples, SAMPLE_RATE);
+                    stream.acceptWaveform(freshSamples, SAMPLE_RATE);
 
                     while (spotter.isReady(stream)) {
                         spotter.decode(stream);
