@@ -712,6 +712,15 @@ export function ChatArea() {
             <div className="shivam-dashboard-layout">
 
               <div className="shivam-dashboard-right">
+                <div className={`shivam-voice-wave-hero shivam-voice-wave-${voiceState}`} role="img" aria-label="SHIVAM आवाजाच्या लहरी">
+                  <div className="shivam-voice-wave-hero-bars" aria-hidden="true">
+                    {Array.from({ length: 35 }, (_, index) => {
+                      const heights = [12, 18, 26, 38, 54, 70, 84, 66, 48, 32, 22, 38, 58, 76, 92, 72, 50, 34, 20, 30, 48, 68, 86, 64, 44, 28, 18, 32, 52, 72, 56, 38, 24, 16, 10];
+                      return <span key={index} style={{ height: `${heights[index]}%`, animationDelay: `${index * 24}ms` }} />;
+                    })}
+                  </div>
+                  <span className="shivam-voice-wave-caption">{voiceState === 'listening' ? 'LISTENING' : voiceState === 'thinking' || voiceState === 'executing' ? 'PROCESSING' : voiceState === 'speaking' ? 'SPEAKING' : 'VOICE READY'}</span>
+                </div>
                 <div className="shivam-dashboard-panel">
                   <div className="shivam-panel-title">▥ System Overview</div>
             <div className="shivam-glass-hud" aria-label="SHIVAM live device telemetry">
