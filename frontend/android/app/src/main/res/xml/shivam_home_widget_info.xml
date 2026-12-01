@@ -4,7 +4,7 @@
     android:minHeight="150dp"
     android:minResizeWidth="180dp"
     android:minResizeHeight="110dp"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_shivam_home"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
