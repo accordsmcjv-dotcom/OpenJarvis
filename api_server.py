@@ -57,7 +57,7 @@ def save_tool_credentials(data):
 
 def get_openrouter_api_key():
     """Load the existing OpenRouter key without exposing it in logs or responses."""
-    key = get_openrouter_api_key()
+    key = os.getenv("OPENROUTER_API_KEY", "").strip()
     if key:
         return key
 
@@ -82,7 +82,7 @@ def get_openrouter_api_key():
                     continue
                 name, value = line.split("=", 1)
                 if name.strip() == "OPENROUTER_API_KEY":
-                    value = value.strip().strip("\\"").strip("'")
+                    value = value.strip().strip('"').strip("'")
                     if value:
                         return value
     except OSError:
