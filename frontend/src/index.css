@@ -2736,3 +2736,53 @@
   .shivam-core-ball::before,
   .shivam-core-ball::after { animation:none !important; }
 }
+
+/* SHIVAM portrait navigation: keep Chat Dashboard and features visible beside Reactor + unchanged Glass Panel. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .shivam-dashboard-layout {
+    grid-template-columns: minmax(96px, .38fr) minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    grid-template-areas: "nav panel" !important;
+    gap: 6px !important;
+  }
+  .shivam-nav-rail {
+    grid-area: nav !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 6px !important;
+    gap: 6px !important;
+  }
+  .shivam-nav-rail button {
+    width: 100% !important;
+    min-height: 42px !important;
+    justify-content: flex-start !important;
+    padding: 7px 5px !important;
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere !important;
+  }
+  .shivam-nav-rail .shivam-nav-chat {
+    min-height: 48px !important;
+    display: flex !important;
+    grid-column: auto !important;
+  }
+  .shivam-nav-rail .shivam-nav-divider {
+    display: block !important;
+    width: 100% !important;
+    height: 1px !important;
+    flex: 0 0 1px !important;
+  }
+  .shivam-dashboard-right {
+    grid-area: panel !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
