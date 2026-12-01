@@ -26,6 +26,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ContactsCallPlugin.class);
         registerPlugin(ShivamLocationPlugin.class);
         registerPlugin(ShivamDevicePlugin.class);
+        registerPlugin(ShivamAppDrawerPlugin.class);
         registerPlugin(SiteReminderPlugin.class);
         super.onCreate(savedInstanceState);
         startEmbeddedBackend();
