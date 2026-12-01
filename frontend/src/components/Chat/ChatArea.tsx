@@ -9,7 +9,6 @@ import { stripThinkTags } from '../../lib/message-text';
 import { PanelRightOpen, PanelRightClose, Database, MessageSquare, X, Grid3X3, Search, ArrowLeft } from 'lucide-react';
 import { listConnectors } from '../../lib/connectors-api';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { ShivamReactor3D } from './ShivamReactor3D';
 
 interface ShivamLocationPlugin {
   getCurrentLocation(): Promise<{ latitude: number; longitude: number; accuracy: number }>;
@@ -713,13 +712,6 @@ export function ChatArea() {
             <div className="shivam-dashboard-layout">
 
               <div className="shivam-dashboard-right">
-                <div
-                  className="shivam-core-ball-stage"
-                  aria-label="SHIVAM 3D reactor core"
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 'clamp(190px, 30vh, 280px)', padding: '4px 0 10px', overflow: 'hidden' }}
-                >
-                  <ShivamReactor3D state={voiceState} />
-                </div>
                 <div className="shivam-dashboard-panel">
                   <div className="shivam-panel-title">▥ System Overview</div>
             <div className="shivam-glass-hud" aria-label="SHIVAM live device telemetry">
