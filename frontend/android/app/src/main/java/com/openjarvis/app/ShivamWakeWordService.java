@@ -34,6 +34,12 @@ public class ShivamWakeWordService extends Service {
                 CHANNEL, "SHIVAM Wake Word", NotificationManager.IMPORTANCE_LOW
             );
             channel.setDescription("SHIVAM Offline Wake Word");
+            // Keep the always-on wake-word service completely silent.
+            channel.setSound(null, null);
+            channel.enableVibration(false);
+            channel.setVibrationPattern(new long[0]);
+            channel.enableLights(false);
+            channel.setShowBadge(false);
             getSystemService(NotificationManager.class).createNotificationChannel(channel);
         }
     }
