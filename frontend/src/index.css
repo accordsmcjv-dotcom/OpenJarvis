@@ -2932,3 +2932,105 @@ button:disabled {
 @keyframes shivam-reactor-pulse { 0%,100% { transform:scale(.94); opacity:.86; } 50% { transform:scale(1.08); opacity:1; } }
 @media (max-width:760px) { .shivam-reactor-3d { height:clamp(205px,29vh,265px); } .shivam-reactor-stage { width:min(72vw,250px); } }
 @media (prefers-reduced-motion:reduce) { .shivam-reactor-ring,.shivam-reactor-core-glow { animation:none !important; } }
+
+
+/* JARVIS-inspired SHIVAM composition: live diagnostics | central reactor | unchanged glass panel. */
+@media (min-width: 761px) {
+  .shivam-dashboard-layout {
+    display:grid !important;
+    grid-template-columns:minmax(190px,.82fr) minmax(320px,1.42fr) minmax(300px,1.08fr) !important;
+    grid-template-areas:"nav reactor glass" !important;
+    align-items:stretch !important;
+    gap:clamp(12px,1.5vw,22px) !important;
+    width:100% !important;
+    min-height:0 !important;
+  }
+  .shivam-dashboard-right { display:contents !important; }
+  .shivam-nav-rail { grid-area:nav !important; }
+  .shivam-reactor-3d {
+    grid-area:reactor !important;
+    align-self:center !important;
+    width:100% !important;
+    max-width:none !important;
+    height:clamp(330px,48vh,590px) !important;
+    min-height:320px !important;
+    margin:0 !important;
+    border-radius:50% !important;
+    overflow:visible !important;
+    background:radial-gradient(ellipse at 50% 48%,rgba(0,139,255,.25),rgba(2,13,34,.38) 54%,transparent 76%) !important;
+    box-shadow:inset 0 0 55px rgba(0,153,255,.12),0 0 45px rgba(0,116,255,.16) !important;
+  }
+  .shivam-reactor-stage { width:min(92%,520px) !important; }
+  .shivam-reactor-3d-label { bottom:2px !important; }
+  .shivam-dashboard-panel {
+    grid-area:glass !important;
+    align-self:stretch !important;
+    width:100% !important;
+    max-height:min(72vh,760px) !important;
+    overflow-y:auto !important;
+    scrollbar-width:thin;
+  }
+  .shivam-diagnostics-card {
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding:12px 10px;
+    border:1px solid rgba(66,190,245,.34);
+    border-radius:12px;
+    background:linear-gradient(150deg,rgba(11,49,76,.72),rgba(3,12,24,.9));
+    box-shadow:inset 0 1px rgba(255,255,255,.08),0 0 16px rgba(0,142,220,.10);
+    text-align:left;
+  }
+  .shivam-diagnostics-heading {
+    display:flex; align-items:center; gap:8px;
+    padding-bottom:8px;
+    border-bottom:1px solid rgba(91,205,255,.22);
+    color:#8bdfff;
+    font:600 9px var(--font-hud);
+    letter-spacing:.12em;
+  }
+  .shivam-diagnostics-heading span { color:#46cfff; font-size:15px; }
+  .shivam-diagnostic-row {
+    display:flex; justify-content:space-between; align-items:center; gap:6px;
+    color:rgba(160,209,231,.7);
+    font:8px var(--font-hud);
+    letter-spacing:.04em;
+  }
+  .shivam-diagnostic-row b {
+    color:#c8f1ff; font-size:9px; font-weight:600; text-align:right;
+  }
+}
+@media (max-width:760px) {
+  .shivam-dashboard-layout {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    gap:10px !important;
+  }
+  .shivam-dashboard-right { display:contents !important; }
+  .shivam-reactor-3d { order:1 !important; width:100% !important; margin:0 auto !important; }
+  .shivam-dashboard-panel { order:2 !important; max-height:none !important; overflow:visible !important; }
+  .shivam-nav-rail { order:3 !important; }
+  .shivam-diagnostics-card {
+    grid-column:1/-1;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px 10px;
+    width:100%;
+    padding:9px;
+    border:1px solid rgba(66,190,245,.34);
+    border-radius:10px;
+    background:linear-gradient(150deg,rgba(11,49,76,.72),rgba(3,12,24,.9));
+    text-align:left;
+  }
+  .shivam-diagnostics-heading { grid-column:1/-1; color:#8bdfff; font:600 8px var(--font-hud); letter-spacing:.1em; }
+  .shivam-diagnostic-row { display:flex; justify-content:space-between; gap:4px; color:rgba(160,209,231,.7); font:7px var(--font-hud); }
+  .shivam-diagnostic-row b { color:#c8f1ff; font-size:8px; font-weight:600; text-align:right; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .shivam-reactor-3d, .shivam-reactor-stage, .shivam-reactor-ring, .shivam-reactor-core-glow {
+    animation:none !important;
+    transition:none !important;
+  }
+}
