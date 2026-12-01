@@ -9,6 +9,13 @@ import android.os.Handler;
 import android.os.Looper;
 import com.getcapacitor.BridgeActivity;
 
+import com.chaquo.python.Python;
+import com.chaquo.python.android.AndroidPlatform;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.IOException;
+
 public class MainActivity extends BridgeActivity {
     private static final int SHIVAM_PERMISSION_REQUEST = 7401;
 
@@ -21,6 +28,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ShivamDevicePlugin.class);
         registerPlugin(SiteReminderPlugin.class);
         super.onCreate(savedInstanceState);
+        startEmbeddedBackend();
         Intent launchIntent = getIntent();
         boolean launchedByWakeWord = launchIntent != null
                 && "com.openjarvis.app.SHIVAM_WAKE".equals(launchIntent.getAction());
@@ -104,4 +112,65 @@ public class MainActivity extends BridgeActivity {
             );
         }
     }
+
+    private void startEmbeddedBackend() {
+        new Thread(() -> {
+            try {
+                File staticDir = new File(getFilesDir(), "shivam-static");
+                File dataDir = new File(getFilesDir(), "shivam-data");
+
+                int version = BuildConfig.VERSION_CODE;
+                android.content.SharedPreferences prefs =
+                    getSharedPreferences("shivam_backend", MODE_PRIVATE);
+
+                if (prefs.getInt("static_version", -1) != version) {
+                    copyAssetTree("shivam-static", staticDir);
+                    prefs.edit().putInt("static_version", version).apply();
+                }
+
+                if (!Python.isStarted()) {
+                    Python.start(new AndroidPlatform(getApplicationContext()));
+                }
+
+                Python.getInstance()
+                    .getModule("shivam_server")
+                    .callAttr("start_server",
+                        dataDir.getAbsolutePath(),
+                        staticDir.getAbsolutePath());
+
+                android.util.Log.i("SHIVAM", "Embedded Python server started");
+            } catch (Throwable error) {
+                android.util.Log.e("SHIVAM", "Embedded backend startup failed", error);
+            }
+        }, "SHIVAM-Python-Startup").start();
+    }
+
+    private void copyAssetTree(String assetPath, File destination)
+            throws IOException {
+        String[] children = getAssets().list(assetPath);
+
+        if (children != null && children.length > 0) {
+            if (!destination.exists() && !destination.mkdirs()) {
+                throw new IOException("Cannot create " + destination);
+            }
+            for (String child : children) {
+                copyAssetTree(assetPath + "/" + child,
+                    new File(destination, child));
+            }
+        } else {
+            File parent = destination.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                throw new IOException("Cannot create " + parent);
+            }
+            try (InputStream in = getAssets().open(assetPath);
+                 FileOutputStream out = new FileOutputStream(destination)) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, count);
+                }
+            }
+        }
+    }
+
 }

@@ -9,6 +9,8 @@ import android.os.Looper;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 
 import androidx.core.content.ContextCompat;
 
@@ -19,6 +21,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.util.ArrayList;
+import java.util.Locale;
 
 @CapacitorPlugin(name = "ShivamWakeWord")
 public class ShivamWakeWordPlugin extends Plugin {
@@ -243,6 +246,76 @@ public class ShivamWakeWordPlugin extends Plugin {
         if (pending != null) {
             pending.reject("SHIVAM आवाज सेवा बंद झाली.");
         }
+        if (shivamTts != null) { shivamTts.stop(); shivamTts.shutdown(); shivamTts = null; }
+        if (activeTtsCall != null) { activeTtsCall.reject("SHIVAM आवाज सेवा बंद झाली."); activeTtsCall = null; }
         super.handleOnDestroy();
+    }
+
+    private TextToSpeech shivamTts;
+    private PluginCall activeTtsCall;
+    private String activeUtteranceId;
+
+    @PluginMethod
+    public void speakText(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (activeTtsCall != null) activeTtsCall.reject("मागील आवाज थांबवला.");
+            if (shivamTts != null) shivamTts.stop();
+            activeTtsCall = call;
+            activeUtteranceId = call.getString("utteranceId", "shivam-" + System.currentTimeMillis());
+            if (shivamTts == null) {
+                shivamTts = new TextToSpeech(getContext(), status -> {
+                    if (status != TextToSpeech.SUCCESS) {
+                        PluginCall p = activeTtsCall; activeTtsCall = null;
+                        if (p != null) p.reject("Android आवाज सेवा सुरू झाली नाही.");
+                        return;
+                    }
+                    shivamTts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                        @Override public void onStart(String id) {}
+                        @Override public void onDone(String id) {
+                            getActivity().runOnUiThread(() -> {
+                                if (activeTtsCall != null && id.equals(activeUtteranceId)) {
+                                    activeTtsCall.resolve(); activeTtsCall = null;
+                                }
+                            });
+                        }
+                        @Override public void onError(String id) {
+                            getActivity().runOnUiThread(() -> {
+                                if (activeTtsCall != null && id.equals(activeUtteranceId)) {
+                                    activeTtsCall.reject("मराठी आवाज तयार करताना त्रुटी आली.");
+                                    activeTtsCall = null;
+                                }
+                            });
+                        }
+                    });
+                    speakPendingText();
+                });
+            } else speakPendingText();
+        });
+    }
+
+    private void speakPendingText() {
+        PluginCall p = activeTtsCall;
+        if (p == null || shivamTts == null) return;
+        String text = p.getString("text", "");
+        if (text.trim().isEmpty()) { activeTtsCall = null; p.reject("मजकूर उपलब्ध नाही."); return; }
+        int lang = shivamTts.setLanguage(new Locale("mr", "IN"));
+        if (lang == TextToSpeech.LANG_MISSING_DATA || lang == TextToSpeech.LANG_NOT_SUPPORTED) {
+            activeTtsCall = null;
+            p.reject("फोनमध्ये मराठी आवाज उपलब्ध नाही. Android सेटिंग्जमधून Marathi voice डाउनलोड करा.");
+            return;
+        }
+        shivamTts.setSpeechRate(1.0f);
+        if (shivamTts.speak(text, TextToSpeech.QUEUE_FLUSH, null, activeUtteranceId) == TextToSpeech.ERROR) {
+            activeTtsCall = null; p.reject("मराठी आवाज सुरू करता आला नाही.");
+        }
+    }
+
+    @PluginMethod
+    public void stopSpeaking(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            if (shivamTts != null) shivamTts.stop();
+            if (activeTtsCall != null) { activeTtsCall.resolve(); activeTtsCall = null; }
+            call.resolve();
+        });
     }
 }

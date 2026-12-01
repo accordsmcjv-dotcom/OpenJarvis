@@ -1,4 +1,11 @@
 import { create } from 'zustand';
+import { Capacitor, registerPlugin } from '@capacitor/core';
+
+interface NativeTtsApi {
+  speakText(options: { text: string; utteranceId: string }): Promise<void>;
+  stopSpeaking(): Promise<void>;
+}
+const NativeTts = registerPlugin<NativeTtsApi>('ShivamWakeWord');
 import { synthesizeSpeech, fetchTtsHealth } from './api';
 import { toSpeakableText } from './message-text';
 
