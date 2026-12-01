@@ -61,6 +61,16 @@ export function ChatArea() {
   const [installedApps, setInstalledApps] = useState<Array<{ name: string; packageName: string }>>([]);
   const [appDrawerLoading, setAppDrawerLoading] = useState(false);
   const [appDrawerError, setAppDrawerError] = useState('');
+  const [favoriteApps, setFavoriteApps] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('shivam_app_favorites') || '[]'); } catch { return []; }
+  });
+  const toggleFavoriteApp = (packageName: string) => {
+    setFavoriteApps((current) => {
+      const next = current.includes(packageName) ? current.filter((p) => p !== packageName) : [...current, packageName];
+      try { localStorage.setItem('shivam_app_favorites', JSON.stringify(next)); } catch { /* storage may be unavailable */ }
+      return next;
+    });
+  };
   const openAppDrawer = async () => {
     setAppDrawerOpen(true);
     if (!Capacitor.isNativePlatform()) { setAppDrawerError('ही सुविधा Android अॅपमध्ये उपलब्ध आहे.'); return; }
@@ -820,11 +830,14 @@ export function ChatArea() {
                 {appDrawerLoading ? <div className="text-center py-10 opacity-70">अॅप्सची यादी आणत आहे…</div>
                   : appDrawerError ? <div role="alert" className="text-center py-6 text-sm">{appDrawerError}</div>
                   : <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 overflow-y-auto pb-6">
-                    {installedApps.filter((app) => app.name.toLocaleLowerCase().includes(appDrawerSearch.toLocaleLowerCase())).map((app) => (
-                      <button key={app.packageName} type="button" onClick={() => void launchInstalledApp(app.packageName)} className="min-h-24 rounded-xl flex flex-col items-center justify-center gap-2 p-2 text-center" style={{ background: 'rgba(50,130,190,.13)', border: '1px solid rgba(110,200,255,.17)' }}>
-                        <span className="flex items-center justify-center rounded-2xl w-11 h-11 text-xl font-semibold" style={{ background: 'linear-gradient(145deg,#168bcb,#06345f)', boxShadow: '0 0 18px rgba(0,170,255,.25)' }}>{app.name.trim().charAt(0).toUpperCase()}</span>
-                        <span className="text-xs leading-tight break-words">{app.name}</span>
-                      </button>
+                    {installedApps.filter((app) => app.name.toLocaleLowerCase().includes(appDrawerSearch.toLocaleLowerCase())).slice().sort((a, b) => Number(favoriteApps.includes(b.packageName)) - Number(favoriteApps.includes(a.packageName)) || a.name.localeCompare(b.name, 'mr')).map((app) => (
+                      <div key={app.packageName} className="min-h-24 rounded-xl relative flex flex-col items-center justify-center gap-2 p-2 text-center" style={{ background: 'rgba(50,130,190,.13)', border: '1px solid rgba(110,200,255,.17)' }}>
+                        <button type="button" onClick={() => void launchInstalledApp(app.packageName)} className="flex flex-col items-center justify-center gap-2 w-full">
+                          <span className="flex items-center justify-center rounded-2xl w-11 h-11 text-xl font-semibold" style={{ background: 'linear-gradient(145deg,#168bcb,#06345f)', boxShadow: '0 0 18px rgba(0,170,255,.25)' }}>{app.name.trim().charAt(0).toUpperCase()}</span>
+                          <span className="text-xs leading-tight break-words">{app.name}</span>
+                        </button>
+                        <button type="button" onClick={() => toggleFavoriteApp(app.packageName)} className="absolute top-1 right-1 rounded-full p-1" aria-label={favoriteApps.includes(app.packageName) ? 'आवडते अॅप काढा' : 'आवडते अॅप जोडा'} title={favoriteApps.includes(app.packageName) ? 'आवडते अॅप काढा' : 'आवडते अॅप जोडा'} style={{ color: favoriteApps.includes(app.packageName) ? '#ffd86b' : 'rgba(230,245,255,.65)' }}>{favoriteApps.includes(app.packageName) ? '★' : '☆'}</button>
+                      </div>
                     ))}
                   </div>}
               </div>
