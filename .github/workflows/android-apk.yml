@@ -93,7 +93,7 @@ jobs:
           ./gradlew ":app:compile${EDITION^}DebugJavaWithJavac"
 
       - name: Build APK
-        if: inputs.build_mode == 'apk' || github.event_name == 'push'
+        if: github.event_name == 'workflow_dispatch' && inputs.build_mode == 'apk'
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition || 'full' }}
