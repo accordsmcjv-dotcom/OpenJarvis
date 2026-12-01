@@ -2781,7 +2781,12 @@ class JarvisAPI(BaseHTTPRequestHandler):
         elif self.path == "/v1/models":
             api_key = os.getenv("OPENROUTER_API_KEY")
             if not api_key:
-                self.send_json(401, {"error": "OpenRouter API key not configured"})
+                cached = load_json(MODELS_CACHE_FILE, None)
+                if isinstance(cached, dict) and isinstance(cached.get("data"), list) and cached["data"]:
+                    print("[SHIVAM] OpenRouter API Key उपलब्ध नाही; जतन केलेली Model List वापरत आहे.")
+                    self.send_json(200, cached)
+                else:
+                    self.send_json(401, {"error": "OpenRouter API key not configured and no cached model catalog is available"})
                 return
             try:
                 response = httpx.get(
