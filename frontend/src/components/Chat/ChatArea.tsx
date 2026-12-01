@@ -62,7 +62,10 @@ export function ChatArea() {
   const [appDrawerLoading, setAppDrawerLoading] = useState(false);
   const [appDrawerError, setAppDrawerError] = useState('');
   const [favoriteApps, setFavoriteApps] = useState<string[]>(() => {
-    try { return JSON.parse(localStorage.getItem('shivam_app_favorites') || '[]'); } catch { return []; }
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem('shivam_app_favorites') || '[]');
+      return Array.isArray(saved) ? saved.filter((item): item is string => typeof item === 'string' && item.length > 0) : [];
+    } catch { return []; }
   });
   const toggleFavoriteApp = (packageName: string) => {
     setFavoriteApps((current) => {
