@@ -96,6 +96,22 @@
 
         </activity>
 
+        <!-- Optional SHIVAM Home launcher: user chooses it explicitly in Android Home settings. -->
+        <activity-alias
+            android:name=".ShivamHomeLauncher"
+            android:targetActivity=".MainActivity"
+            android:label="@string/shivam_home_label"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
