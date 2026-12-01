@@ -2634,3 +2634,105 @@
   .shivam-core-ball-stage::after,
   .shivam-core-ball-stage .shivam-core-ball { animation:none !important; }
 }
+
+
+/* SHIVAM Reactor v2: visible 3D orbital rings and a live energy field. */
+@keyframes shivam-orbit-ring-a {
+  from { transform:translate(-50%,-50%) rotateX(72deg) rotateZ(0deg); }
+  to   { transform:translate(-50%,-50%) rotateX(72deg) rotateZ(360deg); }
+}
+@keyframes shivam-orbit-ring-b {
+  from { transform:translate(-50%,-50%) rotateY(68deg) rotateZ(0deg); }
+  to   { transform:translate(-50%,-50%) rotateY(68deg) rotateZ(-360deg); }
+}
+@keyframes shivam-core-breath-v2 {
+  0%,100% { filter:saturate(1.08) brightness(.96); }
+  50% { filter:saturate(1.42) brightness(1.18); }
+}
+@keyframes shivam-circuit-flow-v2 {
+  0% { background-position:0% 50%; opacity:.24; }
+  50% { background-position:100% 50%; opacity:.72; }
+  100% { background-position:200% 50%; opacity:.24; }
+}
+.shivam-core-ball-stage {
+  isolation:isolate !important;
+  perspective:1800px !important;
+  transform-style:preserve-3d !important;
+}
+.shivam-core-ball-stage::before {
+  transform:translateZ(-38px) rotateX(9deg) scale(1.07) !important;
+  filter:drop-shadow(0 9px 7px rgba(0,0,0,.9))
+         drop-shadow(0 0 8px rgba(65,225,255,.95))
+         drop-shadow(0 0 28px rgba(0,120,255,.72)) !important;
+  animation:shivam-pcb-energy 3.8s ease-in-out infinite !important;
+}
+.shivam-core-ball-stage::after {
+  background:
+    linear-gradient(110deg,transparent 0%,rgba(50,210,255,0) 35%,rgba(190,250,255,.48) 49%,rgba(0,145,255,.16) 54%,transparent 70%),
+    radial-gradient(circle at 8% 22%,rgba(145,245,255,.98) 0 2px,transparent 8px),
+    radial-gradient(circle at 92% 78%,rgba(145,245,255,.98) 0 2px,transparent 8px) !important;
+  background-size:220% 100%,100% 100%,100% 100% !important;
+  animation:shivam-circuit-flow-v2 5s linear infinite !important;
+  mix-blend-mode:screen;
+}
+.shivam-core-ball-stage .shivam-core-ball {
+  overflow:visible !important;
+  transform:translateZ(54px) !important;
+  animation:shivam-core-idle 3.6s ease-in-out infinite,
+            shivam-core-shell 3.6s ease-in-out infinite,
+            shivam-core-breath-v2 3.6s ease-in-out infinite !important;
+  box-shadow:
+    inset 0 6px 12px rgba(245,255,255,.82),
+    inset -24px -30px 42px rgba(0,5,30,.94),
+    inset 13px 11px 25px rgba(210,250,255,.44),
+    0 16px 22px rgba(0,0,0,.82),
+    0 0 13px rgba(135,245,255,1),
+    0 0 52px rgba(0,170,255,.98),
+    0 0 118px rgba(0,82,255,.68) !important;
+}
+.shivam-core-ball::before,
+.shivam-core-ball::after {
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:142%;
+  height:43%;
+  border-radius:50%;
+  pointer-events:none;
+  transform-style:preserve-3d;
+  z-index:2;
+}
+.shivam-core-ball::before {
+  border:2px solid rgba(104,231,255,.82);
+  border-left-color:rgba(7,94,190,.18);
+  border-right-color:rgba(198,251,255,.98);
+  box-shadow:0 0 7px rgba(114,236,255,.95),0 0 19px rgba(0,143,255,.82),inset 0 0 9px rgba(70,210,255,.62);
+  animation:shivam-orbit-ring-a 7s linear infinite;
+}
+.shivam-core-ball::after {
+  width:43%;
+  height:142%;
+  border:2px solid rgba(48,178,255,.76);
+  border-top-color:rgba(205,252,255,.98);
+  border-bottom-color:rgba(0,77,180,.22);
+  box-shadow:0 0 8px rgba(55,196,255,.9),0 0 20px rgba(0,108,255,.68);
+  animation:shivam-orbit-ring-b 9s linear infinite;
+}
+.shivam-core-ball-stage .shivam-core-plasma,
+.shivam-core-ball-stage .shivam-core-nucleus,
+.shivam-core-ball-stage .shivam-core-current {
+  z-index:3 !important;
+}
+@media (max-width:760px) {
+  .shivam-core-ball-stage { perspective:1250px !important; }
+  .shivam-core-ball-stage .shivam-core-ball { transform:translateZ(34px) !important; }
+  .shivam-core-ball::before { width:150%; height:45%; }
+  .shivam-core-ball::after { width:45%; height:150%; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .shivam-core-ball-stage::after,
+  .shivam-core-ball-stage .shivam-core-ball,
+  .shivam-core-ball::before,
+  .shivam-core-ball::after { animation:none !important; }
+}
