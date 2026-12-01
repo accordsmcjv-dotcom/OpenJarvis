@@ -37,11 +37,16 @@ public class MainActivity extends BridgeActivity {
 
     private void dispatchWakeIntent(Intent intent) {
         if (intent == null || !"com.openjarvis.app.SHIVAM_WAKE".equals(intent.getAction())) return;
-        // Wake the display when the wake word is detected, without bypassing the lock screen.
+        // Bring SHIVAM to the foreground over the keyguard so voice interaction
+        // can continue while the phone is locked. This does not unlock the device.
         if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true);
             setTurnScreenOn(true);
         } else {
-            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+            getWindow().addFlags(
+                android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            );
         }
         intent.setAction(Intent.ACTION_MAIN);
         new Handler(Looper.getMainLooper()).postDelayed(() -> { if (getBridge()!=null && getBridge().getWebView()!=null) getBridge().getWebView().evaluateJavascript("localStorage.setItem('shivam-wake-pending','1'); window.dispatchEvent(new Event('shivamWakeWord'))", null); }, 1100);
