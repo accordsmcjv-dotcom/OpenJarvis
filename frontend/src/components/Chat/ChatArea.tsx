@@ -81,6 +81,16 @@ export function ChatArea() {
     } catch (error) { setAppDrawerError(error instanceof Error ? error.message : 'अॅप्सची यादी मिळाली नाही.'); }
     finally { setAppDrawerLoading(false); }
   };
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let active = true;
+    void ShivamAppDrawer.getApps()
+      .then((result) => {
+        if (active) setInstalledApps(result.apps.slice().sort((a, b) => a.name.localeCompare(b.name, 'mr')));
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
   const launchInstalledApp = async (packageName: string) => {
     try { await ShivamAppDrawer.launchApp({ packageName }); }
     catch (error) { setAppDrawerError(error instanceof Error ? error.message : 'अॅप उघडता आले नाही.'); }
