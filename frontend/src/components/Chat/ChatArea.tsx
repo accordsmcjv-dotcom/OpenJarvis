@@ -808,6 +808,9 @@ export function ChatArea() {
               <nav className="shivam-side-card shivam-nav-rail" aria-label="SHIVAM मुख्य मेनू">
                 <button className="shivam-nav-chat" onClick={() => navigate('/dashboard')}><span>▤</span><b>Chat Dashboard</b></button>
                 <button onClick={() => void openAppDrawer()}><span>▦</span>सर्व अॅप्स</button>
+                {favoriteApps.length > 0 && installedApps.filter((app) => favoriteApps.includes(app.packageName)).map((app) => (
+                  <button key={app.packageName} onClick={() => void launchInstalledApp(app.packageName)} title={app.name}><span style={{ color: '#ffd86b' }}>★</span>{app.name}</button>
+                ))}
                 <div className="shivam-nav-divider" />
                 <button onClick={() => navigate('/dashboard')}><span>♡</span>Self Health</button>
                 <button onClick={() => navigate('/dashboard')}><span>◎</span>Attention</button>
