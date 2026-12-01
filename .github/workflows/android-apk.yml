@@ -84,7 +84,7 @@ jobs:
         run: npx --yes --package=@capacitor/cli@8.6.0 cap sync android
 
       - name: Compile Java only (no APK)
-        if: inputs.build_mode == 'compile_only'
+        if: inputs.build_mode == 'compile_only' || github.event_name == 'push'
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition || 'full' }}
@@ -93,7 +93,7 @@ jobs:
           ./gradlew ":app:compile${EDITION^}DebugJavaWithJavac"
 
       - name: Build APK
-        if: inputs.build_mode == 'apk' || github.event_name == 'push'
+        if: inputs.build_mode == 'apk'
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition || 'full' }}
