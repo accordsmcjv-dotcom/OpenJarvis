@@ -90,6 +90,10 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
   autoSpokenId: null,
 
   ensureHealth: () => {
+    if (Capacitor.getPlatform() === 'android') {
+      set({ available: true });
+      return Promise.resolve();
+    }
     if (healthProbe) return healthProbe;
     healthProbe = fetchTtsHealth()
       .then((health) => {
@@ -115,6 +119,24 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
     const mine = token;
     teardown();
     set({ state: 'loading', speakingId: id, error: null, errorId: null });
+
+    if (Capacitor.getPlatform() === 'android') {
+      try {
+        await NativeTts.speakText({ text: trimmed, utteranceId: id });
+        if (mine !== token) return;
+        set({ state: 'idle', speakingId: null });
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('shivamTtsFinished'));
+      } catch (err) {
+        if (mine !== token) return;
+        set({
+          state: 'idle', speakingId: null,
+          error: err instanceof Error ? err.message : 'मराठी आवाज सुरू करता आला नाही.',
+          errorId: id,
+        });
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('shivamTtsFinished'));
+      }
+      return;
+    }
 
     const ac = new AbortController();
     controller = ac;
@@ -160,6 +182,7 @@ export const useTtsStore = create<TtsStore>((set, get) => ({
   stop: () => {
     token += 1;
     teardown();
+    if (Capacitor.getPlatform() === 'android') void NativeTts.stopSpeaking().catch(() => {});
     set({ state: 'idle', speakingId: null, error: null, errorId: null });
   },
 }));
