@@ -2819,3 +2819,44 @@
 @media (prefers-reduced-motion: reduce) {
   .shivam-reactor-3d-canvas { animation: none !important; }
 }
+
+
+/* Minimal voice-wave identity in place of the removed reactor */
+.shivam-voice-wave-hero {
+  width:min(100%,560px); min-height:clamp(108px,18vh,154px);
+  margin:clamp(8px,2vh,18px) auto clamp(12px,2.5vh,22px);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:15px; border:1px solid rgba(76,205,255,.12); border-radius:18px;
+  background:linear-gradient(135deg,rgba(14,91,133,.12),rgba(3,18,38,.16));
+  box-shadow:inset 0 0 32px rgba(34,211,238,.035),0 0 28px rgba(0,145,205,.045);
+}
+.shivam-voice-wave-hero-bars {
+  width:min(82%,440px); height:66px; display:flex; align-items:center;
+  justify-content:center; gap:clamp(2px,.55vw,5px);
+}
+.shivam-voice-wave-hero-bars span {
+  display:block; flex:1 1 0; max-width:7px; min-width:2px; border-radius:99px;
+  background:linear-gradient(180deg,#b8f5ff 0%,#43d8f4 48%,#168bc8 100%);
+  box-shadow:0 0 9px rgba(34,211,238,.42);
+  transform:scaleY(.72); transform-origin:center;
+}
+.shivam-voice-wave-caption {
+  color:rgba(145,224,246,.62); font:8px var(--font-hud);
+  letter-spacing:.34em; text-align:center;
+}
+.shivam-voice-wave-listening .shivam-voice-wave-hero-bars span,
+.shivam-voice-wave-speaking .shivam-voice-wave-hero-bars span {
+  animation:shivam-hero-wave 680ms ease-in-out infinite alternate;
+}
+.shivam-voice-wave-thinking .shivam-voice-wave-hero-bars span,
+.shivam-voice-wave-executing .shivam-voice-wave-hero-bars span {
+  animation:shivam-hero-wave 460ms ease-in-out infinite alternate;
+}
+.shivam-voice-wave-speaking .shivam-voice-wave-hero-bars span { animation-duration:360ms; }
+@keyframes shivam-hero-wave {
+  from { transform:scaleY(.28); opacity:.58; }
+  to { transform:scaleY(1); opacity:1; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .shivam-voice-wave-hero-bars span { animation:none !important; transform:scaleY(.62); }
+}
