@@ -2898,3 +2898,37 @@ button:disabled {
     transition:none !important;
   }
 }
+
+
+/* Cinematic 3D SHIVAM reactor: layered holographic rings and a luminous core. */
+.shivam-reactor-3d {
+  position:relative; width:min(100%,560px); height:clamp(220px,34vh,330px);
+  min-height:210px; margin:clamp(8px,2vh,18px) auto clamp(12px,2.5vh,22px);
+  overflow:hidden; isolation:isolate; display:grid; place-items:center;
+  border:1px solid rgba(65,190,255,.18); border-radius:22px;
+  background:radial-gradient(ellipse at 50% 48%,rgba(0,111,255,.19),rgba(2,15,38,.52) 48%,rgba(1,7,22,.72));
+  box-shadow:inset 0 0 45px rgba(0,153,255,.10),0 0 32px rgba(0,116,255,.12);
+}
+.shivam-reactor-stage { position:relative; width:min(76vw,300px); aspect-ratio:1; display:grid; place-items:center; transform-style:preserve-3d; perspective:900px; }
+.shivam-reactor-ring,.shivam-reactor-energy-orbit {
+  position:absolute; left:50%; top:50%; border-radius:50%; transform-style:preserve-3d;
+  border:2px solid rgba(43,190,255,.72); box-shadow:0 0 10px rgba(0,173,255,.75),inset 0 0 12px rgba(0,153,255,.42);
+}
+.shivam-reactor-ring-outer { width:100%; height:38%; transform:translate(-50%,-50%) rotateX(70deg); animation:shivam-reactor-spin 13s linear infinite; }
+.shivam-reactor-ring-mid { width:83%; height:54%; transform:translate(-50%,-50%) rotateX(70deg) rotateZ(58deg); border-color:rgba(255,173,75,.8); animation:shivam-reactor-spin-reverse 10s linear infinite; }
+.shivam-reactor-ring-inner { width:67%; height:67%; transform:translate(-50%,-50%) rotateY(68deg); border-color:rgba(91,222,255,.72); animation:shivam-reactor-spin 16s linear infinite; }
+.shivam-reactor-energy-orbit { width:112%; height:25%; transform:translate(-50%,-50%) rotateX(72deg) rotateZ(-22deg); border-color:rgba(0,128,255,.65); border-width:5px; filter:blur(.2px); }
+.shivam-reactor-core-glow { position:absolute; width:43%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 38% 32%,#e4ffff 0%,#55dfff 10%,#087be8 35%,#031a50 68%,transparent 74%); box-shadow:0 0 24px 10px rgba(0,162,255,.52),0 0 75px 24px rgba(0,95,255,.24); animation:shivam-reactor-pulse 2.8s ease-in-out infinite; }
+.shivam-reactor-core { position:absolute; display:flex; flex-direction:column; align-items:center; gap:4px; color:#f2fcff; text-align:center; text-shadow:0 0 12px #16baff,0 0 28px #087fff; }
+.shivam-reactor-core b { font:800 clamp(19px,4vw,30px)/1 var(--font-hud); letter-spacing:.1em; }
+.shivam-reactor-core small { color:#b9eaff; font:600 7px var(--font-hud); letter-spacing:.22em; }
+.shivam-reactor-core i { color:#48e5ff; font:italic 30px/1 sans-serif; }
+.shivam-reactor-scanline { position:absolute; inset:8%; border-radius:50%; background:linear-gradient(transparent 48%,rgba(95,226,255,.22) 50%,transparent 52%); background-size:100% 9px; opacity:.42; mask-image:radial-gradient(circle,#000 40%,transparent 73%); }
+.shivam-reactor-3d-label { position:absolute; bottom:10px; left:0; right:0; text-align:center; color:rgba(153,226,255,.75); font:600 8px var(--font-hud); letter-spacing:.2em; text-shadow:0 0 12px rgba(0,174,255,.8); }
+.shivam-reactor-state-listening .shivam-reactor-core-glow,.shivam-reactor-state-speaking .shivam-reactor-core-glow { animation-duration:1s; box-shadow:0 0 34px 14px rgba(0,210,255,.68),0 0 95px 28px rgba(0,95,255,.34); }
+.shivam-reactor-state-thinking .shivam-reactor-ring-mid,.shivam-reactor-state-executing .shivam-reactor-ring-mid { animation-duration:3s; }
+@keyframes shivam-reactor-spin { to { transform:translate(-50%,-50%) rotateX(70deg) rotateZ(360deg); } }
+@keyframes shivam-reactor-spin-reverse { to { transform:translate(-50%,-50%) rotateX(70deg) rotateZ(-302deg); } }
+@keyframes shivam-reactor-pulse { 0%,100% { transform:scale(.94); opacity:.86; } 50% { transform:scale(1.08); opacity:1; } }
+@media (max-width:760px) { .shivam-reactor-3d { height:clamp(205px,29vh,265px); } .shivam-reactor-stage { width:min(72vw,250px); } }
+@media (prefers-reduced-motion:reduce) { .shivam-reactor-ring,.shivam-reactor-core-glow { animation:none !important; } }
