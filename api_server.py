@@ -2779,19 +2779,14 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "message": "SHIVAM API Server चालू आहे."
             })
         elif self.path == "/v1/models":
-            api_key = os.getenv("OPENROUTER_API_KEY")
-            if not api_key:
-                cached = load_json(MODELS_CACHE_FILE, None)
-                if isinstance(cached, dict) and isinstance(cached.get("data"), list) and cached["data"]:
-                    print("[SHIVAM] OpenRouter API Key उपलब्ध नाही; जतन केलेली Model List वापरत आहे.")
-                    self.send_json(200, cached)
-                else:
-                    self.send_json(401, {"error": "OpenRouter API key not configured and no cached model catalog is available"})
-                return
+            # The public OpenRouter model catalogue can be fetched without an API key.
+            # A key is still required separately for chat/completion inference.
+            api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
             try:
+                headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
                 response = httpx.get(
                     "https://openrouter.ai/api/v1/models",
-                    headers={"Authorization": f"Bearer {api_key}"},
+                    headers=headers,
                     timeout=30
                 )
                 response.raise_for_status()
