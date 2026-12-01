@@ -33,86 +33,30 @@
         android:layout_marginTop="18dp"
         android:layout_marginBottom="18dp">
 
-        <ImageView
-            android:layout_width="210dp"
-            android:layout_height="84dp"
-            android:layout_gravity="center"
-            android:rotation="-24"
-            android:src="@drawable/shivam_widget_orbit"
-            android:contentDescription="@null" />
-        <ImageView
-            android:layout_width="190dp"
-            android:layout_height="100dp"
-            android:layout_gravity="center"
-            android:rotation="58"
-            android:src="@drawable/shivam_widget_orbit"
-            android:contentDescription="@null" />
-        <ImageView
-            android:layout_width="166dp"
-            android:layout_height="124dp"
-            android:layout_gravity="center"
-            android:rotation="-66"
-            android:src="@drawable/shivam_widget_orbit"
-            android:contentDescription="@null" />
-        <ImageView
-            android:layout_width="224dp"
-            android:layout_height="64dp"
-            android:layout_gravity="center"
-            android:rotation="12"
-            android:src="@drawable/shivam_widget_orbit"
-            android:contentDescription="@null" />
-
-        <ImageView
-            android:layout_width="78dp"
-            android:layout_height="78dp"
-            android:layout_gravity="center"
-            android:src="@drawable/shivam_widget_earth"
-            android:contentDescription="@null" />
-
-        <ImageView
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:layout_gravity="center"
-            android:translationX="92dp"
-            android:translationY="-25dp"
-            android:src="@drawable/shivam_widget_satellite"
-            android:contentDescription="@null" />
-        <ImageView
-            android:layout_width="9dp"
-            android:layout_height="9dp"
-            android:layout_gravity="center"
-            android:translationX="-80dp"
-            android:translationY="38dp"
-            android:src="@drawable/shivam_widget_satellite"
-            android:contentDescription="@null" />
-        <ImageView
-            android:layout_width="8dp"
-            android:layout_height="8dp"
-            android:layout_gravity="center"
-            android:translationX="30dp"
-            android:translationY="54dp"
-            android:src="@drawable/shivam_widget_satellite"
-            android:contentDescription="@null" />
-        <ImageView
-            android:layout_width="8dp"
-            android:layout_height="8dp"
-            android:layout_gravity="center"
-            android:translationX="-46dp"
-            android:translationY="-56dp"
-            android:src="@drawable/shivam_widget_satellite"
-            android:contentDescription="@null" />
+        <ImageView android:layout_width="210dp" android:layout_height="84dp" android:layout_gravity="center" android:rotation="-24" android:src="@drawable/shivam_widget_orbit" android:contentDescription="@null" />
+        <ImageView android:layout_width="190dp" android:layout_height="100dp" android:layout_gravity="center" android:rotation="58" android:src="@drawable/shivam_widget_orbit" android:contentDescription="@null" />
+        <ImageView android:layout_width="166dp" android:layout_height="124dp" android:layout_gravity="center" android:rotation="-66" android:src="@drawable/shivam_widget_orbit" android:contentDescription="@null" />
+        <ImageView android:layout_width="224dp" android:layout_height="64dp" android:layout_gravity="center" android:rotation="12" android:src="@drawable/shivam_widget_orbit" android:contentDescription="@null" />
+        <ImageView android:layout_width="78dp" android:layout_height="78dp" android:layout_gravity="center" android:src="@drawable/shivam_widget_earth" android:contentDescription="@null" />
+        <ImageView android:layout_width="10dp" android:layout_height="10dp" android:layout_gravity="center" android:translationX="92dp" android:translationY="-25dp" android:src="@drawable/shivam_widget_satellite" android:contentDescription="@null" />
+        <ImageView android:layout_width="9dp" android:layout_height="9dp" android:layout_gravity="center" android:translationX="-80dp" android:translationY="38dp" android:src="@drawable/shivam_widget_satellite" android:contentDescription="@null" />
+        <ImageView android:layout_width="8dp" android:layout_height="8dp" android:layout_gravity="center" android:translationX="30dp" android:translationY="54dp" android:src="@drawable/shivam_widget_satellite" android:contentDescription="@null" />
+        <ImageView android:layout_width="8dp" android:layout_height="8dp" android:layout_gravity="center" android:translationX="-46dp" android:translationY="-56dp" android:src="@drawable/shivam_widget_satellite" android:contentDescription="@null" />
     </FrameLayout>
 
     <TextView
+        android:id="@+id/shivam_widget_time"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|start"
-        android:text="TAP TO OPEN"
+        android:text="--:--"
         android:textColor="#9BDDF4"
-        android:textSize="8sp"
-        android:letterSpacing="0.16" />
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.12" />
 
     <TextView
+        android:id="@+id/shivam_widget_battery"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
