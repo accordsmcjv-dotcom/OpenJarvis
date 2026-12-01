@@ -797,6 +797,14 @@ export function ChatArea() {
                 </div>
               </div>
               <nav className="shivam-side-card shivam-nav-rail" aria-label="SHIVAM मुख्य मेनू">
+                <section className="shivam-diagnostics-card" aria-label="डिव्हाइस तपासणी">
+                  <div className="shivam-diagnostics-heading"><span>◈</span> SYSTEM DIAGNOSTICS</div>
+                  <div className="shivam-diagnostic-row"><span>BATTERY</span><b>{deviceTelemetry?.batteryPercent ?? batteryLevel ?? 'N/A'}{deviceTelemetry?.batteryPercent !== undefined || batteryLevel !== null ? '%' : ''}</b></div>
+                  <div className="shivam-diagnostic-row"><span>STORAGE FREE</span><b>{deviceTelemetry?.storageFreeGb !== undefined ? `${deviceTelemetry.storageFreeGb.toFixed(1)} GB` : 'N/A'}</b></div>
+                  <div className="shivam-diagnostic-row"><span>RAM AVAILABLE</span><b>{deviceTelemetry?.memoryAvailableGb !== undefined ? `${deviceTelemetry.memoryAvailableGb.toFixed(1)} GB` : 'N/A'}</b></div>
+                  <div className="shivam-diagnostic-row"><span>NETWORK</span><b>{networkOnline ? networkType.toUpperCase() : 'OFFLINE'}</b></div>
+                  <div className="shivam-diagnostic-row"><span>THERMAL</span><b>{deviceTelemetry?.thermalStatus ?? 'N/A'}</b></div>
+                </section>
                 <button className="shivam-nav-chat" onClick={() => navigate('/dashboard')}><span>▤</span><b>Chat Dashboard</b></button>
                 <button onClick={() => void openAppDrawer()}><span>▦</span>सर्व अॅप्स</button>
                 {favoriteApps.length > 0 && installedApps.filter((app) => favoriteApps.includes(app.packageName)).map((app) => (
