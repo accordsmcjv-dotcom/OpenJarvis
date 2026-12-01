@@ -55,6 +55,40 @@ def save_tool_credentials(data):
     os.replace(temp, TOOL_CREDENTIALS_FILE)
     os.chmod(TOOL_CREDENTIALS_FILE, 0o600)
 
+def get_openrouter_api_key():
+    """Load the existing OpenRouter key without exposing it in logs or responses."""
+    key = get_openrouter_api_key()
+    if key:
+        return key
+
+    credentials = load_tool_credentials()
+    candidates = [
+        credentials.get("OPENROUTER_API_KEY"),
+        credentials.get("openrouter", {}).get("OPENROUTER_API_KEY")
+        if isinstance(credentials.get("openrouter"), dict) else None,
+        credentials.get("openrouter", {}).get("api_key")
+        if isinstance(credentials.get("openrouter"), dict) else None,
+    ]
+    for candidate in candidates:
+        if isinstance(candidate, str) and candidate.strip():
+            return candidate.strip()
+
+    env_path = os.path.join(BASE_DIR, ".env")
+    try:
+        with open(env_path, "r", encoding="utf-8") as env_file:
+            for line in env_file:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                name, value = line.split("=", 1)
+                if name.strip() == "OPENROUTER_API_KEY":
+                    value = value.strip().strip("\\"").strip("'")
+                    if value:
+                        return value
+    except OSError:
+        pass
+    return ""
+
 def tavily_web_search(query, max_results=5):
     if not isinstance(query, str) or not query.strip() or len(query) > 500:
         raise ValueError("Search प्रश्न 1 ते 500 अक्षरांचा असावा.")
@@ -2663,7 +2697,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
             return
 
         if route == "/v1/self-health":
-            key_configured = bool(os.getenv("OPENROUTER_API_KEY", "").strip())
+            key_configured = bool(get_openrouter_api_key())
             checks = [
                 {"name": "API server", "status": "ok", "detail": "SHIVAM API चालू आहे."},
                 {"name": "OpenRouter configuration",
@@ -2781,7 +2815,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
         elif self.path == "/v1/models":
             # The public OpenRouter model catalogue can be fetched without an API key.
             # A key is still required separately for chat/completion inference.
-            api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+            api_key = get_openrouter_api_key()
             try:
                 headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
                 response = httpx.get(
@@ -2833,7 +2867,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
             })
         elif self.path == "/v1/cloud/status":
             self.send_json(200, {
-                "OPENROUTER_API_KEY": bool(os.getenv("OPENROUTER_API_KEY"))
+                "OPENROUTER_API_KEY": bool(get_openrouter_api_key())
             })
         elif self.path == "/v1/approvals/pending":
             now = datetime.datetime.now(datetime.timezone.utc)
@@ -3554,7 +3588,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     self.send_json(400, {"success": False, "error": "कृपया योग्य संदेश द्या."})
                     return
 
-                api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+                api_key = get_openrouter_api_key()
                 if not api_key:
                     self.send_json(503, {"success": False, "error": "AI सेवा उपलब्ध नाही."})
                     return
@@ -3862,7 +3896,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 if not isinstance(message, str) or not message.strip() or len(message) > 5000:
                     self.send_json(400, {"error": "संदेश 1 ते 5000 अक्षरांचा असावा."})
                     return
-                api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+                api_key = get_openrouter_api_key()
                 if not api_key:
                     self.send_json(503, {"error": "OpenRouter API key उपलब्ध नाही."})
                     return
@@ -4142,7 +4176,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 return
 
             request = json.loads(self.rfile.read(length))
-            api_key = os.getenv("OPENROUTER_API_KEY")
+            api_key = get_openrouter_api_key()
 
             if not api_key:
                 self.send_json(500, {"error": "OPENROUTER_API_KEY सेट केलेली नाही"})
