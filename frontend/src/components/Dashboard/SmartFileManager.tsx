@@ -21,7 +21,7 @@ export function SmartFileManager(){
   const size=(n:number)=>n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(2)} MB`;
   return <section className="hud-panel rounded-xl p-4 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div><h2 className="text-lg font-semibold">44. Intelligent File Manager</h2>
+      <div><h2 className="text-lg font-semibold">33. Intelligent File Manager</h2>
       <p className="text-xs opacity-70">फाइल शोधा आणि माहिती पाहा. हा विभाग Read-only आहे.</p></div>
       <span className="text-xs rounded-lg border px-2 py-1">🔒 सुरक्षित</span>
     </div>
