@@ -43,16 +43,17 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
-    @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); dispatchWakeIntent(intent); }
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        dispatchWakeIntent(intent);
+    }
 
-    private void dispatchWakeIntent(Intent intent) {
-        if (intent == null || !"com.openjarvis.app.SHIVAM_WAKE".equals(intent.getAction())) return;
-        // Remove the lock-screen fallback notification once SHIVAM receives the wake event.
-        android.app.NotificationManager notificationManager =
-                getSystemService(android.app.NotificationManager.class);
-        if (notificationManager != null) notificationManager.cancel(7403);
-        // Bring SHIVAM to the foreground over the keyguard so voice interaction
-        // can continue while the phone is locked. This does not unlock the device.
+    private void enableWakeScreenPresentation() {
+        // Apply this on both cold launch and onNewIntent. When MainActivity
+        // already exists in the background, Android delivers the wake event
+        // through onNewIntent rather than calling onCreate again.
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
@@ -62,6 +63,17 @@ public class MainActivity extends BridgeActivity {
                     | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
             );
         }
+    }
+
+    private void dispatchWakeIntent(Intent intent) {
+        if (intent == null || !"com.openjarvis.app.SHIVAM_WAKE".equals(intent.getAction())) return;
+        enableWakeScreenPresentation();
+        // Remove the lock-screen fallback notification once SHIVAM receives the wake event.
+        android.app.NotificationManager notificationManager =
+                getSystemService(android.app.NotificationManager.class);
+        if (notificationManager != null) notificationManager.cancel(7403);
+        // Show SHIVAM over the keyguard without bypassing the user's PIN,
+        // pattern, password, or biometric authentication.
         intent.setAction(Intent.ACTION_MAIN);
         new Handler(Looper.getMainLooper()).postDelayed(() -> { if (getBridge()!=null && getBridge().getWebView()!=null) getBridge().getWebView().evaluateJavascript("localStorage.setItem('shivam-wake-pending','1'); window.dispatchEvent(new Event('shivamWakeWord'))", null); }, 1100);
     }
