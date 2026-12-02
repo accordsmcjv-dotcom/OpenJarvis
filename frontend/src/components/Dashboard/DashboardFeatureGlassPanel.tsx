@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { BrainCircuit, BriefcaseBusiness, ShieldCheck, Cpu, Sparkles } from 'lucide-react';
 
-type Feature = { id: number; name: string; match?: string[] };
+type Feature = { id: number; name: string; match?: string[]; path?: string };
 type Group = { title: string; subtitle: string; icon: typeof BrainCircuit; features: Feature[] };
 
 const groups: Group[] = [
@@ -61,6 +62,27 @@ const groups: Group[] = [
     ],
   },
   {
+    title: 'अॅपमधील स्वतंत्र विभाग',
+    subtitle: 'प्रत्येक पृष्ठासाठी एकच बटण — पुनरावृत्ती नाही',
+    icon: Sparkles,
+    features: [
+      { id: 38, name: 'Chat', path: '/chat' },
+      { id: 39, name: 'Settings', path: '/settings' },
+      { id: 40, name: 'Get Started', path: '/get-started' },
+      { id: 41, name: 'Data Sources', path: '/data-sources' },
+      { id: 42, name: 'Agents', path: '/agents' },
+      { id: 43, name: 'Logs', path: '/logs' },
+      { id: 44, name: 'Notes', path: '/notes' },
+      { id: 45, name: 'Photo Editor', path: '/photo-editor' },
+      { id: 46, name: 'Smart Converter', path: '/smart-converter' },
+      { id: 47, name: 'Government Schemes', path: '/government-schemes' },
+      { id: 48, name: 'Site Reminders', path: '/site-reminders' },
+      { id: 49, name: 'Smart App Drawer', path: '/app-drawer' },
+      { id: 50, name: 'Site Management', path: '/site-management' },
+      { id: 51, name: 'Smart Calculator', path: '/smart-calculator' },
+    ],
+  },
+  {
     title: 'सिस्टम व संसाधन निरीक्षण',
     subtitle: 'ऊर्जा, खर्च आणि तांत्रिक तपासणी',
     icon: Cpu,
@@ -74,8 +96,13 @@ const groups: Group[] = [
 
 export function DashboardFeatureGlassPanel() {
   const [notice, setNotice] = useState('');
+  const navigate = useNavigate();
 
   const openFeature = (feature: Feature) => {
+    if (feature.path) {
+      navigate(feature.path);
+      return;
+    }
     const headings = Array.from(document.querySelectorAll<HTMLElement>('h2, h3, h4'));
     const candidates = feature.match || [feature.name];
     const target = headings.find((heading) => {
@@ -101,7 +128,7 @@ export function DashboardFeatureGlassPanel() {
           <h2>सर्व सुविधा — गटानुसार</h2>
           <p>हवी ती सुविधा निवडा</p>
         </div>
-        <span className="shivam-glass-count">37 MODULES</span>
+        <span className="shivam-glass-count">52 UNIQUE ITEMS</span>
       </div>
       <div className="shivam-glass-groups">
         {groups.map((group) => {
@@ -136,7 +163,7 @@ export function DashboardFeatureGlassPanel() {
         })}
       </div>
       <div className="shivam-glass-status" aria-live="polite">
-        <ShieldCheck size={14} /> {notice || 'बटण दाबल्यावर संबंधित विभागाकडे जाईल.'}
+        <ShieldCheck size={14} /> {notice || 'Dashboard हा सध्याचा विभाग आहे; बाकी सर्व पृष्ठे स्वतंत्र बटणांतून उघडतील.'}
       </div>
     </section>
   );
