@@ -63,6 +63,7 @@ export function Sidebar() {
     { path: '/notes', icon: StickyNote, label: 'Notes' },
     { path: '/photo-editor', icon: Image, label: 'Photo Studio' },
     { path: '/smart-converter', icon: Calculator, label: 'Smart Converter' },
+    { path: '/smart-calculator', icon: Calculator, label: 'Smart Calculator' },
     { path: '/government-schemes', icon: Landmark, label: 'Government Schemes' },
     { path: '/site-reminders', icon: CalendarDays, label: 'Site Reminder' },
     { path: '/data-sources', icon: Database, label: 'Data Sources' },
