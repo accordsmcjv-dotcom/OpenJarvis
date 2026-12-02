@@ -6,11 +6,13 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.Uri;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.Matrix;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import android.graphics.pdf.PdfRenderer;
@@ -59,6 +61,7 @@ public class ScreenUnderstandingPlugin extends Plugin {
     private boolean capturePdfPageImages = false;
     private final List<String> pdfPageImages = new ArrayList<>();
     private int pdfImageBytes = 0;
+    private boolean captureSelectedDrawingImage = false;
 
     @PluginMethod
     public void captureAndReadScreen(PluginCall call) {
@@ -91,6 +94,26 @@ public class ScreenUnderstandingPlugin extends Plugin {
         } catch (Exception e) {
             pendingCall = null;
             call.reject("फोटो निवडता आला नाही: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void pickDrawingImageAndRead(PluginCall call) {
+        if (pendingCall != null) {
+            call.reject("दुसरी वाचन विनंती आधीच सुरू आहे.");
+            return;
+        }
+        pendingCall = call;
+        captureSelectedDrawingImage = true;
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("image/*");
+        try {
+            startActivityForResult(call, picker, "drawingImagePermissionResult");
+        } catch (Exception e) {
+            captureSelectedDrawingImage = false;
+            pendingCall = null;
+            call.reject("Drawing फोटो निवडता आला नाही: " + e.getMessage());
         }
     }
 
@@ -383,6 +406,11 @@ public class ScreenUnderstandingPlugin extends Plugin {
     }
 
     @ActivityCallback
+    private void drawingImagePermissionResult(PluginCall call, ActivityResult result) {
+        imagePermissionResult(call, result);
+    }
+
+    @ActivityCallback
     private void imagePermissionResult(PluginCall call, ActivityResult result) {
         if (pendingCall == null) return;
         if (result == null || result.getResultCode() != android.app.Activity.RESULT_OK
@@ -415,7 +443,23 @@ public class ScreenUnderstandingPlugin extends Plugin {
                 }
                 JSObject response = new JSObject();
                 response.put("text", text);
-                response.put("message", "फोटोवरील मजकूर वाचला.");
+                response.put("message", captureSelectedDrawingImage ? "Drawing फोटो वाचला; प्रतिमा विश्लेषणासाठी जोडली." : "फोटोवरील मजकूर वाचला.");
+                if (captureSelectedDrawingImage) {
+                    captureSelectedDrawingImage = false;
+                    try (InputStream stream = getContext().getContentResolver().openInputStream(uri)) {
+                        Bitmap drawingBitmap = BitmapFactory.decodeStream(stream);
+                        if (drawingBitmap == null) throw new IllegalStateException("Drawing फोटो उघडता आला नाही.");
+                        String drawingImage = encodePdfPageImage(drawingBitmap);
+                        drawingBitmap.recycle();
+                        if (drawingImage == null) throw new IllegalStateException("फोटो खूप मोठा आहे किंवा प्रतिमा तयार करता आली नाही. कमी आकाराचा फोटो निवडा.");
+                        JSArray images = new JSArray();
+                        images.put(drawingImage);
+                        response.put("pageImages", images);
+                    } catch (Exception imageError) {
+                        pending.reject("Drawing प्रतिमा तयार करता आली नाही: " + imageError.getMessage());
+                        return;
+                    }
+                }
                 pending.resolve(response);
             };
             imageDevanagariRecognizer.process(image)
@@ -496,6 +540,7 @@ public class ScreenUnderstandingPlugin extends Plugin {
         pdfPageImages.clear();
         pdfImageBytes = 0;
         capturePdfPageImages = false;
+        captureSelectedDrawingImage = false;
         if (timeout != null) handler.removeCallbacks(timeout);
         try {
             getContext().stopService(new Intent(getContext(), ShivamScreenCaptureService.class));
