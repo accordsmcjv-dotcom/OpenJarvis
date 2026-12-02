@@ -6,7 +6,7 @@ type Site = { id:string; name:string; client:string; location:string; phone:stri
 const KEY="shivam-site-register-v1";
 const readSites=():Site[]=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v:[]}catch{return[]}};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
-const blank=()=>({name:"",client:"",location:"",phone:"",status:"active" as const,startDate:today(),targetDate:"",notes:""});
+type SiteForm = { name:string; client:string; location:string; phone:string; status:Site["status"]; startDate:string; targetDate:string; notes:string };\nconst blank=():SiteForm=>({name:"",client:"",location:"",phone:"",status:"active",startDate:today(),targetDate:"",notes:""});
 export function SiteManagementPage(){
  const [sites,setSites]=useState<Site[]>(readSites),[form,setForm]=useState(blank),[editing,setEditing]=useState<string|null>(null),[query,setQuery]=useState(""),[error,setError]=useState("");
  const [visits,setVisits]=useState<SiteVisit[]>([]),[visitSite,setVisitSite]=useState(""),[visitTitle,setVisitTitle]=useState(""),[visitDate,setVisitDate]=useState(today()),[observations,setObservations]=useState(""),[nextAction,setNextAction]=useState(""),[busy,setBusy]=useState(false),[visitBusy,setVisitBusy]=useState(false);
