@@ -4,6 +4,7 @@ import {
   MessageSquare,
   Plus,
   BarChart3,
+  Calculator,
   Settings,
   Search,
   PanelLeftClose,
