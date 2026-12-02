@@ -5,6 +5,7 @@ on:
     branches:
       - shivam-apk-build
       - shivam-reactor-final-layout
+      - feature/shivam-lockscreen-wake-fallback
   workflow_dispatch:
     inputs:
       build_mode:
@@ -93,7 +94,7 @@ jobs:
           ./gradlew ":app:compile${EDITION^}DebugJavaWithJavac"
 
       - name: Build APK
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_mode == 'apk')
+        if: (github.event_name == 'push' && github.ref_name != 'feature/shivam-lockscreen-wake-fallback') || (github.event_name == 'workflow_dispatch' && inputs.build_mode == 'apk')
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition || 'full' }}
