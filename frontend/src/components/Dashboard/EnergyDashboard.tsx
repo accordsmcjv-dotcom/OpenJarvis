@@ -116,7 +116,7 @@ export function EnergyDashboard() {
       <div className="hud-panel p-6">
         <h3 className="hud-label flex items-center gap-2 mb-4">
           <Zap size={12} style={{ color: 'var(--color-accent)' }} />
-          Energy Monitoring
+          35. Energy Monitoring
         </h3>
         <div className="h-48 flex items-center justify-center text-sm" style={{ color: 'var(--color-text-tertiary)' }}>
           <span className="hud-mono">{error || 'awaiting telemetry stream…'}</span>
