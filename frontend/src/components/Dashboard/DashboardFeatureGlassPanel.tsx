@@ -76,7 +76,7 @@ export function DashboardFeatureGlassPanel() {
   const [notice, setNotice] = useState('');
 
   const openFeature = (feature: Feature) => {
-    const headings = Array.from(document.querySelectorAll<HTMLElement>('.dashboard-feature-content h2, .dashboard-feature-content h3, .dashboard-feature-content h4'));
+    const headings = Array.from(document.querySelectorAll<HTMLElement>('h2, h3, h4'));
     const candidates = feature.match || [feature.name];
     const target = headings.find((heading) => {
       const text = (heading.innerText || '').toLocaleLowerCase();
