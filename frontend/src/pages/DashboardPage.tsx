@@ -402,7 +402,7 @@ export function DashboardPage() {
             </p>
                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           <section className="hud-panel rounded-xl p-4">
-            <h2 className="font-semibold mb-2">Smart Time Optimizer</h2>
+            <h2 className="font-semibold mb-2">1. Smart Time Optimizer</h2>
             <p className="text-xs mb-3">उशिरा झालेल्या आठवणी आणि जवळच्या वेळांचे संघर्ष.</p>
             {timeOptimizer ? <>
               {timeOptimizer.suggestions.map((item, i) => <div key={i} className="rounded-lg p-2 mb-2">
@@ -417,7 +417,7 @@ export function DashboardPage() {
           </section>
 
           <section className="hud-panel rounded-xl p-4">
-            <h2 className="font-semibold mb-2">Knowledge Graph Memory</h2>
+            <h2 className="font-semibold mb-2">2. Knowledge Graph Memory</h2>
             {knowledgeGraph && <p className="text-xs mb-2">घटक: {knowledgeGraph.node_count} | संबंध: {knowledgeGraph.edge_count}</p>}
             <div className="grid grid-cols-1 gap-2">
               <input value={graphFrom} onChange={e => setGraphFrom(e.target.value)} placeholder="पहिले नाव / काम / ठिकाण" className="rounded-lg border bg-transparent p-2 text-sm" />
@@ -429,7 +429,7 @@ export function DashboardPage() {
           </section>
 
           <section className="hud-panel rounded-xl p-4 md:col-span-2">
-            <h2 className="font-semibold mb-2">Risk & Mistake Predictor</h2>
+            <h2 className="font-semibold mb-2">3. Risk & Mistake Predictor</h2>
             {riskPredictor ? <>
               <p className="text-sm mb-2">एकूण तपासणी: {riskPredictor.risk_count} | उशिराच्या आठवणी: {riskPredictor.high}</p>
               {riskPredictor.risks.slice(0, 10).map((risk, i) => <div key={i} className="py-2 border-b border-white/10">
@@ -460,14 +460,14 @@ export function DashboardPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 <section className="hud-panel rounded-xl p-4">
-            <h2 className="font-semibold mb-3">Self Health Monitor</h2>
+            <h2 className="font-semibold mb-3">4. Self Health Monitor</h2>
             {selfHealth ? <>
               <p className="text-sm mb-3">{selfHealth.status === 'ok' ? 'सिस्टमची स्थिती ठीक आहे' : `${selfHealth.warning_count} सूचना तपासण्याची गरज`}</p>
               {selfHealth.checks.map((c, i) => <div key={i} className="flex justify-between gap-3 text-sm py-1"><span>{c.name}</span><span>{c.detail}</span></div>)}
             </> : <p className="text-sm">Health माहिती उपलब्ध नाही.</p>}
           </section>
           <section className="hud-panel rounded-xl p-4">
-            <h2 className="font-semibold mb-3">Intelligent Attention Filter</h2>
+            <h2 className="font-semibold mb-3">5. Intelligent Attention Filter</h2>
             {attention ? <>
               <p className="text-sm mb-3">तातडीचे: {attention.urgent} | महत्त्वाचे: {attention.high} | एकूण: {attention.total}</p>
               {attention.items.slice(0, 8).map((item, i) => <div key={`${item.type}-${item.title}-${i}`} className="rounded-lg p-3 mb-2" style={{ background: 'var(--color-bg-secondary)' }}>
@@ -483,13 +483,13 @@ export function DashboardPage() {
           </section>
         </div>
         <section className="hud-panel rounded-xl p-4">
-          <h2 className="font-semibold">Adaptive Conversation Intelligence</h2>
+          <h2 className="font-semibold">6. Adaptive Conversation Intelligence</h2>
           <p className="text-sm mt-2">SHIVAM संभाषणाच्या संदर्भानुसार उत्तर देण्यासाठी मार्गदर्शन वापरतो. ही सुविधा पार्श्वभूमीत कार्यरत आहे.</p>
         </section>
 
         <section className="hud-panel rounded-xl p-4">
           <div className="flex items-center justify-between gap-2 mb-4">
-            <h2 className="font-semibold flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
+            <h2 className="font-semibold flex items-center gap-2" style={{ color: 'var(--color-text)' }}>7. 
               <ListTodo size={18} /> कामांचा आढावा
             </h2>
             <span className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
@@ -589,7 +589,7 @@ export function DashboardPage() {
         </section>
 
         <section className="hud-panel rounded-xl p-4">
-            <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Smart Recall — आठवणी शोधा</h2>
+            <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>8. Smart Recall — आठवणी शोधा</h2>
             <div className="flex flex-wrap gap-2">
               <input
                 value={recallQuery}
@@ -633,7 +633,7 @@ export function DashboardPage() {
           </section>
 
           <section className="hud-panel rounded-xl p-4">
-            <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Context-aware Notifications</h2>
+            <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>9. Context-aware Notifications</h2>
             {(briefing?.reminders.items || []).length === 0 ? (
               <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>सध्या आगामी आठवणी नाहीत.</p>
             ) : (
@@ -651,7 +651,7 @@ export function DashboardPage() {
           </section>
 
           <section className="hud-panel rounded-xl p-4">
-            <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Quick Capture — झटपट नोंद</h2>
+            <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>10. Quick Capture — झटपट नोंद</h2>
             <textarea value={captureText} onChange={e => setCaptureText(e.target.value)}
               maxLength={10000} rows={3} placeholder="लक्षात आलेली गोष्ट येथे लिहा..."
               className="w-full rounded-lg border p-3 text-sm"
@@ -663,7 +663,7 @@ export function DashboardPage() {
           </section>
 
           <section className="hud-panel rounded-xl p-4">
-            <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Smart Reply — उत्तराचा मसुदा</h2>
+            <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>11. Smart Reply — उत्तराचा मसुदा</h2>
             <input
               type="tel"
               value={whatsappRecipient}
@@ -701,7 +701,7 @@ export function DashboardPage() {
           </section>
 
           <section className="hud-panel rounded-xl p-4">
-            <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Proactive SHIVAM Suggestions</h2>
+            <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>12. Proactive SHIVAM Suggestions</h2>
             {!proactive ? (
               <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>सूचना उपलब्ध नाहीत.</p>
             ) : proactive.suggestions.length === 0 ? (
@@ -721,7 +721,7 @@ export function DashboardPage() {
 
           <section className="hud-panel rounded-xl p-4">
           <div className="flex items-center justify-between gap-3 mb-3">
-            <h2 className="font-semibold flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
+            <h2 className="font-semibold flex items-center gap-2" style={{ color: 'var(--color-text)' }}>13. 
               <AlertCircle size={18} /> Priority Intelligence
             </h2>
             <span className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
@@ -758,7 +758,7 @@ export function DashboardPage() {
         </section>
 
         <section className="hud-panel rounded-xl p-4">
-          <h2 className="font-semibold flex items-center gap-2 mb-3" style={{ color: 'var(--color-text)' }}>
+          <h2 className="font-semibold flex items-center gap-2 mb-3" style={{ color: 'var(--color-text)' }}>14. 
             <CalendarClock size={18} /> Night Review
           </h2>
           {!nightReview ? (
@@ -793,7 +793,7 @@ export function DashboardPage() {
         </section>
 
         <section className="hud-panel rounded-xl p-4">
-          <h2 className="font-semibold flex items-center gap-2 mb-4" style={{ color: 'var(--color-text)' }}>
+          <h2 className="font-semibold flex items-center gap-2 mb-4" style={{ color: 'var(--color-text)' }}>15. 
             <CalendarClock size={18} /> आगामी आठवणी
           </h2>
           {briefing?.reminders.items.length ? (
@@ -821,7 +821,7 @@ export function DashboardPage() {
         </section>
 
         <section className="hud-panel rounded-xl p-4">
-          <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Smart Action Suggestions</h2>
+          <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>16. Smart Action Suggestions</h2>
           {smartActions.length ? <div className="space-y-2">
             {smartActions.slice(0, 8).map((item, index) => (
               <div key={`smart-action-${index}`} className="rounded-lg p-3" style={{ background: 'var(--color-bg-secondary)' }}>
@@ -834,7 +834,7 @@ export function DashboardPage() {
         </section>
 
         <section className="hud-panel rounded-xl p-4">
-          <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Decision Memory</h2>
+          <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>17. Decision Memory</h2>
           <textarea className="w-full rounded-lg p-3 text-sm"
             style={{ background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
             rows={3} value={decisionText} onChange={event => setDecisionText(event.target.value)}
@@ -852,7 +852,7 @@ export function DashboardPage() {
         </section>
 
         <section className="hud-panel rounded-xl p-4">
-          <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>Reminder Action Controls</h2>
+          <h2 className="font-semibold mb-3" style={{ color: 'var(--color-text)' }}>18. Reminder Action Controls</h2>
           {briefing?.reminders.items.length ? <div className="space-y-3">
             {briefing.reminders.items.map((item, index) => (
               <div key={`reminder-control-${item.due}-${index}`} className="rounded-lg p-3" style={{ background: 'var(--color-bg-secondary)' }}>
@@ -876,7 +876,7 @@ export function DashboardPage() {
 
 
           <section className="hud-panel rounded-xl p-4">
-            <h2 className="font-semibold mb-2">28. Self Learning Engine</h2>
+            <h2 className="font-semibold mb-2">19. Self Learning Engine</h2>
             <p className="text-xs mb-3" style={{ color: 'var(--color-text-secondary)' }}>
               फक्त तुम्ही स्पष्टपणे जतन केलेल्या preference, routine आणि workflow नोंदी. संवेदनशील माहिती जतन करू नका.
             </p>
@@ -924,7 +924,7 @@ export function DashboardPage() {
           </section>
 
           <section className="hud-panel rounded-xl p-4">
-            <h2 className="font-semibold mb-2">29. Personal Digital Twin</h2>
+            <h2 className="font-semibold mb-2">20. Personal Digital Twin</h2>
             <p className="text-xs mb-3" style={{ color: 'var(--color-text-secondary)' }}>
               हे फक्त Self Learning मध्ये तुम्ही स्वतः जतन केलेल्या नोंदींचे वाचन आहे. व्यक्तिमत्त्व किंवा निर्णयांचा अंदाज लावला जात नाही.
             </p>
@@ -945,7 +945,7 @@ export function DashboardPage() {
           </section>
 
           <section className="hud-panel rounded-xl p-4 md:col-span-2">
-            <h2 className="font-semibold mb-2">30. Deep Research Agent</h2>
+            <h2 className="font-semibold mb-2">21. Deep Research Agent</h2>
             <p className="text-xs mb-3" style={{ color: 'var(--color-text-secondary)' }}>
               Tavily Web Search credential आवश्यक. विषय ऑनलाइन शोध सेवेकडे पाठवला जाईल; गोपनीय माहिती देऊ नका.
             </p>
@@ -976,7 +976,7 @@ export function DashboardPage() {
           </section>
 
                   <section className="hud-panel rounded-xl p-4 md:col-span-2">
-          <h2 className="font-semibold mb-2">31. Multi-App Automation</h2>
+          <h2 className="font-semibold mb-2">22. Multi-App Automation</h2>
           <p className="text-xs mb-2">अॅप नावे comma ने लिहा. प्रत्येक अॅपसाठी स्वतंत्र मंजुरी आवश्यक.</p>
           <input value={appWorkflow} onChange={e=>setAppWorkflow(e.target.value)} className="w-full rounded-lg border bg-transparent p-2 text-sm" />
           <label className="flex gap-2 text-xs mt-2"><input type="checkbox" checked={appWorkflowConsent} onChange={e=>setAppWorkflowConsent(e.target.checked)}/> स्वतंत्र मंजुरी विनंत्यांना संमती</label>
@@ -984,7 +984,7 @@ export function DashboardPage() {
           {appWorkflowStatus && <p className="text-xs mt-2">{appWorkflowStatus}</p>}
         </section>
         <section className="hud-panel rounded-xl p-4">
-          <h2 className="font-semibold mb-2">32. Smart Document Creator</h2>
+          <h2 className="font-semibold mb-2">23. Smart Document Creator</h2>
           <p className="text-xs mb-2">Word आणि Excel उपलब्ध. PDF अजून उपलब्ध नाही.</p>
           <input value={documentTitle} onChange={e=>setDocumentTitle(e.target.value)} placeholder="दस्तऐवजाचे शीर्षक" className="w-full rounded-lg border bg-transparent p-2 text-sm mb-2"/>
           <select value={documentFormat} onChange={e=>setDocumentFormat(e.target.value as "word"|"excel")} className="w-full rounded-lg border bg-transparent p-2 text-sm mb-2"><option value="word">Word (.docx)</option><option value="excel">Excel (.xlsx, CSV मजकूर)</option></select>
@@ -993,7 +993,7 @@ export function DashboardPage() {
           {documentStatus && <p className="text-xs mt-2">{documentStatus}</p>}
         </section>
         <section className="hud-panel rounded-xl p-4">
-          <h2 className="font-semibold mb-2">33. Automatic Work Organizer</h2>
+          <h2 className="font-semibold mb-2">24. Automatic Work Organizer</h2>
           <p className="text-xs mb-2">अपूर्ण कामांचे वाचन; मूळ tasks.json बदलत नाही.</p>
           <p className="text-xs mb-2">प्रलंबित कामे: {workOrganizer?.count ?? "—"}</p>
           <div className="space-y-2 max-h-72 overflow-y-auto">
@@ -1004,14 +1004,14 @@ export function DashboardPage() {
 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
 
           <section className="hud-panel rounded-xl p-4 space-y-3">
-            <h2 className="font-semibold">34. Privacy Guardian</h2>
+            <h2 className="font-semibold">25. Privacy Guardian</h2>
             <p className="text-xs">ईमेल, मोबाइल, ओळख क्रमांक व गुप्त माहिती तपासा. मजकूर सर्व्हरवर जतन होत नाही.</p>
             <textarea value={privacyText} onChange={e=>setPrivacyText(e.target.value)} maxLength={20000} rows={3} placeholder="तपासायचा मजकूर येथे टाका" className="w-full rounded-lg border bg-transparent p-2 text-sm"/>
             <button type="button" onClick={()=>void scanPrivacy()} disabled={!privacyText.trim()} className="rounded-lg border px-3 py-2 text-sm">गोपनीयता तपासा</button>
             {privacyResult && <div className="text-xs">{privacyResult.error || <>जोखीम: {privacyResult.risk === "high" ? "संवेदनशील माहिती आढळली" : "कमी"} · आढळले: {(privacyResult.detected||[]).join(", ") || "काही नाही"}<pre className="whitespace-pre-wrap mt-2">{privacyResult.masked_preview}</pre></>}</div>}
           </section>
           <section className="hud-panel rounded-xl p-4 space-y-3">
-            <h2 className="font-semibold">35. Smart Backup & Recovery</h2>
+            <h2 className="font-semibold">26. Smart Backup & Recovery</h2>
             <p className="text-xs">फक्त Memory व Memory Categories चा स्थानिक Backup. Restore आधी Preview/वैधता तपासली जाते.</p>
             <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={backupConsent} onChange={e=>setBackupConsent(e.target.checked)}/> मी Backup किंवा Restore करण्यास संमती देतो.</label>
             <button type="button" disabled={!backupConsent} onClick={()=>void createSafeBackup()} className="rounded-lg border px-3 py-2 text-sm">आता Backup घ्या</button>
@@ -1020,7 +1020,7 @@ export function DashboardPage() {
             {backupStatus && <p className="text-xs">{backupStatus}</p>}
           </section>
           <section className="hud-panel rounded-xl p-4 space-y-2">
-            <h2 className="font-semibold">36. Offline Intelligence Mode</h2>
+            <h2 className="font-semibold">27. Offline Intelligence Mode</h2>
             <p className="text-xs">स्थिती: {offlineStatus?.mode === "limited_offline" ? "मर्यादित स्थानिक सुविधा" : "स्थिती उपलब्ध नाही"}</p>
             <p className="text-xs">स्थानिक सुविधा: {(offlineStatus?.local_features || []).join(" · ")}</p>
             <p className="text-xs">AI Chat: {offlineStatus?.ai_chat_available_offline ? "ऑफलाइन उपलब्ध" : "AI उत्तरांसाठी इंटरनेट आवश्यक"}</p>
