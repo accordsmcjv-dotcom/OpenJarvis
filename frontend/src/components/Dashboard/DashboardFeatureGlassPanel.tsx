@@ -62,6 +62,15 @@ const groups: Group[] = [
     ],
   },
   {
+    title: 'सिस्टम व संसाधन निरीक्षण',
+    subtitle: 'ऊर्जा, खर्च आणि तांत्रिक तपासणी',
+    icon: Cpu,
+    features: [
+      { id: 35, name: 'Energy Monitoring', match: ['Energy Dashboard', 'Energy Monitoring'] },
+      { id: 36, name: 'Cost Comparison', match: ['Cost Comparison'] },
+      { id: 37, name: 'Trace Debugger', match: ['Trace Debugger'] },
+    ],
+  },  {
     title: 'अॅपमधील स्वतंत्र विभाग',
     subtitle: 'प्रत्येक पृष्ठासाठी एकच बटण — पुनरावृत्ती नाही',
     icon: Sparkles,
@@ -82,16 +91,7 @@ const groups: Group[] = [
       { id: 51, name: 'Smart Calculator', path: '/smart-calculator' },
     ],
   },
-  {
-    title: 'सिस्टम व संसाधन निरीक्षण',
-    subtitle: 'ऊर्जा, खर्च आणि तांत्रिक तपासणी',
-    icon: Cpu,
-    features: [
-      { id: 35, name: 'Energy Monitoring', match: ['Energy Dashboard', 'Energy Monitoring'] },
-      { id: 36, name: 'Cost Comparison', match: ['Cost Comparison'] },
-      { id: 37, name: 'Trace Debugger', match: ['Trace Debugger'] },
-    ],
-  },
+
 ];
 
 export function DashboardFeatureGlassPanel() {
@@ -128,7 +128,7 @@ export function DashboardFeatureGlassPanel() {
           <h2>सर्व सुविधा — गटानुसार</h2>
           <p>हवी ती सुविधा निवडा</p>
         </div>
-        <span className="shivam-glass-count">52 UNIQUE ITEMS</span>
+        <span className="shivam-glass-count">52 TOTAL • 51 BUTTONS</span>
       </div>
       <div className="shivam-glass-groups">
         {groups.map((group) => {
