@@ -22,6 +22,8 @@ import { UpdateChecker } from './components/Desktop/UpdateChecker';
 import { track, hashId } from './lib/analytics';
 import { offerAnalyticsChoice } from './lib/analytics-invitation';
 import { SiteRemindersPage } from './pages/SiteRemindersPage';
+import { AppDrawerPage } from './pages/AppDrawerPage';
+import { SiteManagementPage } from './pages/SiteManagementPage';
 import { SmartCalculatorPage } from './pages/SmartCalculatorPage';
 import { useTtsStore } from './lib/tts';
 
@@ -287,6 +289,8 @@ export default function App() {
           <Route path="smart-converter" element={<SmartConverterPage />} />
           <Route path="government-schemes" element={<GovernmentSchemesPage />} />
           <Route path="site-reminders" element={<SiteRemindersPage />} />
+          <Route path="app-drawer" element={<AppDrawerPage />} />
+          <Route path="site-management" element={<SiteManagementPage />} />
           <Route path="smart-calculator" element={<SmartCalculatorPage />} />
         </Route>
       </Routes>
