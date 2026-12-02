@@ -3140,3 +3140,40 @@ button:disabled {
   .shivam-bottom-mic { width:40px !important; height:40px !important; }
   .shivam-bottom-ready, .shivam-bottom-eq { display:none !important; }
 }
+
+
+/* Final SHIVAM portrait home: show a large reactor first; scroll to the untouched Glass Panel. */
+@media (max-width:760px) and (orientation:portrait) {
+  .shivam-dashboard-layout {
+    gap:16px !important;
+    padding:8px 2px 18px !important;
+  }
+  .shivam-reactor-3d {
+    order:1 !important;
+    flex:0 0 auto !important;
+    width:100% !important;
+    height:clamp(430px,64vh,620px) !important;
+    min-height:430px !important;
+    max-height:620px !important;
+    margin:0 auto !important;
+    border-radius:24px !important;
+    overflow:hidden !important;
+  }
+  .shivam-reactor-stage {
+    width:min(82vw,380px) !important;
+  }
+  .shivam-reactor-3d-label {
+    bottom:12px !important;
+    font-size:8px !important;
+  }
+  .shivam-dashboard-panel {
+    order:2 !important;
+    flex:0 0 auto !important;
+    width:100% !important;
+    max-height:none !important;
+    overflow:visible !important;
+  }
+  .shivam-nav-rail {
+    order:3 !important;
+  }
+}
