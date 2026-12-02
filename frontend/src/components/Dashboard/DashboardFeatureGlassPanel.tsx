@@ -25,7 +25,7 @@ const groups: Group[] = [
       { id: 12, name: 'Proactive SHIVAM Suggestions', match: ['Proactive SHIVAM Suggestions'] },
       { id: 13, name: 'Priority Intelligence', match: ['Priority Intelligence'] },
       { id: 14, name: 'Night Review', match: ['Night Review'] },
-      { id: 15, name: 'आगामी आठवणी', match: ['आगामी आठवणी', 'Reminder Action Controls'] },
+      { id: 15, name: 'आगामी आठवणी', match: ['आगामी आठवणी'] },
     ],
   },
   {
@@ -53,9 +53,9 @@ const groups: Group[] = [
     icon: Sparkles,
     features: [
       { id: 28, name: 'Smart Business Assistant', match: ['Smart Business Assistant'] },
-      { id: 29, name: 'Smart Email Assistant', match: ['Smart Email Assistant', 'Smart Reply'] },
-      { id: 30, name: 'Advanced Calendar Intelligence', match: ['Calendar', 'Smart Time Optimizer'] },
-      { id: 31, name: 'Personal Finance Assistant', match: ['Personal Finance', 'Cost Comparison'] },
+      { id: 29, name: 'Smart Email Assistant' },
+      { id: 30, name: 'Advanced Calendar Intelligence' },
+      { id: 31, name: 'Personal Finance Assistant' },
       { id: 32, name: 'Smart Travel Planner', match: ['Smart Travel Planner'] },
       { id: 33, name: 'Intelligent File Manager', match: ['Smart File Manager'] },
       { id: 34, name: 'Smart Workflow & Routine Automation', match: ['Smart Workflow Automation'] },
