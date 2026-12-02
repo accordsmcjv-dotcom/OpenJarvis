@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { addShivamTravelPlan, fetchShivamTravelPlans } from "../../lib/api";
 import { registerPlugin, Capacitor } from "@capacitor/core";
 
-interface ShivamNavigationBridge { startNavigation(options: { destination: string; mode: string }): Promise<void>; }
+interface ShivamNavigationBridge { startNavigation(options: { origin?: string; destination: string; mode: string }): Promise<void>; }
 const ShivamNavigation = registerPlugin<ShivamNavigationBridge>("ShivamNavigation");
 
 type Mode = "car" | "bike" | "bus" | "train" | "flight" | "walk";
@@ -42,10 +42,10 @@ export function SmartTravelPlanner() {
     if (!place.trim()) { setStatus("जाण्याचे ठिकाण भरा."); return; }
     try {
       if (Capacitor.isNativePlatform()) {
-        await ShivamNavigation.startNavigation({ destination: place.trim(), mode: travelMode });
+        await ShivamNavigation.startNavigation({ origin: origin.trim(), destination: place.trim(), mode: travelMode });
       } else {
         const modes: Record<Mode, string> = { car: "driving", bike: "bicycling", bus: "transit", train: "transit", flight: "transit", walk: "walking" };
-        const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place.trim())}&travelmode=${modes[travelMode]}`;
+        const url = `https://www.google.com/maps/dir/?api=1${origin.trim() ? `&origin=${encodeURIComponent(origin.trim())}` : ""}&destination=${encodeURIComponent(place.trim())}${travelMode === "flight" ? "" : `&travelmode=${modes[travelMode]}`}`;
         window.open(url, "_blank", "noopener,noreferrer");
       }
     } catch (e: any) { setStatus(e.message || "Navigation सुरू करता आले नाही."); }
