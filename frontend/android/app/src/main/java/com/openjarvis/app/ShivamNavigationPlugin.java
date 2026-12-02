@@ -12,8 +12,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class ShivamNavigationPlugin extends Plugin {
     @PluginMethod
     public void startNavigation(PluginCall call) {
+        String origin = call.getString("origin", "").trim();
         String destination = call.getString("destination");
-        String mode = call.getString("mode", "driving");
+        String mode = call.getString("mode", "car");
         if (destination == null || destination.trim().isEmpty()) {
             call.reject("कृपया जाण्याचे ठिकाण भरा.");
             return;
@@ -24,11 +25,16 @@ public class ShivamNavigationPlugin extends Plugin {
             case "walk": travelMode = "walking"; break;
             case "bus":
             case "train": travelMode = "transit"; break;
+            case "flight": travelMode = null; break;
             default: travelMode = "driving";
         }
         try {
-            Uri uri = Uri.parse("https://www.google.com/maps/dir/?api=1&destination="
-                + Uri.encode(destination.trim()) + "&travelmode=" + travelMode);
+            Uri.Builder builder = Uri.parse("https://www.google.com/maps/dir/").buildUpon()
+                .appendQueryParameter("api", "1")
+                .appendQueryParameter("destination", destination.trim());
+            if (!origin.isEmpty()) builder.appendQueryParameter("origin", origin);
+            if (travelMode != null) builder.appendQueryParameter("travelmode", travelMode);
+            Uri uri = builder.build();
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (intent.resolveActivity(getContext().getPackageManager()) == null) {
