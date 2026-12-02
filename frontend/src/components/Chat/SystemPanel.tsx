@@ -18,8 +18,13 @@ import {
   ScanEye,
   ImagePlus,
   Loader2,
+  Image,
+  Calculator,
+  Landmark,
+  CalendarDays,
 } from 'lucide-react';
 import { useAppStore } from '../../lib/store';
+import { useNavigate } from 'react-router';
 import { apiFetch } from '../../lib/api';
 
 interface ScreenUnderstandingApi {
@@ -50,6 +55,7 @@ const CLOUD_PRICING = [
 ];
 
 export function SystemPanel() {
+  const navigate = useNavigate();
   const savings = useAppStore((s) => s.savings);
   const toggleSystemPanel = useAppStore((s) => s.toggleSystemPanel);
   const optInEnabled = useAppStore((s) => s.optInEnabled);
@@ -200,6 +206,32 @@ export function SystemPanel() {
       </div>
 
       <div className="flex flex-col gap-4 p-4">
+        {/* Quick links moved from sidebar; existing panel controls remain unchanged */}
+        <section>
+          <div className="flex flex-col gap-2">
+            {[
+              { path: '/photo-editor', icon: Image, label: 'Photo Studio' },
+              { path: '/smart-converter', icon: Calculator, label: 'Smart Converter' },
+              { path: '/site-reminders', icon: CalendarDays, label: 'Site Reminder' },
+              { path: '/government-schemes', icon: Landmark, label: 'Government Schemes' },
+            ].map((item) => (
+              <button
+                key={item.path}
+                type="button"
+                onClick={() => navigate(item.path)}
+                className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-left transition-colors"
+                style={{
+                  background: 'var(--color-bg-secondary)',
+                  color: 'var(--color-text-secondary)',
+                  border: '1px solid var(--color-border)',
+                }}
+              >
+                <item.icon size={16} style={{ color: 'var(--color-accent)' }} />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </section>
         {/* Session Stats */}
         <section>
           <h4 className="text-[11px] font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
