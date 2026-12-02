@@ -41,7 +41,7 @@ function calculate(source: string, degrees: boolean): number {
   };
   const postfix=()=>{let v=primary();while(peek()?.value==="!"||peek()?.value==="%"){const op=take()!.value;v=op==="!"?factorial(v):v/100;}return v;};
   const power=()=>{let v=postfix();if(peek()?.value==="^"){take();v=Math.pow(v,unary());}return v;};
-  const unary=()=>{if(peek()?.value==="+"){take();return unary();}if(peek()?.value==="-"){take();return -unary();}return power();};
+  const unary=():number=>{if(peek()?.value==="+"){take();return unary();}if(peek()?.value==="-"){take();return -unary();}return power();};
   const term=()=>{let v=unary();while(peek()?.value==="*"||peek()?.value==="/"){const op=take()!.value;const b=unary();v=op==="*"?v*b:v/b;}return v;};
   const expr=()=>{let v=term();while(peek()?.value==="+"||peek()?.value==="-"){const op=take()!.value;const b=term();v=op==="+"?v+b:v-b;}return v;};
   if(!tokens.length)throw new Error("आधी गणित लिहा.");const result=expr();if(i!==tokens.length)throw new Error("गणिती मांडणी तपासा.");
