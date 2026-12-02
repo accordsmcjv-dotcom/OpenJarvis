@@ -3177,3 +3177,93 @@ button:disabled {
     order:3 !important;
   }
 }
+
+
+/* Landscape phone: keep the Glass Panel on the left and the Reactor on the right. */
+@media (orientation:landscape) and (max-height:600px) {
+  .shivam-home {
+    height:100dvh !important;
+    min-height:100dvh !important;
+    max-height:100dvh !important;
+    overflow:hidden !important;
+    gap:4px !important;
+    padding: max(3px,env(safe-area-inset-top)) 8px max(3px,env(safe-area-inset-bottom)) !important;
+  }
+  .shivam-topbar {
+    flex:0 0 auto !important;
+    min-height:34px !important;
+    padding:3px 8px !important;
+  }
+  .shivam-dashboard-layout {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+    grid-template-rows:minmax(0,1fr) auto !important;
+    align-items:stretch !important;
+    justify-content:stretch !important;
+    flex:1 1 0 !important;
+    width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    overflow:hidden !important;
+    gap:8px !important;
+    padding:2px 0 !important;
+  }
+  .shivam-dashboard-right { display:contents !important; }
+  .shivam-dashboard-panel {
+    order:1 !important;
+    grid-column:1 !important;
+    grid-row:1 !important;
+    align-self:stretch !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-height:100% !important;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    scrollbar-width:thin;
+  }
+  .shivam-reactor-3d {
+    order:2 !important;
+    grid-column:2 !important;
+    grid-row:1 / span 2 !important;
+    align-self:stretch !important;
+    width:100% !important;
+    height:100% !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:0 !important;
+    border-radius:20px !important;
+    overflow:hidden !important;
+  }
+  .shivam-reactor-stage { width:min(38vw, min(52vh,330px)) !important; }
+  .shivam-reactor-3d-label { bottom:8px !important; font-size:7px !important; }
+  .shivam-nav-rail {
+    order:3 !important;
+    grid-column:1 !important;
+    grid-row:2 !important;
+    display:flex !important;
+    flex-direction:row !important;
+    flex-wrap:wrap !important;
+    align-items:center !important;
+    width:100% !important;
+    max-height:92px !important;
+    min-height:0 !important;
+    overflow-y:auto !important;
+    gap:4px !important;
+    padding:5px !important;
+  }
+  .shivam-diagnostics-card { display:none !important; }
+  .shivam-nav-rail button {
+    flex:1 1 auto !important;
+    min-width:0 !important;
+    min-height:28px !important;
+    padding:4px 6px !important;
+    font-size:9px !important;
+  }
+  .shivam-nav-rail .shivam-nav-chat { flex:1 1 100% !important; }
+  .shivam-bottom-bar {
+    flex:0 0 auto !important;
+    min-height:34px !important;
+    padding:2px 8px !important;
+  }
+  .shivam-bottom-mic { width:30px !important; height:30px !important; }
+}
