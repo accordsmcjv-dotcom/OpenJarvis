@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ScreenUnderstandingPlugin.class);
         registerPlugin(ContactsCallPlugin.class);
         registerPlugin(ShivamLocationPlugin.class);
+        registerPlugin(ShivamNavigationPlugin.class);
         registerPlugin(ShivamDevicePlugin.class);
         registerPlugin(ShivamAppDrawerPlugin.class);
         registerPlugin(SiteReminderPlugin.class);
