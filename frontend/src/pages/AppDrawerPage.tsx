@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Capacitor, registerPlugin } from "@capacitor/core";
-import { AppGrid, Search, RefreshCw, Smartphone, AlertCircle, ArrowUpRight } from "lucide-react";
-
-type DeviceApp = { name: string; packageName: string };
-interface AppDrawerApi {
-  getApps(): Promise<{ apps: DeviceApp[] }>;
-  launchApp(options: { packageName: string }): Promise<void>;
-}
-const NativeAppDrawer = registerPlugin<AppDrawerApi>("ShivamAppDrawer");
+import { Capacitor } from "@capacitor/core";
+import { ShivamAppDrawer as NativeAppDrawer, type ShivamDeviceApp as DeviceApp } from "../lib/shivam-app-drawer";
+import { Grid3X3, Search, RefreshCw, Smartphone, AlertCircle, ArrowUpRight } from "lucide-react";
 
 export function AppDrawerPage() {
   const [apps, setApps] = useState<DeviceApp[]>([]);
@@ -34,7 +28,7 @@ export function AppDrawerPage() {
   };
   return <div className="h-full min-h-0 overflow-y-auto p-4 md:p-6 flex flex-col gap-5" style={{color:"var(--color-text)"}}>
     <header className="flex items-center justify-between gap-3 flex-wrap">
-      <div className="flex items-center gap-3"><AppGrid size={26} style={{color:"var(--color-accent)"}}/><div><h1 className="text-xl font-semibold">Smart App Drawer</h1><p className="text-xs" style={{color:"var(--color-text-secondary)"}}>फोनवरील स्थापित अॅप्स शोधा आणि थेट उघडा.</p></div></div>
+      <div className="flex items-center gap-3"><Grid3X3 size={26} style={{color:"var(--color-accent)"}}/><div><h1 className="text-xl font-semibold">Smart App Drawer</h1><p className="text-xs" style={{color:"var(--color-text-secondary)"}}>फोनवरील स्थापित अॅप्स शोधा आणि थेट उघडा.</p></div></div>
       <button onClick={() => void load()} disabled={loading} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm" style={{background:"var(--color-bg-secondary)",border:"1px solid var(--color-border)"}}><RefreshCw size={15} className={loading?"animate-spin":""}/> पुन्हा लोड</button>
     </header>
     <div className="relative"><Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2" style={{color:"var(--color-text-tertiary)"}}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="अॅपचे नाव शोधा..." className="w-full rounded-xl pl-10 pr-3 py-3 text-sm bg-transparent border" style={{borderColor:"var(--color-border)"}}/></div>
