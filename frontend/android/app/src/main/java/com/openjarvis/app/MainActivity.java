@@ -47,6 +47,10 @@ public class MainActivity extends BridgeActivity {
 
     private void dispatchWakeIntent(Intent intent) {
         if (intent == null || !"com.openjarvis.app.SHIVAM_WAKE".equals(intent.getAction())) return;
+        // Remove the lock-screen fallback notification once SHIVAM receives the wake event.
+        android.app.NotificationManager notificationManager =
+                getSystemService(android.app.NotificationManager.class);
+        if (notificationManager != null) notificationManager.cancel(7403);
         // Bring SHIVAM to the foreground over the keyguard so voice interaction
         // can continue while the phone is locked. This does not unlock the device.
         if (Build.VERSION.SDK_INT >= 27) {
