@@ -103,7 +103,7 @@ jobs:
           ./gradlew "assemble${EDITION^}Debug"
 
       - name: Upload APK
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_mode == 'apk')
+        if: (github.event_name == 'push' && github.ref_name != 'feature/shivam-lockscreen-wake-fallback') || (github.event_name == 'workflow_dispatch' && inputs.build_mode == 'apk')
         uses: actions/upload-artifact@v4
         with:
           name: SHIVAM-${{ inputs.edition || 'full' }}-APK
