@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { addShivamTravelPlan, fetchShivamTravelPlans } from "../../lib/api";
+import { registerPlugin, Capacitor } from "@capacitor/core";
+
+interface ShivamNavigationBridge { startNavigation(options: { destination: string; mode: string }): Promise<void>; }
+const ShivamNavigation = registerPlugin<ShivamNavigationBridge>("ShivamNavigation");
 
 type Mode = "car" | "bike" | "bus" | "train" | "flight" | "walk";
 type Trip = {
@@ -34,6 +38,19 @@ export function SmartTravelPlanner() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  const navigate = async (place: string, travelMode: Mode) => {
+    if (!place.trim()) { setStatus("जाण्याचे ठिकाण भरा."); return; }
+    try {
+      if (Capacitor.isNativePlatform()) {
+        await ShivamNavigation.startNavigation({ destination: place.trim(), mode: travelMode });
+      } else {
+        const modes: Record<Mode, string> = { car: "driving", bike: "bicycling", bus: "transit", train: "transit", flight: "transit", walk: "walking" };
+        const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place.trim())}&travelmode=${modes[travelMode]}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    } catch (e: any) { setStatus(e.message || "Navigation सुरू करता आले नाही."); }
+  };
+
   const save = async () => {
     if (!origin.trim() || !destination.trim() || !date) {
       setStatus("सुरुवात, गंतव्य आणि तारीख भरा.");
@@ -61,7 +78,7 @@ export function SmartTravelPlanner() {
   return <section className="hud-panel rounded-xl p-4 space-y-3">
     <div>
       <h2 className="text-lg font-semibold">43. Smart Travel Planner</h2>
-      <p className="text-xs opacity-70">प्रवासाचे नियोजन आणि सामानाची यादी जतन करा.</p>
+      <p className="text-xs opacity-70">ठिकाण शोधा आणि Google Maps मध्ये प्रत्यक्ष मार्गदर्शन सुरू करा.</p>
     </div>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
       <input value={origin} onChange={e => setOrigin(e.target.value)}
@@ -81,10 +98,14 @@ export function SmartTravelPlanner() {
     <textarea value={packing} onChange={e => setPacking(e.target.value)}
       placeholder={"सामानाची यादी (प्रत्येक वस्तू नवीन ओळीत)\nउदा. कपडे\nचार्जर\nऔषधे"} rows={3}
       className="w-full rounded-lg border bg-transparent p-2 text-sm" />
-    <button type="button" onClick={() => void save()} disabled={busy}
-      className="rounded-lg border px-4 py-2 text-sm disabled:opacity-50">
-      {busy ? "जतन करत आहे..." : "प्रवास जतन करा"}
-    </button>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" onClick={() => void navigate(destination, mode)} disabled={!destination.trim()}
+        className="rounded-lg border border-cyan-400/50 px-4 py-2 text-sm disabled:opacity-40">मार्ग दाखवा / Navigation सुरू करा</button>
+      <button type="button" onClick={() => void save()} disabled={busy}
+        className="rounded-lg border px-4 py-2 text-sm disabled:opacity-50">
+        {busy ? "जतन करत आहे..." : "प्रवास जतन करा"}
+      </button>
+    </div>
     {status && <p className="text-xs opacity-80">{status}</p>}
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
@@ -95,6 +116,7 @@ export function SmartTravelPlanner() {
         <p className="font-medium text-sm break-words">{t.origin} → {t.destination}</p>
         <p className="text-xs opacity-70">{t.date} · {modes.find(m => m.value === t.mode)?.label || t.mode}</p>
         {t.notes && <p className="text-sm whitespace-pre-wrap">{t.notes}</p>}
+        <button type="button" onClick={() => void navigate(t.destination, t.mode)} className="mt-2 rounded-lg border border-cyan-400/50 px-3 py-1.5 text-xs">या ठिकाणी Navigation सुरू करा</button>
         {t.checklist?.length > 0 && <div className="text-xs space-y-1">
           <p className="font-medium">सामानाची यादी</p>
           {t.checklist.map((item, i) => <p key={`${t.id}-${i}`}>☐ {item}</p>)}
@@ -102,6 +124,6 @@ export function SmartTravelPlanner() {
       </article>)}
       {trips.length === 0 && <p className="text-xs opacity-60">अजून प्रवास जतन केलेला नाही.</p>}
     </div>
-    <p className="text-xs opacity-60">ही स्थानिक नियोजन नोंद आहे. Live मार्ग आणि प्रवासाचा अंदाज येथे उपलब्ध नाही.</p>
+    <p className="text-xs opacity-60">प्रत्यक्ष मार्ग आणि वळणावळणाचे दिशादर्शन Google Maps किंवा फोनमधील उपलब्ध नकाशा अॅपमध्ये चालेल. इंटरनेट आणि Location सुरू असणे आवश्यक आहे.</p>
   </section>;
 }
