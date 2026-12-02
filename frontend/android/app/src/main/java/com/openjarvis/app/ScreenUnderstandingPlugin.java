@@ -437,7 +437,7 @@ public class ScreenUnderstandingPlugin extends Plugin {
                 PluginCall pending = pendingCall;
                 pendingCall = null;
                 if (pending == null) return;
-                if (!success[0] || text.isEmpty()) {
+                if ((!success[0] || text.isEmpty()) && !captureSelectedDrawingImage) {
                     pending.reject("फोटोमध्ये वाचता येण्याजोगा मजकूर आढळला नाही.");
                     return;
                 }
