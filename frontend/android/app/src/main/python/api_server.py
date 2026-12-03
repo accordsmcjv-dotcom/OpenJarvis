@@ -4372,7 +4372,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
 
             request = json.loads(self.rfile.read(length))
             requested_model = request.get("model") or os.getenv("JARVIS_MODEL", "openrouter/auto")
-            use_gemini = isinstance(requested_model, str) and requested_model.startswith("gemini-direct/")
+            use_gemini = isinstance(requested_model, str) and requested_model.startswith(("gemini-direct/", "google/gemini-"))
 
             # If the client still sends OpenRouter Auto (for example, a saved
             # conversation model) but only Gemini is configured, route directly
@@ -4463,7 +4463,10 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 messages[-1] = vision_message
             model_id = requested_model
             if use_gemini:
-                model_id = model_id[len("gemini-direct/"):]
+                if model_id.startswith("gemini-direct/"):
+                    model_id = model_id[len("gemini-direct/"):]
+                elif model_id.startswith("google/"):
+                    model_id = model_id[len("google/"):]
             model_id = {"anthropic/claude-sonnet-4": "anthropic/claude-sonnet-4.6", "openrouter/anthropic/claude-sonnet-4": "anthropic/claude-sonnet-4.6", "openrouter/anthropic/claude-sonnet-4.6": "anthropic/claude-sonnet-4.6", "openrouter/deepseek/deepseek-r1": "deepseek/deepseek-r1"}.get(model_id, model_id)
 
             model_labels = {
