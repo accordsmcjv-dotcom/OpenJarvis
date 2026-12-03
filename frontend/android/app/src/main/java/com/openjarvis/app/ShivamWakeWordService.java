@@ -385,8 +385,10 @@ public class ShivamWakeWordService extends Service {
         stopAudio();
 
         releaseEngine();
-        if (!"detected".equals(getSharedPreferences("shivam_wake_word", MODE_PRIVATE)
-                .getString("state", ""))) {
+        String finalState = getSharedPreferences("shivam_wake_word", MODE_PRIVATE)
+                .getString("state", "");
+        // Keep startup/audio errors visible; onDestroy must not erase the real failure.
+        if (!"detected".equals(finalState) && !"error".equals(finalState)) {
             setWakeState("stopped", "");
         }
         if (wakeLock != null && wakeLock.isHeld()) {
