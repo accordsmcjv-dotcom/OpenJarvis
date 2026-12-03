@@ -691,6 +691,9 @@ export function SettingsPage() {
             <SettingRow label="Web Search" description="Tavily key for web search tool">
               <ApiKeyInput keyName="TAVILY_API_KEY" placeholder="tvly-..." toolName="web_search" />
             </SettingRow>
+            <SettingRow label="Railway Live Data" description="RailRadar key for live trains, station boards, schedules and platforms">
+              <ApiKeyInput keyName="RAILRADAR_API_KEY" placeholder="RailRadar API key" toolName="railway" />
+            </SettingRow>
           </Section>
 
           {/* Memory */}
