@@ -145,6 +145,9 @@ function saveSettings(settings: Settings): void {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 
+// Keep the explicitly selected provider/model across app restarts.
+const initialSettings = loadSettings();
+
 // ── Store ─────────────────────────────────────────────────────────────
 
 const INITIAL_STREAM: StreamState = {
@@ -291,11 +294,11 @@ export const useAppStore = create<AppState>((set, get) => {
 
     models: [],
     modelsLoading: true,
-    selectedModel: '',
+    selectedModel: initialSettings.defaultModel || '',
     serverInfo: null,
     savings: null,
 
-    settings: loadSettings(),
+    settings: initialSettings,
 
     commandPaletteOpen: false,
     sidebarOpen: true,
@@ -552,7 +555,12 @@ export const useAppStore = create<AppState>((set, get) => {
         return { models };
       }),
     setModelsLoading: (loading: boolean) => set({ modelsLoading: loading }),
-    setSelectedModel: (model: string) => set({ selectedModel: model }),
+    setSelectedModel: (model: string) =>
+      set((state) => {
+        const settings = { ...state.settings, defaultModel: model };
+        saveSettings(settings);
+        return { selectedModel: model, settings };
+      }),
     setServerInfo: (info: ServerInfo | null) => set({ serverInfo: info }),
     setSavings: (data: SavingsData | null) => set({ savings: data }),
     incrementSavings: (usage: TokenUsage) => {
