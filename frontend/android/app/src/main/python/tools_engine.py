@@ -32,6 +32,7 @@ def get_available_tools():
         {"name": "smart_unit_convert", "description": "लांबी, वजन, वेळ, तापमान आणि इतर समर्थित एककांचे रूपांतर करा."},
         {"name": "get_weather", "description": "बदनेरा-अमरावतीचे सध्याचे हवामान आणि अंदाज मिळवा."},
         {"name": "web_search", "description": "ताजी माहिती इंटरनेटवर शोधा."},
+        {"name": "railway_lookup", "description": "ट्रेनची थेट स्थिती, वेळापत्रक, स्थानकावरील गाड्या/प्लॅटफॉर्म आणि दोन स्थानकांमधील गाड्या शोधा."},
         {"name": "search_memory", "description": "जतन केलेली माहिती विषय किंवा Category नुसार शोधा."},
         {"name": "save_memory_item", "description": "वापरकर्त्याने स्पष्टपणे सांगितलेली दीर्घकालीन माहिती जतन करा."},
         {"name": "update_memory_item", "description": "वापरकर्त्याच्या स्पष्ट विनंतीनुसार आधीची Memory बदला."},
