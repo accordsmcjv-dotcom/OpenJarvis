@@ -740,6 +740,7 @@ def classify_user_intent(text):
     rules = (
         ("memory", ("आठव", "मागे सांगितले", "माझी माहिती", "विसर", "जतन कर", "memory", "remember", "previous conversation", "aathav", "athav", "maghe sangitle", "mazi mahiti", "visar", "jatan kar")),
         ("calculation", ("किती बेरीज", "गुणाकार", "भागाकार", "हिशोब", "calculate", "calculator", "solve", " + ", " × ", " ÷ ", "berij", "gunakar", "bhagakar", "hishob", "ganit")),
+        ("railway", ("रेल्वे", "रेल्वेची", "ट्रेन", "गाडीचे थेट स्थान", "गाडी कुठे आहे", "प्लॅटफॉर्म क्रमांक", "फलाट क्रमांक", "स्थानकावरील गाड्या", "गाड्यांचे वेळापत्रक", "गाड्या दरम्यान", "train live status", "live train status", "train schedule", "railway", "railway station", "platform number", "ntes", "trains between stations")),
         ("web_search", ("इंटरनेटवर शोध", "वेब सर्च", "ताजी माहिती", "बातम्या", "शोधून सांग", "search online", "web search", "latest news", "research", "internet var shodh", "taji mahiti", "batmya", "shodhun sang", "रेल्वे", "रेल्वेची", "ट्रेन", "गाडीचे थेट स्थान", "गाडी कुठे आहे", "प्लॅटफॉर्म क्रमांक", "फलाट क्रमांक", "स्थानकावरील गाड्या", "गाड्यांचे वेळापत्रक", "गाड्या दरम्यान", "train live status", "live train status", "train schedule", "railway", "railway station", "platform number", "ntes", "trains between stations", "सरकारी योजना", "शासकीय योजना", "योजनेची पात्रता", "योजनेचा अर्ज", "government scheme", "government schemes", "scheme eligibility", "सरकारची योजना", "महाराष्ट्र योजना", "पीएम किसान", "pm-kisan", "mahadbt", "आयुष्मान", "घरकुल योजना", "शिष्यवृत्ती", "अनुदान योजना", "योजना पात्रता", "योजनेचा लाभ", "scholarship scheme", "pension scheme")),
         ("weather", ("हवामान", "पाऊस", "तापमान", "थंडी", "weather", "forecast", "havaaman", "hawaman", "paus", "tapman", "thandi")),
         ("time", (
@@ -795,6 +796,7 @@ def classify_user_intent(text):
 
     # उरलेल्या हेतूंमध्ये सर्वाधिक विशिष्ट जुळणारे वाक्य निवड.
     priority = {
+        "railway": 6,
         "time": 5,
         "weather": 4,
         "calculation": 4,
@@ -820,6 +822,7 @@ def intent_guidance(intent):
         "memory": "हा Memory संदर्भातील प्रश्न आहे. आवश्यक असल्यास संबंधित Memory किंवा संभाषण शोधूनच उत्तर दे.",
         "calculation": "हा गणिताचा प्रश्न असू शकतो. शक्य असल्यास smart_calculate Tool वापरून अचूक गणना कर.",
         "weather": "हा हवामानाचा प्रश्न आहे. get_weather Tool वापर आणि उपलब्ध माहितीपुरतेच उत्तर दे.",
+        "railway": "हा रेल्वेचा प्रश्न आहे. web_search ऐवजी railway_lookup Tool वापर. गाडीची थेट स्थिती, वेळापत्रक, स्थानकावरील गाड्या/प्लॅटफॉर्म किंवा दोन स्थानकांदरम्यानच्या गाड्यांसाठी योग्य action निवड. स्थानक कोड किंवा ट्रेन क्रमांक अपुरा असल्यास एकच नेमका प्रश्न विचार. प्लॅटफॉर्म उपलब्ध नसेल तर अंदाज लावू नकोस; स्रोत आणि lastUpdatedAt स्पष्ट सांग.",
         "time": "वेळ, तारीख किंवा वार विचारले असल्यास get_current_time Tool वापर.",
         "device_action": "ही Android कृतीची विनंती असू शकते. आवश्यक Tool वापर; आवश्यक मंजुरीशिवाय कृती करू नकोस.",
         "web_search": "हा ताजी किंवा बदलणारी माहितीचा प्रश्न आहे. web_search Tool वापरून विश्वासार्ह आणि शक्यतो प्राथमिक स्रोत तपास. सरकारी योजनांसाठी केंद्र सरकार, संबंधित मंत्रालय, महाराष्ट्र शासन किंवा अधिकृत योजनेचे पोर्टल यांनाच प्राधान्य दे. पात्रता, लाभाची रक्कम, कागदपत्रे, अर्जाची तारीख आणि स्थिती यांसाठी स्रोताची लिंक व उपलब्ध दिनांक सांग. अधिकृत पुष्टी नसेल तर अंदाजाने उत्तर देऊ नकोस; शोध उपलब्ध नसेल तर ते स्पष्ट सांग.",
