@@ -90,7 +90,7 @@ def get_openrouter_api_key():
     return ""
 
 def get_gemini_api_key():
-    """Load Gemini key from Railway environment or the app's encrypted-at-rest credential store."""
+    """Load Gemini key from Railway environment or the local credential store."""
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if key:
         return key
