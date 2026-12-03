@@ -380,9 +380,7 @@ export function InputArea() {
       } catch {
         // Error is captured in useSpeech
       } finally {
-        if (speechEnabled) {
-          void startWakeWordListening();
-        }
+        void startWakeWordListening();
       }
     } else {
       // Avoid two Android SpeechRecognizer instances competing for the mic.
