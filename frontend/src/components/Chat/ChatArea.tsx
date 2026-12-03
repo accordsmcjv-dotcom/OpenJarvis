@@ -869,6 +869,10 @@ export function ChatArea() {
                   <button type="button" className="shivam-feature-button" onClick={() => navigate('/government-schemes')}><span aria-hidden="true">▤</span><span>Government Schemes Assistant</span></button>
                 </details>
                 <details className="shivam-feature-group">
+                  <summary>🚆 रेल्वे व प्रवास</summary>
+                  <button type="button" className="shivam-feature-button" onClick={() => window.dispatchEvent(new CustomEvent('shivamInsertScreenText', { detail: 'रेल्वे माहिती तपासा. मला गाडीचे थेट स्थान, शेवटचे नोंदवलेले स्थानक, अपेक्षित आगमन/प्रस्थान, उपलब्ध प्लॅटफॉर्म क्रमांक, या स्थानकावरील गाड्या, दोन स्थानकांदरम्यानच्या गाड्या आणि वेळापत्रक यांची ताजी माहिती हवी आहे. आवश्यक असल्यास गाडी क्रमांक/नाव, स्थानक आणि प्रवासाची तारीख विचारा. NTES/CRIS सारख्या अधिकृत स्रोतांना प्राधान्य द्या. माहिती उपलब्ध नसेल तर अंदाज न लावता तसे स्पष्ट सांगा.' }))}><span aria-hidden="true">🚆</span><span>रेल्वे माहिती</span></button>
+                </details>
+                <details className="shivam-feature-group">
                   <summary>◉ आवाज, स्क्रीन आणि सुरक्षितता</summary>
                   <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">◉</span><span>SHIVAM Voice / Wake Assistant</span></button>
                   <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">▣</span><span>Screen Reader</span></button>
