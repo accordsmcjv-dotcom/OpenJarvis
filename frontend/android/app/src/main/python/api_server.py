@@ -2874,6 +2874,9 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 except Exception as exc:
                     catalog_errors.append("Gemini: " + str(exc)[:120])
 
+            # When a Gemini key is configured, list Gemini Direct first so a
+            # fresh install can default to the user's requested Google model.
+            models.sort(key=lambda item: 0 if item.get("id", "").startswith("gemini-direct/") else 1)
             result = {"object": "list", "data": models}
             if len(models) > 1:
                 save_json(MODELS_CACHE_FILE, result)
