@@ -89,8 +89,10 @@ async function startWakeWordListening() {
   try {
     await ShivamWakeWord.startListening();
     announceWakeStatus('listening');
-  } catch {
+  } catch (error) {
     announceWakeStatus('off');
+    const message = error instanceof Error ? error.message : 'SHIVAM ची आवाज ऐकण्याची सेवा सुरू झाली नाही.';
+    toast.error(message, { duration: 10000 });
   }
 }
 async function stopWakeWordListening() {
