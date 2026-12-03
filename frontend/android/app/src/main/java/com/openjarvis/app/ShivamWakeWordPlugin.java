@@ -38,21 +38,74 @@ public class ShivamWakeWordPlugin extends Plugin {
     public void startListening(PluginCall call) {
         if (getContext().checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
-            call.reject("Microphone permission is required");
+            call.reject("मायक्रोफोनची परवानगी उपलब्ध नाही.");
             return;
         }
-        getContext().getSharedPreferences("shivam_wake_word", android.content.Context.MODE_PRIVATE)
-                .edit().putBoolean("enabled", true).apply();
+
+        android.content.SharedPreferences prefs = getContext()
+                .getSharedPreferences("shivam_wake_word", android.content.Context.MODE_PRIVATE);
+        prefs.edit().putBoolean("enabled", true).apply();
+
+        // Do not report success merely because Android accepted the service intent.
+        // Wait until AudioRecord is actually recording, or return the startup error.
+        String currentState = prefs.getString("state", "");
+        if (!"listening".equals(currentState)) {
+            prefs.edit().putString("state", "starting").putString("last_error", "").apply();
+        }
+
         Intent intent = new Intent(getContext(), ShivamWakeWordService.class);
         intent.setAction(ShivamWakeWordService.ACTION_START);
         try {
             ContextCompat.startForegroundService(getContext(), intent);
-            call.resolve();
+            waitForWakeService(call, prefs, System.currentTimeMillis() + 12000L);
         } catch (Exception e) {
-            getContext().getSharedPreferences("shivam_wake_word", android.content.Context.MODE_PRIVATE)
-                    .edit().putBoolean("enabled", false).apply();
-            call.reject("Could not start voice service: " + e.getMessage());
+            prefs.edit().putBoolean("enabled", false)
+                    .putString("state", "error")
+                    .putString("last_error", e.getClass().getSimpleName() + ": " + e.getMessage())
+                    .apply();
+            call.reject("SHIVAM ची ऐकण्याची सेवा सुरू झाली नाही: " + e.getMessage());
         }
+    }
+
+    private void waitForWakeService(PluginCall call,
+            android.content.SharedPreferences prefs, long deadline) {
+        commandHandler.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (!call.isKeptAlive()) {
+                    // PluginCall may be resolved/rejected by the host already.
+                    return;
+                }
+                String state = prefs.getString("state", "");
+                if ("listening".equals(state)) {
+                    JSObject result = new JSObject();
+                    result.put("state", state);
+                    call.resolve(result);
+                    return;
+                }
+                if ("error".equals(state)) {
+                    call.reject("SHIVAM ची ऐकण्याची सेवा सुरू झाली नाही: "
+                            + prefs.getString("last_error", "अज्ञात त्रुटी"));
+                    return;
+                }
+                if (System.currentTimeMillis() >= deadline) {
+                    call.reject("SHIVAM ची मायक्रोफोन सेवा सुरू होण्यास वेळ लागला. स्थिती: " + state);
+                    return;
+                }
+                commandHandler.postDelayed(this, 150L);
+            }
+        }, 150L);
+    }
+
+    @PluginMethod
+    public void getWakeWordStatus(PluginCall call) {
+        android.content.SharedPreferences prefs = getContext()
+                .getSharedPreferences("shivam_wake_word", android.content.Context.MODE_PRIVATE);
+        JSObject result = new JSObject();
+        result.put("enabled", prefs.getBoolean("enabled", true));
+        result.put("state", prefs.getString("state", "unknown"));
+        result.put("error", prefs.getString("last_error", ""));
+        result.put("updatedAt", prefs.getLong("state_updated_at", 0L));
+        call.resolve(result);
     }
 
     @PluginMethod
