@@ -336,10 +336,7 @@ export function InputArea() {
         window.clearTimeout(wakeAckFallbackRef.current);
         wakeAckFallbackRef.current = null;
       }
-      if (!mounted || !speechEnabled) {
-        announceWakeStatus('off');
-        return;
-      }
+      if (!mounted) return;
       if (wakeInProgress && wakeCapture) {
         const capture = wakeCapture;
         wakeCapture = null;
@@ -354,14 +351,12 @@ export function InputArea() {
       localStorage.removeItem('shivam-wake-pending');
       window.setTimeout(() => { void handleWake(); }, 500);
     }
-    if (speechEnabled) {
-      // Give a cold-start wake event time to begin command capture before restarting the listener.
-      wakeStartTimer = window.setTimeout(() => {
-        if (mounted && !captureStarted && !wakeInProgress) void startWakeWordListening();
-      }, 4500);
-    } else {
-      void stopWakeWordListening();
-    }
+    // Wake-word detection is independent of the optional speech-input setting.
+    // The user explicitly enabled SHIVAM's always-on wake feature; keep its
+    // offline listener active even when ordinary voice input is toggled off.
+    wakeStartTimer = window.setTimeout(() => {
+      if (mounted && !captureStarted && !wakeInProgress) void startWakeWordListening();
+    }, 4500);
     return () => {
       mounted = false;
       window.removeEventListener('shivamTtsFinished', handleTtsFinished);
