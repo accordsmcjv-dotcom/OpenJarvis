@@ -870,7 +870,7 @@ export function ChatArea() {
                 </details>
                 <details className="shivam-feature-group">
                   <summary>🚆 रेल्वे व प्रवास</summary>
-                  <button type="button" className="shivam-feature-button" onClick={() => window.dispatchEvent(new CustomEvent('shivamInsertScreenText', { detail: 'रेल्वे माहिती तपासा. मला गाडीचे थेट स्थान, शेवटचे नोंदवलेले स्थानक, अपेक्षित आगमन/प्रस्थान, उपलब्ध प्लॅटफॉर्म क्रमांक, या स्थानकावरील गाड्या, दोन स्थानकांदरम्यानच्या गाड्या आणि वेळापत्रक यांची ताजी माहिती हवी आहे. आवश्यक असल्यास गाडी क्रमांक/नाव, स्थानक आणि प्रवासाची तारीख विचारा. NTES/CRIS सारख्या अधिकृत स्रोतांना प्राधान्य द्या. माहिती उपलब्ध नसेल तर अंदाज न लावता तसे स्पष्ट सांगा.' }))}><span aria-hidden="true">🚆</span><span>रेल्वे माहिती</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => window.dispatchEvent(new CustomEvent('shivamInsertScreenText', { detail: 'रेल्वे माहिती तपासा. ट्रेनची थेट स्थिती हवी असल्यास railway_lookup action=live_train व ट्रेन क्रमांक वापरा; वेळापत्रकासाठी action=schedule; स्थानकावरील आगमन/प्रस्थान व उपलब्ध प्लॅटफॉर्मसाठी action=station_board व स्थानक कोड; दोन स्थानकांदरम्यानच्या गाड्यांसाठी action=between_stations व दोन्ही स्थानक कोड वापरा. माहिती अपुरी असल्यास एकच नेमका प्रश्न विचारा. RailRadar ही स्वतंत्र सेवा आहे, अधिकृत भारतीय रेल्वे/CRIS सेवा नाही. थेट स्थितीसोबत lastUpdatedAt सांगा; प्लॅटफॉर्म उपलब्ध नसेल तर अंदाज लावू नका.' }))}><span aria-hidden="true">🚆</span><span>रेल्वे माहिती</span></button>
                 </details>
                 <details className="shivam-feature-group">
                   <summary>◉ आवाज, स्क्रीन आणि सुरक्षितता</summary>
