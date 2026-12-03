@@ -4260,6 +4260,19 @@ class JarvisAPI(BaseHTTPRequestHandler):
             request = json.loads(self.rfile.read(length))
             requested_model = request.get("model") or os.getenv("JARVIS_MODEL", "openrouter/auto")
             use_gemini = isinstance(requested_model, str) and requested_model.startswith("gemini-direct/")
+
+            # If the client still sends OpenRouter Auto (for example, a saved
+            # conversation model) but only Gemini is configured, route directly
+            # to Gemini instead of failing with a misleading OpenRouter key error.
+            if (
+                not use_gemini
+                and requested_model in ("openrouter/auto", "default", "")
+                and not get_openrouter_api_key()
+                and get_gemini_api_key()
+            ):
+                requested_model = "gemini-direct/gemini-2.5-flash"
+                use_gemini = True
+
             api_key = get_gemini_api_key() if use_gemini else get_openrouter_api_key()
             provider_name = "GEMINI" if use_gemini else "OPENROUTER"
             provider_url = (
