@@ -520,8 +520,21 @@ export const useAppStore = create<AppState>((set, get) => {
 
         const currentIsBad =
           !!state.selectedModel && isEmbedOnlyModel(state.selectedModel);
+        // Cloud provider models (notably Gemini Direct) can be selectable
+        // from the provider catalog without appearing in the local /v1/models
+        // response. Do not replace a user's explicit cloud selection with
+        // OpenRouter Auto during the periodic model refresh.
+        const isExternalCloudModel =
+          state.selectedModel.startsWith('gemini-direct/') ||
+          state.selectedModel.startsWith('openrouter/') ||
+          state.selectedModel.startsWith('gpt-') ||
+          state.selectedModel.startsWith('claude-') ||
+          state.selectedModel.startsWith('o1-') ||
+          state.selectedModel.startsWith('o3-') ||
+          state.selectedModel.startsWith('o4-');
         const currentMissing =
           !!state.selectedModel &&
+          !isExternalCloudModel &&
           !models.some((m) => m.id === state.selectedModel);
         const shouldSwitchAutoToGemini =
           !!preferredGemini &&
