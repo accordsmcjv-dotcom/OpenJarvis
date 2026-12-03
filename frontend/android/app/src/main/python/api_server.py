@@ -118,9 +118,10 @@ def tavily_web_search(query, max_results=5):
         raise ValueError("Settings मध्ये Tavily API Key सेव्ह करा.")
     response = httpx.post(
         "https://api.tavily.com/search",
-        json={"api_key": key.strip(), "query": query.strip(),
-              "search_depth": "basic", "max_results": max_results,
-              "include_answer": True},
+        headers={"Authorization": "Bearer " + key.strip(),
+                 "Content-Type": "application/json"},
+        json={"query": query.strip(), "search_depth": "basic",
+              "max_results": max_results, "include_answer": True},
         timeout=30
     )
     response.raise_for_status()
@@ -136,6 +137,71 @@ def tavily_web_search(query, max_results=5):
     return {"query": query.strip(),
             "answer": str(data.get("answer", ""))[:3000],
             "results": results}
+
+
+def get_railradar_api_key():
+    key = os.getenv("RAILRADAR_API_KEY", "").strip()
+    if key:
+        return key
+    credentials = load_tool_credentials().get("railway", {})
+    key = credentials.get("RAILRADAR_API_KEY", "") if isinstance(credentials, dict) else ""
+    return key.strip() if isinstance(key, str) else ""
+
+
+def railradar_lookup(action, train_number=None, station_code=None,
+                     from_station=None, to_station=None, date_value=None):
+    """RailRadar वरील ट्रेन/स्थानक माहिती; API key फक्त स्थानिक सर्व्हरवर राहते."""
+    key = get_railradar_api_key()
+    if not key:
+        raise ValueError("Settings > API Keys मध्ये RailRadar API Key सेव्ह करा.")
+    if action not in ("live_train", "schedule", "station_board", "between_stations"):
+        raise ValueError("रेल्वे शोधाचा प्रकार अवैध आहे.")
+    params = {"lang": "mr"}
+    if date_value:
+        if not isinstance(date_value, str):
+            raise ValueError("तारीख YYYY-MM-DD स्वरूपात द्या.")
+        try:
+            datetime.date.fromisoformat(date_value)
+        except ValueError as exc:
+            raise ValueError("तारीख YYYY-MM-DD स्वरूपात द्या.") from exc
+        params["date"] = date_value
+    if action in ("live_train", "schedule"):
+        if not isinstance(train_number, str) or not re.fullmatch(r"[A-Za-z0-9\\s_/-]{1,20}", train_number.strip()):
+            raise ValueError("योग्य ट्रेन क्रमांक द्या.")
+        encoded = urllib.parse.quote(train_number.strip(), safe="")
+        if action == "live_train":
+            endpoint = f"/v1/trains/{encoded}/live"
+            params["authoritative"] = "true"
+        else:
+            endpoint = f"/v1/trains/{encoded}"
+            params["haltsOnly"] = "true"
+    elif action == "station_board":
+        if not isinstance(station_code, str) or not re.fullmatch(r"[A-Za-z0-9]{1,10}", station_code.strip()):
+            raise ValueError("योग्य स्थानक कोड द्या.")
+        endpoint = f"/v1/stations/{station_code.strip().upper()}/live"
+        params["hours"] = "4"
+    else:
+        if not all(isinstance(x, str) and re.fullmatch(r"[A-Za-z0-9]{1,10}", x.strip()) for x in (from_station, to_station)):
+            raise ValueError("सुरुवातीचे आणि शेवटचे स्थानक कोड द्या.")
+        if from_station.strip().upper() == to_station.strip().upper():
+            raise ValueError("दोन्ही स्थानके वेगवेगळी असावीत.")
+        endpoint = f"/v1/trains/between/{from_station.strip().upper()}/{to_station.strip().upper()}"
+        params["live"] = "true"
+    response = httpx.get(
+        "https://api.railradar.in" + endpoint,
+        headers={"Authorization": "Bearer " + key, "Accept": "application/json", "Accept-Language": "mr"},
+        params=params, timeout=30
+    )
+    response.raise_for_status()
+    payload = response.json()
+    if not isinstance(payload, dict) or payload.get("success") is not True:
+        raise ValueError("रेल्वे सेवेकडून वैध माहिती मिळाली नाही.")
+    return {
+        "success": True, "action": action, "data": payload.get("data", {}),
+        "meta": payload.get("meta", {}),
+        "source": "RailRadar — स्वतंत्र सेवा; भारतीय रेल्वे/CRIS ची अधिकृत सेवा नाही.",
+        "accuracy_note": "थेट स्थान आणि प्लॅटफॉर्म फक्त प्रतिसादात उपलब्ध असल्यासच सांगा. lastUpdatedAt दाखवा; माहिती नसल्यास अंदाज लावू नका."
+    }
 
 
 def load_approvals():
@@ -2901,6 +2967,11 @@ class JarvisAPI(BaseHTTPRequestHandler):
             self.send_json(200, {
                 "TAVILY_API_KEY": isinstance(credentials, dict) and bool(credentials.get("TAVILY_API_KEY"))
             })
+        elif route == "/v1/tools/railway/credentials/status":
+            credentials = load_tool_credentials().get("railway", {})
+            self.send_json(200, {
+                "RAILRADAR_API_KEY": isinstance(credentials, dict) and bool(credentials.get("RAILRADAR_API_KEY"))
+            })
         elif self.path == "/v1/tools":
             self.send_json(200, {
                 "tools": get_available_tools()
@@ -3887,6 +3958,27 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(400, {"error": "Tavily Credential सेव्ह करता आली नाही"})
             return
 
+        if self.path == "/v1/tools/railway/credentials":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if length <= 0 or length > 5000:
+                    self.send_json(400, {"error": "Credential request आकार अवैध आहे"})
+                    return
+                data = json.loads(self.rfile.read(length))
+                key = data.get("RAILRADAR_API_KEY") if isinstance(data, dict) and set(data) == {"RAILRADAR_API_KEY"} else None
+                if not isinstance(key, str) or not key.strip() or len(key.strip()) > 500:
+                    self.send_json(400, {"error": "RailRadar API Key अवैध आहे"})
+                    return
+                credentials = load_tool_credentials()
+                if not isinstance(credentials.get("railway"), dict):
+                    credentials["railway"] = {}
+                credentials["railway"]["RAILRADAR_API_KEY"] = key.strip()
+                save_tool_credentials(credentials)
+                self.send_json(200, {"success": True})
+            except Exception:
+                self.send_json(400, {"error": "RailRadar API Key सेव्ह करता आली नाही"})
+            return
+
         if self.path == "/v1/site-visits":
             try:
                 length = int(self.headers.get("Content-Length", 0))
@@ -4429,6 +4521,26 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 {
                     "type": "function",
                     "function": {
+                        "name": "railway_lookup",
+                        "description": "रेल्वेची थेट गाडीची स्थिती, वेळापत्रक, स्थानकावरील आगमन/प्रस्थान व प्लॅटफॉर्म किंवा दोन स्थानकांदरम्यानच्या गाड्या शोधा. action निवडा; स्थानकांसाठी स्टेशन कोड वापरा. प्लॅटफॉर्म नसल्यास अंदाज लावू नका आणि live माहितीबरोबर lastUpdatedAt सांगा. स्वतंत्र RailRadar सेवा; अधिकृत रेल्वे सेवा नाही.",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {
+                                "action": {"type": "string", "enum": ["live_train", "schedule", "station_board", "between_stations"]},
+                                "train_number": {"type": "string"},
+                                "station_code": {"type": "string"},
+                                "from_station": {"type": "string"},
+                                "to_station": {"type": "string"},
+                                "date_value": {"type": "string"}
+                            },
+                            "required": ["action"],
+                            "additionalProperties": False
+                        }
+                    }
+                },
+                {
+                    "type": "function",
+                    "function": {
                         "name": "get_current_time",
                         "description": "सध्याची तारीख आणि वेळ मिळवा.",
                         "parameters": {
@@ -4920,6 +5032,15 @@ class JarvisAPI(BaseHTTPRequestHandler):
                                         lambda: tavily_web_search(arguments["query"], arguments.get("max_results", 5)),
                                         "INITIAL_WEB_SEARCH"
                                     )
+                                elif tool_name == "railway_lookup":
+                                    result = retry_read_operation(
+                                        lambda: railradar_lookup(
+                                            arguments["action"], arguments.get("train_number"),
+                                            arguments.get("station_code"), arguments.get("from_station"),
+                                            arguments.get("to_station"), arguments.get("date_value")
+                                        ),
+                                        "INITIAL_RAILWAY_LOOKUP"
+                                    )
                                 elif tool_name == "smart_calculate":
                                     result = {
                                         "expression": arguments["expression"],
@@ -5097,7 +5218,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                                 "tool_calls": next_calls
                             })
                             readonly_tools = {
-                                "web_search", "get_current_time", "smart_calculate",
+                                "web_search", "railway_lookup", "get_current_time", "smart_calculate",
                                 "smart_unit_convert", "get_system_info", "get_weather",
                                 "search_memory", "memory_dashboard", "detect_memory_conflicts",
                                 "recall_conversation_context", "memory_integrity_check",
@@ -5117,6 +5238,15 @@ class JarvisAPI(BaseHTTPRequestHandler):
                                         follow_result = retry_read_operation(
                                             lambda: tavily_web_search(follow_args["query"], follow_args.get("max_results", 5)),
                                             "FOLLOWUP_WEB_SEARCH"
+                                        )
+                                    elif follow_name == "railway_lookup":
+                                        follow_result = retry_read_operation(
+                                            lambda: railradar_lookup(
+                                                follow_args["action"], follow_args.get("train_number"),
+                                                follow_args.get("station_code"), follow_args.get("from_station"),
+                                                follow_args.get("to_station"), follow_args.get("date_value")
+                                            ),
+                                            "FOLLOWUP_RAILWAY_LOOKUP"
                                         )
                                     elif follow_name == "get_current_time":
                                         follow_result = execute_tool(follow_name, follow_args)
@@ -5343,6 +5473,19 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(200, {"success": True})
             except Exception:
                 self.send_json(500, {"error": "Credential हटवता आली नाही"})
+            return
+        if route == "/v1/tools/railway/credentials/RAILRADAR_API_KEY":
+            try:
+                credentials = load_tool_credentials()
+                railway = credentials.get("railway", {})
+                if isinstance(railway, dict):
+                    railway.pop("RAILRADAR_API_KEY", None)
+                    if not railway:
+                        credentials.pop("railway", None)
+                save_tool_credentials(credentials)
+                self.send_json(200, {"success": True})
+            except Exception:
+                self.send_json(500, {"error": "RailRadar API Key हटवता आली नाही"})
             return
         match = re.fullmatch(r"/v1/notes/([0-9a-fA-F-]{36})", self.path.split("?", 1)[0])
         if not match:
