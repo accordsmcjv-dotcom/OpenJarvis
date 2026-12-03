@@ -61,4 +61,22 @@ describe('setModels', () => {
 
     expect(useAppStore.getState().selectedModel).toBe('qwen3.5:4b');
   });
+
+  it('persists an explicitly selected Gemini model across store reloads and model refreshes', async () => {
+    const { useAppStore } = await import('./store');
+    const geminiModel = 'gemini-direct/gemini-2.5-flash';
+
+    useAppStore.getState().setSelectedModel(geminiModel);
+
+    const saved = JSON.parse(localStorage.getItem('openjarvis-settings') || '{}');
+    expect(saved.defaultModel).toBe(geminiModel);
+
+    vi.resetModules();
+    const { useAppStore: reloadedStore } = await import('./store');
+
+    expect(reloadedStore.getState().selectedModel).toBe(geminiModel);
+
+    reloadedStore.getState().setModels([model('openrouter/auto')]);
+    expect(reloadedStore.getState().selectedModel).toBe(geminiModel);
+  });
 });

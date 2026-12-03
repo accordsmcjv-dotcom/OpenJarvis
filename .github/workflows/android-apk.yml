@@ -1,12 +1,7 @@
 name: Build OpenJarvis Android APK
 
+# APKs are built only when explicitly requested through workflow_dispatch.
 on:
-  push:
-    branches:
-      - shivam-apk-build
-      - shivam-reactor-final-layout
-      - feature/shivam-lockscreen-wake-fallback
-      - feature/shivam-gemini-api
   workflow_dispatch:
     inputs:
       build_mode:

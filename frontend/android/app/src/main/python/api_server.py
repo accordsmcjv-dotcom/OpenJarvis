@@ -2943,6 +2943,24 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 except Exception as exc:
                     catalog_errors.append("Gemini: " + str(exc)[:120])
 
+            # The OpenAI-compatible Gemini model catalogue is not consistently
+            # available on every API rollout. Keep the two supported chat models
+            # selectable whenever a Gemini key is saved, even if catalogue lookup
+            # fails or the server is offline while refreshing the model list.
+            if gemini_key:
+                known_gemini_models = (
+                    ("gemini-2.5-flash", "Gemini 2.5 Flash"),
+                    ("gemini-2.5-pro", "Gemini 2.5 Pro"),
+                )
+                existing_ids = {item.get("id") for item in models}
+                for model_id, model_name in known_gemini_models:
+                    direct_id = "gemini-direct/" + model_id
+                    if direct_id not in existing_ids:
+                        models.append({
+                            "id": direct_id, "object": "model", "created": 0,
+                            "owned_by": "google", "name": model_name
+                        })
+
             # When a Gemini key is configured, list Gemini Direct first so a
             # fresh install can default to the user's requested Google model.
             models.sort(key=lambda item: 0 if item.get("id", "").startswith("gemini-direct/") else 1)
