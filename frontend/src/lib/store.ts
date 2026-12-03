@@ -505,10 +505,15 @@ export const useAppStore = create<AppState>((set, get) => {
         // embedder and every chat failed with HTTP 400 "does not support
         // chat". Prefer a real chat model for selection / fallback.
         const chatModels = models.filter((m) => !isEmbedOnlyModel(m.id));
+        const preferredGemini = chatModels.find((m) => m.id === 'gemini-direct/gemini-2.5-flash')
+          || chatModels.find((m) => m.id.startsWith('gemini-direct/'));
+        const savedDefaultIsAuto = state.settings.defaultModel === 'openrouter/auto';
         const preferred =
+          (savedDefaultIsAuto && preferredGemini?.id) ||
           (state.settings.defaultModel &&
             chatModels.some((m) => m.id === state.settings.defaultModel) &&
             state.settings.defaultModel) ||
+          preferredGemini?.id ||
           chatModels[0]?.id ||
           models.find((m) => !isEmbedOnlyModel(m.id))?.id ||
           '';
@@ -518,11 +523,10 @@ export const useAppStore = create<AppState>((set, get) => {
         const currentMissing =
           !!state.selectedModel &&
           !models.some((m) => m.id === state.selectedModel);
-        const preferredGemini = chatModels.find((m) => m.id.startsWith('gemini-direct/'));
         const shouldSwitchAutoToGemini =
-          !state.settings.defaultModel &&
           !!preferredGemini &&
-          state.selectedModel === 'openrouter/auto';
+          state.selectedModel === 'openrouter/auto' &&
+          (!state.settings.defaultModel || savedDefaultIsAuto);
 
         if (!state.selectedModel || currentIsBad || currentMissing || shouldSwitchAutoToGemini) {
           // Prefer Gemini Direct when configured, unless the user has chosen
