@@ -6,7 +6,7 @@ import { StreamingDots } from './StreamingDots';
 import { useAppStore } from '../../lib/store';
 import { shouldAutoplayFinishedReply, useTtsStore } from '../../lib/tts';
 import { stripThinkTags } from '../../lib/message-text';
-import { PanelRightOpen, PanelRightClose, Database, MessageSquare, X, Grid3X3, Search, ArrowLeft } from 'lucide-react';
+import { PanelRightOpen, PanelRightClose, Database, MessageSquare, X, Grid3X3, Search, ArrowLeft, Calculator, Building2 } from 'lucide-react';
 import { listConnectors } from '../../lib/connectors-api';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
@@ -807,6 +807,9 @@ export function ChatArea() {
                 </section>
                 <button className="shivam-nav-chat" onClick={() => navigate('/dashboard')}><span>▤</span><b>Chat Dashboard</b></button>
                 <button onClick={() => void openAppDrawer()}><span>▦</span>सर्व अॅप्स</button>
+                <button onClick={() => navigate('/smart-calculator')}><Calculator size={16} /><span>Smart Calculator</span></button>
+                <button onClick={() => navigate('/site-management')}><Building2 size={16} /><span>Site Management</span></button>
+                <button onClick={() => navigate('/app-drawer')}><Grid3X3 size={16} /><span>Smart App Drawer</span></button>
                 {favoriteApps.length > 0 && installedApps.filter((app) => favoriteApps.includes(app.packageName)).map((app) => (
                   <button key={app.packageName} onClick={() => void launchInstalledApp(app.packageName)} title={app.name}><span style={{ color: '#ffd86b' }}>★</span>{app.name}</button>
                 ))}
