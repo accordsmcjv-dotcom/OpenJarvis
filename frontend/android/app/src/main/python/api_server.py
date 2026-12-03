@@ -4730,13 +4730,16 @@ class JarvisAPI(BaseHTTPRequestHandler):
 
                     if upstream.status_code != 200:
                         error_text = upstream.read().decode("utf-8", "replace")
-                        print("[OPENROUTER ERROR]", upstream.status_code, error_text[:1000])
-                        self.send_json(502, {
-                            "error": friendly_provider_error(
-                                upstream.status_code, error_text,
-                                upstream.extensions.get("jarvis_model", "AI")
-                            )
-                        })
+                        print(f"[SHIVAM {provider_name} ERROR]", upstream.status_code, error_text[:1000])
+                        friendly_error = friendly_provider_error(
+                            upstream.status_code, error_text,
+                            upstream.extensions.get("jarvis_model", "AI")
+                        )
+                        if use_gemini:
+                            # Keep the upstream diagnostic visible; never expose the API key.
+                            safe_detail = error_text[:500].replace(api_key, "[लपवलेली API Key]")
+                            friendly_error += " Gemini तपशील: " + safe_detail
+                        self.send_json(502, {"error": friendly_error})
                         return
 
                     self.send_response(200)
