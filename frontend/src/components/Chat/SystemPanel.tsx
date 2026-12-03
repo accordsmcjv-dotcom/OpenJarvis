@@ -22,7 +22,6 @@ import {
   Calculator,
   Landmark,
   CalendarDays,
-  TrainFront,
 } from 'lucide-react';
 import { useAppStore } from '../../lib/store';
 import { useNavigate } from 'react-router';
@@ -232,27 +231,6 @@ export function SystemPanel() {
               </button>
             ))}
           </div>
-        </section>
-        {/* Railway and travel */}
-        <section>
-          <h4 className="text-[11px] font-medium uppercase tracking-wide mb-2" style={{ color: 'var(--color-text-tertiary)' }}>
-            रेल्वे व प्रवास
-          </h4>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('shivamInsertScreenText', {
-              detail: 'रेल्वे माहिती शोधा. प्रश्नानुसार railway_lookup वापरा: ट्रेनची थेट स्थिती (ट्रेन क्रमांक), वेळापत्रक (ट्रेन क्रमांक), स्थानकावरील आगमन/प्रस्थान व प्लॅटफॉर्म (स्थानक कोड), किंवा दोन स्थानकांदरम्यानच्या गाड्या (दोन्ही स्थानक कोड). आवश्यक माहिती अपुरी असल्यास एकच नेमका प्रश्न विचारा.'
-            }))}
-            className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-left transition-colors"
-            style={{
-              background: 'var(--color-bg-secondary)',
-              color: 'var(--color-text-secondary)',
-              border: '1px solid var(--color-border)',
-            }}
-          >
-            <TrainFront size={16} style={{ color: 'var(--color-accent)' }} />
-            <span>रेल्वे माहिती</span>
-          </button>
         </section>
         {/* Session Stats */}
         <section>
