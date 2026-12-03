@@ -166,7 +166,7 @@ def railradar_lookup(action, train_number=None, station_code=None,
             raise ValueError("तारीख YYYY-MM-DD स्वरूपात द्या.") from exc
         params["date"] = date_value
     if action in ("live_train", "schedule"):
-        if not isinstance(train_number, str) or not re.fullmatch(r"[A-Za-z0-9\\s_/-]{1,20}", train_number.strip()):
+        if not isinstance(train_number, str) or not re.fullmatch(r"[A-Za-z0-9\s_/-]{1,20}", train_number.strip()):
             raise ValueError("योग्य ट्रेन क्रमांक द्या.")
         encoded = urllib.parse.quote(train_number.strip(), safe="")
         if action == "live_train":
@@ -1409,13 +1409,13 @@ def update_memory_item(key, value):
         return {"error": "ही Memory Key सापडली नाही."}
 
     normalized_value = " ".join(
-        __import__("re").sub(r"[^\\w\\s]", " ", value.casefold()).split()
+        __import__("re").sub(r"[^\\w\s]", " ", value.casefold()).split()
     )
     for other_key, other_value in memory.items():
         if other_key == key or not isinstance(other_value, str):
             continue
         existing = " ".join(
-            __import__("re").sub(r"[^\\w\\s]", " ", other_value.casefold()).split()
+            __import__("re").sub(r"[^\\w\s]", " ", other_value.casefold()).split()
         )
         if existing == normalized_value:
             return {"error": "ही माहिती दुसऱ्या '" + str(other_key) + "' Key खाली आधीपासून आहे."}
