@@ -69,6 +69,7 @@ public class ShivamWakeWordService extends Service {
 
         if (active) return START_STICKY;
 
+        setWakeState("starting", "");
         try {
             startForegroundServiceNotification();
 
@@ -79,11 +80,13 @@ public class ShivamWakeWordService extends Service {
             initializeEngine();
             active = true;
             startAudioLoop();
-            Log.i(TAG, "Offline KWS started");
-        } catch (Exception e) {
-            Log.e(TAG, "KWS initialization failed", e);
+            Log.i(TAG, "Offline KWS engine ready; waiting for AudioRecord");
+        } catch (Throwable error) {
+            Log.e(TAG, "KWS initialization failed", error);
+            setWakeState("error", error.getClass().getSimpleName() + ": " + error.getMessage());
             active = false;
             stopAudio();
+            releaseEngine();
             if (wakeLock != null && wakeLock.isHeld()) {
                 wakeLock.release();
                 wakeLock = null;
@@ -168,10 +171,13 @@ public class ShivamWakeWordService extends Service {
             throw new IllegalStateException("Unsupported AudioRecord configuration: " + minBuffer);
         }
 
-        int bufferSize = Math.max(minBuffer, FRAME_SIZE * 4);
+        // Follow Sherpa's Android KWS sample: collect 100 ms at a time.
+        // Small 32 ms reads can starve the online decoder on some devices.
+        final int readSamples = SAMPLE_RATE / 10;
+        int bufferSize = Math.max(minBuffer * 2, readSamples * 2 * 2);
 
         recorder = new AudioRecord(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            MediaRecorder.AudioSource.MIC,
             SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT,
@@ -184,44 +190,66 @@ public class ShivamWakeWordService extends Service {
 
         final AudioRecord audioInput = recorder;
         audioThread = new Thread(() -> {
-            short[] pcm = new short[FRAME_SIZE];
-            float[] samples = new float[FRAME_SIZE];
+            short[] pcm = new short[readSamples];
 
             try {
                 audioInput.startRecording();
+                if (audioInput.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                    throw new IllegalStateException("Microphone did not enter recording state");
+                }
+                setWakeState("listening", "");
+                Log.i(TAG, "AudioRecord recording at " + SAMPLE_RATE + " Hz");
 
                 while (active && !Thread.currentThread().isInterrupted()) {
                     if (recorder != audioInput) break;
 
                     int count = audioInput.read(pcm, 0, pcm.length, AudioRecord.READ_BLOCKING);
+                    if (count == AudioRecord.ERROR_DEAD_OBJECT) {
+                        throw new IllegalStateException("Microphone audio device was disconnected");
+                    }
+                    if (count == AudioRecord.ERROR_INVALID_OPERATION
+                            || count == AudioRecord.ERROR_BAD_VALUE
+                            || count == AudioRecord.ERROR) {
+                        throw new IllegalStateException("AudioRecord read failed: " + count);
+                    }
                     if (count <= 0) continue;
 
-                    // AudioRecord may return fewer than FRAME_SIZE samples.
-                    // Pass only the fresh samples; never decode stale tail values.
-                    float[] freshSamples = new float[count];
+                    float[] samples = new float[count];
+                    double energy = 0.0;
                     for (int i = 0; i < count; i++) {
-                        freshSamples[i] = pcm[i] / 32768.0f;
+                        samples[i] = pcm[i] / 32768.0f;
+                        energy += samples[i] * samples[i];
                     }
 
-                    stream.acceptWaveform(freshSamples, SAMPLE_RATE);
+                    stream.acceptWaveform(samples, SAMPLE_RATE);
 
                     while (spotter.isReady(stream)) {
                         spotter.decode(stream);
+                        KeywordSpotterResult result = spotter.getResult(stream);
+                        String keyword = result.getKeyword();
+
+                        if (keyword != null && !keyword.trim().isEmpty()) {
+                            Log.i(TAG, "KWS keyword result: " + keyword);
+                            spotter.reset(stream);
+                            if (keyword.replace("@", "").trim().equalsIgnoreCase("SHIVAM")) {
+                                Log.i(TAG, "Wake word detected");
+                                setWakeState("detected", "");
+                                handler.post(this::wake);
+                                return;
+                            }
+                        }
                     }
 
-                    KeywordSpotterResult result = spotter.getResult(stream);
-                    String keyword = result.getKeyword();
-
-                    if (keyword != null &&
-                        keyword.replace("@", "").trim().equalsIgnoreCase("SHIVAM")) {
-                        Log.i(TAG, "Wake word detected: " + keyword);
-                        spotter.reset(stream);
-                        handler.post(this::wake);
-                        return;
+                    if (Log.isLoggable(TAG, Log.DEBUG)) {
+                        double rms = Math.sqrt(energy / count);
+                        Log.d(TAG, "Mic frame rms=" + rms);
                     }
                 }
-            } catch (Exception e) {
-                if (active) Log.e(TAG, "Audio loop failed", e);
+            } catch (Throwable error) {
+                if (active) {
+                    Log.e(TAG, "Audio loop failed", error);
+                    setWakeState("error", error.getClass().getSimpleName() + ": " + error.getMessage());
+                }
                 handler.post(this::stopSelf);
             }
         }, "SHIVAM-Offline-KWS");
@@ -303,6 +331,25 @@ public class ShivamWakeWordService extends Service {
         }
     }
 
+    private void setWakeState(String state, String error) {
+        getSharedPreferences("shivam_wake_word", MODE_PRIVATE).edit()
+            .putString("state", state)
+            .putString("last_error", error == null ? "" : error)
+            .putLong("state_updated_at", System.currentTimeMillis())
+            .apply();
+    }
+
+    private void releaseEngine() {
+        if (stream != null) {
+            try { stream.release(); } catch (Throwable ignored) {}
+            stream = null;
+        }
+        if (spotter != null) {
+            try { spotter.release(); } catch (Throwable ignored) {}
+            spotter = null;
+        }
+    }
+
     private void stopAudio() {
         AudioRecord current = recorder;
         recorder = null;
@@ -337,13 +384,10 @@ public class ShivamWakeWordService extends Service {
         active = false;
         stopAudio();
 
-        if (stream != null) {
-            try { stream.release(); } catch (Exception ignored) {}
-            stream = null;
-        }
-        if (spotter != null) {
-            try { spotter.release(); } catch (Exception ignored) {}
-            spotter = null;
+        releaseEngine();
+        if (!"detected".equals(getSharedPreferences("shivam_wake_word", MODE_PRIVATE)
+                .getString("state", ""))) {
+            setWakeState("stopped", "");
         }
         if (wakeLock != null && wakeLock.isHeld()) {
             wakeLock.release();

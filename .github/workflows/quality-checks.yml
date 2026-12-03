@@ -7,6 +7,7 @@ on:
       - shivam-reactor-final-layout
       - feature/shivam-gemini-api
       - fix/shivam-gemini-selection-persistence
+      - fix/shivam-wakeword-audio-loop
   workflow_dispatch:
 
 permissions:
