@@ -5,6 +5,8 @@ on:
     branches:
       - personal-jarvis
       - shivam-reactor-final-layout
+      - feature/shivam-gemini-api
+      - fix/shivam-gemini-selection-persistence
   workflow_dispatch:
 
 permissions:
@@ -26,7 +28,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile Python files
-        run: python -m py_compile api_server.py jarvis.py tools_engine.py snooze.py
+        run: |
+          python -m py_compile api_server.py jarvis.py tools_engine.py snooze.py
+          python -m py_compile frontend/android/app/src/main/python/api_server.py frontend/android/app/src/main/python/shivam_server.py frontend/android/app/src/main/python/tools_engine.py
 
   frontend-checks:
     name: Frontend tests and TypeScript build
