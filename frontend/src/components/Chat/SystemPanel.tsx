@@ -22,6 +22,9 @@ import {
   Calculator,
   Landmark,
   CalendarDays,
+  Calculator,
+  Building2,
+  Grid3X3,
 } from 'lucide-react';
 import { useAppStore } from '../../lib/store';
 import { useNavigate } from 'react-router';
@@ -214,6 +217,9 @@ export function SystemPanel() {
               { path: '/smart-converter', icon: Calculator, label: 'Smart Converter' },
               { path: '/site-reminders', icon: CalendarDays, label: 'Site Reminder' },
               { path: '/government-schemes', icon: Landmark, label: 'Government Schemes' },
+              { path: '/smart-calculator', icon: Calculator, label: 'Smart Calculator' },
+              { path: '/site-management', icon: Building2, label: 'Site Management' },
+              { path: '/app-drawer', icon: Grid3X3, label: 'Smart App Drawer' },
             ].map((item) => (
               <button
                 key={item.path}
