@@ -337,10 +337,10 @@ def openrouter_stream(client, headers, payload):
         raise RuntimeError(provider + " request failed")
 
     response = None
-    is_gemini = str(body.get("model", "")).startswith("gemini-direct/")
+    is_gemini = str(body.get("model", "")).startswith(("gemini-direct/", "google/gemini-"))
     endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" if is_gemini else OPENROUTER_URL
     if is_gemini:
-        body["model"] = str(body["model"]).replace("gemini-direct/", "", 1)
+        body["model"] = str(body["model"]).replace("gemini-direct/", "", 1).replace("google/", "", 1)
         body.pop("reasoning", None)
         body.pop("reasoning_effort", None)
     try:
@@ -4669,7 +4669,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "reasoning": {"effort": "low"}
             }
 
-            is_gemini_model = model_id.startswith("gemini-direct/")
+            is_gemini_model = model_id.startswith(("gemini-direct/", "google/gemini-"))
             if is_gemini_model:
                 api_key = get_gemini_api_key()
                 if not api_key:
