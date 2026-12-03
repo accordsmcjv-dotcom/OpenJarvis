@@ -57,9 +57,11 @@ const CLOUD_PROVIDERS: CloudProvider[] = [
     name: 'Google',
     envKey: 'GEMINI_API_KEY',
     models: [
-      { id: 'gemini-2.5-pro', desc: 'Gemini 2.5 Pro — flagship' },
-      { id: 'gemini-2.5-flash', desc: 'Gemini 2.5 Flash — fast' },
-      { id: 'gemini-3-pro', desc: 'Gemini 3 Pro — latest' },
+      // The Android backend routes Gemini only when this provider prefix is
+      // present. Without it, requests incorrectly go to OpenRouter.
+      { id: 'gemini-direct/gemini-2.5-pro', desc: 'Gemini 2.5 Pro — flagship' },
+      { id: 'gemini-direct/gemini-2.5-flash', desc: 'Gemini 2.5 Flash — fast' },
+      { id: 'gemini-direct/gemini-3-pro', desc: 'Gemini 3 Pro — latest' },
     ],
   },
   {
