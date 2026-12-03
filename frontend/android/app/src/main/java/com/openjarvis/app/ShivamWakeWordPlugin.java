@@ -57,6 +57,7 @@ public class ShivamWakeWordPlugin extends Plugin {
         intent.setAction(ShivamWakeWordService.ACTION_START);
         try {
             ContextCompat.startForegroundService(getContext(), intent);
+            call.setKeepAlive(true);
             waitForWakeService(call, prefs, System.currentTimeMillis() + 12000L);
         } catch (Exception e) {
             prefs.edit().putBoolean("enabled", false)
@@ -79,15 +80,18 @@ public class ShivamWakeWordPlugin extends Plugin {
                 if ("listening".equals(state)) {
                     JSObject result = new JSObject();
                     result.put("state", state);
+                    call.setKeepAlive(false);
                     call.resolve(result);
                     return;
                 }
                 if ("error".equals(state)) {
+                    call.setKeepAlive(false);
                     call.reject("SHIVAM ची ऐकण्याची सेवा सुरू झाली नाही: "
                             + prefs.getString("last_error", "अज्ञात त्रुटी"));
                     return;
                 }
                 if (System.currentTimeMillis() >= deadline) {
+                    call.setKeepAlive(false);
                     call.reject("SHIVAM ची मायक्रोफोन सेवा सुरू होण्यास वेळ लागला. स्थिती: " + state);
                     return;
                 }
