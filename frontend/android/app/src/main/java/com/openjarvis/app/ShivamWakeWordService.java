@@ -136,7 +136,7 @@ public class ShivamWakeWordService extends Service {
                 dir + "encoder-epoch-13-avg-2-chunk-16-left-64.int8.onnx",
                 dir + "decoder-epoch-13-avg-2-chunk-16-left-64.onnx",
                 dir + "joiner-epoch-13-avg-2-chunk-16-left-64.int8.onnx",
-                null
+                new QnnConfig()
             );
 
         OnlineModelConfig modelConfig = new OnlineModelConfig();
