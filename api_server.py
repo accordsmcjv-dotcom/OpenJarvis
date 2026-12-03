@@ -89,6 +89,18 @@ def get_openrouter_api_key():
         pass
     return ""
 
+def get_gemini_api_key():
+    """Load Gemini key from Railway environment or the app's encrypted-at-rest credential store."""
+    key = os.getenv("GEMINI_API_KEY", "").strip()
+    if key:
+        return key
+    credentials = load_tool_credentials()
+    gemini = credentials.get("gemini", {})
+    if isinstance(gemini, dict):
+        key = gemini.get("GEMINI_API_KEY") or gemini.get("api_key") or ""
+    return key.strip() if isinstance(key, str) else ""
+
+
 def tavily_web_search(query, max_results=5):
     if not isinstance(query, str) or not query.strip() or len(query) > 500:
         raise ValueError("Search प्रश्न 1 ते 500 अक्षरांचा असावा.")
@@ -325,10 +337,16 @@ def openrouter_stream(client, headers, payload):
         raise RuntimeError(provider + " request failed")
 
     response = None
+    is_gemini = str(body.get("model", "")).startswith("gemini-direct/")
+    endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions" if is_gemini else OPENROUTER_URL
+    if is_gemini:
+        body["model"] = str(body["model"]).replace("gemini-direct/", "", 1)
+        body.pop("reasoning", None)
+        body.pop("reasoning_effort", None)
     try:
-        response = send_with_retry(OPENROUTER_URL, headers, body, "OPENROUTER")
+        response = send_with_retry(endpoint, headers, body, "GEMINI" if is_gemini else "OPENROUTER")
 
-        if response.status_code in (402, 404) and body.get("model") != "openrouter/free":
+        if not is_gemini and response.status_code in (402, 404) and body.get("model") != "openrouter/free":
             response.close()
             body["model"] = "openrouter/free"
             body["max_tokens"] = 8192
@@ -340,7 +358,7 @@ def openrouter_stream(client, headers, payload):
 
     except httpx.TimeoutException as exc:
         print("[SHIVAM] OpenRouter timeout:", repr(exc))
-        if not os.getenv("GROQ_API_KEY"):
+        if is_gemini or not os.getenv("GROQ_API_KEY"):
             raise
         response = None
     except httpx.TransportError as exc:
@@ -349,10 +367,10 @@ def openrouter_stream(client, headers, payload):
             raise
         response = None
 
-    if response is None or (
+    if not is_gemini and (response is None or (
         (response.status_code in (404, 408, 429) or 500 <= response.status_code <= 599)
         and os.getenv("GROQ_API_KEY")
-    ):
+    )):
         if response is not None:
             print("[SHIVAM] OpenRouter अनुपलब्ध. Groq पर्यायी सेवा वापरत आहे.")
             response.close()
@@ -4176,12 +4194,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 return
 
             request = json.loads(self.rfile.read(length))
-            api_key = get_openrouter_api_key()
-
-            if not api_key:
-                self.send_json(500, {"error": "OPENROUTER_API_KEY सेट केलेली नाही"})
-                return
-
             incoming = []
             vision_message = None
             for item in request.get("messages", []):
@@ -4627,6 +4639,18 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "max_tokens": 8192,
                 "reasoning": {"effort": "low"}
             }
+
+            is_gemini_model = model_id.startswith("gemini-direct/")
+            if is_gemini_model:
+                api_key = get_gemini_api_key()
+                if not api_key:
+                    self.send_json(500, {"error": "GEMINI_API_KEY उपलब्ध नाही. Settings किंवा Railway Variables मध्ये Gemini API Key सेट करा."})
+                    return
+            else:
+                api_key = get_openrouter_api_key()
+                if not api_key:
+                    self.send_json(500, {"error": "OPENROUTER_API_KEY सेट केलेली नाही"})
+                    return
 
             headers = {
                 "Authorization": "Bearer " + api_key,
