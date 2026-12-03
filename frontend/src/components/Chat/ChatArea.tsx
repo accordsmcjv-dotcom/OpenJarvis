@@ -806,7 +806,6 @@ export function ChatArea() {
                   <div className="shivam-diagnostic-row"><span>THERMAL</span><b>{deviceTelemetry?.thermalStatus ?? 'N/A'}</b></div>
                 </section>
                 <button className="shivam-nav-chat" onClick={() => navigate('/dashboard')}><span>▤</span><b>Chat Dashboard</b></button>
-                <button onClick={() => void openAppDrawer()}><span>▦</span>सर्व अॅप्स</button>
                 <button onClick={() => navigate('/smart-calculator')}><Calculator size={16} /><span>Smart Calculator</span></button>
                 <button onClick={() => navigate('/site-management')}><Building2 size={16} /><span>Site Management</span></button>
                 <button onClick={() => navigate('/app-drawer')}><Grid3X3 size={16} /><span>Smart App Drawer</span></button>
