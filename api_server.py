@@ -2879,6 +2879,12 @@ class JarvisAPI(BaseHTTPRequestHandler):
             self.send_json(200, {
                 "TAVILY_API_KEY": isinstance(credentials, dict) and bool(credentials.get("TAVILY_API_KEY"))
             })
+        elif re.fullmatch(r"/v1/tools/(gemini|openrouter|railway)/credentials/status", route):
+            tool_name = route.split("/")[3]
+            allowed_key = {"gemini": "GEMINI_API_KEY", "openrouter": "OPENROUTER_API_KEY", "railway": "RAILRADAR_API_KEY"}[tool_name]
+            stored = load_tool_credentials().get(tool_name, {})
+            env_key = os.getenv(allowed_key, "")
+            self.send_json(200, {allowed_key: bool(env_key.strip()) or (isinstance(stored, dict) and bool(stored.get(allowed_key)))})
         elif self.path == "/v1/tools":
             self.send_json(200, {
                 "tools": get_available_tools()
@@ -2970,6 +2976,29 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(500, {"error": "Static file read failed"})
 
     def do_POST(self):
+        credential_match = re.fullmatch(r"/v1/tools/(gemini|openrouter|railway)/credentials", self.path.split("?", 1)[0])
+        if credential_match:
+            tool_name = credential_match.group(1)
+            allowed_key = {"gemini": "GEMINI_API_KEY", "openrouter": "OPENROUTER_API_KEY", "railway": "RAILRADAR_API_KEY"}[tool_name]
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 5000:
+                    self.send_json(400, {"error": "Credential request आकार अवैध आहे"})
+                    return
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                key = data.get(allowed_key) if isinstance(data, dict) and set(data) == {allowed_key} else None
+                if not isinstance(key, str) or not key.strip() or len(key.strip()) > 500:
+                    self.send_json(400, {"error": "API Key अवैध आहे"})
+                    return
+                credentials = load_tool_credentials()
+                if not isinstance(credentials.get(tool_name), dict):
+                    credentials[tool_name] = {}
+                credentials[tool_name][allowed_key] = key.strip()
+                save_tool_credentials(credentials)
+                self.send_json(200, {"success": True})
+            except Exception:
+                self.send_json(400, {"error": "API Key सेव्ह करता आली नाही"})
+            return
 
         if self.path.split("?",1)[0] in ("/v1/email-drafts", "/v1/calendar-events", "/v1/finance", "/v1/travel-plans", "/v1/quick-capture", "/v1/workflows"):
             route = self.path.split("?",1)[0]
@@ -5218,6 +5247,25 @@ class JarvisAPI(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         route = self.path.split("?", 1)[0]
+        credential_delete = re.fullmatch(r"/v1/tools/(gemini|openrouter|railway)/credentials/(GEMINI_API_KEY|OPENROUTER_API_KEY|RAILRADAR_API_KEY)", route)
+        if credential_delete:
+            tool_name, key_name = credential_delete.group(1), credential_delete.group(2)
+            expected = {"gemini": "GEMINI_API_KEY", "openrouter": "OPENROUTER_API_KEY", "railway": "RAILRADAR_API_KEY"}[tool_name]
+            if key_name != expected:
+                self.send_json(400, {"error": "Credential key mismatch"})
+                return
+            try:
+                credentials = load_tool_credentials()
+                stored = credentials.get(tool_name, {})
+                if isinstance(stored, dict):
+                    stored.pop(key_name, None)
+                    if not stored:
+                        credentials.pop(tool_name, None)
+                save_tool_credentials(credentials)
+                self.send_json(200, {"success": True})
+            except Exception:
+                self.send_json(500, {"error": "Credential हटवता आली नाही"})
+            return
         if route == "/v1/tools/web_search/credentials/TAVILY_API_KEY":
             try:
                 credentials = load_tool_credentials()
