@@ -89,8 +89,11 @@ public class MainActivity extends BridgeActivity {
     }
 
     private boolean isWakeWordEnabled() {
+        // Wake Word is a core SHIVAM feature and must start even when the
+        // Chat/InputArea screen is not mounted (for example, on Dashboard).
+        // Users can explicitly turn it off through ShivamWakeWordPlugin.
         return getSharedPreferences("shivam_wake_word", MODE_PRIVATE)
-                .getBoolean("enabled", false);
+                .getBoolean("enabled", true);
     }
 
     private void startShivamWakeWordService() {
