@@ -72,7 +72,9 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-enabled continuous device health and safety monitoring with visible notification" />
         </service>
-        <service android:name=".ShivamWakeWordService" android:enabled="true" android:exported="false" android:process=":wakeword" android:foregroundServiceType="microphone" />
+        <!-- Keep wake-word service in the app process: SharedPreferences status/enable flags
+             must be coherent with MainActivity and the Capacitor plugin. -->
+        <service android:name=".ShivamWakeWordService" android:enabled="true" android:exported="false" android:foregroundServiceType="microphone" />
         <service android:name=".ShivamScreenCaptureService" android:enabled="true" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <service
             android:name=".ShivamNotificationListenerService"
