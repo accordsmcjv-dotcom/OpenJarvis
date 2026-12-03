@@ -93,6 +93,20 @@ def get_openrouter_api_key():
         pass
     return ""
 
+
+def get_gemini_api_key():
+    """Load the Gemini API key from the Android-local credential store."""
+    key = os.getenv("GEMINI_API_KEY", "").strip()
+    if key:
+        return key
+    saved = load_tool_credentials().get("gemini", {})
+    if isinstance(saved, dict):
+        key = saved.get("GEMINI_API_KEY", "")
+        if isinstance(key, str):
+            return key.strip()
+    return ""
+
+
 def tavily_web_search(query, max_results=5):
     if not isinstance(query, str) or not query.strip() or len(query) > 500:
         raise ValueError("Search प्रश्न 1 ते 500 अक्षरांचा असावा.")
@@ -284,7 +298,7 @@ def correct_marathi(text):
     text = text.replace("जी 2021 मध्ये निधन झाले", "ज्यांचे 2021 मध्ये निधन झाले")
     return text
 @contextmanager
-def openrouter_stream(client, headers, payload):
+def openrouter_stream(client, headers, payload, url=OPENROUTER_URL, provider="OPENROUTER"):
     body = dict(payload)
 
     def send_with_retry(url, req_headers, req_body, provider):
@@ -330,9 +344,9 @@ def openrouter_stream(client, headers, payload):
 
     response = None
     try:
-        response = send_with_retry(OPENROUTER_URL, headers, body, "OPENROUTER")
+        response = send_with_retry(url, headers, body, provider)
 
-        if response.status_code in (402, 404) and body.get("model") != "openrouter/free":
+        if provider == "OPENROUTER" and response.status_code in (402, 404) and body.get("model") != "openrouter/free":
             response.close()
             body["model"] = "openrouter/free"
             body["max_tokens"] = 8192
@@ -340,23 +354,23 @@ def openrouter_stream(client, headers, payload):
             if body.get("messages") and body["messages"][0].get("role") == "system":
                 body["messages"][0]["content"] += "\nसध्या प्रत्यक्ष वापरलेला मॉडेल पर्याय OpenRouter Free Model आहे. त्याला OpenRouter Auto म्हणू नकोस."
             print("[SHIVAM] OpenRouter Free Model वापरत आहे.")
-            response = send_with_retry(OPENROUTER_URL, headers, body, "OPENROUTER FREE")
+            response = send_with_retry(url, headers, body, "OPENROUTER FREE")
 
     except httpx.TimeoutException as exc:
         print("[SHIVAM] OpenRouter timeout:", repr(exc))
-        if not os.getenv("GROQ_API_KEY"):
+        if provider != "OPENROUTER" or not os.getenv("GROQ_API_KEY"):
             raise
         response = None
     except httpx.TransportError as exc:
         print("[SHIVAM] OpenRouter network failure:", repr(exc))
-        if not os.getenv("GROQ_API_KEY"):
+        if provider != "OPENROUTER" or not os.getenv("GROQ_API_KEY"):
             raise
         response = None
 
-    if response is None or (
+    if provider == "OPENROUTER" and (response is None or (
         (response.status_code in (404, 408, 429) or 500 <= response.status_code <= 599)
         and os.getenv("GROQ_API_KEY")
-    ):
+    )):
         if response is not None:
             print("[SHIVAM] OpenRouter अनुपलब्ध. Groq पर्यायी सेवा वापरत आहे.")
             response.close()
@@ -2817,49 +2831,64 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "message": "SHIVAM API Server चालू आहे."
             })
         elif self.path == "/v1/models":
-            # The public OpenRouter model catalogue can be fetched without an API key.
-            # A key is still required separately for chat/completion inference.
-            api_key = get_openrouter_api_key()
+            models = [{
+                "id": "openrouter/auto", "object": "model", "created": 0,
+                "owned_by": "openrouter", "name": "OpenRouter Auto"
+            }]
+            catalog_errors = []
+            openrouter_key = get_openrouter_api_key()
             try:
-                headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-                response = httpx.get(
-                    "https://openrouter.ai/api/v1/models",
-                    headers=headers,
-                    timeout=30
-                )
+                headers = {"Authorization": f"Bearer {openrouter_key}"} if openrouter_key else {}
+                response = httpx.get("https://openrouter.ai/api/v1/models", headers=headers, timeout=30)
                 response.raise_for_status()
-                catalog = response.json().get("data", [])
-                models = [{
-                    "id": "openrouter/auto",
-                    "object": "model",
-                    "created": 0,
-                    "owned_by": "openrouter",
-                    "name": "OpenRouter Auto"
-                }]
-                for model in catalog:
-                    if not isinstance(model, dict) or not model.get("id"):
-                        continue
-                    models.append({
-                        "id": model["id"],
-                        "object": "model",
-                        "created": model.get("created", 0),
-                        "owned_by": model.get("id", "openrouter").split("/")[0],
-                        "name": model.get("name", model["id"])
-                    })
-                result = {"object": "list", "data": models}
-                if len(models) > 1:
-                    save_json(MODELS_CACHE_FILE, result)
-                self.send_json(200, result)
+                for model in response.json().get("data", []):
+                    if isinstance(model, dict) and model.get("id"):
+                        models.append({
+                            "id": model["id"], "object": "model",
+                            "created": model.get("created", 0),
+                            "owned_by": model.get("id", "openrouter").split("/")[0],
+                            "name": model.get("name", model["id"])
+                        })
             except Exception as exc:
+                catalog_errors.append("OpenRouter: " + str(exc)[:120])
+
+            gemini_key = get_gemini_api_key()
+            if gemini_key:
+                try:
+                    response = httpx.get(
+                        "https://generativelanguage.googleapis.com/v1beta/openai/models",
+                        headers={"Authorization": "Bearer " + gemini_key},
+                        timeout=30
+                    )
+                    response.raise_for_status()
+                    for model in response.json().get("data", []):
+                        if not isinstance(model, dict) or not model.get("id"):
+                            continue
+                        model_id = str(model["id"]).split("/")[-1]
+                        if model_id.startswith("gemini-"):
+                            models.append({
+                                "id": "gemini-direct/" + model_id,
+                                "object": "model", "created": model.get("created", 0),
+                                "owned_by": "google", "name": "Gemini — " + model.get("name", model_id)
+                            })
+                except Exception as exc:
+                    catalog_errors.append("Gemini: " + str(exc)[:120])
+
+            result = {"object": "list", "data": models}
+            if len(models) > 1:
+                save_json(MODELS_CACHE_FILE, result)
+                self.send_json(200, result)
+            else:
                 cached = load_json(MODELS_CACHE_FILE, None)
                 if isinstance(cached, dict) and isinstance(cached.get("data"), list) and cached["data"]:
-                    print("[SHIVAM] शेवटची जतन केलेली Model List वापरत आहे.")
                     self.send_json(200, cached)
                 else:
                     self.send_json(502, {
                         "error": "Model Catalog आणि Cache दोन्ही उपलब्ध नाहीत",
-                        "details": str(exc)[:250]
+                        "details": "; ".join(catalog_errors)[:250] or "Model list unavailable"
                     })
+        elif route == "/v1/tools/gemini/credentials/status":
+            self.send_json(200, {"GEMINI_API_KEY": bool(get_gemini_api_key())})
         elif route == "/v1/tools/openrouter/credentials/status":
             self.send_json(200, {
                 "OPENROUTER_API_KEY": bool(get_openrouter_api_key())
@@ -3792,6 +3821,27 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(400, {"error": str(exc)[:220] or "फाइल रूपांतरित करता आली नाही."})
             return
 
+        if self.path.split("?", 1)[0] == "/v1/tools/gemini/credentials":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if length <= 0 or length > 5000:
+                    self.send_json(400, {"error": "Credential request आकार अवैध आहे"})
+                    return
+                data = json.loads(self.rfile.read(length))
+                key = data.get("GEMINI_API_KEY") if isinstance(data, dict) and set(data) == {"GEMINI_API_KEY"} else None
+                if not isinstance(key, str) or not key.strip() or len(key.strip()) > 500:
+                    self.send_json(400, {"error": "Gemini API Key अवैध आहे"})
+                    return
+                credentials = load_tool_credentials()
+                if not isinstance(credentials.get("gemini"), dict):
+                    credentials["gemini"] = {}
+                credentials["gemini"]["GEMINI_API_KEY"] = key.strip()
+                save_tool_credentials(credentials)
+                self.send_json(200, {"success": True})
+            except Exception:
+                self.send_json(400, {"error": "Gemini API Key सेव्ह करता आली नाही"})
+            return
+
         if self.path.split("?", 1)[0] == "/v1/tools/openrouter/credentials":
             try:
                 length = int(self.headers.get("Content-Length", 0))
@@ -4205,10 +4255,17 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 return
 
             request = json.loads(self.rfile.read(length))
-            api_key = get_openrouter_api_key()
-
+            requested_model = request.get("model") or os.getenv("JARVIS_MODEL", "openrouter/auto")
+            use_gemini = isinstance(requested_model, str) and requested_model.startswith("gemini-direct/")
+            api_key = get_gemini_api_key() if use_gemini else get_openrouter_api_key()
+            provider_name = "GEMINI" if use_gemini else "OPENROUTER"
+            provider_url = (
+                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+                if use_gemini else OPENROUTER_URL
+            )
             if not api_key:
-                self.send_json(500, {"error": "OPENROUTER_API_KEY सेट केलेली नाही"})
+                message = "Gemini API Key Settings मध्ये सेव्ह केलेली नाही." if use_gemini else "OPENROUTER_API_KEY सेट केलेली नाही"
+                self.send_json(500, {"error": message})
                 return
 
             incoming = []
@@ -4275,7 +4332,9 @@ class JarvisAPI(BaseHTTPRequestHandler):
             messages.extend(conversation)
             if vision_message and messages and messages[-1].get("role") == "user":
                 messages[-1] = vision_message
-            model_id = request.get("model") or os.getenv("JARVIS_MODEL", "openrouter/auto")
+            model_id = requested_model
+            if use_gemini:
+                model_id = model_id[len("gemini-direct/"):]
             model_id = {"anthropic/claude-sonnet-4": "anthropic/claude-sonnet-4.6", "openrouter/anthropic/claude-sonnet-4": "anthropic/claude-sonnet-4.6", "openrouter/anthropic/claude-sonnet-4.6": "anthropic/claude-sonnet-4.6", "openrouter/deepseek/deepseek-r1": "deepseek/deepseek-r1"}.get(model_id, model_id)
 
             model_labels = {
@@ -4284,7 +4343,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "openrouter/free": "OpenRouter Free Model",
                 "openrouter/auto": "OpenRouter Auto",
             }
-            selected_model = model_labels.get(model_id, model_id)
+            selected_model = ("Gemini direct: " if use_gemini else "") + model_labels.get(model_id, model_id)
             messages[0]["content"] += (
                 "\\n\\nमराठी उत्तर गुणवत्ता नियम: वापरकर्त्याने मराठीत विचारल्यास "
                 "नैसर्गिक, शुद्ध आणि सहज समजणाऱ्या मराठीत उत्तर दे. "
@@ -4653,9 +4712,10 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "temperature": request.get("temperature", 0.7),
                 "tools": tool_specs,
                 "tool_choice": "auto",
-                "max_tokens": 8192,
-                "reasoning": {"effort": "low"}
+                "max_tokens": 8192
             }
+            if not use_gemini:
+                payload["reasoning"] = {"effort": "low"}
 
             headers = {
                 "Authorization": "Bearer " + api_key,
@@ -4663,7 +4723,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
             }
 
             with httpx.Client(timeout=90) as client:
-                with openrouter_stream(client, headers, payload) as upstream:
+                with openrouter_stream(client, headers, payload, url=provider_url, provider=provider_name) as upstream:
 
                     if upstream.status_code != 200:
                         error_text = upstream.read().decode("utf-8", "replace")
@@ -4953,7 +5013,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                         followup_calls = {}
                         final_answer_start = len(answer)
                         try:
-                            with openrouter_stream(client, headers, final_payload) as final_upstream:
+                            with openrouter_stream(client, headers, final_payload, url=provider_url, provider=provider_name) as final_upstream:
     
                                 if final_upstream.status_code != 200:
                                     error_text = final_upstream.read().decode("utf-8", "replace")
@@ -5105,7 +5165,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                                 "max_tokens": 2048
                             }
                             try:
-                                with openrouter_stream(client, headers, synthesis_payload) as synthesis_upstream:
+                                with openrouter_stream(client, headers, synthesis_payload, url=provider_url, provider=provider_name) as synthesis_upstream:
                                     if synthesis_upstream.status_code == 200:
                                         for synthesis_line in safe_stream_lines(synthesis_upstream, "SYNTHESIS"):
                                             if not synthesis_line.startswith("data:"):
@@ -5226,6 +5286,19 @@ class JarvisAPI(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         route = self.path.split("?", 1)[0]
+        if route == "/v1/tools/gemini/credentials/GEMINI_API_KEY":
+            try:
+                credentials = load_tool_credentials()
+                saved = credentials.get("gemini", {})
+                if isinstance(saved, dict):
+                    saved.pop("GEMINI_API_KEY", None)
+                    if not saved:
+                        credentials.pop("gemini", None)
+                save_tool_credentials(credentials)
+                self.send_json(200, {"success": True})
+            except Exception:
+                self.send_json(500, {"error": "Gemini API Key हटवता आली नाही"})
+            return
         if route == "/v1/tools/openrouter/credentials/OPENROUTER_API_KEY":
             try:
                 credentials = load_tool_credentials()
