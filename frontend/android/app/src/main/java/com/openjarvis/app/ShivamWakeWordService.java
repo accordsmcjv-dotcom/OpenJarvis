@@ -80,8 +80,7 @@ public class ShivamWakeWordService extends Service {
             initializeEngine();
             active = true;
             startAudioLoop();
-            setWakeState("listening", "");
-            Log.i(TAG, "Offline KWS started; microphone loop launched");
+            Log.i(TAG, "Offline KWS engine ready; waiting for AudioRecord");
         } catch (Throwable error) {
             Log.e(TAG, "KWS initialization failed", error);
             setWakeState("error", error.getClass().getSimpleName() + ": " + error.getMessage());
@@ -198,6 +197,7 @@ public class ShivamWakeWordService extends Service {
                 if (audioInput.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
                     throw new IllegalStateException("Microphone did not enter recording state");
                 }
+                setWakeState("listening", "");
                 Log.i(TAG, "AudioRecord recording at " + SAMPLE_RATE + " Hz");
 
                 while (active && !Thread.currentThread().isInterrupted()) {
