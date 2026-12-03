@@ -518,13 +518,18 @@ export const useAppStore = create<AppState>((set, get) => {
         const currentMissing =
           !!state.selectedModel &&
           !models.some((m) => m.id === state.selectedModel);
+        const preferredGemini = chatModels.find((m) => m.id.startsWith('gemini-direct/'));
+        const shouldSwitchAutoToGemini =
+          !state.settings.defaultModel &&
+          !!preferredGemini &&
+          state.selectedModel === 'openrouter/auto';
 
-        if (!state.selectedModel || currentIsBad || currentMissing) {
-          // Prefer a real chat model. If none exist, clear a bad/missing
-          // selection rather than keeping an embed-only id that 400s on chat.
+        if (!state.selectedModel || currentIsBad || currentMissing || shouldSwitchAutoToGemini) {
+          // Prefer Gemini Direct when configured, unless the user has chosen
+          // an explicit default model or a specific model manually.
           return {
             models,
-            selectedModel: preferred,
+            selectedModel: shouldSwitchAutoToGemini ? preferredGemini!.id : preferred,
           };
         }
         return { models };
