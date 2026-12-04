@@ -22,9 +22,12 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 import java.util.ArrayList;
 import java.util.Locale;
+import android.media.MediaPlayer; import android.util.Base64; import android.security.keystore.KeyGenParameterSpec; import android.security.keystore.KeyProperties; import javax.crypto.Cipher; import javax.crypto.KeyGenerator; import javax.crypto.SecretKey; import javax.crypto.spec.GCMParameterSpec; import java.security.KeyStore; import java.net.HttpURLConnection; import java.net.URL; import java.io.File; import java.io.FileOutputStream; import java.io.InputStream; import java.io.OutputStream; import java.nio.charset.StandardCharsets; import java.util.concurrent.ExecutorService; import java.util.concurrent.Executors; import org.json.JSONObject;
 
 @CapacitorPlugin(name = "ShivamWakeWord")
 public class ShivamWakeWordPlugin extends Plugin {
+ private static final String ELEVEN_ALIAS="shivam_elevenlabs_aes", ELEVEN_PREFS="shivam_elevenlabs_secure";
+ private final ExecutorService ttsExecutor=Executors.newSingleThreadExecutor(); private MediaPlayer cloudPlayer;
     private SpeechRecognizer commandRecognizer;
     private final Handler commandHandler = new Handler(Looper.getMainLooper());
     private PluginCall activeCommandCall;
@@ -312,6 +315,13 @@ public class ShivamWakeWordPlugin extends Plugin {
     private PluginCall activeTtsCall;
     private String activeUtteranceId;
 
+private SecretKey elevenKey() throws Exception { KeyStore ks=KeyStore.getInstance("AndroidKeyStore"); ks.load(null); if(ks.containsAlias(ELEVEN_ALIAS)) return ((KeyStore.SecretKeyEntry)ks.getEntry(ELEVEN_ALIAS,null)).getSecretKey(); KeyGenerator kg=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore"); kg.init(new KeyGenParameterSpec.Builder(ELEVEN_ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setRandomizedEncryptionRequired(true).build()); return kg.generateKey(); }
+private String readElevenKey() throws Exception { android.content.SharedPreferences p=getContext().getSharedPreferences(ELEVEN_PREFS,0); String ct=p.getString("cipher",""),iv=p.getString("iv",""); if(ct.isEmpty()||iv.isEmpty())return ""; Cipher c=Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE,elevenKey(),new GCMParameterSpec(128,Base64.decode(iv,Base64.NO_WRAP))); return new String(c.doFinal(Base64.decode(ct,Base64.NO_WRAP)),StandardCharsets.UTF_8); }
+@PluginMethod public void saveElevenLabsKey(PluginCall call){ String key=call.getString("key","").trim(); if(key.isEmpty()||key.length()>300){call.reject("ElevenLabs API Key आवश्यक आहे.");return;} try{Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,elevenKey());byte[] enc=c.doFinal(key.getBytes(StandardCharsets.UTF_8));getContext().getSharedPreferences(ELEVEN_PREFS,0).edit().putString("cipher",Base64.encodeToString(enc,Base64.NO_WRAP)).putString("iv",Base64.encodeToString(c.getIV(),Base64.NO_WRAP)).apply();call.resolve();}catch(Exception e){call.reject("API Key सुरक्षित ठेवता आली नाही.");}}
+@PluginMethod public void getElevenLabsKeyStatus(PluginCall call){try{JSObject r=new JSObject();r.put("configured",!readElevenKey().isEmpty());call.resolve(r);}catch(Exception e){call.reject("सुरक्षित API Key वाचता आली नाही.");}}
+@PluginMethod public void removeElevenLabsKey(PluginCall call){getContext().getSharedPreferences(ELEVEN_PREFS,0).edit().clear().apply();call.resolve();}
+private void speakEleven(PluginCall call,String text,String key){ttsExecutor.execute(()->{HttpURLConnection conn=null;File file=null;try{conn=(HttpURLConnection)new URL("https://api.elevenlabs.io/v1/text-to-speech/sY45IbgHsqwL3lqU9fLk?output_format=mp3_44100_128").openConnection();conn.setRequestMethod("POST");conn.setConnectTimeout(15000);conn.setReadTimeout(45000);conn.setDoOutput(true);conn.setRequestProperty("xi-api-key",key);conn.setRequestProperty("Content-Type","application/json");conn.setRequestProperty("Accept","audio/mpeg");JSONObject b=new JSONObject().put("text",text).put("model_id","eleven_multilingual_v2").put("language_code","mar").put("voice_settings",new JSONObject().put("stability",0.5).put("similarity_boost",0.8));try(OutputStream o=conn.getOutputStream()){o.write(b.toString().getBytes(StandardCharsets.UTF_8));}int code=conn.getResponseCode();if(code!=200)throw new Exception("ElevenLabs प्रतिसाद "+code);file=File.createTempFile("shivam-eleven-",".mp3",getContext().getCacheDir());try(InputStream in=conn.getInputStream();FileOutputStream out=new FileOutputStream(file)){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);}final File playable=file;getActivity().runOnUiThread(()->{try{if(cloudPlayer!=null){cloudPlayer.release();cloudPlayer=null;}cloudPlayer=new MediaPlayer();cloudPlayer.setDataSource(playable.getAbsolutePath());cloudPlayer.setOnPreparedListener(MediaPlayer::start);cloudPlayer.setOnCompletionListener(mp->{mp.release();cloudPlayer=null;playable.delete();if(activeTtsCall==call){activeTtsCall=null;call.resolve();}});cloudPlayer.setOnErrorListener((mp,w,e)->{mp.release();cloudPlayer=null;playable.delete();if(activeTtsCall==call){activeTtsCall=null;call.reject("ElevenLabs audio playback त्रुटी.");}return true;});cloudPlayer.prepareAsync();}catch(Exception e){playable.delete();if(activeTtsCall==call){activeTtsCall=null;call.reject("आवाज वाजवता आला नाही.");}}});}catch(Exception e){if(file!=null)file.delete();getActivity().runOnUiThread(()->{if(activeTtsCall==call){activeTtsCall=null;call.reject("ElevenLabs आवाज तयार झाला नाही: "+e.getMessage());}});}finally{if(conn!=null)conn.disconnect();}});}
+
     @PluginMethod
     public void speakText(PluginCall call) {
         getActivity().runOnUiThread(() -> {
@@ -319,6 +329,7 @@ public class ShivamWakeWordPlugin extends Plugin {
             if (shivamTts != null) shivamTts.stop();
             activeTtsCall = call;
             activeUtteranceId = call.getString("utteranceId", "shivam-" + System.currentTimeMillis());
+            try { String cloudKey=readElevenKey(); if(!cloudKey.isEmpty()){String cloudText=call.getString("text","").trim(); if(cloudText.isEmpty()){activeTtsCall=null;call.reject("मजकूर उपलब्ध नाही.");return;} speakEleven(call,cloudText,cloudKey);return;} } catch(Exception e){activeTtsCall=null;call.reject("ElevenLabs Key वाचता आली नाही.");return;}
             if (shivamTts == null) {
                 shivamTts = new TextToSpeech(getContext(), status -> {
                     if (status != TextToSpeech.SUCCESS) {
@@ -399,6 +410,7 @@ public class ShivamWakeWordPlugin extends Plugin {
     public void stopSpeaking(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             if (shivamTts != null) shivamTts.stop();
+            if (cloudPlayer != null) { cloudPlayer.stop(); cloudPlayer.release(); cloudPlayer=null; }
             if (activeTtsCall != null) { activeTtsCall.resolve(); activeTtsCall = null; }
             call.resolve();
         });
