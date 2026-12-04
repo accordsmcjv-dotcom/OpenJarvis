@@ -59,41 +59,6 @@ def save_tool_credentials(data):
     os.replace(temp, TOOL_CREDENTIALS_FILE)
     os.chmod(TOOL_CREDENTIALS_FILE, 0o600)
 
-def get_openrouter_api_key():
-    """Load the existing OpenRouter key without exposing it in logs or responses."""
-    key = os.getenv("OPENROUTER_API_KEY", "").strip()
-    if key:
-        return key
-
-    credentials = load_tool_credentials()
-    candidates = [
-        credentials.get("OPENROUTER_API_KEY"),
-        credentials.get("openrouter", {}).get("OPENROUTER_API_KEY")
-        if isinstance(credentials.get("openrouter"), dict) else None,
-        credentials.get("openrouter", {}).get("api_key")
-        if isinstance(credentials.get("openrouter"), dict) else None,
-    ]
-    for candidate in candidates:
-        if isinstance(candidate, str) and candidate.strip():
-            return candidate.strip()
-
-    env_path = os.path.join(BASE_DIR, ".env")
-    try:
-        with open(env_path, "r", encoding="utf-8") as env_file:
-            for line in env_file:
-                line = line.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                name, value = line.split("=", 1)
-                if name.strip() == "OPENROUTER_API_KEY":
-                    value = value.strip().strip('"').strip("'")
-                    if value:
-                        return value
-    except OSError:
-        pass
-    return ""
-
-
 def get_gemini_api_key():
     """Load the Gemini API key from the Android-local credential store."""
     key = os.getenv("GEMINI_API_KEY", "").strip()
@@ -281,9 +246,6 @@ def create_approval(app_name):
         save_approvals(approvals)
     return action
 
-OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-
-
 def correct_marathi(text):
     """सामान्य मराठी शब्दप्रयोग आणि व्याकरण सुरक्षितपणे सुधारा."""
     if not isinstance(text, str) or not text:
@@ -364,114 +326,33 @@ def correct_marathi(text):
     text = text.replace("जी 2021 मध्ये निधन झाले", "ज्यांचे 2021 मध्ये निधन झाले")
     return text
 @contextmanager
-def openrouter_stream(client, headers, payload, url=OPENROUTER_URL, provider="OPENROUTER"):
+def provider_stream(client, headers, payload, url, provider="GEMINI"):
     body = dict(payload)
-
-    def send_with_retry(url, req_headers, req_body, provider):
-        for attempt in range(3):
-            try:
-                response = client.send(
-                    client.build_request(
-                        "POST", url,
-                        headers=req_headers,
-                        json=req_body
-                    ),
-                    stream=True
-                )
-            except httpx.TimeoutException as exc:
-                record_recovery_diagnostic(f"{provider}_TIMEOUT_RETRY_{attempt + 1}", exc)
-                print(f"[SHIVAM {provider} TIMEOUT RETRY] {attempt + 1}/3: {exc}")
-                if attempt == 2:
-                    raise
-                time.sleep(attempt + 1)
-                continue
-            except httpx.TransportError as exc:
-                record_recovery_diagnostic(f"{provider}_TRANSPORT_RETRY_{attempt + 1}", exc)
-                print(f"[SHIVAM {provider} RETRY] {attempt + 1}/3: {exc}")
-                if attempt == 2:
-                    raise
-                time.sleep(attempt + 1)
-                continue
-
-            if (response.status_code in (408, 429) or 500 <= response.status_code <= 599) and attempt < 2:
-                retry_after = response.headers.get("Retry-After", "")
-                try:
-                    retry_delay = min(max(float(retry_after), 0), 30) if retry_after else attempt + 1
-                except (TypeError, ValueError):
-                    retry_delay = attempt + 1
-                record_recovery_diagnostic(f"{provider}_HTTP_{response.status_code}_RETRY_{attempt + 1}", RuntimeError("Provider HTTP retry"))
-                print(f"[SHIVAM {provider} RETRY] HTTP {response.status_code}, wait {retry_delay}s, {attempt + 1}/3")
-                response.close()
-                time.sleep(retry_delay)
-                continue
-            return response
-
-        raise RuntimeError(provider + " request failed")
-
-    response = None
-    try:
-        response = send_with_retry(url, headers, body, provider)
-
-        if provider == "OPENROUTER" and response.status_code in (402, 404) and body.get("model") != "openrouter/free":
-            response.close()
-            body["model"] = "openrouter/free"
-            body["max_tokens"] = 8192
-            body["reasoning"] = {"effort": "low"}
-            if body.get("messages") and body["messages"][0].get("role") == "system":
-                body["messages"][0]["content"] += "\nसध्या प्रत्यक्ष वापरलेला मॉडेल पर्याय OpenRouter Free Model आहे. त्याला OpenRouter Auto म्हणू नकोस."
-            print("[SHIVAM] OpenRouter Free Model वापरत आहे.")
-            response = send_with_retry(url, headers, body, "OPENROUTER FREE")
-
-    except httpx.TimeoutException as exc:
-        print("[SHIVAM] OpenRouter timeout:", repr(exc))
-        if provider != "OPENROUTER" or not os.getenv("GROQ_API_KEY"):
-            raise
-        response = None
-    except httpx.TransportError as exc:
-        print("[SHIVAM] OpenRouter network failure:", repr(exc))
-        if provider != "OPENROUTER" or not os.getenv("GROQ_API_KEY"):
-            raise
-        response = None
-
-    if provider == "OPENROUTER" and (response is None or (
-        (response.status_code in (404, 408, 429) or 500 <= response.status_code <= 599)
-        and os.getenv("GROQ_API_KEY")
-    )):
-        if response is not None:
-            print("[SHIVAM] OpenRouter अनुपलब्ध. Groq पर्यायी सेवा वापरत आहे.")
-            response.close()
-
-        groq_body = dict(body)
-        groq_body["model"] = "openai/gpt-oss-20b"
-        groq_body["max_tokens"] = 2048
-        groq_body["reasoning_effort"] = "low"
-        groq_body.pop("reasoning", None)
-        groq_headers = {
-            "Authorization": "Bearer " + os.getenv("GROQ_API_KEY"),
-            "Content-Type": "application/json"
-        }
+    for attempt in range(3):
         try:
-            response = send_with_retry(
-                "https://api.groq.com/openai/v1/chat/completions",
-                groq_headers, groq_body, "GROQ"
-            )
-        except (httpx.TransportError, httpx.TimeoutException) as exc:
-            raise RuntimeError("OpenRouter आणि Groq दोन्ही सेवा उपलब्ध नाहीत: " + str(exc)) from exc
-        if response.status_code != 200:
-            error_text = response.read().decode("utf-8", errors="replace")
+            response = client.send(client.build_request("POST", url, headers=headers, json=body), stream=True)
+        except (httpx.TimeoutException, httpx.TransportError) as exc:
+            record_recovery_diagnostic(f"{provider}_RETRY_{attempt + 1}", exc)
+            if attempt == 2:
+                raise
+            time.sleep(attempt + 1)
+            continue
+        if (response.status_code in (408, 429) or 500 <= response.status_code <= 599) and attempt < 2:
+            retry_after = response.headers.get("Retry-After", "")
+            try:
+                delay = min(max(float(retry_after), 0), 30) if retry_after else attempt + 1
+            except (TypeError, ValueError):
+                delay = attempt + 1
             response.close()
-            raise RuntimeError("Groq API error " + str(response.status_code) + ": " + error_text[:1000])
-        response.extensions["jarvis_model"] = "Groq: openai/gpt-oss-20b"
-
-    if not response.extensions.get("jarvis_model"):
+            time.sleep(delay)
+            continue
         response.extensions["jarvis_model"] = body.get("model", "")
-
-    try:
-        yield response
-    finally:
-        response.close()
-
-
+        try:
+            yield response
+        finally:
+            response.close()
+        return
+    raise RuntimeError(provider + " request failed")
 
 
 def friendly_provider_error(status_code, error_text="", provider="AI"):
@@ -2942,10 +2823,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
             self.send_json(200, result)
         elif route == "/v1/tools/gemini/credentials/status":
             self.send_json(200, {"GEMINI_API_KEY": bool(get_gemini_api_key())})
-        elif route == "/v1/tools/openrouter/credentials/status":
-            self.send_json(200, {
-                "OPENROUTER_API_KEY": bool(get_openrouter_api_key())
-            })
         elif route == "/v1/tools/web_search/credentials/status":
             credentials = load_tool_credentials().get("web_search", {})
             self.send_json(200, {
@@ -2962,7 +2839,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
             })
         elif self.path == "/v1/cloud/status":
             self.send_json(200, {
-                "OPENROUTER_API_KEY": bool(get_openrouter_api_key())
+                "GEMINI_API_KEY": bool(get_gemini_api_key())
             })
         elif self.path == "/v1/approvals/pending":
             now = datetime.datetime.now(datetime.timezone.utc)
@@ -3683,19 +3560,19 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     self.send_json(400, {"success": False, "error": "कृपया योग्य संदेश द्या."})
                     return
 
-                api_key = get_openrouter_api_key()
+                api_key = get_gemini_api_key()
                 if not api_key:
                     self.send_json(503, {"success": False, "error": "AI सेवा उपलब्ध नाही."})
                     return
 
                 upstream = httpx.post(
-                    "https://openrouter.ai/api/v1/chat/completions",
+                    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
                     headers={
                         "Authorization": "Bearer " + api_key,
                         "Content-Type": "application/json"
                     },
                     json={
-                        "model": "openrouter/free",
+                        "model": "gemini-2.5-flash",
                         "messages": [
                             {
                                 "role": "system",
@@ -3900,27 +3777,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(400, {"error": "Gemini API Key सेव्ह करता आली नाही"})
             return
 
-        if self.path.split("?", 1)[0] == "/v1/tools/openrouter/credentials":
-            try:
-                length = int(self.headers.get("Content-Length", 0))
-                if length <= 0 or length > 5000:
-                    self.send_json(400, {"error": "Credential request आकार अवैध आहे"})
-                    return
-                data = json.loads(self.rfile.read(length))
-                key = data.get("OPENROUTER_API_KEY") if isinstance(data, dict) and set(data) == {"OPENROUTER_API_KEY"} else None
-                if not isinstance(key, str) or not key.strip() or len(key.strip()) > 500:
-                    self.send_json(400, {"error": "OpenRouter API Key अवैध आहे"})
-                    return
-                credentials = load_tool_credentials()
-                if not isinstance(credentials.get("openrouter"), dict):
-                    credentials["openrouter"] = {}
-                credentials["openrouter"]["OPENROUTER_API_KEY"] = key.strip()
-                save_tool_credentials(credentials)
-                self.send_json(200, {"success": True})
-            except Exception:
-                self.send_json(400, {"error": "OpenRouter Credential सेव्ह करता आली नाही"})
-            return
-
         if self.path == "/v1/tools/web_search/credentials":
             try:
                 length = int(self.headers.get("Content-Length", 0))
@@ -4054,15 +3910,15 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 if not isinstance(message, str) or not message.strip() or len(message) > 5000:
                     self.send_json(400, {"error": "संदेश 1 ते 5000 अक्षरांचा असावा."})
                     return
-                api_key = get_openrouter_api_key()
+                api_key = get_gemini_api_key()
                 if not api_key:
-                    self.send_json(503, {"error": "OpenRouter API key उपलब्ध नाही."})
+                    self.send_json(503, {"error": "Gemini API Key Settings मध्ये सेव्ह केलेली नाही."})
                     return
                 response = httpx.post(
-                    "https://openrouter.ai/api/v1/chat/completions",
+                    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
                     headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                     json={
-                        "model": "openrouter/free",
+                        "model": "gemini-2.5-flash",
                         "messages": [
                             {"role": "system", "content": "तू SHIVAM आहेस. दिलेल्या संदेशाला उत्तराचा मसुदा साध्या, नैसर्गिक मराठीत तयार कर. मूळ संदेशातील माहितीच वापर. कोणताही संदेश पाठवू नकोस. फक्त उत्तराचा मसुदा दे."},
                             {"role": "user", "content": "उत्तराचा सूर: " + str(tone)[:30] + "\nमूळ संदेश:\n" + message.strip()}
@@ -4416,13 +4272,9 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     model_id = model_id[len("gemini-direct/"):]
                 elif model_id.startswith("google/"):
                     model_id = model_id[len("google/"):]
-            model_id = {"anthropic/claude-sonnet-4": "anthropic/claude-sonnet-4.6", "openrouter/anthropic/claude-sonnet-4": "anthropic/claude-sonnet-4.6", "openrouter/anthropic/claude-sonnet-4.6": "anthropic/claude-sonnet-4.6", "openrouter/deepseek/deepseek-r1": "deepseek/deepseek-r1"}.get(model_id, model_id)
+            model_id = model_id
 
             model_labels = {
-                "anthropic/claude-sonnet-4.6": "Claude Sonnet 4.6 via OpenRouter",
-                "deepseek/deepseek-r1": "DeepSeek R1 via OpenRouter",
-                "openrouter/free": "OpenRouter Free Model",
-                "openrouter/auto": "OpenRouter Auto",
             }
             selected_model = ("Gemini direct: " if use_gemini else "") + model_labels.get(model_id, model_id)
             messages[0]["content"] += (
@@ -4438,7 +4290,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
             messages[0]["content"] += (
                 "\n\nनिवडलेले AI मॉडेल: " + selected_model + ". "
                 "वापरकर्त्याने मॉडेलबद्दल विचारल्यास ही माहिती सांग. "
-                "OpenRouter Auto असल्यास प्रत्यक्ष मॉडेलची खात्रीशीर माहिती उपलब्ध नाही असे सांग."
+                "Gemini Direct मॉडेल वापरले जात आहे."
             )
 
 
@@ -4824,7 +4676,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
             }
 
             with httpx.Client(timeout=90) as client:
-                with openrouter_stream(client, headers, payload, url=provider_url, provider=provider_name) as upstream:
+                with provider_stream(client, headers, payload, url=provider_url, provider=provider_name) as upstream:
 
                     if upstream.status_code != 200:
                         error_text = upstream.read().decode("utf-8", "replace")
@@ -5126,11 +4978,11 @@ class JarvisAPI(BaseHTTPRequestHandler):
                         followup_calls = {}
                         final_answer_start = len(answer)
                         try:
-                            with openrouter_stream(client, headers, final_payload, url=provider_url, provider=provider_name) as final_upstream:
+                            with provider_stream(client, headers, final_payload, url=provider_url, provider=provider_name) as final_upstream:
     
                                 if final_upstream.status_code != 200:
                                     error_text = final_upstream.read().decode("utf-8", "replace")
-                                    print("[OPENROUTER FINAL ERROR]", final_upstream.status_code, error_text[:1000])
+                                    print("[GEMINI FINAL ERROR]", final_upstream.status_code, error_text[:1000])
                                     fallback = friendly_provider_error(
                                         final_upstream.status_code, error_text,
                                         final_upstream.extensions.get("jarvis_model", "AI")
@@ -5287,7 +5139,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                                 "max_tokens": 2048
                             }
                             try:
-                                with openrouter_stream(client, headers, synthesis_payload, url=provider_url, provider=provider_name) as synthesis_upstream:
+                                with provider_stream(client, headers, synthesis_payload, url=provider_url, provider=provider_name) as synthesis_upstream:
                                     if synthesis_upstream.status_code == 200:
                                         for synthesis_line in safe_stream_lines(synthesis_upstream, "SYNTHESIS"):
                                             if not synthesis_line.startswith("data:"):
@@ -5420,19 +5272,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(200, {"success": True})
             except Exception:
                 self.send_json(500, {"error": "Gemini API Key हटवता आली नाही"})
-            return
-        if route == "/v1/tools/openrouter/credentials/OPENROUTER_API_KEY":
-            try:
-                credentials = load_tool_credentials()
-                saved = credentials.get("openrouter", {})
-                if isinstance(saved, dict):
-                    saved.pop("OPENROUTER_API_KEY", None)
-                    if not saved:
-                        credentials.pop("openrouter", None)
-                save_tool_credentials(credentials)
-                self.send_json(200, {"success": True})
-            except Exception:
-                self.send_json(500, {"error": "OpenRouter Credential हटवता आली नाही"})
             return
         if route == "/v1/tools/web_search/credentials/TAVILY_API_KEY":
             try:
