@@ -76,8 +76,12 @@ jobs:
           npx tsc -b
           npx vite build --outDir dist
 
-      - name: Refresh embedded SHIVAM web interface
+      - name: Verify and refresh embedded SHIVAM web interface
         run: |
+          if grep -Riq 'openrouter' frontend/dist; then
+            echo "OpenRouter reference found in the built Android interface"
+            exit 1
+          fi
           rm -rf frontend/android/app/src/main/assets/shivam-static
           mkdir -p frontend/android/app/src/main/assets/shivam-static
           cp -a frontend/dist/. frontend/android/app/src/main/assets/shivam-static/
