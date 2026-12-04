@@ -18,6 +18,9 @@ import java.io.IOException;
 
 public class MainActivity extends BridgeActivity {
     private static final int SHIVAM_PERMISSION_REQUEST = 7401;
+    // A cold launch caused by a detected wake word must not restart AudioRecord:
+    // InputArea needs exclusive microphone access for the spoken command.
+    private boolean wakeTriggeredLaunch = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -32,10 +35,15 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         startEmbeddedBackend();
         Intent launchIntent = getIntent();
+        wakeTriggeredLaunch = isWakeIntent(launchIntent);
         resetLegacyVoiceSettings();
         dispatchWakeIntent(launchIntent);
         requestShivamPermissions();
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+        // On a normal app launch, start the always-on listener. On a cold
+        // wake launch, keep it stopped until the command has been captured
+        // and SHIVAM finishes speaking; InputArea restarts it then.
+        if (!wakeTriggeredLaunch
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             enableAndStartWakeWordService();
         }
     }
@@ -60,6 +68,10 @@ public class MainActivity extends BridgeActivity {
                     | android.view.WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
             );
         }
+    }
+
+    private boolean isWakeIntent(Intent intent) {
+        return intent != null && "com.openjarvis.app.SHIVAM_WAKE".equals(intent.getAction());
     }
 
     private void dispatchWakeIntent(Intent intent) {
@@ -118,6 +130,7 @@ public class MainActivity extends BridgeActivity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == SHIVAM_PERMISSION_REQUEST
+                && !wakeTriggeredLaunch
                 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             enableAndStartWakeWordService();
         }
