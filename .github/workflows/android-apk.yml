@@ -80,7 +80,7 @@ jobs:
         run: |
           rm -rf frontend/android/app/src/main/assets/shivam-static
           mkdir -p frontend/android/app/src/main/assets/shivam-static
-          cp -a frontend/src/openjarvis/server/static/. frontend/android/app/src/main/assets/shivam-static/
+          cp -a frontend/dist/. frontend/android/app/src/main/assets/shivam-static/
 
       - name: Sync Android
         working-directory: frontend
