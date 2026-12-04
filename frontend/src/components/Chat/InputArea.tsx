@@ -86,8 +86,14 @@ function announceWakeStatus(status: ShivamWakeStatus) {
   window.dispatchEvent(new CustomEvent('shivamWakeStatus', { detail: status }));
 }
 async function startWakeWordListening() {
-  // Legacy wake-word flow is intentionally paused while the voice system is rebuilt.
-  announceWakeStatus('off');
+  try {
+    await ShivamWakeWord.startListening();
+    announceWakeStatus('listening');
+  } catch (error) {
+    announceWakeStatus('off');
+    const message = error instanceof Error ? error.message : 'SHIVAM ची आवाज ऐकण्याची सेवा सुरू झाली नाही.';
+    toast.error(message, { duration: 10000 });
+  }
 }
 async function stopWakeWordListening() {
   try {
