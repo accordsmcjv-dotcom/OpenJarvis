@@ -156,7 +156,8 @@ public class ShivamWakeWordService extends Service {
         config.setMaxActivePaths(4);
         config.setNumTrailingBlanks(1);
         config.setKeywordsScore(1.0f);
-        config.setKeywordsThreshold(0.25f);
+        // Slightly more tolerant threshold for natural Marathi pronunciation on phone microphones.
+        config.setKeywordsThreshold(0.15f);
         config.setKeywordsFile(dir + "keywords.txt");
 
         spotter = new KeywordSpotter(getAssets(), config);
