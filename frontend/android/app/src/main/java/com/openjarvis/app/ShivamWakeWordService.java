@@ -427,6 +427,8 @@ public class ShivamWakeWordService extends Service {
 
     @Override
     public void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        audioRestartScheduled = false;
         active = false;
         stopAudio();
 
