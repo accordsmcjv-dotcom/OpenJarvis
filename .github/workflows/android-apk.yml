@@ -76,6 +76,12 @@ jobs:
           npx tsc -b
           npx vite build --outDir dist
 
+      - name: Refresh embedded SHIVAM web interface
+        run: |
+          rm -rf frontend/android/app/src/main/assets/shivam-static
+          mkdir -p frontend/android/app/src/main/assets/shivam-static
+          cp -a frontend/src/openjarvis/server/static/. frontend/android/app/src/main/assets/shivam-static/
+
       - name: Sync Android
         working-directory: frontend
         run: npx --yes --package=@capacitor/cli@8.6.0 cap sync android
