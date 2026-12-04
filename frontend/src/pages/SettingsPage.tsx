@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { registerPlugin, Capacitor } from '@capacitor/core';
 import {
   Palette,
   Globe,
@@ -38,6 +39,9 @@ import {
 import { isAutoUpdateDisabled, setAutoUpdateDisabled } from '../components/Desktop/UpdateChecker';
 
 const CLOUD_KEY_STATUS_CHANGED = 'openjarvis-cloud-key-status-changed';
+
+const ElevenSecure = registerPlugin<{saveElevenLabsKey(o:{key:string}):Promise<void>;getElevenLabsKeyStatus():Promise<{configured:boolean}>;removeElevenLabsKey():Promise<void>}>('ShivamWakeWord');
+function ElevenLabsKeyInput(){const [value,setValue]=useState(''),[configured,setConfigured]=useState(false),[message,setMessage]=useState('');const android=Capacitor.getPlatform()==='android';const refresh=useCallback(async()=>{if(android){try{setConfigured((await ElevenSecure.getElevenLabsKeyStatus()).configured)}catch{setConfigured(false)}}},[android]);useEffect(()=>{void refresh()},[refresh]);const save=async()=>{if(!value.trim())return;try{await ElevenSecure.saveElevenLabsKey({key:value.trim()});setValue('');setConfigured(true);setMessage('फोनमध्ये सुरक्षितपणे जतन झाली.')}catch(e){setMessage(e instanceof Error?e.message:'Key जतन झाली नाही.')}};const remove=async()=>{await ElevenSecure.removeElevenLabsKey();setConfigured(false);setMessage('Key हटवली.')};return <div className="flex items-center gap-2"><input type="password" value={value} onChange={e=>setValue(e.target.value)} placeholder={configured?'Key सुरक्षितपणे जतन आहे':'ElevenLabs API Key'} disabled={!android} className="w-48 px-2 py-1 rounded text-xs" style={{background:'var(--color-bg)',border:'1px solid var(--color-border)',color:'var(--color-text)'}}/><button onClick={()=>void save()} disabled={!android||!value.trim()} className="px-2 py-1 rounded text-xs cursor-pointer" style={{border:'1px solid var(--color-border)',color:'var(--color-text)'}}>Save</button>{configured&&<button onClick={()=>void remove()} className="px-2 py-1 rounded text-xs cursor-pointer" style={{color:'var(--color-error)',border:'1px solid var(--color-error)'}}>Remove</button>}{message&&<span className="text-[10px]" style={{color:'var(--color-text-secondary)'}}>{message}</span>}</div>}
 
 function OllamaModelList() {
   const [models, setModels] = useState<Array<{ name: string; size: number }>>([]);
@@ -668,6 +672,9 @@ export function SettingsPage() {
 
           {/* API Keys */}
           <Section title="API Keys">
+            <SettingRow label="ElevenLabs — Swapnil J" description="API Key Android Keystore ने encrypt करून अॅपमध्येच ठेवली जाते.">
+              <ElevenLabsKeyInput />
+            </SettingRow>
             <SettingRow label="OpenAI" description="GPT-4, GPT-3.5, etc.">
               <ApiKeyInput keyName="OPENAI_API_KEY" placeholder="sk-..." />
             </SettingRow>
