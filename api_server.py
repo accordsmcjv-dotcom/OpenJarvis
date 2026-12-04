@@ -261,7 +261,7 @@ def correct_marathi(text):
 def gemini_stream(client, headers, payload):
     """Stream chat completions exclusively through Google Gemini Direct."""
     body = dict(payload)
-    model = str(body.get("model") or "gemini-2.5-flash")
+    model = str(body.get("model") or "gemini-3.5-flash-lite")
     if model.startswith("gemini-direct/"):
         model = model[len("gemini-direct/"):]
     elif model.startswith("google/"):
@@ -2145,7 +2145,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
 
         if route == "/v1/info":
             self.send_json(200, {
-                "model": os.getenv("GEMINI_MODEL", "gemini-direct/gemini-2.5-flash"),
+                "model": os.getenv("GEMINI_MODEL", "gemini-direct/gemini-3.5-flash-lite"),
                 "agent": "SHIVAM",
                 "engine": "Google Gemini Direct"
             })
@@ -2727,7 +2727,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
             })
         elif self.path == "/v1/models":
             known_models = (
-                ("gemini-2.5-flash", "Gemini 2.5 Flash"),
+                ("gemini-3.5-flash-lite", "Gemini 2.5 Flash"),
                 ("gemini-2.5-pro", "Gemini 2.5 Pro"),
             )
             models = [{
@@ -3513,7 +3513,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                         "Content-Type": "application/json"
                     },
                     json={
-                        "model": "gemini-2.5-flash",
+                        "model": "gemini-3.5-flash-lite",
                         "messages": [
                             {
                                 "role": "system",
@@ -3817,7 +3817,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     GEMINI_CHAT_URL,
                     headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                     json={
-                        "model": "gemini-2.5-flash",
+                        "model": "gemini-3.5-flash-lite",
                         "messages": [
                             {"role": "system", "content": "तू SHIVAM आहेस. दिलेल्या संदेशाला उत्तराचा मसुदा साध्या, नैसर्गिक मराठीत तयार कर. मूळ संदेशातील माहितीच वापर. कोणताही संदेश पाठवू नकोस. फक्त उत्तराचा मसुदा दे."},
                             {"role": "user", "content": "उत्तराचा सूर: " + str(tone)[:30] + "\nमूळ संदेश:\n" + message.strip()}
@@ -4153,7 +4153,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
             messages.extend(conversation)
             if vision_message and messages and messages[-1].get("role") == "user":
                 messages[-1] = vision_message
-            model_id = request.get("model") or os.getenv("GEMINI_MODEL", "gemini-direct/gemini-2.5-flash")
+            model_id = request.get("model") or os.getenv("GEMINI_MODEL", "gemini-direct/gemini-3.5-flash-lite")
             if not isinstance(model_id, str) or not model_id.startswith("gemini-direct/"):
                 self.send_json(400, {"error": "फक्त Gemini Direct मॉडेल उपलब्ध आहे."})
                 return
