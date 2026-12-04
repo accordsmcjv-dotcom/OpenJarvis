@@ -661,7 +661,6 @@ export function SettingsPage() {
                 <CloudProviderStatus label="OpenAI" keyName="OPENAI_API_KEY" />
                 <CloudProviderStatus label="Anthropic" keyName="ANTHROPIC_API_KEY" />
                 <CloudProviderStatus label="Google Gemini" keyName="GEMINI_API_KEY" toolName="gemini" />
-                <CloudProviderStatus label="OpenRouter" keyName="OPENROUTER_API_KEY" />
                 <CloudProviderStatus label="Atlas Cloud" keyName="ATLASCLOUD_API_KEY" />
               </div>
             </SettingRow>
@@ -677,9 +676,6 @@ export function SettingsPage() {
             </SettingRow>
             <SettingRow label="Google" description="Gemini models">
               <ApiKeyInput keyName="GEMINI_API_KEY" placeholder="AI..." toolName="gemini" />
-            </SettingRow>
-            <SettingRow label="OpenRouter" description="Multi-provider routing">
-              <ApiKeyInput keyName="OPENROUTER_API_KEY" placeholder="sk-or-..." toolName="openrouter" />
             </SettingRow>
             <SettingRow label="Atlas Cloud" description="Models routed through Atlas Cloud">
               <ApiKeyInput keyName="ATLASCLOUD_API_KEY" placeholder="Atlas Cloud API key" />
