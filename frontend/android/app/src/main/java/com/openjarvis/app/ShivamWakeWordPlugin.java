@@ -327,7 +327,36 @@ private String readElevenKey() throws Exception { android.content.SharedPreferen
 @PluginMethod public void saveElevenLabsKey(PluginCall call){ String key=call.getString("key","").trim(); if(key.isEmpty()||key.length()>300){call.reject("ElevenLabs API Key आवश्यक आहे.");return;} try{Cipher c=Cipher.getInstance("AES/GCM/NoPadding");c.init(Cipher.ENCRYPT_MODE,elevenKey());byte[] enc=c.doFinal(key.getBytes(StandardCharsets.UTF_8));getContext().getSharedPreferences(ELEVEN_PREFS,0).edit().putString("cipher",Base64.encodeToString(enc,Base64.NO_WRAP)).putString("iv",Base64.encodeToString(c.getIV(),Base64.NO_WRAP)).apply();call.resolve();}catch(Exception e){call.reject("API Key सुरक्षित ठेवता आली नाही.");}}
 @PluginMethod public void getElevenLabsKeyStatus(PluginCall call){try{JSObject r=new JSObject();r.put("configured",!readElevenKey().isEmpty());call.resolve(r);}catch(Exception e){call.reject("सुरक्षित API Key वाचता आली नाही.");}}
 @PluginMethod public void removeElevenLabsKey(PluginCall call){getContext().getSharedPreferences(ELEVEN_PREFS,0).edit().clear().apply();call.resolve();}
-private void speakEleven(PluginCall call,String text,String key){ttsExecutor.execute(()->{HttpURLConnection conn=null;File file=null;try{conn=(HttpURLConnection)new URL("https://api.elevenlabs.io/v1/text-to-speech/sY45IbgHsqwL3lqU9fLk?output_format=mp3_44100_128").openConnection();conn.setRequestMethod("POST");conn.setConnectTimeout(15000);conn.setReadTimeout(45000);conn.setDoOutput(true);conn.setRequestProperty("xi-api-key",key);conn.setRequestProperty("Content-Type","application/json");conn.setRequestProperty("Accept","audio/mpeg");JSONObject b=new JSONObject().put("text",text).put("model_id","eleven_multilingual_v2").put("voice_settings",new JSONObject().put("stability",0.5).put("similarity_boost",0.8));try(OutputStream o=conn.getOutputStream()){o.write(b.toString().getBytes(StandardCharsets.UTF_8));}int code=conn.getResponseCode();if(code!=200)throw new Exception("ElevenLabs प्रतिसाद "+code);file=File.createTempFile("shivam-eleven-",".mp3",getContext().getCacheDir());try(InputStream in=conn.getInputStream();FileOutputStream out=new FileOutputStream(file)){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);}final File playable=file;getActivity().runOnUiThread(()->{try{if(cloudPlayer!=null){cloudPlayer.release();cloudPlayer=null;}cloudPlayer=new MediaPlayer();cloudPlayer.setDataSource(playable.getAbsolutePath());cloudPlayer.setOnPreparedListener(MediaPlayer::start);cloudPlayer.setOnCompletionListener(mp->{mp.release();cloudPlayer=null;playable.delete();if(activeTtsCall==call){activeTtsCall=null;call.resolve();}});cloudPlayer.setOnErrorListener((mp,w,e)->{mp.release();cloudPlayer=null;playable.delete();if(activeTtsCall==call){activeTtsCall=null;call.reject("ElevenLabs audio playback त्रुटी.");}return true;});cloudPlayer.prepareAsync();}catch(Exception e){playable.delete();if(activeTtsCall==call){activeTtsCall=null;call.reject("आवाज वाजवता आला नाही.");}}});}catch(Exception e){if(file!=null)file.delete();getActivity().runOnUiThread(()->{if(activeTtsCall==call){activeTtsCall=null;call.reject("ElevenLabs आवाज तयार झाला नाही: "+e.getMessage());}});}finally{if(conn!=null)conn.disconnect();}});}
+private void fallbackToDeviceTts(PluginCall call, String text) {
+    if (activeTtsCall != call) return;
+    if (shivamTts != null) { speakPendingText(); return; }
+    shivamTts = new TextToSpeech(getContext(), status -> {
+        if (status != TextToSpeech.SUCCESS) {
+            if (activeTtsCall == call) { activeTtsCall = null; call.reject("ElevenLabs उपलब्ध नाही आणि फोनचा मराठी आवाज सुरू झाला नाही."); }
+            return;
+        }
+        shivamTts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String id) {}
+            @Override public void onDone(String id) {
+                getActivity().runOnUiThread(() -> {
+                    if (activeTtsCall == call && id.equals(activeUtteranceId)) {
+                        activeTtsCall = null; call.resolve();
+                    }
+                });
+            }
+            @Override public void onError(String id) {
+                getActivity().runOnUiThread(() -> {
+                    if (activeTtsCall == call && id.equals(activeUtteranceId)) {
+                        activeTtsCall = null; call.reject("फोनचा मराठी आवाज तयार करता आला नाही.");
+                    }
+                });
+            }
+        });
+        speakPendingText();
+    });
+}
+
+private void speakEleven(PluginCall call,String text,String key){ttsExecutor.execute(()->{HttpURLConnection conn=null;File file=null;try{conn=(HttpURLConnection)new URL("https://api.elevenlabs.io/v1/text-to-speech/sY45IbgHsqwL3lqU9fLk?output_format=mp3_44100_128").openConnection();conn.setRequestMethod("POST");conn.setConnectTimeout(15000);conn.setReadTimeout(45000);conn.setDoOutput(true);conn.setRequestProperty("xi-api-key",key);conn.setRequestProperty("Content-Type","application/json");conn.setRequestProperty("Accept","audio/mpeg");JSONObject b=new JSONObject().put("text",text).put("model_id","eleven_multilingual_v2").put("voice_settings",new JSONObject().put("stability",0.5).put("similarity_boost",0.8));try(OutputStream o=conn.getOutputStream()){o.write(b.toString().getBytes(StandardCharsets.UTF_8));}int code=conn.getResponseCode();if(code!=200)throw new Exception("ElevenLabs प्रतिसाद "+code);file=File.createTempFile("shivam-eleven-",".mp3",getContext().getCacheDir());try(InputStream in=conn.getInputStream();FileOutputStream out=new FileOutputStream(file)){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);}final File playable=file;getActivity().runOnUiThread(()->{try{if(cloudPlayer!=null){cloudPlayer.release();cloudPlayer=null;}cloudPlayer=new MediaPlayer();cloudPlayer.setDataSource(playable.getAbsolutePath());cloudPlayer.setOnPreparedListener(MediaPlayer::start);cloudPlayer.setOnCompletionListener(mp->{mp.release();cloudPlayer=null;playable.delete();if(activeTtsCall==call){activeTtsCall=null;call.resolve();}});cloudPlayer.setOnErrorListener((mp,w,e)->{mp.release();cloudPlayer=null;playable.delete();if(activeTtsCall==call){activeTtsCall=null;call.reject("ElevenLabs audio playback त्रुटी.");}return true;});cloudPlayer.prepareAsync();}catch(Exception e){playable.delete();if(activeTtsCall==call){activeTtsCall=null;call.reject("आवाज वाजवता आला नाही.");}}});}catch(Exception e){if(file!=null)file.delete();getActivity().runOnUiThread(()->{if(activeTtsCall==call){fallbackToDeviceTts(call,text);}});}finally{if(conn!=null)conn.disconnect();}});}
 
     @PluginMethod
     public void speakText(PluginCall call) {
