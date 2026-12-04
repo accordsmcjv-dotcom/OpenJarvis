@@ -427,9 +427,15 @@ export function SettingsPage() {
     fetchSpeechHealth()
       .then((h) => { if (active) setSpeechBackendAvailable(h.available); })
       .catch(() => { if (active) setSpeechBackendAvailable(false); });
-    fetchTtsHealth()
-      .then((h) => { if (active) setTtsBackend(h); })
-      .catch(() => { if (active) setTtsBackend({ available: false }); });
+    if (Capacitor.getPlatform() === 'android') {
+      ElevenSecure.getElevenLabsKeyStatus()
+        .then((status) => { if (active) setTtsBackend({ available: status.configured, backend: status.configured ? 'ElevenLabs' : 'API Key आवश्यक', voice_id: status.configured ? 'Swapnil J' : undefined }); })
+        .catch(() => { if (active) setTtsBackend({ available: false, backend: 'ElevenLabs Key status unavailable' }); });
+    } else {
+      fetchTtsHealth()
+        .then((h) => { if (active) setTtsBackend(h); })
+        .catch(() => { if (active) setTtsBackend({ available: false }); });
+    }
 
     return () => {
       active = false;
