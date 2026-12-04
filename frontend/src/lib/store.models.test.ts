@@ -76,7 +76,7 @@ describe('setModels', () => {
 
     expect(reloadedStore.getState().selectedModel).toBe(geminiModel);
 
-    reloadedStore.getState().setModels([model('openrouter/auto')]);
+    reloadedStore.getState().setModels([model('qwen3.5:4b')]);
     expect(reloadedStore.getState().selectedModel).toBe(geminiModel);
   });
 });
