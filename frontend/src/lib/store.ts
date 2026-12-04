@@ -138,8 +138,7 @@ function loadSettings(): Settings {
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...defaults, ...saved })); } catch { /* best effort */ }
     }
     // Keep the cinematic HUD dark while preserving an explicit light choice.
-    // Migrate any previous OpenRouter selection to Gemini Direct.
-    if (typeof saved.defaultModel === 'string' && saved.defaultModel.startsWith('openrouter/')) {
+    if (typeof saved.defaultModel === 'string' && (saved.defaultModel.includes('/') && !saved.defaultModel.startsWith('gemini-direct/'))) {
       saved.defaultModel = 'gemini-direct/gemini-2.5-flash';
       try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...defaults, ...saved })); } catch { /* best effort */ }
     }
@@ -519,7 +518,7 @@ export const useAppStore = create<AppState>((set, get) => {
         const chatModels = models.filter((m) => m.id.startsWith('gemini-direct/') && !isEmbedOnlyModel(m.id));
         const preferredGemini = chatModels.find((m) => m.id === 'gemini-direct/gemini-2.5-flash')
           || chatModels.find((m) => m.id.startsWith('gemini-direct/'));
-        const savedDefaultIsAuto = !state.settings.defaultModel || state.settings.defaultModel.startsWith('openrouter/');
+        const savedDefaultIsAuto = !state.settings.defaultModel || state.settings.defaultModel === 'auto';
         const preferred =
           (savedDefaultIsAuto && preferredGemini?.id) ||
           (state.settings.defaultModel &&
@@ -535,7 +534,7 @@ export const useAppStore = create<AppState>((set, get) => {
         // Cloud provider models (notably Gemini Direct) can be selectable
         // from the provider catalog without appearing in the local /v1/models
         // response. Do not replace a user's explicit cloud selection with
-        // OpenRouter Auto during the periodic model refresh.
+        // automatic model selection during the periodic model refresh.
         const isExternalCloudModel =
           state.selectedModel.startsWith('gemini-direct/') ||
           false;
@@ -545,7 +544,7 @@ export const useAppStore = create<AppState>((set, get) => {
           !models.some((m) => m.id === state.selectedModel);
         const shouldSwitchAutoToGemini =
           !!preferredGemini &&
-          state.selectedModel.startsWith('openrouter/') && savedDefaultIsAuto;
+          (state.selectedModel.includes('/') && !state.selectedModel.startsWith('gemini-direct/')) && savedDefaultIsAuto;
 
         if (!state.selectedModel || currentIsBad || currentMissing || shouldSwitchAutoToGemini) {
           // Prefer Gemini Direct when configured, unless the user has chosen
