@@ -34,6 +34,10 @@ public class MainActivity extends BridgeActivity {
         Intent launchIntent = getIntent();
         resetLegacyVoiceSettings();
         dispatchWakeIntent(launchIntent);
+        requestShivamPermissions();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            enableAndStartWakeWordService();
+        }
     }
 
     @Override
@@ -77,6 +81,38 @@ public class MainActivity extends BridgeActivity {
         stopService(new Intent(this, ShivamWakeWordService.class));
         getSharedPreferences("shivam_wake_word", MODE_PRIVATE).edit().clear().apply();
         reset.edit().putBoolean("legacy_voice_cleared_v1", true).apply();
+    }
+
+    private void requestShivamPermissions() {
+        java.util.ArrayList<String> missing = new java.util.ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.RECORD_AUDIO);
+        }
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), SHIVAM_PERMISSION_REQUEST);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == SHIVAM_PERMISSION_REQUEST
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            enableAndStartWakeWordService();
+        }
+    }
+
+    private void enableAndStartWakeWordService() {
+        getSharedPreferences("shivam_wake_word", MODE_PRIVATE).edit().putBoolean("enabled", true).apply();
+        Intent service = new Intent(this, ShivamWakeWordService.class);
+        service.setAction(ShivamWakeWordService.ACTION_START);
+        try {
+            androidx.core.content.ContextCompat.startForegroundService(this, service);
+        } catch (SecurityException | IllegalStateException error) {
+            android.util.Log.e("SHIVAM", "Wake-word service could not start", error);
+        }
     }
 
 
