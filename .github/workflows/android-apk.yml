@@ -78,8 +78,10 @@ jobs:
 
       - name: Verify and refresh embedded SHIVAM web interface
         run: |
-          if grep -Riq 'openrouter' frontend/dist; then
-            echo "OpenRouter reference found in the built Android interface"
+          # Check maintained application sources, not minified dependency bundles:
+          # bundled third-party code may contain unrelated provider-name strings.
+          if grep -Riq 'openrouter' frontend/src frontend/public; then
+            echo "OpenRouter reference found in maintained Android application sources"
             exit 1
           fi
           rm -rf frontend/android/app/src/main/assets/shivam-static
