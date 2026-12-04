@@ -361,7 +361,35 @@ public class ShivamWakeWordPlugin extends Plugin {
             p.reject("फोनमध्ये मराठी आवाज उपलब्ध नाही. Android सेटिंग्जमधून Marathi voice डाउनलोड करा.");
             return;
         }
-        shivamTts.setSpeechRate(1.0f);
+        // Prefer an explicitly male-labelled Marathi voice when the installed TTS engine exposes one.
+        // Android does not provide a standard gender field, so use conservative voice-name matching.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            android.speech.tts.Voice maleMarathiVoice = null;
+            if (shivamTts.getVoices() != null) {
+                for (android.speech.tts.Voice voice : shivamTts.getVoices()) {
+                    Locale voiceLocale = voice.getLocale();
+                    String voiceName = voice.getName() == null ? "" : voice.getName().toLowerCase(Locale.ROOT);
+                    boolean isMarathi = "mr".equalsIgnoreCase(voiceLocale.getLanguage())
+                            && ("IN".equalsIgnoreCase(voiceLocale.getCountry()) || voiceLocale.getCountry().isEmpty());
+                    boolean explicitlyMale = voiceName.contains("male")
+                            || voiceName.contains("manohar")
+                            || voiceName.contains("masculine");
+                    if (isMarathi && explicitlyMale && !voice.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) {
+                        maleMarathiVoice = voice;
+                        break;
+                    }
+                }
+            }
+            if (maleMarathiVoice != null) {
+                shivamTts.setVoice(maleMarathiVoice);
+                shivamTts.setPitch(1.0f);
+            } else {
+                // No gender metadata is exposed by Android; use a slightly deeper pitch
+                // rather than claiming an unverified female/male voice selection.
+                shivamTts.setPitch(0.85f);
+            }
+        }
+        shivamTts.setSpeechRate(0.95f);
         if (shivamTts.speak(text, TextToSpeech.QUEUE_FLUSH, null, activeUtteranceId) == TextToSpeech.ERROR) {
             activeTtsCall = null; p.reject("मराठी आवाज सुरू करता आला नाही.");
         }
