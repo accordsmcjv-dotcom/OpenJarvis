@@ -148,7 +148,7 @@ public class ShivamWakeWordService extends Service {
         modelConfig.setNumThreads(2);
         modelConfig.setDebug(false);
         modelConfig.setProvider("cpu");
-        modelConfig.setModelingUnit("cjkchar");
+        // SHIVAM is an English phonetic keyword. The model supports phone+ppinyin\n        // for CMU-style English phonemes; cjkchar is only for Chinese characters.\n        modelConfig.setModelingUnit("phone+ppinyin");
 
         KeywordSpotterConfig config = new KeywordSpotterConfig();
         config.setFeatConfig(featureConfig);
