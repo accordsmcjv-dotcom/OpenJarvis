@@ -2319,9 +2319,9 @@ class JarvisAPI(BaseHTTPRequestHandler):
 
         if route == "/v1/info":
             self.send_json(200, {
-                "model": os.getenv("JARVIS_MODEL", "openrouter/auto"),
+                "model": "gemini-direct/gemini-2.5-flash",
                 "agent": "SHIVAM",
-                "engine": "OpenRouter"
+                "engine": "Google Gemini Direct"
             })
             return
         if route == "/v1/smart-recall":
@@ -2784,12 +2784,12 @@ class JarvisAPI(BaseHTTPRequestHandler):
             return
 
         if route == "/v1/self-health":
-            key_configured = bool(get_openrouter_api_key())
+            key_configured = bool(get_gemini_api_key())
             checks = [
                 {"name": "API server", "status": "ok", "detail": "SHIVAM API चालू आहे."},
-                {"name": "OpenRouter configuration",
+                {"name": "Gemini Direct configuration",
                  "status": "ok" if key_configured else "warning",
-                 "detail": "API Key उपलब्ध आहे." if key_configured else "API Key सेट केलेली नाही."}
+                 "detail": "Gemini API Key उपलब्ध आहे." if key_configured else "Gemini API Key सेट केलेली नाही."}
             ]
             for label, path in (("Memory", MEMORY_FILE), ("Chat history", HISTORY_FILE),
                                 ("Tasks", TASKS_FILE), ("Reminders", REMINDERS_FILE)):
@@ -2900,28 +2900,9 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "message": "SHIVAM API Server चालू आहे."
             })
         elif self.path == "/v1/models":
-            models = [{
-                "id": "openrouter/auto", "object": "model", "created": 0,
-                "owned_by": "openrouter", "name": "OpenRouter Auto"
-            }]
-            catalog_errors = []
-            openrouter_key = get_openrouter_api_key()
-            try:
-                headers = {"Authorization": f"Bearer {openrouter_key}"} if openrouter_key else {}
-                response = httpx.get("https://openrouter.ai/api/v1/models", headers=headers, timeout=30)
-                response.raise_for_status()
-                for model in response.json().get("data", []):
-                    if isinstance(model, dict) and model.get("id"):
-                        models.append({
-                            "id": model["id"], "object": "model",
-                            "created": model.get("created", 0),
-                            "owned_by": model.get("id", "openrouter").split("/")[0],
-                            "name": model.get("name", model["id"])
-                        })
-            except Exception as exc:
-                catalog_errors.append("OpenRouter: " + str(exc)[:120])
-
             gemini_key = get_gemini_api_key()
+            models = []
+            catalog_errors = []
             if gemini_key:
                 try:
                     response = httpx.get(
@@ -2943,40 +2924,22 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 except Exception as exc:
                     catalog_errors.append("Gemini: " + str(exc)[:120])
 
-            # The OpenAI-compatible Gemini model catalogue is not consistently
-            # available on every API rollout. Keep the two supported chat models
-            # selectable whenever a Gemini key is saved, even if catalogue lookup
-            # fails or the server is offline while refreshing the model list.
-            if gemini_key:
-                known_gemini_models = (
-                    ("gemini-2.5-flash", "Gemini 2.5 Flash"),
-                    ("gemini-2.5-pro", "Gemini 2.5 Pro"),
-                )
-                existing_ids = {item.get("id") for item in models}
-                for model_id, model_name in known_gemini_models:
-                    direct_id = "gemini-direct/" + model_id
-                    if direct_id not in existing_ids:
-                        models.append({
-                            "id": direct_id, "object": "model", "created": 0,
-                            "owned_by": "google", "name": model_name
-                        })
-
-            # When a Gemini key is configured, list Gemini Direct first so a
-            # fresh install can default to the user's requested Google model.
-            models.sort(key=lambda item: 0 if item.get("id", "").startswith("gemini-direct/") else 1)
-            result = {"object": "list", "data": models}
-            if len(models) > 1:
-                save_json(MODELS_CACHE_FILE, result)
-                self.send_json(200, result)
-            else:
-                cached = load_json(MODELS_CACHE_FILE, None)
-                if isinstance(cached, dict) and isinstance(cached.get("data"), list) and cached["data"]:
-                    self.send_json(200, cached)
-                else:
-                    self.send_json(502, {
-                        "error": "Model Catalog आणि Cache दोन्ही उपलब्ध नाहीत",
-                        "details": "; ".join(catalog_errors)[:250] or "Model list unavailable"
+            known_gemini_models = (
+                ("gemini-2.5-flash", "Gemini 2.5 Flash"),
+                ("gemini-2.5-pro", "Gemini 2.5 Pro"),
+            )
+            existing_ids = {item.get("id") for item in models}
+            for model_id, model_name in known_gemini_models:
+                direct_id = "gemini-direct/" + model_id
+                if direct_id not in existing_ids:
+                    models.append({
+                        "id": direct_id, "object": "model", "created": 0,
+                        "owned_by": "google", "name": model_name
                     })
+
+            result = {"object": "list", "data": models}
+            save_json(MODELS_CACHE_FILE, result)
+            self.send_json(200, result)
         elif route == "/v1/tools/gemini/credentials/status":
             self.send_json(200, {"GEMINI_API_KEY": bool(get_gemini_api_key())})
         elif route == "/v1/tools/openrouter/credentials/status":
@@ -4371,30 +4334,16 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 return
 
             request = json.loads(self.rfile.read(length))
-            requested_model = request.get("model") or os.getenv("JARVIS_MODEL", "openrouter/auto")
-            use_gemini = isinstance(requested_model, str) and requested_model.startswith(("gemini-direct/", "google/gemini-"))
-
-            # If the client still sends OpenRouter Auto (for example, a saved
-            # conversation model) but only Gemini is configured, route directly
-            # to Gemini instead of failing with a misleading OpenRouter key error.
-            if (
-                not use_gemini
-                and requested_model in ("openrouter/auto", "default", "")
-                and not get_openrouter_api_key()
-                and get_gemini_api_key()
-            ):
-                requested_model = "gemini-direct/gemini-2.5-flash"
-                use_gemini = True
-
-            api_key = get_gemini_api_key() if use_gemini else get_openrouter_api_key()
-            provider_name = "GEMINI" if use_gemini else "OPENROUTER"
-            provider_url = (
-                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-                if use_gemini else OPENROUTER_URL
-            )
+            requested_model = request.get("model") or "gemini-direct/gemini-2.5-flash"
+            if not isinstance(requested_model, str) or not requested_model.startswith("gemini-direct/"):
+                self.send_json(400, {"error": "SHIVAM मध्ये फक्त Gemini Direct मॉडेल उपलब्ध आहे. Gemini 2.5 Flash निवडा."})
+                return
+            use_gemini = True
+            api_key = get_gemini_api_key()
+            provider_name = "GEMINI"
+            provider_url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
             if not api_key:
-                message = "Gemini API Key Settings मध्ये सेव्ह केलेली नाही." if use_gemini else "OPENROUTER_API_KEY सेट केलेली नाही"
-                self.send_json(500, {"error": message})
+                self.send_json(500, {"error": "Gemini API Key Settings मध्ये सेव्ह केलेली नाही."})
                 return
 
             incoming = []
