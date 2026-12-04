@@ -126,6 +126,13 @@ public class ShivamWakeWordPlugin extends Plugin {
     // Use Android's native SpeechRecognizer for Marathi command capture.
     // Android System WebView does not consistently expose Web Speech API.
     @PluginMethod
+    public void getSpeechRecognitionStatus(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("available", SpeechRecognizer.isRecognitionAvailable(getContext()));
+        call.resolve(result);
+    }
+
+    @PluginMethod
     public void recognizeSpeech(PluginCall call) {
         if (getContext().checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
