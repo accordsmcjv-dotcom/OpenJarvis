@@ -5,7 +5,6 @@ const CLOUD_PREFIXES = [
   'o4-',
   'claude-',
   'gemini-',
-  'openrouter/',
   'MiniMax-',
   'chatgpt-',
 ];
