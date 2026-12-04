@@ -41,6 +41,7 @@ import { isAutoUpdateDisabled, setAutoUpdateDisabled } from '../components/Deskt
 const CLOUD_KEY_STATUS_CHANGED = 'openjarvis-cloud-key-status-changed';
 
 const ElevenSecure = registerPlugin<{saveElevenLabsKey(o:{key:string}):Promise<void>;getElevenLabsKeyStatus():Promise<{configured:boolean}>;removeElevenLabsKey():Promise<void>}>('ShivamWakeWord');
+const NativeSpeechStatus = registerPlugin<{getSpeechRecognitionStatus():Promise<{available:boolean}>}>('ShivamWakeWord');
 function ElevenLabsKeyInput(){const [value,setValue]=useState(''),[configured,setConfigured]=useState(false),[message,setMessage]=useState('');const android=Capacitor.getPlatform()==='android';const refresh=useCallback(async()=>{if(android){try{setConfigured((await ElevenSecure.getElevenLabsKeyStatus()).configured)}catch{setConfigured(false)}}},[android]);useEffect(()=>{void refresh()},[refresh]);const save=async()=>{if(!value.trim())return;try{await ElevenSecure.saveElevenLabsKey({key:value.trim()});setValue('');setConfigured(true);setMessage('फोनमध्ये सुरक्षितपणे जतन झाली.')}catch(e){setMessage(e instanceof Error?e.message:'Key जतन झाली नाही.')}};const remove=async()=>{await ElevenSecure.removeElevenLabsKey();setConfigured(false);setMessage('Key हटवली.')};return <div className="flex items-center gap-2"><input type="password" value={value} onChange={e=>setValue(e.target.value)} placeholder={configured?'Key सुरक्षितपणे जतन आहे':'ElevenLabs API Key'} disabled={!android} className="w-48 px-2 py-1 rounded text-xs" style={{background:'var(--color-bg)',border:'1px solid var(--color-border)',color:'var(--color-text)'}}/><button onClick={()=>void save()} disabled={!android||!value.trim()} className="px-2 py-1 rounded text-xs cursor-pointer" style={{border:'1px solid var(--color-border)',color:'var(--color-text)'}}>Save</button>{configured&&<button onClick={()=>void remove()} className="px-2 py-1 rounded text-xs cursor-pointer" style={{color:'var(--color-error)',border:'1px solid var(--color-error)'}}>Remove</button>}{message&&<span className="text-[10px]" style={{color:'var(--color-text-secondary)'}}>{message}</span>}</div>}
 
 function OllamaModelList() {
@@ -223,14 +224,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function SettingRow({ label, description, children }: { label: string; description?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between py-3" style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
-      <div className="min-w-0">
+    <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ borderBottom: '1px solid var(--color-border-subtle)' }}>
+      <div className="min-w-0 flex-1 sm:pr-3">
         <div className="text-sm" style={{ color: 'var(--color-text)' }}>{label}</div>
         {description && (
           <div className="text-xs mt-0.5 break-words" style={{ color: 'var(--color-text-tertiary)' }}>{description}</div>
         )}
       </div>
-      <div>{children}</div>
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:justify-end">{children}</div>
     </div>
   );
 }
@@ -424,9 +425,15 @@ export function SettingsPage() {
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisible);
 
-    fetchSpeechHealth()
-      .then((h) => { if (active) setSpeechBackendAvailable(h.available); })
-      .catch(() => { if (active) setSpeechBackendAvailable(false); });
+    if (Capacitor.getPlatform() === 'android') {
+      NativeSpeechStatus.getSpeechRecognitionStatus()
+        .then((status) => { if (active) setSpeechBackendAvailable(status.available); })
+        .catch(() => { if (active) setSpeechBackendAvailable(false); });
+    } else {
+      fetchSpeechHealth()
+        .then((h) => { if (active) setSpeechBackendAvailable(h.available); })
+        .catch(() => { if (active) setSpeechBackendAvailable(false); });
+    }
     if (Capacitor.getPlatform() === 'android') {
       ElevenSecure.getElevenLabsKeyStatus()
         .then((status) => { if (active) setTtsBackend({ available: status.configured, backend: status.configured ? 'ElevenLabs' : 'API Key आवश्यक', voice_id: status.configured ? 'Swapnil J' : undefined }); })
