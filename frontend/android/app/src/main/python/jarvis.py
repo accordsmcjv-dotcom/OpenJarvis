@@ -75,13 +75,13 @@ def smart_calculate(expression):
 
     return result
 
-key = os.getenv("OPENROUTER_API_KEY")
+key = os.getenv("GEMINI_API_KEY")
 
 if not key:
-    print("API Key set nahi. Pahile key set kara.")
+    print("GEMINI_API_KEY सेट नाही. आधी Gemini API Key सेट करा.")
     raise SystemExit
 
-url = "https://openrouter.ai/api/v1/chat/completions"
+url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 
 headers = {
     "Authorization": f"Bearer {key}",
@@ -1590,7 +1590,7 @@ while True:
         response = httpx.post(
             url,
             headers=headers,
-            json={"model": "openrouter/free", "messages": [messages[0]] + messages[1:][-20:]},
+            json={"model": "gemini-2.5-flash", "messages": [messages[0]] + messages[1:][-20:]},
             timeout=90
         )
         response.raise_for_status()
@@ -1646,7 +1646,7 @@ while True:
                     url,
                     headers=headers,
                     json={
-                        "model": "openrouter/free",
+                        "model": "gemini-2.5-flash",
                         "messages": review_messages
                     },
                     timeout=90
