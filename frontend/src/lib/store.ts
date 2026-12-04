@@ -135,6 +135,11 @@ function loadSettings(): Settings {
       localStorage.setItem('shivam-wakeword-migrated', '1');
     }
     // Keep the cinematic HUD dark while preserving an explicit light choice.
+    // Migrate any previous OpenRouter selection to Gemini Direct.
+    if (typeof saved.defaultModel === 'string' && saved.defaultModel.startsWith('openrouter/')) {
+      saved.defaultModel = 'gemini-direct/gemini-2.5-flash';
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...defaults, ...saved })); } catch { /* best effort */ }
+    }
     return { ...defaults, ...saved, theme: saved.theme === 'light' ? 'light' : 'dark' };
   } catch {
     return defaults;
@@ -507,10 +512,11 @@ export const useAppStore = create<AppState>((set, get) => {
         // same list as chat models. Auto-picking models[0] selected the
         // embedder and every chat failed with HTTP 400 "does not support
         // chat". Prefer a real chat model for selection / fallback.
-        const chatModels = models.filter((m) => !isEmbedOnlyModel(m.id));
+        // SHIVAM uses Gemini Direct as its only cloud AI provider.
+        const chatModels = models.filter((m) => m.id.startsWith('gemini-direct/') && !isEmbedOnlyModel(m.id));
         const preferredGemini = chatModels.find((m) => m.id === 'gemini-direct/gemini-2.5-flash')
           || chatModels.find((m) => m.id.startsWith('gemini-direct/'));
-        const savedDefaultIsAuto = state.settings.defaultModel === 'openrouter/auto';
+        const savedDefaultIsAuto = !state.settings.defaultModel || state.settings.defaultModel.startsWith('openrouter/');
         const preferred =
           (savedDefaultIsAuto && preferredGemini?.id) ||
           (state.settings.defaultModel &&
@@ -529,20 +535,14 @@ export const useAppStore = create<AppState>((set, get) => {
         // OpenRouter Auto during the periodic model refresh.
         const isExternalCloudModel =
           state.selectedModel.startsWith('gemini-direct/') ||
-          state.selectedModel.startsWith('openrouter/') ||
-          state.selectedModel.startsWith('gpt-') ||
-          state.selectedModel.startsWith('claude-') ||
-          state.selectedModel.startsWith('o1-') ||
-          state.selectedModel.startsWith('o3-') ||
-          state.selectedModel.startsWith('o4-');
+          false;
         const currentMissing =
           !!state.selectedModel &&
           !isExternalCloudModel &&
           !models.some((m) => m.id === state.selectedModel);
         const shouldSwitchAutoToGemini =
           !!preferredGemini &&
-          state.selectedModel === 'openrouter/auto' &&
-          (!state.settings.defaultModel || savedDefaultIsAuto);
+          state.selectedModel.startsWith('openrouter/') && savedDefaultIsAuto;
 
         if (!state.selectedModel || currentIsBad || currentMissing || shouldSwitchAutoToGemini) {
           // Prefer Gemini Direct when configured, unless the user has chosen
