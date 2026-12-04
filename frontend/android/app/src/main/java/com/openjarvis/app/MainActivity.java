@@ -72,7 +72,26 @@ public class MainActivity extends BridgeActivity {
         // Show SHIVAM over the keyguard without bypassing the user's PIN,
         // pattern, password, or biometric authentication.
         intent.setAction(Intent.ACTION_MAIN);
-        new Handler(Looper.getMainLooper()).postDelayed(() -> { if (getBridge()!=null && getBridge().getWebView()!=null) getBridge().getWebView().evaluateJavascript("localStorage.setItem('shivam-wake-pending','1'); window.dispatchEvent(new Event('shivamWakeWord'))", null); }, 1100);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> deliverWakeIntentToWebView(40), 300);
+    }
+
+    // A cold start can take longer than one fixed delay. Keep the wake event
+    // pending until the Capacitor WebView exists; InputArea consumes the
+    // localStorage flag even if React has not mounted its listener yet.
+    private void deliverWakeIntentToWebView(int attemptsRemaining) {
+        android.webkit.WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView != null) {
+            webView.post(() -> webView.evaluateJavascript(
+                    "localStorage.setItem('shivam-wake-pending','1'); window.dispatchEvent(new Event('shivamWakeWord'))",
+                    null));
+            return;
+        }
+        if (attemptsRemaining > 0) {
+            new Handler(Looper.getMainLooper()).postDelayed(
+                    () -> deliverWakeIntentToWebView(attemptsRemaining - 1), 250);
+        } else {
+            android.util.Log.e("SHIVAM", "Wake event could not reach the WebView after cold start");
+        }
     }
 
     private void resetLegacyVoiceSettings() {
