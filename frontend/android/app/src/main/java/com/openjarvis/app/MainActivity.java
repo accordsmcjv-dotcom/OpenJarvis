@@ -32,15 +32,8 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         startEmbeddedBackend();
         Intent launchIntent = getIntent();
-        boolean launchedByWakeWord = launchIntent != null
-                && "com.openjarvis.app.SHIVAM_WAKE".equals(launchIntent.getAction());
+        resetLegacyVoiceSettings();
         dispatchWakeIntent(launchIntent);
-        requestShivamPermissions();
-        if (!launchedByWakeWord
-                && isWakeWordEnabled()
-                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            startShivamWakeWordService();
-        }
     }
 
     @Override
@@ -78,61 +71,14 @@ public class MainActivity extends BridgeActivity {
         new Handler(Looper.getMainLooper()).postDelayed(() -> { if (getBridge()!=null && getBridge().getWebView()!=null) getBridge().getWebView().evaluateJavascript("localStorage.setItem('shivam-wake-pending','1'); window.dispatchEvent(new Event('shivamWakeWord'))", null); }, 1100);
     }
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == SHIVAM_PERMISSION_REQUEST
-                && isWakeWordEnabled()
-                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            startShivamWakeWordService();
-        }
+    private void resetLegacyVoiceSettings() {
+        android.content.SharedPreferences reset = getSharedPreferences("shivam_voice_reset", MODE_PRIVATE);
+        if (reset.getBoolean("legacy_voice_cleared_v1", false)) return;
+        stopService(new Intent(this, ShivamWakeWordService.class));
+        getSharedPreferences("shivam_wake_word", MODE_PRIVATE).edit().clear().apply();
+        reset.edit().putBoolean("legacy_voice_cleared_v1", true).apply();
     }
 
-    private boolean isWakeWordEnabled() {
-        // Wake Word is a core SHIVAM feature and must start even when the
-        // Chat/InputArea screen is not mounted (for example, on Dashboard).
-        // Users can explicitly turn it off through ShivamWakeWordPlugin.
-        return getSharedPreferences("shivam_wake_word", MODE_PRIVATE)
-                .getBoolean("enabled", true);
-    }
-
-    private void startShivamWakeWordService() {
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                != PackageManager.PERMISSION_GRANTED) {
-            return;
-        }
-        Intent service = new Intent(this, ShivamWakeWordService.class);
-        service.setAction(ShivamWakeWordService.ACTION_START);
-        try {
-            androidx.core.content.ContextCompat.startForegroundService(this, service);
-        } catch (SecurityException | IllegalStateException error) {
-            // Permission may have been revoked or Android may reject a
-            // foreground-service start; keep the app usable without wake word.
-            android.util.Log.w("SHIVAM", "Wake-word service could not start", error);
-        }
-    }
-
-    private void requestShivamPermissions() {
-        java.util.ArrayList<String> missing = new java.util.ArrayList<>();
-
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
-                != PackageManager.PERMISSION_GRANTED) {
-            missing.add(Manifest.permission.RECORD_AUDIO);
-        }
-
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED) {
-            missing.add(Manifest.permission.POST_NOTIFICATIONS);
-        }
-
-        if (!missing.isEmpty()) {
-            requestPermissions(
-                missing.toArray(new String[0]),
-                SHIVAM_PERMISSION_REQUEST
-            );
-        }
-    }
 
     private void startEmbeddedBackend() {
         new Thread(() -> {
