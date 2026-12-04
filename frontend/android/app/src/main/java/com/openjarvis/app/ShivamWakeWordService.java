@@ -59,7 +59,7 @@ public class ShivamWakeWordService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         boolean enabled = getSharedPreferences("shivam_wake_word", MODE_PRIVATE)
-            .getBoolean("enabled", true);
+            .getBoolean("enabled", false);
 
         if (!enabled || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
