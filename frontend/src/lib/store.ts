@@ -120,7 +120,7 @@ function loadSettings(): Settings {
     defaultAgent: '',
     temperature: 0.7,
     maxTokens: 4096,
-    speechEnabled: true,
+    speechEnabled: false,
     voiceOutputEnabled: false,
     voiceAutoplay: false,
   };
@@ -128,11 +128,14 @@ function loadSettings(): Settings {
     const raw = localStorage.getItem(SETTINGS_KEY);
     if (!raw) return defaults;
     const saved = JSON.parse(raw);
-    // The user requested SHIVAM wake-word activation. Enable voice input once
-    // on upgrade; they can still switch it off in Settings later.
-    if (!localStorage.getItem('shivam-wakeword-migrated')) {
-      saved.speechEnabled = true;
-      localStorage.setItem('shivam-wakeword-migrated', '1');
+    // Clear legacy voice/wake-word preferences once; the rebuilt voice flow
+    // will be configured independently instead of inheriting old flags.
+    if (!localStorage.getItem('shivam-voice-reset-v1')) {
+      saved.speechEnabled = false;
+      saved.voiceOutputEnabled = false;
+      saved.voiceAutoplay = false;
+      localStorage.setItem('shivam-voice-reset-v1', '1');
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...defaults, ...saved })); } catch { /* best effort */ }
     }
     // Keep the cinematic HUD dark while preserving an explicit light choice.
     // Migrate any previous OpenRouter selection to Gemini Direct.
