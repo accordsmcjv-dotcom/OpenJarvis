@@ -25,6 +25,9 @@ public class ShivamWakeWordService extends Service {
     private OnlineStream stream;
     private PowerManager.WakeLock wakeLock;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private int audioRestartAttempts = 0;
+    private boolean audioRestartScheduled = false;
+    private static final int MAX_AUDIO_RESTART_ATTEMPTS = 5;
 
     @Override
     public void onCreate() {
@@ -247,10 +250,9 @@ public class ShivamWakeWordService extends Service {
                 }
             } catch (Throwable error) {
                 if (active) {
-                    Log.e(TAG, "Audio loop failed", error);
-                    setWakeState("error", error.getClass().getSimpleName() + ": " + error.getMessage());
+                    Log.e(TAG, "Audio loop failed; scheduling a bounded microphone restart", error);
+                    scheduleAudioRestart(error);
                 }
-                handler.post(this::stopSelf);
             }
         }, "SHIVAM-Offline-KWS");
 
@@ -329,6 +331,50 @@ public class ShivamWakeWordService extends Service {
         if (manager != null && manager.areNotificationsEnabled()) {
             manager.notify(7403, notification);
         }
+    }
+
+    private void scheduleAudioRestart(Throwable cause) {
+        if (audioRestartScheduled) return;
+        active = false;
+        setWakeState("error", cause.getClass().getSimpleName() + ": " + cause.getMessage());
+        stopAudio();
+        releaseEngine();
+
+        audioRestartAttempts++;
+        if (audioRestartAttempts > MAX_AUDIO_RESTART_ATTEMPTS) {
+            Log.e(TAG, "Microphone restart limit reached; leaving the diagnostic state visible");
+            if (wakeLock != null && wakeLock.isHeld()) {
+                wakeLock.release();
+                wakeLock = null;
+            }
+            stopForeground(true);
+            stopSelf();
+            return;
+        }
+
+        audioRestartScheduled = true;
+        long delayMs = 1500L * audioRestartAttempts;
+        handler.postDelayed(() -> {
+            audioRestartScheduled = false;
+            boolean enabled = getSharedPreferences("shivam_wake_word", MODE_PRIVATE)
+                    .getBoolean("enabled", false);
+            if (!enabled || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                    != PackageManager.PERMISSION_GRANTED) {
+                stopSelf();
+                return;
+            }
+
+            try {
+                setWakeState("starting", "");
+                initializeEngine();
+                active = true;
+                startAudioLoop();
+                Log.i(TAG, "Microphone restart attempt " + audioRestartAttempts + " started");
+            } catch (Throwable restartError) {
+                Log.e(TAG, "Microphone restart attempt failed", restartError);
+                scheduleAudioRestart(restartError);
+            }
+        }, delayMs);
     }
 
     private void setWakeState(String state, String error) {
