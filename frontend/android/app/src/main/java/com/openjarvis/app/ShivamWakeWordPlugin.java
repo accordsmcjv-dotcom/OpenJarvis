@@ -31,6 +31,34 @@ public class ShivamWakeWordPlugin extends Plugin {
     private SpeechRecognizer commandRecognizer;
     private final Handler commandHandler = new Handler(Looper.getMainLooper());
     private PluginCall activeCommandCall;
+    private android.content.BroadcastReceiver wakeStateReceiver;
+
+    private void registerWakeStateReceiver() {
+        if (wakeStateReceiver != null) return;
+        wakeStateReceiver = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(android.content.Context context, Intent intent) {
+                android.content.SharedPreferences prefs = context.getSharedPreferences(
+                        "shivam_wake_word", android.content.Context.MODE_PRIVATE);
+                prefs.edit()
+                    .putString("state", intent.getStringExtra("state"))
+                    .putString("last_error", intent.getStringExtra("error"))
+                    .putLong("state_updated_at", intent.getLongExtra("updatedAt", System.currentTimeMillis()))
+                    .putLong("heap_used_mb", intent.getLongExtra("heapUsedMb", -1L))
+                    .putLong("heap_max_mb", intent.getLongExtra("heapMaxMb", -1L))
+                    .putLong("process_pss_mb", intent.getLongExtra("pssMb", -1L))
+                    .commit();
+            }
+        };
+        android.content.IntentFilter filter =
+                new android.content.IntentFilter("com.openjarvis.app.WAKE_STATE_CHANGED");
+        if (Build.VERSION.SDK_INT >= 33) {
+            getContext().registerReceiver(wakeStateReceiver, filter,
+                    android.content.Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            getContext().registerReceiver(wakeStateReceiver, filter);
+        }
+    }
+
     private final Runnable commandTimeout = () -> {
         PluginCall pending = activeCommandCall;
         releaseCommandRecognizer();
@@ -48,6 +76,9 @@ public class ShivamWakeWordPlugin extends Plugin {
         android.content.SharedPreferences prefs = getContext()
                 .getSharedPreferences("shivam_wake_word", android.content.Context.MODE_PRIVATE);
         prefs.edit().putBoolean("enabled", true).apply();
+        // Subscribe before starting the isolated :wakeword process. Its status
+        // broadcasts synchronize this process's SharedPreferences cache.
+        registerWakeStateReceiver();
 
         // Do not report success merely because Android accepted the service intent.
         // Wait until AudioRecord is actually recording, or return the startup error.
