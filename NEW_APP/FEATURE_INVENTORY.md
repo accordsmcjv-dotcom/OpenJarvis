@@ -37,7 +37,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] ElevenLabs Swapnil J voice integration (voice ID: sY45IbgHsqwL3lqU9fLk; API key must be entered privately, never committed)
 - [ ] Fresh offline SHIVAM Wake Word detector, fresh model/runtime, silent idle, Android 14+ microphone FGS lifecycle
 - [ ] Wake -> command capture -> response -> silent resume; diagnostic states and error reporting
-- [ ] Memory, smart recall, notes, reminders, tasks, time optimizer, daily briefing
+- [ ] Memory, smart recall, tasks, time optimizer, daily briefing\n- [x] Offline notes: create, edit, delete and search storage layer; create/edit/delete screens are now connected\n- [x] Offline reminders: create, status, delete, upcoming list and inexact notification scheduling are now connected
 - [ ] Digital Twin and Work Organizer
 - [ ] Deep Research, web search, citations and research timeline
 - [ ] Agents, data sources/connectors, authentication and provider settings
@@ -61,10 +61,10 @@ The previous frontend inventory identifies these screen-level modules:
 ## 5. New-app verification gates
 - [x] Independent `NEW_APP/` workspace and branch created
 - [x] Minimal Android project builds in GitHub Actions
-- [ ] Full app UI and real navigation implemented
-- [ ] All feature modules implemented (no placeholder-only screens)
+- [ ] Full app UI and real navigation implemented (navigation shell and notes/reminders flows now exist)
+- [ ] All feature modules implemented (most modules still require fresh implementations; informational screens are placeholders)
 - [ ] Wake Word detector/model genuinely implemented; no old service/model/code
-- [ ] Unit/instrumentation tests and static checks pass
+- [ ] Unit/instrumentation tests and static checks pass for the latest commit
 - [ ] Install/startup/crash test on POCO C55 / Android 14
 - [ ] Wake Word real-device test: screen-off, idle silence, capture, answer, resume
 - [ ] Verify every screen, API, permission and failure path
