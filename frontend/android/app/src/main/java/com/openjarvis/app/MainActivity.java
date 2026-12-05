@@ -21,7 +21,6 @@ public class MainActivity extends BridgeActivity {
     // A cold launch caused by a detected wake word must not restart AudioRecord:
     // InputArea needs exclusive microphone access for the spoken command.
     private boolean wakeTriggeredLaunch = false;
-    private volatile boolean backendStartupFinished = false;
     private boolean wakeServiceStartRequested = false;
 
     @Override
@@ -131,12 +130,14 @@ public class MainActivity extends BridgeActivity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == SHIVAM_PERMISSION_REQUEST) {
-            startWakeWordWhenBackendReady();
+            startWakeWordWhenForeground();
         }
     }
 
-    private synchronized void startWakeWordWhenBackendReady() {
-        if (!backendStartupFinished || wakeTriggeredLaunch || wakeServiceStartRequested
+    private synchronized void startWakeWordWhenForeground() {
+        // Android 14+ only permits microphone FGS startup while the app is eligible
+        // (normally while MainActivity is resumed). Do not wait for Python/backend startup.
+        if (wakeTriggeredLaunch || wakeServiceStartRequested
                 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return;
         }
@@ -151,6 +152,7 @@ public class MainActivity extends BridgeActivity {
         try {
             androidx.core.content.ContextCompat.startForegroundService(this, service);
         } catch (SecurityException | IllegalStateException error) {
+            wakeServiceStartRequested = false;
             android.util.Log.e("SHIVAM", "Wake-word service could not start", error);
         }
     }
@@ -168,6 +170,7 @@ public class MainActivity extends BridgeActivity {
     @Override public void onResume() {
         super.onResume();
         recordLifecycle("onResume");
+        startWakeWordWhenForeground();
     }
 
     @Override public void onPause() {
@@ -258,8 +261,7 @@ public class MainActivity extends BridgeActivity {
                         .putString("backend_state", "error:" + error.getClass().getSimpleName()).apply();
                 android.util.Log.e("SHIVAM", "Embedded backend startup failed", error);
             } finally {
-                backendStartupFinished = true;
-                new Handler(Looper.getMainLooper()).post(this::startWakeWordWhenBackendReady);
+
             }
         }, "SHIVAM-Python-Startup").start();
     }
