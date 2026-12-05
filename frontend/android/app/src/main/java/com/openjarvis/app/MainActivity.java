@@ -278,10 +278,17 @@ public class MainActivity extends BridgeActivity {
             android.content.SharedPreferences wakePrefs = getSharedPreferences("shivam_wake_word", MODE_PRIVATE);
             String wakeState = wakePrefs.getString("state", "माहिती नाही");
             String wakeError = wakePrefs.getString("last_error", "");
+            String destroyedAfter = wakePrefs.getString("service_destroyed_after_state", "");
+            long heapUsed = wakePrefs.getLong("heap_used_mb", -1L);
+            long heapMax = wakePrefs.getLong("heap_max_mb", -1L);
+            long pss = wakePrefs.getLong("process_pss_mb", -1L);
+            String memory = " · Heap: " + heapUsed + "/" + heapMax + "MB · PSS: " + pss + "MB";
+            String serviceEnd = destroyedAfter.isEmpty() ? "" : " · सेवा बंद होण्यापूर्वीची स्थिती: " + destroyedAfter;
             String report = "कारण: " + reason + " · " + description
                     + " · शेवटची Activity स्थिती: " + lifecycle
                     + " · Backend: " + backend
                     + " · Wake Word: " + wakeState
+                    + serviceEnd + memory
                     + (wakeError.isEmpty() ? "" : " · Wake त्रुटी: " + wakeError);
             android.util.Log.e("SHIVAM_CRASH_DIAG", report);
             prefs.edit().putLong("reported_exit_timestamp", timestamp)
