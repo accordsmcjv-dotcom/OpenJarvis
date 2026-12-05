@@ -1,0 +1,107 @@
+# Legacy SHIVAM source audit — first pass
+
+Source branch inspected: `feature/shivam-gemini-api`.
+Source files inspected: `frontend/src/App.tsx`, `api_server.py`, `tools_engine.py`.
+This is a source inventory, not proof that these functions have been migrated or device-tested. Secrets and credential values are intentionally excluded.
+
+## Frontend routes actually declared in App.tsx
+- `/` → ChatPage (legacy app currently starts at Chat, not Dashboard)
+- `/dashboard` → DashboardPage
+- `/chat` → ChatPage
+- `/settings` → SettingsPage
+- `/get-started` → GetStartedPage
+- `/data-sources` → DataSourcesPage
+- `/agents` → AgentsPage
+- `/logs` → LogsPage
+- `/notes` → NotesPage
+- `/photo-editor` → PhotoEditorPage
+- `/smart-converter` → SmartConverterPage
+- `/government-schemes` → GovernmentSchemesPage
+- `/site-reminders` → SiteRemindersPage
+- `/app-drawer` → AppDrawerPage
+- `/site-management` → SiteManagementPage
+- `/smart-calculator` → SmartCalculatorPage
+
+## Backend GET/read endpoint inventory observed
+- `/v1/file-manager`
+- `/v1/smart-backup`
+- `/v1/offline-status`
+- `/v1/email-drafts`
+- `/v1/calendar-events`
+- `/v1/finance`
+- `/v1/travel-plans`
+- `/v1/workflows`
+- `/v1/business-followups`
+- `/v1/work-organizer`
+- `/v1/self-learning`
+- `/v1/digital-twin`
+- `/v1/info`
+- `/v1/smart-recall`
+- `/v1/predictive-intelligence`
+- `/v1/life-context`
+- `/v1/missions`
+- `/v1/time-optimizer`
+- `/v1/knowledge-graph`
+- `/v1/risk-predictor`
+- `/v1/proactive-suggestions`
+- `/v1/night-review`
+- `/v1/smart-actions`
+- `/v1/daily-briefing`
+- `/v1/priority`
+- `/v1/self-health`
+- `/v1/attention-filter`
+- `/v1/site-visits`
+- `/v1/notes`
+- `/v1/speech/tts/health`
+- `/health`
+- `/v1/models`
+- `/v1/tools/web_search/credentials/status`
+- `/v1/tools/{gemini|railway}/credentials/status`
+- `/v1/tools`
+- `/v1/cloud/status`
+- `/v1/approvals/pending`
+- Document download route: `/v1/documents/download/{uuid}`
+
+## Backend write/action endpoint inventory observed
+- `/v1/tools/{gemini|railway}/credentials` (credential operations; never commit secret values)
+- `/v1/email-drafts`, `/v1/calendar-events`, `/v1/finance`, `/v1/travel-plans`, `/v1/quick-capture`, `/v1/workflows`
+- `/v1/business-followups`
+- `/v1/missions`
+- `/v1/privacy/scan`
+- `/v1/smart-backup`, `/v1/smart-backup/restore`
+- `/v1/self-learning`
+- `/v1/deep-research`
+- `/v1/time-optimizer/reschedule`
+- `/v1/knowledge-graph/link`
+- `/v1/decision-memory`
+- `/v1/reminders/action`
+- `/v1/smart-reply`
+- `/v1/converter/extract`
+- `/v1/documents/create`
+- `/v1/converter/convert`
+- `/v1/tools/web_search/credentials`
+- `/v1/site-visits`
+- `/v1/government-schemes/search`
+- `/v1/notes` (create/update/delete)
+- `/v1/speech/synthesize`
+- `/v1/approvals/{...}`
+- `/v1/tools/execute`
+- `/v1/chat/completions` (streaming chat / multimodal request handling)
+- `/v1/notes/{uuid}` (PUT/DELETE)
+- `/v1/tools/{gemini|railway}/credentials/{key}` and web-search credential delete
+
+## Shared tool engine functions observed
+- `get_current_time()`
+- `get_system_info()`
+- `get_available_tools()`
+- `open_android_app(app_name)`
+- `execute_tool(tool_name, arguments=None)`
+
+## Next audit required
+1. Inspect each route body and frontend page/component to capture request/response schemas and user-visible behavior.
+2. Inspect the tool registry and list every callable tool (the route `/v1/tools` exposes this at runtime).
+3. Map each feature to a fresh Android-native module and a supported remote API; do not copy legacy Wake Word service/model/assets.
+4. Add feature tests and real-device verification before checking any migration box.
+
+## New app checkpoint
+The separate new-app branch now contains a first-pass expanded feature checklist and an Android Keystore AES-GCM utility for encrypting per-install provider secrets. The vault utility is not yet wired to a settings screen or API client, so credential setup is not yet a finished feature.
