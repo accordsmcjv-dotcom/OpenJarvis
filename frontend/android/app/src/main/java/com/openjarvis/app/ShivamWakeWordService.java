@@ -189,8 +189,17 @@ public class ShivamWakeWordService extends Service {
         config.setKeywordsThreshold(0.15f);
         config.setKeywordsFile(dir + "keywords.txt");
 
+        // Record native-process memory immediately around ONNX construction.
+        // A native crash may bypass Java catch/finally, so the pre-construction
+        // checkpoint must be durable before entering the Sherpa JNI call.
         setWakeState("creating_keyword_spotter", "");
+        Log.i(TAG, "Before KeywordSpotter JNI: heap="
+                + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1048576L
+                + "MB PSS=" + android.os.Debug.getPss() / 1024L + "MB");
         spotter = new KeywordSpotter(getAssets(), config);
+        Log.i(TAG, "After KeywordSpotter JNI: heap="
+                + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1048576L
+                + "MB PSS=" + android.os.Debug.getPss() / 1024L + "MB");
         setWakeState("keyword_spotter_created", "");
         stream = spotter.createStream("");
         setWakeState("stream_created", "");
