@@ -9,8 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
 
 /** Inexact, battery-conscious reminder notifications; no exact-alarm permission required. */
 public final class ReminderScheduler {
@@ -59,24 +57,15 @@ public final class ReminderScheduler {
 
     static void notify(Context context,int id,String title,String note) {
         createChannel(context);
-        NotificationCompat.Builder builder=new NotificationCompat.Builder(context,CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle(title)
-                .setContentText(note==null || note.isEmpty()?"आठवणीची वेळ झाली आहे.":note)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(note==null || note.isEmpty()?"आठवणीची वेळ झाली आहे.":note))
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        android.app.Notification.Builder builder;
+        if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.O) builder=new android.app.Notification.Builder(context,CHANNEL_ID);
+        else builder=new android.app.Notification.Builder(context);
+        String message=note==null || note.isEmpty()?"आठवणीची वेळ झाली आहे.":note;
+        builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle(title).setContentText(message)
+                .setStyle(new android.app.Notification.BigTextStyle().bigText(message))
                 .setAutoCancel(true);
-        try { NotificationManagerCompat.from(context).notify(id,builder.build()); }
-        catch(SecurityException ignored) { /* Android 13+ notification permission not granted. */ }
-    }
-
-    public static final class ReminderReceiver extends BroadcastReceiver {
-        @Override public void onReceive(Context context,Intent intent) {
-            if(intent==null || !ACTION.equals(intent.getAction())) return;
-            int id=intent.getIntExtra("id",0);
-            String title=intent.getStringExtra("title");
-            String note=intent.getStringExtra("note");
-            if(id>0 && title!=null) notify(context,id,title,note);
-        }
-    }
-}
+        try {
+            NotificationManager manager=context.getSystemService(NotificationManager.class);
+            if(manager!=null) manager.notify(id,builder.build());
+        } catch(SecurityException ignored) { /* Android 13+ notification permission not granted. */ }
