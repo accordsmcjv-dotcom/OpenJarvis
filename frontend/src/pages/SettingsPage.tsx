@@ -42,6 +42,71 @@ const CLOUD_KEY_STATUS_CHANGED = 'openjarvis-cloud-key-status-changed';
 
 const ElevenSecure = registerPlugin<{saveElevenLabsKey(o:{key:string}):Promise<void>;getElevenLabsKeyStatus():Promise<{configured:boolean}>;removeElevenLabsKey():Promise<void>}>('ShivamWakeWord');
 const NativeSpeechStatus = registerPlugin<{getSpeechRecognitionStatus():Promise<{available:boolean}>}>('ShivamWakeWord');
+const WakeWordDiagnosticsPlugin = registerPlugin<{
+  getWakeWordStatus(): Promise<{
+    enabled: boolean; state: string; error: string; updatedAt: number;
+    heapUsedMb: number; heapMaxMb: number; pssMb: number;
+  }>;
+}>('ShivamWakeWord');
+
+function WakeWordDiagnostics() {
+  const [status, setStatus] = useState<{
+    enabled: boolean; state: string; error: string; updatedAt: number;
+    heapUsedMb: number; heapMaxMb: number; pssMb: number;
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const android = Capacitor.getPlatform() === 'android';
+  const refresh = useCallback(async () => {
+    if (!android) return;
+    setLoading(true); setLoadError('');
+    try { setStatus(await WakeWordDiagnosticsPlugin.getWakeWordStatus()); }
+    catch (error) { setLoadError(error instanceof Error ? error.message : String(error)); }
+    finally { setLoading(false); }
+  }, [android]);
+  useEffect(() => {
+    void refresh();
+    if (!android) return;
+    const timer = window.setInterval(() => void refresh(), 3000);
+    return () => window.clearInterval(timer);
+  }, [android, refresh]);
+  const stateNames: Record<string, string> = {
+    starting: 'सेवा सुरू होत आहे',
+    foreground_started: 'Foreground सेवा सुरू',
+    wakelock_acquired: 'Wake Lock सुरू',
+    loading_model_config: 'मॉडेलची मांडणी तपासत आहे',
+    creating_keyword_spotter: 'Keyword Spotter तयार होत आहे',
+    keyword_spotter_created: 'Keyword Spotter तयार झाले',
+    stream_created: 'ऑडिओ प्रवाह तयार झाला',
+    initializing_microphone: 'मायक्रोफोन सुरू होत आहे',
+    microphone_initialized: 'मायक्रोफोन तयार',
+    listening: 'SHIVAM ऐकत आहे',
+    error: 'त्रुटी',
+  };
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+          {!android ? 'ही तपासणी Android अॅपमध्ये उपलब्ध आहे' : loading && !status ? 'तपासत आहे...' : status ? (stateNames[status.state] || status.state || 'स्थिती उपलब्ध नाही') : 'स्थिती उपलब्ध नाही'}
+        </span>
+        <button type="button" onClick={() => void refresh()} disabled={!android || loading}
+          className="rounded px-2 py-1 text-xs"
+          style={{ border: '1px solid var(--color-border)', color: 'var(--color-text)', opacity: loading ? 0.6 : 1 }}>
+          {loading ? 'तपासत आहे...' : 'पुन्हा तपासा'}
+        </button>
+      </div>
+      {status && (
+        <div className="text-[11px] leading-5" style={{ color: 'var(--color-text-tertiary)' }}>
+          <div>तांत्रिक स्थिती: <code>{status.state || 'unknown'}</code></div>
+          <div>मॉडेल मेमरी: {status.heapUsedMb >= 0 ? `${status.heapUsedMb}/${status.heapMaxMb} MB` : 'माहिती उपलब्ध नाही'}; PSS: {status.pssMb >= 0 ? `${status.pssMb} MB` : 'उपलब्ध नाही'}</div>
+          {status.error && <div style={{ color: 'var(--color-error)', overflowWrap: 'anywhere' }}>त्रुटी: {status.error}</div>}
+          {status.updatedAt > 0 && <div>शेवटची नोंद: {new Date(status.updatedAt).toLocaleTimeString()}</div>}
+        </div>
+      )}
+      {loadError && <div className="text-xs" style={{ color: 'var(--color-error)' }}>स्थिती वाचता आली नाही: {loadError}</div>}
+    </div>
+  );
+}
 function ElevenLabsKeyInput(){const [value,setValue]=useState(''),[configured,setConfigured]=useState(false),[message,setMessage]=useState('');const android=Capacitor.getPlatform()==='android';const refresh=useCallback(async()=>{if(android){try{setConfigured((await ElevenSecure.getElevenLabsKeyStatus()).configured)}catch{setConfigured(false)}}},[android]);useEffect(()=>{void refresh()},[refresh]);const save=async()=>{if(!value.trim())return;try{await ElevenSecure.saveElevenLabsKey({key:value.trim()});setValue('');setConfigured(true);setMessage('फोनमध्ये सुरक्षितपणे जतन झाली.')}catch(e){setMessage(e instanceof Error?e.message:'Key जतन झाली नाही.')}};const remove=async()=>{await ElevenSecure.removeElevenLabsKey();setConfigured(false);setMessage('Key हटवली.')};return <div className="flex items-center gap-2"><input type="password" value={value} onChange={e=>setValue(e.target.value)} placeholder={configured?'Key सुरक्षितपणे जतन आहे':'ElevenLabs API Key'} disabled={!android} className="w-48 px-2 py-1 rounded text-xs" style={{background:'var(--color-bg)',border:'1px solid var(--color-border)',color:'var(--color-text)'}}/><button onClick={()=>void save()} disabled={!android||!value.trim()} className="px-2 py-1 rounded text-xs cursor-pointer" style={{border:'1px solid var(--color-border)',color:'var(--color-text)'}}>Save</button>{configured&&<button onClick={()=>void remove()} className="px-2 py-1 rounded text-xs cursor-pointer" style={{color:'var(--color-error)',border:'1px solid var(--color-error)'}}>Remove</button>}{message&&<span className="text-[10px]" style={{color:'var(--color-text-secondary)'}}>{message}</span>}</div>}
 
 function OllamaModelList() {
@@ -837,6 +902,9 @@ export function SettingsPage() {
 
           {/* Speech */}
           <Section title="Speech">
+            <SettingRow label="Wake Word तपासणी" description="Sherpa ONNX मॉडेल, Keyword Spotter, मायक्रोफोन आणि मेमरीची स्थिती">
+              <WakeWordDiagnostics />
+            </SettingRow>
             <SettingRow label="Speech-to-Text" description="Android वर SHIVAM wake word आणि voice input मायक्रोफोन नियंत्रण">
               <button
                 onClick={() => {
