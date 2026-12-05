@@ -148,6 +148,9 @@ public class ShivamWakeWordPlugin extends Plugin {
         result.put("state", prefs.getString("state", "unknown"));
         result.put("error", prefs.getString("last_error", ""));
         result.put("updatedAt", prefs.getLong("state_updated_at", 0L));
+        result.put("heapUsedMb", prefs.getLong("heap_used_mb", -1L));
+        result.put("heapMaxMb", prefs.getLong("heap_max_mb", -1L));
+        result.put("pssMb", prefs.getLong("process_pss_mb", -1L));
         call.resolve(result);
     }
 
