@@ -14,3 +14,8 @@ This workspace is isolated on branch `shivam-new-independent-app`. Existing SHIV
 A feature checklist, build checks, install/startup checks, and a downloadable APK artifact are required before calling the new app complete.
 
 See `FEATURE_INVENTORY.md` for the migration checklist.
+## Current engineering checkpoint
+- Added an Android Keystore AES-GCM vault and an app-private encrypted credential store.
+- Added an asynchronous HTTPS JSON client for the legacy service's versioned API surface.
+- These foundations are not yet connected to the settings UI or a live backend. No API keys are embedded in source.
+- The offline Wake Word model/runtime and complete feature modules remain unfinished; do not install the shell APK as a release.
