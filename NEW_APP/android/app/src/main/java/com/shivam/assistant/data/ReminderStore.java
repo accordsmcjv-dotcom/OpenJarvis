@@ -11,8 +11,8 @@ import java.util.List;
 
 /** Private offline reminder storage; scheduling/notification delivery is a separate layer. */
 public final class ReminderStore extends SQLiteOpenHelper {
-    private static final String DB_NAME = "shivam_private_data.db";
-    private static final int DB_VERSION = 2;
+    private static final String DB_NAME = "shivam_reminders.db";
+    private static final int DB_VERSION = 1;
     private static final String TABLE = "reminders";
 
     public static final class Reminder {
