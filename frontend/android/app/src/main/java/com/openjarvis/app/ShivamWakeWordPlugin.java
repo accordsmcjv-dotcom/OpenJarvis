@@ -94,10 +94,15 @@ public class ShivamWakeWordPlugin extends Plugin {
             call.setKeepAlive(true);
             waitForWakeService(call, prefs, System.currentTimeMillis() + 12000L);
         } catch (Exception e) {
-            prefs.edit().putBoolean("enabled", false)
+            // Keep the user's always-on Wake Word preference enabled even when
+            // Android temporarily refuses to launch a previously-crashed :wakeword
+            // process ("process is bad"). Disabling it here made one transient
+            // native-process failure permanently turn Wake Word off.
+            prefs.edit().putBoolean("enabled", true)
                     .putString("state", "error")
                     .putString("last_error", e.getClass().getSimpleName() + ": " + e.getMessage())
-                    .apply();
+                    .putLong("state_updated_at", System.currentTimeMillis())
+                    .commit();
             call.reject("SHIVAM ची ऐकण्याची सेवा सुरू झाली नाही: " + e.getMessage());
         }
     }
