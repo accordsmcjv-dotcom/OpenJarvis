@@ -33,6 +33,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ShivamAppDrawerPlugin.class);
         registerPlugin(SiteReminderPlugin.class);
         super.onCreate(savedInstanceState);
+        reportPreviousProcessExit();
         startEmbeddedBackend();
         Intent launchIntent = getIntent();
         wakeTriggeredLaunch = isWakeIntent(launchIntent);
@@ -205,6 +206,76 @@ public class MainActivity extends BridgeActivity {
                     out.write(buffer, 0, count);
                 }
             }
+        }
+    }
+
+    // Report the previous process exit on the next launch. This helps distinguish
+    // native Sherpa crashes, Java crashes, ANRs, and low-memory kills on-device.
+    private void reportPreviousProcessExit() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
+        try {
+            android.app.ActivityManager activityManager =
+                    (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (activityManager == null) return;
+            java.util.List<android.app.ApplicationExitInfo> exits =
+                    activityManager.getHistoricalProcessExitReasons(getPackageName(), 0, 5);
+            if (exits == null || exits.isEmpty()) return;
+            android.app.ApplicationExitInfo exit = exits.get(0);
+            long timestamp = exit.getTimestamp();
+            android.content.SharedPreferences prefs =
+                    getSharedPreferences("shivam_crash_diagnostics", MODE_PRIVATE);
+            if (prefs.getLong("reported_exit_timestamp", 0L) >= timestamp) return;
+
+            String reason = exitReasonName(exit.getReason());
+            String description = exit.getDescription();
+            if (description == null || description.trim().isEmpty()) description = "अतिरिक्त तपशील उपलब्ध नाही";
+            String report = "कारण: " + reason + " · " + description;
+            android.util.Log.e("SHIVAM_CRASH_DIAG", report);
+            prefs.edit().putLong("reported_exit_timestamp", timestamp)
+                    .putString("last_exit_report", report).apply();
+
+            if (Build.VERSION.SDK_INT >= 26) {
+                android.app.NotificationChannel channel = new android.app.NotificationChannel(
+                        "shivam_crash_diagnostics", "SHIVAM Crash Diagnostics",
+                        android.app.NotificationManager.IMPORTANCE_HIGH);
+                channel.setSound(null, null);
+                channel.enableVibration(false);
+                getSystemService(android.app.NotificationManager.class).createNotificationChannel(channel);
+            }
+            if (Build.VERSION.SDK_INT < 33
+                    || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                android.app.Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                        ? new android.app.Notification.Builder(this, "shivam_crash_diagnostics")
+                        : new android.app.Notification.Builder(this);
+                android.app.Notification notification = builder
+                        .setSmallIcon(android.R.drawable.stat_notify_error)
+                        .setContentTitle("SHIVAM बंद होण्याचे कारण")
+                        .setContentText(report)
+                        .setStyle(new android.app.Notification.BigTextStyle().bigText(report))
+                        .setAutoCancel(true)
+                        .build();
+                android.app.NotificationManager manager =
+                        (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                if (manager != null) manager.notify(7410, notification);
+            }
+        } catch (Throwable error) {
+            android.util.Log.e("SHIVAM_CRASH_DIAG", "Previous process exit could not be read", error);
+        }
+    }
+
+    private String exitReasonName(int reason) {
+        switch (reason) {
+            case android.app.ApplicationExitInfo.REASON_CRASH: return "JAVA_CRASH";
+            case android.app.ApplicationExitInfo.REASON_CRASH_NATIVE: return "NATIVE_CRASH";
+            case android.app.ApplicationExitInfo.REASON_ANR: return "ANR";
+            case android.app.ApplicationExitInfo.REASON_LOW_MEMORY: return "LOW_MEMORY";
+            case android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: return "RESOURCE_LIMIT";
+            case android.app.ApplicationExitInfo.REASON_USER_REQUESTED: return "USER_REQUESTED";
+            case android.app.ApplicationExitInfo.REASON_EXIT_SELF: return "NORMAL_EXIT";
+            case android.app.ApplicationExitInfo.REASON_SIGNALED: return "SIGNAL";
+            case android.app.ApplicationExitInfo.REASON_DEPENDENCY_DIED: return "DEPENDENCY_DIED";
+            case android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE: return "INITIALIZATION_FAILURE";
+            default: return "UNKNOWN_" + reason;
         }
     }
 
