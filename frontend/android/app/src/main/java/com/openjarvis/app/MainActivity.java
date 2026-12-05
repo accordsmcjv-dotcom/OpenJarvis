@@ -159,22 +159,22 @@ public class MainActivity extends BridgeActivity {
         android.util.Log.i("SHIVAM_LIFECYCLE", state + " pid=" + android.os.Process.myPid());
     }
 
-    @Override protected void onResume() {
+    @Override public void onResume() {
         super.onResume();
         recordLifecycle("onResume");
     }
 
-    @Override protected void onPause() {
+    @Override public void onPause() {
         recordLifecycle("onPause");
         super.onPause();
     }
 
-    @Override protected void onStop() {
+    @Override public void onStop() {
         recordLifecycle("onStop");
         super.onStop();
     }
 
-    @Override protected void onDestroy() {
+    @Override public void onDestroy() {
         recordLifecycle("onDestroy finishing=" + isFinishing() + " changingConfig=" + isChangingConfigurations());
         super.onDestroy();
     }
