@@ -25,3 +25,9 @@ See `FEATURE_INVENTORY.md` for the migration checklist.
 - `data/NotesStore.java`: private SQLite CRUD/search for notes.
 - `data/ReminderStore.java`: separate private SQLite storage for pending/done/cancelled reminders.
 - Reminder notification scheduling is not yet connected; these classes persist data only.
+
+
+## Latest implementation notes
+- Reminder storage and inexact AlarmManager notification scheduling are now separate native Android components.
+- A new microphone foreground-service lifecycle shell is declared and permission-gated. It deliberately stops with MODEL_REQUIRED until a separately trained and validated SHIVAM model adapter exists; it does not pretend to listen.
+- A GitHub Actions build completed successfully for the earlier checkpoint containing the offline NotesStore. Reminder notifications and the latest wake-service changes were committed after that run and still need a fresh build verification.
