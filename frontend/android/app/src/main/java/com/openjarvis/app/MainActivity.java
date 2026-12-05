@@ -18,8 +18,6 @@ import java.io.IOException;
 
 public class MainActivity extends BridgeActivity {
     private static final int SHIVAM_PERMISSION_REQUEST = 7401;
-    // Diagnostic isolation: temporarily keep the native Sherpa KWS service from auto-starting.
-    private static final boolean AUTO_START_WAKE_WORD = false;
     // A cold launch caused by a detected wake word must not restart AudioRecord:
     // InputArea needs exclusive microphone access for the spoken command.
     private boolean wakeTriggeredLaunch = false;
@@ -44,7 +42,7 @@ public class MainActivity extends BridgeActivity {
         // On a normal app launch, start the always-on listener. On a cold
         // wake launch, keep it stopped until the command has been captured
         // and SHIVAM finishes speaking; InputArea restarts it then.
-        if (AUTO_START_WAKE_WORD && !wakeTriggeredLaunch
+        if (!wakeTriggeredLaunch
                 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             enableAndStartWakeWordService();
         }
@@ -131,7 +129,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (AUTO_START_WAKE_WORD && requestCode == SHIVAM_PERMISSION_REQUEST
+        if (requestCode == SHIVAM_PERMISSION_REQUEST
                 && !wakeTriggeredLaunch
                 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             enableAndStartWakeWordService();
