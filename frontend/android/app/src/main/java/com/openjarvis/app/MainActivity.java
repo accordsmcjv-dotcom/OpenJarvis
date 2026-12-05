@@ -21,6 +21,8 @@ public class MainActivity extends BridgeActivity {
     // A cold launch caused by a detected wake word must not restart AudioRecord:
     // InputArea needs exclusive microphone access for the spoken command.
     private boolean wakeTriggeredLaunch = false;
+    private volatile boolean backendStartupFinished = false;
+    private boolean wakeServiceStartRequested = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -35,19 +37,15 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         reportPreviousProcessExit();
         recordLifecycle("onCreate");
-        startEmbeddedBackend();
         Intent launchIntent = getIntent();
         wakeTriggeredLaunch = isWakeIntent(launchIntent);
+        startEmbeddedBackend();
         resetLegacyVoiceSettings();
         dispatchWakeIntent(launchIntent);
         requestShivamPermissions();
         // On a normal app launch, start the always-on listener. On a cold
         // wake launch, keep it stopped until the command has been captured
         // and SHIVAM finishes speaking; InputArea restarts it then.
-        if (!wakeTriggeredLaunch
-                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            enableAndStartWakeWordService();
-        }
     }
 
     @Override
@@ -131,11 +129,18 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == SHIVAM_PERMISSION_REQUEST
-                && !wakeTriggeredLaunch
-                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            enableAndStartWakeWordService();
+        if (requestCode == SHIVAM_PERMISSION_REQUEST) {
+            startWakeWordWhenBackendReady();
         }
+    }
+
+    private synchronized void startWakeWordWhenBackendReady() {
+        if (!backendStartupFinished || wakeTriggeredLaunch || wakeServiceStartRequested
+                || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        wakeServiceStartRequested = true;
+        enableAndStartWakeWordService();
     }
 
     private void enableAndStartWakeWordService() {
@@ -213,6 +218,9 @@ public class MainActivity extends BridgeActivity {
                 getSharedPreferences("shivam_crash_diagnostics", MODE_PRIVATE).edit()
                         .putString("backend_state", "error:" + error.getClass().getSimpleName()).apply();
                 android.util.Log.e("SHIVAM", "Embedded backend startup failed", error);
+            } finally {
+                backendStartupFinished = true;
+                new Handler(Looper.getMainLooper()).post(this::startWakeWordWhenBackendReady);
             }
         }, "SHIVAM-Python-Startup").start();
     }
