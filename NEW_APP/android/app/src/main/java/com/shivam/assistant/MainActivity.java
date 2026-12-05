@@ -16,6 +16,7 @@ import android.widget.Toast;
 import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
 import com.shivam.assistant.data.ReminderScheduler;
+import com.shivam.assistant.security.CredentialStore;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -24,6 +25,7 @@ public final class MainActivity extends Activity {
     private LinearLayout root, content;
     private NotesStore notes;
     private ReminderStore reminders;
+    private CredentialStore credentials;
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Work Organizer","Deep Research","फोनवरील कामे",
@@ -35,7 +37,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); credentials=new CredentialStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -67,6 +69,7 @@ public final class MainActivity extends Activity {
         root.addView(button("सर्व सुविधा",()->showModules()),new LinearLayout.LayoutParams(-1,52));
         root.addView(button("नोंदी उघडा",()->showNotes()),new LinearLayout.LayoutParams(-1,48));
         root.addView(button("आठवणी उघडा",()->showReminders()),new LinearLayout.LayoutParams(-1,48));
+        root.addView(button("खाजगी API सेटिंग्ज",()->showSettings()),new LinearLayout.LayoutParams(-1,48));
     }
     private void showModules() {
         base("SHIVAM • सर्व सुविधा");
@@ -75,7 +78,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -150,6 +153,31 @@ public final class MainActivity extends Activity {
                     showReminders();
                 } catch(Exception e){Toast.makeText(this,"आठवण जतन झाली नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
             }).show();
+    }
+
+    private void showSettings() {
+        base("खाजगी जोडणी व सुरक्षितता");
+        TextView warning=text("API Keys या फक्त या नवीन अॅपमध्ये तुम्ही स्वतः भरायच्या आहेत. त्या Android Keystore वापरून कूटबद्ध साठवल्या जातात. जुन्या अॅपमधील Keys आपोआप कॉपी होत नाहीत.",13,Color.LTGRAY,false);
+        warning.setPadding(8,8,8,8); root.addView(warning);
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout form=new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL);
+        EditText gemini=editor("Gemini API Key",1), eleven=editor("ElevenLabs API Key",1);
+        EditText server=editor("SHIVAM HTTPS Server URL",1), token=editor("SHIVAM Session Token (ऐच्छिक)",1);
+        gemini.setInputType(129); eleven.setInputType(129); token.setInputType(129);
+        form.addView(gemini); form.addView(eleven); form.addView(server); form.addView(token);
+        try { gemini.setText(credentials.get("gemini_api_key")); eleven.setText(credentials.get("elevenlabs_api_key"));
+            server.setText(credentials.get("server_url")); token.setText(credentials.get("session_token")); }
+        catch(Exception e){Toast.makeText(this,"सुरक्षित माहिती वाचता आली नाही.",Toast.LENGTH_LONG).show();}
+        scroll.addView(form); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("कूटबद्ध करून जतन करा",()->{
+            try { credentials.put("gemini_api_key",gemini.getText().toString());
+                credentials.put("elevenlabs_api_key",eleven.getText().toString());
+                credentials.put("server_url",server.getText().toString());
+                credentials.put("session_token",token.getText().toString());
+                Toast.makeText(this,"माहिती या फोनमध्ये सुरक्षितपणे जतन केली.",Toast.LENGTH_LONG).show();
+            } catch(Exception e){Toast.makeText(this,"जतन करता आले नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        }));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
     @Override protected void onDestroy() {
         if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); super.onDestroy();
