@@ -19,6 +19,8 @@ public class ShivamWakeWordService extends Service {
     private static final int FRAME_SIZE = 512;
 
     private volatile boolean active = false;
+    private volatile boolean initializing = false;
+    private volatile boolean shuttingDown = false;
     private volatile AudioRecord recorder;
     private Thread audioThread;
     private KeywordSpotter spotter;
@@ -70,22 +72,46 @@ public class ShivamWakeWordService extends Service {
             return START_NOT_STICKY;
         }
 
-        if (active) return START_STICKY;
+        if (active || initializing) return START_STICKY;
 
         setWakeState("starting", "");
         try {
+            // Publish the foreground notification immediately. ONNX model loading
+            // is native/CPU-heavy and must not run on Android's main thread.
             startForegroundServiceNotification();
-
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SHIVAM:WakeWord");
             wakeLock.acquire();
-
-            initializeEngine();
-            active = true;
-            startAudioLoop();
-            Log.i(TAG, "Offline KWS engine ready; waiting for AudioRecord");
+            initializing = true;
+            new Thread(() -> {
+                try {
+                    initializeEngine();
+                    if (shuttingDown) {
+                        releaseEngine();
+                        return;
+                    }
+                    active = true;
+                    startAudioLoop();
+                    Log.i(TAG, "Offline KWS engine ready; waiting for AudioRecord");
+                } catch (Throwable error) {
+                    Log.e(TAG, "KWS initialization failed", error);
+                    setWakeState("error", error.getClass().getSimpleName() + ": " + error.getMessage());
+                    active = false;
+                    stopAudio();
+                    releaseEngine();
+                    if (wakeLock != null && wakeLock.isHeld()) {
+                        wakeLock.release();
+                        wakeLock = null;
+                    }
+                    stopForeground(true);
+                    stopSelf();
+                } finally {
+                    initializing = false;
+                }
+            }, "SHIVAM-KWS-Model-Init").start();
         } catch (Throwable error) {
-            Log.e(TAG, "KWS initialization failed", error);
+            initializing = false;
+            Log.e(TAG, "KWS service startup failed", error);
             setWakeState("error", error.getClass().getSimpleName() + ": " + error.getMessage());
             active = false;
             stopAudio();
@@ -359,22 +385,31 @@ public class ShivamWakeWordService extends Service {
             audioRestartScheduled = false;
             boolean enabled = getSharedPreferences("shivam_wake_word", MODE_PRIVATE)
                     .getBoolean("enabled", false);
-            if (!enabled || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+            if (!enabled || shuttingDown || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                     != PackageManager.PERMISSION_GRANTED) {
                 stopSelf();
                 return;
             }
-
-            try {
-                setWakeState("starting", "");
-                initializeEngine();
-                active = true;
-                startAudioLoop();
-                Log.i(TAG, "Microphone restart attempt " + audioRestartAttempts + " started");
-            } catch (Throwable restartError) {
-                Log.e(TAG, "Microphone restart attempt failed", restartError);
-                scheduleAudioRestart(restartError);
-            }
+            if (initializing) return;
+            initializing = true;
+            new Thread(() -> {
+                try {
+                    setWakeState("starting", "");
+                    initializeEngine();
+                    if (shuttingDown) {
+                        releaseEngine();
+                        return;
+                    }
+                    active = true;
+                    startAudioLoop();
+                    Log.i(TAG, "Microphone restart attempt " + audioRestartAttempts + " started");
+                } catch (Throwable restartError) {
+                    Log.e(TAG, "Microphone restart attempt failed", restartError);
+                    scheduleAudioRestart(restartError);
+                } finally {
+                    initializing = false;
+                }
+            }, "SHIVAM-KWS-Restart").start();
         }, delayMs);
     }
 
@@ -430,6 +465,8 @@ public class ShivamWakeWordService extends Service {
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         audioRestartScheduled = false;
+        shuttingDown = true;
+        initializing = false;
         active = false;
         stopAudio();
 
