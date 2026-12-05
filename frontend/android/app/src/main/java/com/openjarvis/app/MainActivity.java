@@ -37,6 +37,7 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         reportPreviousProcessExit();
         recordLifecycle("onCreate");
+        recordMemorySnapshot("onCreate");
         Intent launchIntent = getIntent();
         wakeTriggeredLaunch = isWakeIntent(launchIntent);
         startEmbeddedBackend();
@@ -176,7 +177,45 @@ public class MainActivity extends BridgeActivity {
 
     @Override public void onStop() {
         recordLifecycle("onStop");
+        recordMemorySnapshot("onStop");
         super.onStop();
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        recordMemorySnapshot("onTrimMemory:" + level);
+        android.util.Log.w("SHIVAM_MEMORY", "Android memory trim level=" + level);
+    }
+
+    private void recordMemorySnapshot(String stage) {
+        try {
+            android.app.ActivityManager am =
+                    (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo info = new android.app.ActivityManager.MemoryInfo();
+            if (am != null) am.getMemoryInfo(info);
+            Runtime runtime = Runtime.getRuntime();
+            long heapUsed = (runtime.totalMemory() - runtime.freeMemory()) / 1048576L;
+            long heapMax = runtime.maxMemory() / 1048576L;
+            long pss = android.os.Debug.getPss() / 1024L;
+            getSharedPreferences("shivam_crash_diagnostics", MODE_PRIVATE).edit()
+                    .putString("memory_last_stage", stage)
+                    .putLong("memory_available_mb", info.availMem / 1048576L)
+                    .putLong("memory_total_mb", info.totalMem / 1048576L)
+                    .putLong("memory_threshold_mb", info.threshold / 1048576L)
+                    .putBoolean("memory_low", info.lowMemory)
+                    .putLong("main_heap_used_mb", heapUsed)
+                    .putLong("main_heap_max_mb", heapMax)
+                    .putLong("main_process_pss_mb", pss)
+                    .putLong("memory_snapshot_at", System.currentTimeMillis())
+                    .commit();
+            android.util.Log.i("SHIVAM_MEMORY", stage + " available="
+                    + info.availMem / 1048576L + "/" + info.totalMem / 1048576L
+                    + "MB threshold=" + info.threshold / 1048576L
+                    + "MB low=" + info.lowMemory + " heap=" + heapUsed + "/" + heapMax
+                    + "MB pss=" + pss + "MB");
+        } catch (Throwable error) {
+            android.util.Log.w("SHIVAM_MEMORY", "Memory snapshot failed", error);
+        }
     }
 
     @Override public void onDestroy() {
@@ -264,7 +303,15 @@ public class MainActivity extends BridgeActivity {
             java.util.List<android.app.ApplicationExitInfo> exits =
                     activityManager.getHistoricalProcessExitReasons(getPackageName(), 0, 5);
             if (exits == null || exits.isEmpty()) return;
-            android.app.ApplicationExitInfo exit = exits.get(0);
+            // Select the main UI/backend process separately from the isolated Wake Word process.
+            android.app.ApplicationExitInfo exit = null;
+            android.app.ApplicationExitInfo wakeExit = null;
+            for (android.app.ApplicationExitInfo candidate : exits) {
+                String process = candidate.getProcessName();
+                if (getPackageName().equals(process) && exit == null) exit = candidate;
+                if ((getPackageName() + ":wakeword").equals(process) && wakeExit == null) wakeExit = candidate;
+            }
+            if (exit == null) exit = exits.get(0);
             long timestamp = exit.getTimestamp();
             android.content.SharedPreferences prefs =
                     getSharedPreferences("shivam_crash_diagnostics", MODE_PRIVATE);
@@ -273,8 +320,21 @@ public class MainActivity extends BridgeActivity {
             String reason = exitReasonName(exit.getReason());
             String description = exit.getDescription();
             if (description == null || description.trim().isEmpty()) description = "अतिरिक्त तपशील उपलब्ध नाही";
+            String processName = exit.getProcessName() == null ? getPackageName() : exit.getProcessName();
             String lifecycle = prefs.getString("last_activity_lifecycle", "माहिती नाही");
             String backend = prefs.getString("backend_state", "माहिती नाही");
+            String memoryStage = prefs.getString("memory_last_stage", "माहिती नाही");
+            long availableMb = prefs.getLong("memory_available_mb", -1L);
+            long totalMb = prefs.getLong("memory_total_mb", -1L);
+            long thresholdMb = prefs.getLong("memory_threshold_mb", -1L);
+            boolean lowMemory = prefs.getBoolean("memory_low", false);
+            long mainHeap = prefs.getLong("main_heap_used_mb", -1L);
+            long mainHeapMax = prefs.getLong("main_heap_max_mb", -1L);
+            long mainPss = prefs.getLong("main_process_pss_mb", -1L);
+            String mainMemory = " · मुख्य अॅप RAM: " + availableMb + "/" + totalMb
+                    + "MB (मर्यादा " + thresholdMb + "MB, low=" + lowMemory + ")"
+                    + " · मुख्य Heap/PSS: " + mainHeap + "/" + mainHeapMax
+                    + "MB / " + mainPss + "MB · RAM नोंद: " + memoryStage;
             android.content.SharedPreferences wakePrefs = getSharedPreferences("shivam_wake_word", MODE_PRIVATE);
             String wakeState = wakePrefs.getString("state", "माहिती नाही");
             String wakeError = wakePrefs.getString("last_error", "");
@@ -284,11 +344,13 @@ public class MainActivity extends BridgeActivity {
             long pss = wakePrefs.getLong("process_pss_mb", -1L);
             String memory = " · Heap: " + heapUsed + "/" + heapMax + "MB · PSS: " + pss + "MB";
             String serviceEnd = destroyedAfter.isEmpty() ? "" : " · सेवा बंद होण्यापूर्वीची स्थिती: " + destroyedAfter;
-            String report = "कारण: " + reason + " · " + description
+            String wakeExitInfo = wakeExit == null ? "" : " · Wake प्रक्रिया शेवट: "
+                    + exitReasonName(wakeExit.getReason()) + " (" + wakeExit.getDescription() + ")";
+            String report = "कारण: " + reason + " · प्रक्रिया: " + processName + " · " + description
                     + " · शेवटची Activity स्थिती: " + lifecycle
                     + " · Backend: " + backend
                     + " · Wake Word: " + wakeState
-                    + serviceEnd + memory
+                    + serviceEnd + mainMemory + memory + wakeExitInfo
                     + (wakeError.isEmpty() ? "" : " · Wake त्रुटी: " + wakeError);
             android.util.Log.e("SHIVAM_CRASH_DIAG", report);
             prefs.edit().putLong("reported_exit_timestamp", timestamp)
