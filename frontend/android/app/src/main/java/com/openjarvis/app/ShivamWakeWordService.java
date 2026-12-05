@@ -422,13 +422,23 @@ public class ShivamWakeWordService extends Service {
     }
 
     private void setWakeState(String state, String error) {
-        // Persist each completed stage before native initialization continues.
+        // Persist each stage and process memory before native initialization continues.
+        Runtime runtime = Runtime.getRuntime();
+        long heapUsedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
+        long heapMaxMb = runtime.maxMemory() / (1024L * 1024L);
+        long pssMb = -1L;
+        try { pssMb = android.os.Debug.getPss() / 1024L; } catch (Throwable ignored) {}
         getSharedPreferences("shivam_wake_word", MODE_PRIVATE).edit()
             .putString("state", state)
             .putString("last_error", error == null ? "" : error)
             .putLong("state_updated_at", System.currentTimeMillis())
+            .putLong("heap_used_mb", heapUsedMb)
+            .putLong("heap_max_mb", heapMaxMb)
+            .putLong("process_pss_mb", pssMb)
             .commit();
-        Log.i(TAG, "Wake state: " + state + (error == null || error.isEmpty() ? "" : " / " + error));
+        Log.i(TAG, "Wake state: " + state + " heap=" + heapUsedMb + "/" + heapMaxMb
+                + "MB pss=" + pssMb + "MB"
+                + (error == null || error.isEmpty() ? "" : " / " + error));
     }
 
     private void releaseEngine() {
@@ -481,12 +491,15 @@ public class ShivamWakeWordService extends Service {
         stopAudio();
 
         releaseEngine();
-        String finalState = getSharedPreferences("shivam_wake_word", MODE_PRIVATE)
-                .getString("state", "");
-        // Keep startup/audio errors visible; onDestroy must not erase the real failure.
-        if (!"detected".equals(finalState) && !"error".equals(finalState)) {
-            setWakeState("stopped", "");
-        }
+        android.content.SharedPreferences diagnostics =
+                getSharedPreferences("shivam_wake_word", MODE_PRIVATE);
+        String finalState = diagnostics.getString("state", "");
+        // Preserve the last completed startup stage for native-crash diagnosis.
+        diagnostics.edit()
+                .putString("service_destroyed_after_state", finalState)
+                .putLong("service_destroyed_at", System.currentTimeMillis())
+                .commit();
+        Log.w(TAG, "Wake service destroyed after state=" + finalState);
         if (wakeLock != null && wakeLock.isHeld()) {
             wakeLock.release();
             wakeLock = null;
