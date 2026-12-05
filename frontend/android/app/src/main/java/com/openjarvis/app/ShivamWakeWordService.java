@@ -79,9 +79,11 @@ public class ShivamWakeWordService extends Service {
             // Publish the foreground notification immediately. ONNX model loading
             // is native/CPU-heavy and must not run on Android's main thread.
             startForegroundServiceNotification();
+            setWakeState("foreground_started", "");
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SHIVAM:WakeWord");
             wakeLock.acquire();
+            setWakeState("wakelock_acquired", "");
             initializing = true;
             new Thread(() -> {
                 try {
@@ -156,6 +158,7 @@ public class ShivamWakeWordService extends Service {
     }
 
     private void initializeEngine() throws Exception {
+        setWakeState("loading_model_config", "");
         String dir = "sherpa-kws/sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20/";
 
         FeatureConfig featureConfig = new FeatureConfig(SAMPLE_RATE, 80, 0.0f);
@@ -186,11 +189,15 @@ public class ShivamWakeWordService extends Service {
         config.setKeywordsThreshold(0.15f);
         config.setKeywordsFile(dir + "keywords.txt");
 
+        setWakeState("creating_keyword_spotter", "");
         spotter = new KeywordSpotter(getAssets(), config);
+        setWakeState("keyword_spotter_created", "");
         stream = spotter.createStream("");
+        setWakeState("stream_created", "");
     }
 
     private void startAudioLoop() {
+        setWakeState("initializing_microphone", "");
         int minBuffer = AudioRecord.getMinBufferSize(
             SAMPLE_RATE,
             AudioFormat.CHANNEL_IN_MONO,
@@ -217,6 +224,7 @@ public class ShivamWakeWordService extends Service {
         if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
             throw new IllegalStateException("AudioRecord initialization failed");
         }
+        setWakeState("microphone_initialized", "");
 
         final AudioRecord audioInput = recorder;
         audioThread = new Thread(() -> {
@@ -414,11 +422,13 @@ public class ShivamWakeWordService extends Service {
     }
 
     private void setWakeState(String state, String error) {
+        // Persist each completed stage before native initialization continues.
         getSharedPreferences("shivam_wake_word", MODE_PRIVATE).edit()
             .putString("state", state)
             .putString("last_error", error == null ? "" : error)
             .putLong("state_updated_at", System.currentTimeMillis())
-            .apply();
+            .commit();
+        Log.i(TAG, "Wake state: " + state + (error == null || error.isEmpty() ? "" : " / " + error));
     }
 
     private void releaseEngine() {
