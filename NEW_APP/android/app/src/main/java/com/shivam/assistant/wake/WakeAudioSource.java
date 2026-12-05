@@ -7,7 +7,6 @@ import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
 
-import androidx.core.content.ContextCompat;
 
 /**
  * Fresh, silent PCM source for the new keyword engine.
@@ -36,7 +35,7 @@ public final class WakeAudioSource implements AutoCloseable {
 
     public synchronized void start() {
         if (running) return;
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
             listener.onFailure("permission", "मायक्रोफोनची परवानगी उपलब्ध नाही.");
             return;
