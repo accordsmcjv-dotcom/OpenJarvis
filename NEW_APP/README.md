@@ -19,3 +19,9 @@ See `FEATURE_INVENTORY.md` for the migration checklist.
 - Added an asynchronous HTTPS JSON client for the legacy service's versioned API surface.
 - These foundations are not yet connected to the settings UI or a live backend. No API keys are embedded in source.
 - The offline Wake Word model/runtime and complete feature modules remain unfinished; do not install the shell APK as a release.
+
+
+## Offline data foundations
+- `data/NotesStore.java`: private SQLite CRUD/search for notes.
+- `data/ReminderStore.java`: separate private SQLite storage for pending/done/cancelled reminders.
+- Reminder notification scheduling is not yet connected; these classes persist data only.
