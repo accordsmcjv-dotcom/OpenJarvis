@@ -6,6 +6,8 @@ Added in this checkpoint:
 - New independent state vocabulary.
 - Private diagnostics that store only status/error metadata (no audio or spoken commands).
 - A strict PCM model interface for a separately trained/calibrated keyword model.
+- A silent 16 kHz mono PCM source with explicit microphone permission checks and cleanup.
+- A model-agnostic streaming coordinator with a required calibrated threshold and detection cooldown; it refuses to start when the model is not ready.
 
 Not yet complete, and therefore not advertised as working:
 - Train/package a new SHIVAM keyword model and implement its runtime adapter.
