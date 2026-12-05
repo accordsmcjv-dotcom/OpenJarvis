@@ -34,6 +34,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SiteReminderPlugin.class);
         super.onCreate(savedInstanceState);
         reportPreviousProcessExit();
+        recordLifecycle("onCreate");
         startEmbeddedBackend();
         Intent launchIntent = getIntent();
         wakeTriggeredLaunch = isWakeIntent(launchIntent);
@@ -149,7 +150,38 @@ public class MainActivity extends BridgeActivity {
     }
 
 
+
+    private void recordLifecycle(String state) {
+        getSharedPreferences("shivam_crash_diagnostics", MODE_PRIVATE).edit()
+                .putString("last_activity_lifecycle", state)
+                .putLong("last_activity_lifecycle_at", System.currentTimeMillis())
+                .apply();
+        android.util.Log.i("SHIVAM_LIFECYCLE", state + " pid=" + android.os.Process.myPid());
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        recordLifecycle("onResume");
+    }
+
+    @Override protected void onPause() {
+        recordLifecycle("onPause");
+        super.onPause();
+    }
+
+    @Override protected void onStop() {
+        recordLifecycle("onStop");
+        super.onStop();
+    }
+
+    @Override protected void onDestroy() {
+        recordLifecycle("onDestroy finishing=" + isFinishing() + " changingConfig=" + isChangingConfigurations());
+        super.onDestroy();
+    }
+
     private void startEmbeddedBackend() {
+        getSharedPreferences("shivam_crash_diagnostics", MODE_PRIVATE).edit()
+                .putString("backend_state", "starting").apply();
         new Thread(() -> {
             try {
                 File staticDir = new File(getFilesDir(), "shivam-static");
@@ -174,8 +206,12 @@ public class MainActivity extends BridgeActivity {
                         dataDir.getAbsolutePath(),
                         staticDir.getAbsolutePath());
 
+                getSharedPreferences("shivam_crash_diagnostics", MODE_PRIVATE).edit()
+                        .putString("backend_state", "started").apply();
                 android.util.Log.i("SHIVAM", "Embedded Python server started");
             } catch (Throwable error) {
+                getSharedPreferences("shivam_crash_diagnostics", MODE_PRIVATE).edit()
+                        .putString("backend_state", "error:" + error.getClass().getSimpleName()).apply();
                 android.util.Log.e("SHIVAM", "Embedded backend startup failed", error);
             }
         }, "SHIVAM-Python-Startup").start();
@@ -229,7 +265,16 @@ public class MainActivity extends BridgeActivity {
             String reason = exitReasonName(exit.getReason());
             String description = exit.getDescription();
             if (description == null || description.trim().isEmpty()) description = "अतिरिक्त तपशील उपलब्ध नाही";
-            String report = "कारण: " + reason + " · " + description;
+            String lifecycle = prefs.getString("last_activity_lifecycle", "माहिती नाही");
+            String backend = prefs.getString("backend_state", "माहिती नाही");
+            android.content.SharedPreferences wakePrefs = getSharedPreferences("shivam_wake_word", MODE_PRIVATE);
+            String wakeState = wakePrefs.getString("state", "माहिती नाही");
+            String wakeError = wakePrefs.getString("last_error", "");
+            String report = "कारण: " + reason + " · " + description
+                    + " · शेवटची Activity स्थिती: " + lifecycle
+                    + " · Backend: " + backend
+                    + " · Wake Word: " + wakeState
+                    + (wakeError.isEmpty() ? "" : " · Wake त्रुटी: " + wakeError);
             android.util.Log.e("SHIVAM_CRASH_DIAG", report);
             prefs.edit().putLong("reported_exit_timestamp", timestamp)
                     .putString("last_exit_report", report).apply();
