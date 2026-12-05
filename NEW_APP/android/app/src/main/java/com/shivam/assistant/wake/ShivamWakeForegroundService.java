@@ -35,15 +35,14 @@ public final class ShivamWakeForegroundService extends Service {
         }
 
         diagnostics.state(WakeState.STARTING);
-        createChannel();
-        startForeground(NOTIFICATION_ID,buildNotification("SHIVAM Wake Word तपासणीमध्ये"));
-
         if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED) {
+            // On Android 14+, a microphone FGS cannot be promoted without this runtime permission.
             diagnostics.state(WakeState.PERMISSION_REQUIRED);
-            stopForeground(true);
             stopSelf(startId);
             return START_NOT_STICKY;
         }
+        createChannel();
+        startForeground(NOTIFICATION_ID,buildNotification("SHIVAM Wake Word तपासणीमध्ये"));
 
         // Do not start AudioRecord until the separately trained model adapter is present.
         diagnostics.state(WakeState.MODEL_REQUIRED);
