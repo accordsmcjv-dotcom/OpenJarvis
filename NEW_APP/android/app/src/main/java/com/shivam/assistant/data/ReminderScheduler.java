@@ -52,7 +52,7 @@ public final class ReminderScheduler {
         }
     }
 
-    private static void notify(Context context,int id,String title,String note) {
+    private static void postNotification(Context context,int id,String title,String note) {
         createChannel(context);
         Notification.Builder builder=Build.VERSION.SDK_INT>=Build.VERSION_CODES.O
                 ? new Notification.Builder(context,CHANNEL_ID) : new Notification.Builder(context);
@@ -72,7 +72,7 @@ public final class ReminderScheduler {
             int id=intent.getIntExtra("id",0);
             String title=intent.getStringExtra("title");
             String note=intent.getStringExtra("note");
-            if(id>0 && title!=null) notify(context,id,title,note);
+            if(id>0 && title!=null) ReminderScheduler.postNotification(context,id,title,note);
         }
     }
 }
