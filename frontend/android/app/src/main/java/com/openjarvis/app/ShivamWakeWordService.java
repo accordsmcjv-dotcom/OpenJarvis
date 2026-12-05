@@ -448,6 +448,18 @@ public class ShivamWakeWordService extends Service {
         Log.i(TAG, "Wake state: " + state + " heap=" + heapUsedMb + "/" + heapMaxMb
                 + "MB pss=" + pssMb + "MB"
                 + (error == null || error.isEmpty() ? "" : " / " + error));
+        // Main app and KWS now run in separate Android processes. SharedPreferences
+        // caches are not cross-process synchronized; publish each state transition
+        // so the app process can update its own cache before polling status.
+        Intent stateIntent = new Intent("com.openjarvis.app.WAKE_STATE_CHANGED");
+        stateIntent.setPackage(getPackageName());
+        stateIntent.putExtra("state", state);
+        stateIntent.putExtra("error", error == null ? "" : error);
+        stateIntent.putExtra("updatedAt", System.currentTimeMillis());
+        stateIntent.putExtra("heapUsedMb", heapUsedMb);
+        stateIntent.putExtra("heapMaxMb", heapMaxMb);
+        stateIntent.putExtra("pssMb", pssMb);
+        sendBroadcast(stateIntent);
     }
 
     private void releaseEngine() {
