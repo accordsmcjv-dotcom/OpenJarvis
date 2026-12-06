@@ -23,6 +23,19 @@ public class PrivacyScannerTest {
         assertEquals("नोंद",found.get(0).source);
         assertEquals("काम",found.get(1).source);
     }
+    @Test public void everyPreviewMasksAllSensitiveValuesInTheSameRecord() {
+        String email="user@example.com",phone="9876543210",aadhaar="1234 5678 9012",pan="ABCDE1234F",secret="api_key=abcdefghijklmnop";
+        String source="संपर्क "+email+" "+phone+" "+aadhaar+" "+pan+" "+secret;
+        List<PrivacyScanner.Finding> found=PrivacyScanner.inspect("नोंद",9,source);
+        assertTrue("all five patterns should be detected",found.size()>=5);
+        for(PrivacyScanner.Finding finding:found){
+            assertFalse(finding.maskedPreview.contains(email));
+            assertFalse(finding.maskedPreview.contains(phone));
+            assertFalse(finding.maskedPreview.contains(aadhaar));
+            assertFalse(finding.maskedPreview.contains(pan));
+            assertFalse(finding.maskedPreview.contains(secret));
+        }
+    }
     @Test public void emptyInputReturnsNoFindings() {
         assertTrue(PrivacyScanner.scan(null,null).isEmpty());
         assertTrue(PrivacyScanner.inspect("नोंद",1,"सामान्य मजकूर").isEmpty());
