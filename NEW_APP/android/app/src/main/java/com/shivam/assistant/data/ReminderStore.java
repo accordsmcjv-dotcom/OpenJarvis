@@ -57,6 +57,18 @@ public final class ReminderStore extends SQLiteOpenHelper {
         return getWritableDatabase().delete(TABLE,"id=?",new String[]{String.valueOf(id)})==1;
     }
 
+    /** Includes overdue pending reminders for local risk review; never changes their status. */
+    public synchronized java.util.List<Reminder> pendingAll(int limit) {
+        int safeLimit=Math.max(1,Math.min(limit,500));
+        ArrayList<Reminder> out=new ArrayList<>();
+        try(Cursor c=getReadableDatabase().query(TABLE,
+                new String[]{"id","title","note","due_at","status","created_at"},
+                "status='pending'",null,null,null,"due_at ASC",String.valueOf(safeLimit))) {
+            while(c.moveToNext()) out.add(new Reminder(c.getLong(0),c.getString(1),c.getString(2),c.getLong(3),c.getString(4),c.getLong(5)));
+        }
+        return out;
+    }
+
     public synchronized List<Reminder> upcoming(long fromMillis,int limit) {
         int safeLimit=Math.max(1,Math.min(limit,500));
         ArrayList<Reminder> out=new ArrayList<>();
