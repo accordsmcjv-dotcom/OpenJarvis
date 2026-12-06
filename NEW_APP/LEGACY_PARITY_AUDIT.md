@@ -118,19 +118,19 @@ The following items from the earlier pending list have since been implemented in
 The following previously listed items must therefore be removed from the open backlog: Email Drafts, Approval Manager and Knowledge Graph. Risk Predictor and Proactive Suggestions are no longer unimplemented; retain their real-device verification gate. Predictive Intelligence remains pending until its latest-source workflow passes.
 
 ### Confirmed unimplemented or incomplete areas after this refresh
-- Life Context search across relevant local records and conversation history.
-- Smart Actions parity and explicit action execution/approval workflow.
-- Full travel planning (trip records, transport modes, checklist and navigation bridge).
-- Full workflow automation (templates, step lifecycle, triggers/schedules and approval gates).
-- Smart Document create/download/extract/convert.
-- Full photo editor parity.
+- Life Context local cross-feature search is implemented; global legacy chat-history indexing remains open.
+- Smart Actions now creates approval-gated prompts; actual external action execution and complete legacy approval lifecycle remain open.
+- Local travel records, transport modes, checklist and Google Maps handoff are implemented; live route/transit data and in-app navigation remain open.
+- Local workflow templates and step lifecycle are implemented; background triggers, schedules and external integrations remain open.
+- PDF/TXT/CSV Document Studio is implemented; DOCX/XLSX extraction/generation and AI summarization remain open.
+- Basic local photo adjustments and export are implemented; crop, layers and selective editing remain open.
 - External connector lifecycle and provider adapters (Google Drive, Gmail, Calendar, Slack).
 - SendBlue verification/webhooks/health.
-- Full chat streaming, transcription, attachments, vision, clipboard, contact/call/message, location and app-control lifecycle.
+- Marathi push-to-talk, clipboard paste, Dialer/SMS/share handoffs and app launcher are implemented; streaming, full transcription, chat attachments/vision, contact picker, location actions and complete app-control lifecycle remain open.
 - Model catalogue, pull/delete/preload and inference-source management.
-- Energy/savings/telemetry/trace dashboard parity.
-- Memory indexing/configuration/statistics/conflict detection and backup-integrity tools.
-- Offline/cloud status and setup/reset lifecycle.
+- Local device telemetry and cost comparison are implemented; server energy/token telemetry, savings dashboard and full trace debugger remain open.
+- Local Memory Dashboard and exact-title conflict candidates are implemented; global vector indexing/configuration, semantic conflict detection and complete legacy memory stats remain open.
+- Offline Status and Cloud Status with opt-in Gemini check are implemented; remote server health, full setup/reset lifecycle and offline AI fallback remain open.
 - New offline wake-word model, capture/recognition loop, foreground service, lock-screen behavior and device validation.
 
 This is a source-to-new-app gap list, not a promise that every legacy integration should be enabled by default. External accounts, credentials, permissions and user consent remain required.
