@@ -18,6 +18,7 @@ import com.shivam.assistant.data.ReminderStore;
 import com.shivam.assistant.data.TasksStore;
 import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.SelfLearningStore;
+import com.shivam.assistant.data.SmartRecallStore;
 import com.shivam.assistant.data.ReminderScheduler;
 import com.shivam.assistant.security.CredentialStore;
 import com.shivam.assistant.net.GeminiClient;
@@ -32,10 +33,11 @@ public final class MainActivity extends Activity {
     private TasksStore tasks;
     private DigitalTwinStore digitalTwin;
     private SelfLearningStore selfLearning;
+    private SmartRecallStore smartRecall;
     private CredentialStore credentials;
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
-        "आठवणी व नियोजन","Digital Twin","Work Organizer","Deep Research","फोनवरील कामे",
+        "आठवणी व नियोजन","Digital Twin","Smart Recall","Work Organizer","Deep Research","फोनवरील कामे",
         "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
         "Photo Editor","File Manager व Backup","Business व Travel Planner",
@@ -44,7 +46,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); credentials=new CredentialStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); credentials=new CredentialStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -86,7 +88,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -197,6 +199,8 @@ public final class MainActivity extends Activity {
         privacy.setPadding(8,8,8,8); root.addView(privacy,new LinearLayout.LayoutParams(-1,76));
         root.addView(text("वैयक्तिक प्रोफाइल • "+digitalTwin.count()+" नोंदी",13,Color.rgb(135,225,255),true),new LinearLayout.LayoutParams(-1,36));
         root.addView(button("+ प्रोफाइल माहिती जोडा",()->digitalTwinDialog(null,null,null,null)));
+        root.addView(button("Smart Recall • आठवणी शोधा",()->showSmartRecall()));
+        root.addView(text("Self Learning नोंदी: "+(selfLearning.isEnabled()?selfLearning.list(200).size():0)+" • स्वयंचलित अंदाज: बंद",12,Color.LTGRAY,false),new LinearLayout.LayoutParams(-1,30));
         ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
         for(DigitalTwinStore.Entry entry:digitalTwin.list(300)) {
             TextView item=text(entry.category+" • "+entry.title+"\n"+entry.details,14,Color.WHITE,false);
@@ -234,6 +238,32 @@ public final class MainActivity extends Activity {
         }
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
+    private void showSmartRecall() {
+        base("Smart Recall • माहिती शोध");
+        TextView hint=text("नोंदी, Digital Twin प्रोफाइल आणि संमतीने शिकवलेल्या माहितीमध्ये स्थानिक शोध. इंटरनेट किंवा क्लाउडची गरज नाही.",13,Color.LTGRAY,false);
+        hint.setPadding(8,8,8,8);root.addView(hint,new LinearLayout.LayoutParams(-1,70));
+        EditText query=editor("शोधायचा शब्द किंवा वाक्य (किमान २ अक्षरे)",1);root.addView(query);
+        LinearLayout results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll=new ScrollView(this);scroll.addView(results);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("शोधा",()->{
+            String q=query.getText().toString().trim();
+            try{
+                results.removeAllViews();
+                java.util.List<SmartRecallStore.Match> matches=smartRecall.search(q,30);
+                root.findViewWithTag("smart_recall_count");
+                results.addView(text("आढळलेल्या नोंदी: "+matches.size(),13,Color.rgb(135,225,255),true));
+                if(matches.isEmpty())results.addView(text("या शब्दाशी जुळणारी माहिती सापडली नाही.",14,Color.LTGRAY,false));
+                for(SmartRecallStore.Match m:matches){
+                    TextView item=text(m.source+" • "+m.category+"\n"+m.title+"\n"+m.body,14,Color.WHITE,false);
+                    item.setGravity(Gravity.START);item.setPadding(14,12,14,12);
+                    item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+                    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,5);results.addView(item,p);
+                }
+            }catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+        }));
+        root.addView(button("Digital Twin कडे परत",()->showDigitalTwin()));
+    }
+
     private void selfLearningDialog() {
         LinearLayout form=new LinearLayout(this); form.setPadding(20,4,20,4); form.setOrientation(LinearLayout.VERTICAL);
         android.widget.Spinner kind=new android.widget.Spinner(this);
