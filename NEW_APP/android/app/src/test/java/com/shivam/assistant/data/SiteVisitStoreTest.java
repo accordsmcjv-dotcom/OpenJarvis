@@ -9,7 +9,7 @@ public class SiteVisitStoreTest {
  @Test public void createUpdateStatusAndDelete(){
   long due=System.currentTimeMillis()+60000;long id=store.create("माझी वेबसाइट","https://example.com","तपासणी","नोंद",due);
   assertEquals(1,store.list("planned",10).size());assertTrue(store.update(id,"नवीन नाव","https://example.org","पुनर्तपासणी","",due+1000));
-  assertEquals("नवीन नाव",store.list("planned",10).get(0).siteName);assertTrue(store.setStatus(id,"visited"));
+  assertEquals("नवीन नाव",store.list("planned",10).get(0).siteName);assertTrue(store.setReminderId(id,77));assertEquals(77,store.list("planned",10).get(0).reminderId);assertTrue(store.setStatus(id,"visited"));
   assertEquals("visited",store.list("visited",10).get(0).status);assertTrue(store.delete(id));assertTrue(store.list("all",10).isEmpty());
  }
  @Test public void rejectsUnsafeUrlsAndInvalidFields(){
