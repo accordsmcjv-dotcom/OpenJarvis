@@ -404,7 +404,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Compares same-title Notes, Digital Twin and consented Self Learning records for different text.
 - [x] Shows bounded candidate pairs in Marathi; no record is edited, merged or deleted automatically.
 - [x] Clearly labels matches as potential conflicts, not semantic proof; added JVM tests for normalization, limits and empty input.
-- [ ] Latest-source Java compilation/JVM tests and physical-device verification pending. No APK assembled.
+- [x] Scanner tests passed in run `47674812402`; integrated screen Java compilation/JVM tests passed in run `47674827455`. [ ] Physical-device verification pending. No APK assembled.
 - [ ] Does not yet compare global chat history, vector-index entries or external connectors.
 
 
