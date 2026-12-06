@@ -24,6 +24,7 @@ import android.widget.Toast;
 import android.text.TextWatcher;
 import android.text.Editable;
 import com.shivam.assistant.data.GovernmentSchemeCatalog;
+import com.shivam.assistant.data.EmailDraftStore;
 import com.shivam.assistant.data.LocalEventLog;
 import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
@@ -72,6 +73,7 @@ public final class MainActivity extends Activity {
     private GoalsStore goals;
     private FollowUpStore followUps;
     private DecisionMemoryStore decisions;
+    private EmailDraftStore emailDrafts;
     private String financeFilter="all";
     private DigitalTwinStore digitalTwin;
     private SelfLearningStore selfLearning;
@@ -88,12 +90,12 @@ public final class MainActivity extends Activity {
         "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा","Time Optimizer / वेळ नियोजन","Night Review / दिवसाचा आढावा","Priority Manager / प्राधान्य","Business Follow-ups / व्यावसायिक पाठपुरावा","Decision Memory / निर्णय नोंद","Attention Filter / सूचना नियंत्रण","Privacy Scan / गोपनीयता तपासणी",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
         "Photo Editor","File Manager व Backup","Business व Travel Planner",
-        "Workflow Automation","Logs व Diagnostics","Self Health व Daily Briefing"
+        "Email Drafts / ईमेल मसुदे","Workflow Automation","Logs व Diagnostics","Self Health व Daily Briefing"
     };
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); siteVisits=new SiteVisitStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); followUps=new FollowUpStore(this); decisions=new DecisionMemoryStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this); fileVault=new FileVaultStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); siteVisits=new SiteVisitStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); followUps=new FollowUpStore(this); decisions=new DecisionMemoryStore(this); emailDrafts=new EmailDraftStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this); fileVault=new FileVaultStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -138,7 +140,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -1421,6 +1423,36 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
+
+    private void showEmailDrafts(){
+        base("Email Drafts • ईमेल मसुदे");
+        root.addView(text("ईमेल मसुदे फोनमध्ये खाजगीरीत्या जतन होतात. पाठवण्याची कृती नेहमी तुमच्या निवडलेल्या ईमेल अॅपमध्येच होईल; SHIVAM स्वतःहून ईमेल पाठवत नाही.",13,Color.LTGRAY,false));
+        root.addView(button("＋ नवीन ईमेल मसुदा",()->emailDraftDialog(null)));
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(EmailDraftStore.Draft d:emailDrafts.list(100)){
+            TextView item=text(d.subject+"\n"+(d.recipient.isEmpty()?"प्राप्तकर्ता निवडलेला नाही":d.recipient)+"\n"+d.body,13,Color.WHITE,false);
+            item.setGravity(Gravity.START);item.setPadding(14,12,14,12);item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,4,0,4);list.addView(item,lp);
+            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(d.subject).setItems(new String[]{"बदल करा","ईमेल अॅपमध्ये उघडा","हटवा"},(dlg,which)->{
+                if(which==0){emailDraftDialog(d);return;}
+                if(which==1){try{Intent intent=new Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:"));intent.putExtra(Intent.EXTRA_EMAIL,d.recipient.trim().isEmpty()?new String[0]:d.recipient.split("\\s*[,;]\\s*"));if(!d.cc.trim().isEmpty())intent.putExtra(Intent.EXTRA_CC,d.cc.split("\\s*[,;]\\s*"));intent.putExtra(Intent.EXTRA_SUBJECT,d.subject);intent.putExtra(Intent.EXTRA_TEXT,d.body);startActivity(intent);}catch(Exception ex){Toast.makeText(this,"ईमेल अॅप उपलब्ध नाही.",Toast.LENGTH_LONG).show();}return;}
+                new AlertDialog.Builder(this).setMessage("हा मसुदा हटवायचा?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(x,y)->{emailDrafts.delete(d.id);showEmailDrafts();}).show();
+            }).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("अजून ईमेल मसुदे नाहीत.",13,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private void emailDraftDialog(EmailDraftStore.Draft old){
+        LinearLayout form=new LinearLayout(this);form.setPadding(12,4,12,4);form.setOrientation(LinearLayout.VERTICAL);
+        EditText to=editor("प्राप्तकर्ता ईमेल",1),cc=editor("CC (ऐच्छिक)",1),subject=editor("विषय",1),body=editor("ईमेलचा मजकूर",6);
+        if(old!=null){to.setText(old.recipient);cc.setText(old.cc);subject.setText(old.subject);body.setText(old.body);}
+        form.addView(to);form.addView(cc);form.addView(subject);form.addView(body);
+        new AlertDialog.Builder(this).setTitle(old==null?"नवीन ईमेल मसुदा":"ईमेल मसुदा बदला").setView(form).setNegativeButton("रद्द",null).setPositiveButton("जतन",(dlg,which)->{
+            try{emailDrafts.save(old==null?0:old.id,to.getText().toString(),cc.getText().toString(),subject.getText().toString(),body.getText().toString());showEmailDrafts();}
+            catch(Exception ex){Toast.makeText(this,"मसुदा जतन झाला नाही: "+ex.getMessage(),Toast.LENGTH_LONG).show();}
+        }).show();
+    }
+
     private void showWakeWordStatus(){
         base("SHIVAM • Wake Word स्थिती");
         root.addView(text("नवीन स्वतंत्र Wake Word प्रणाली",17,Color.rgb(93,220,255),true),new LinearLayout.LayoutParams(-1,52));
@@ -1431,6 +1463,6 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         ElevenLabsSpeechClient.stop();
-        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(siteVisits!=null)siteVisits.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(followUps!=null)followUps.close(); if(decisions!=null)decisions.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
+        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(siteVisits!=null)siteVisits.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(followUps!=null)followUps.close(); if(decisions!=null)decisions.close(); if(emailDrafts!=null)emailDrafts.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
     }
 }
