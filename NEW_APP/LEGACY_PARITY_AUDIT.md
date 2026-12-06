@@ -103,3 +103,34 @@ Dashboard component group:
 - `TraceDebugger.tsx`
 
 Additional audit note: the frontend API client exposes further behavior beyond the server route list, including managed-agent lifecycle, agent tasks/channels/messages/templates, SendBlue verification/webhooks/health, savings, memory stats/config/indexing, approval actions, proactive suggestions, smart actions, risk predictor, self-health, attention filter, knowledge graph, email drafts, travel plans and workflow-step lifecycle. Each needs schema-level review before declaring parity.
+
+
+## Migration status refresh — 2026-12-06
+
+The following items from the earlier pending list have since been implemented in the independent Android app (automated validation status is shown separately in `FEATURE_INVENTORY.md`):
+- Email Drafts — local drafts and explicit mail-app handoff; no Gmail mailbox access.
+- Approval Manager — local pending/approved/rejected records; approval does not execute an action.
+- Knowledge Graph — user-authored local relationships; no automatic inference.
+- Risk Predictor — local heuristic signals for overdue/near-due tasks, reminders and past planned site visits; source validation passed.
+- Proactive Suggestions — local next-step prompts with optional handoff to the approval queue; source validation passed.
+- Predictive Intelligence — local pending-task and 72-hour reminder view; implementation and tests added, latest cumulative validation still pending.
+
+The following previously listed items must therefore be removed from the open backlog: Email Drafts, Approval Manager and Knowledge Graph. Risk Predictor and Proactive Suggestions are no longer unimplemented; retain their real-device verification gate. Predictive Intelligence remains pending until its latest-source workflow passes.
+
+### Confirmed unimplemented or incomplete areas after this refresh
+- Life Context search across relevant local records and conversation history.
+- Smart Actions parity and explicit action execution/approval workflow.
+- Full travel planning (trip records, transport modes, checklist and navigation bridge).
+- Full workflow automation (templates, step lifecycle, triggers/schedules and approval gates).
+- Smart Document create/download/extract/convert.
+- Full photo editor parity.
+- External connector lifecycle and provider adapters (Google Drive, Gmail, Calendar, Slack).
+- SendBlue verification/webhooks/health.
+- Full chat streaming, transcription, attachments, vision, clipboard, contact/call/message, location and app-control lifecycle.
+- Model catalogue, pull/delete/preload and inference-source management.
+- Energy/savings/telemetry/trace dashboard parity.
+- Memory indexing/configuration/statistics/conflict detection and backup-integrity tools.
+- Offline/cloud status and setup/reset lifecycle.
+- New offline wake-word model, capture/recognition loop, foreground service, lock-screen behavior and device validation.
+
+This is a source-to-new-app gap list, not a promise that every legacy integration should be enabled by default. External accounts, credentials, permissions and user consent remain required.
