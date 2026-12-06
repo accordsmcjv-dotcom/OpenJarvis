@@ -36,11 +36,17 @@ public final class PrivacyScanner {
         detect(out,source,id,text,PAN,"ओळख क्रमांक");
         detect(out,source,id,text,SECRET,"संभाव्य गुप्त कळ");
     }
+    private static String maskAll(String text){
+        String masked=text;
+        Pattern[] patterns={EMAIL,PHONE,AADHAAR,PAN,SECRET};
+        for(Pattern pattern:patterns)masked=pattern.matcher(masked).replaceAll("[लपवले]");
+        return masked;
+    }
     private static void detect(List<Finding> out,String source,long id,String text,Pattern pattern,String kind){
         if(out.size()>=100)return;
         Matcher m=pattern.matcher(text);
         if(m.find()){
-            String masked=m.replaceAll("[लपवले]");
+            String masked=maskAll(text);
             if(masked.length()>180)masked=masked.substring(0,180)+"…";
             out.add(new Finding(kind,source,id,masked));
         }
