@@ -126,3 +126,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] External tool discovery, encrypted provider credentials and remote tool execution (requires verified server-side contract and per-tool permission model).
 - [ ] Legacy WebSocket progress events, remote managed-agent checkpoints/recovery, budgets and full autonomous orchestrator parity.
 - [ ] Real-device verification of WorkManager execution across app close/reboot, Android notification permission and Gemini background response.
+
+
+## Finance — source implementation (2026-12-06)
+- Added private offline SQLite ledger for income and expenses.
+- Supports create, edit, delete, category, amount, optional note, ISO date validation, all/income/expense filters, total income/expense/balance and 2-decimal display.
+- Input validation rejects unsupported types, non-finite/non-positive/oversized amounts, empty/oversized categories, oversized notes and invalid calendar dates.
+- Added four Robolectric test methods covering totals, CRUD/filter/order, invalid inputs and result limits.
+- Latest-source compile and JVM validation is pending. Real-device verification remains pending. No APK was built.
