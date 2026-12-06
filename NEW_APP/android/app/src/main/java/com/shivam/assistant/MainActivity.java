@@ -238,7 +238,7 @@ public final class MainActivity extends Activity {
 
     private void showPrivacyScan() {
         base("Privacy Scan • खाजगी माहिती तपासणी");
-        root.addView(text("ही तपासणी Notes, Tasks, Digital Twin, संमती दिलेले Self Learning आणि Agent सूचना, संवाद, कामे, Run History, Learning Log व Trace History तपासते. बंद असलेले Self Learning वाचले जात नाही. माहिती इंटरनेटवर पाठवली जात नाही.",13,Color.LTGRAY,false));
+        root.addView(text("ही तपासणी Notes, Tasks, Digital Twin, संमती दिलेले Self Learning आणि Agent सूचना, संवाद, कामे, Run History, Learning Log, Trace History व Agent चॅनेल तपासते. बंद असलेले Self Learning वाचले जात नाही. माहिती इंटरनेटवर पाठवली जात नाही.",13,Color.LTGRAY,false));
         List<PrivacyScanner.Finding> findings=new ArrayList<>(PrivacyScanner.scan(notes.search("",500),tasks.list(true,500),digitalTwin.list(500),selfLearning.isEnabled()?selfLearning.list(200):java.util.Collections.emptyList()));
         findings.addAll(PrivacyScanner.scanAgents(agents));
         int emails=0,phones=0,ids=0,secrets=0;
