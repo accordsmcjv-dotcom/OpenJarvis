@@ -385,3 +385,10 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added official NTES website and CRIS NTES Android app links plus a user-tap 139 dialer action.
 - [x] No train status or platform data is fabricated or scraped; live details are shown by the official NTES service.
 - [ ] Direct in-app live-data API integration remains pending; device handoff verification pending. No APK assembled.
+
+
+## Cost Comparison — local expense category analysis (2026-12-06)
+- [x] Added category aggregation from locally saved Finance expenses, sorted highest spending first.
+- [x] Added Marathi comparison screen with totals, record counts and manual refresh.
+- [x] Excludes income and does not connect to bank accounts; added Robolectric aggregation test.
+- [ ] Latest-source Java compilation/JVM tests and device UI verification pending. No APK assembled.
