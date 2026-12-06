@@ -277,3 +277,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Included the knowledge graph database in encrypted backup.
 - [x] Added two Robolectric test methods for link creation, search, delete, required fields, field limits and result caps.
 - [ ] Latest GitHub source compilation/JVM tests and physical-device UI verification pending. No APK assembled.
+
+
+## Risk Predictor — local read-only risk signals (2026-12-06)
+- [x] Audited the legacy `/v1/risk-predictor` behavior: incomplete tasks, overdue reminders and site follow-ups; legacy response explicitly does not take automatic actions.
+- [x] Added a new local analyzer for overdue / near-due tasks, overdue / next-72-hour pending reminders, and past planned site visits needing status review.
+- [x] Added a dedicated Marathi screen, module navigation and refresh action. Results are capped at 50 and sorted by severity/time.
+- [x] Signals are heuristic review prompts, not guaranteed predictions; no data leaves the device and no action runs automatically.
+- [ ] GitHub Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
