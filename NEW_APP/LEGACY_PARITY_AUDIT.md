@@ -204,3 +204,6 @@ These remain explicit gaps; the current local equivalents must not be described 
 - Calendar events can be handed to the phone's Calendar provider with title, description, location and start/end time; cumulative source validation passed in run 47675167802. This remains one-way user-confirmed handoff, not Google OAuth sync.
 - Communication Tools now prepare a dialer call, SMS draft or Android share action after explicit user taps. This does not send messages automatically and is not SendBlue integration.
 - Database lifecycle cleanup closes the new Travel Planner and Workflow stores when the activity is destroyed; the attempted FileVault close was reverted because that store does not expose a close method.
+
+- Communication Tools provides explicit user-confirmed Dialer, SMS composer and Android share handoffs; SendBlue remains a separate provider integration gap.
+- SHIVAM chat now offers explicit clipboard paste. It does not read the clipboard automatically or in the background.
