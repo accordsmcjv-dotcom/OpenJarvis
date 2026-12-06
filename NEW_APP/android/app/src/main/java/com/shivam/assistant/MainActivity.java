@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
     private SelfLearningStore selfLearning;
     private SmartRecallStore smartRecall;
     private CredentialStore credentials;
+    private String taskFilter="pending";
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Work Organizer","Deep Research","फोनवरील कामे",
@@ -167,29 +168,57 @@ public final class MainActivity extends Activity {
 
 
     private void showTasks() {
-        base("Work Organizer • कामांची यादी");
+        base("Work Organizer • कामांचे नियोजन");
         root.addView(button("+ नवीन काम",()->taskDialog()));
+        LinearLayout filters=new LinearLayout(this); filters.setOrientation(LinearLayout.HORIZONTAL);
+        filters.addView(button("बाकी",()->{taskFilter="pending";showTasks();}),new LinearLayout.LayoutParams(0,48,1));
+        filters.addView(button("पूर्ण",()->{taskFilter="completed";showTasks();}),new LinearLayout.LayoutParams(0,48,1));
+        filters.addView(button("सर्व",()->{taskFilter="all";showTasks();}),new LinearLayout.LayoutParams(0,48,1));
+        root.addView(filters);
+        java.util.List<TasksStore.Task> taskItems=tasks.list(true,1000,taskFilter);
+        int pending=0,completed=0;for(TasksStore.Task x:tasks.list(true,1000,"all")){if(x.done)completed++;else pending++;}
+        root.addView(text("बाकी: "+pending+" • पूर्ण: "+completed+" • प्राधान्य व अंतिम तारखेनुसार क्रम",12,Color.LTGRAY,false),new LinearLayout.LayoutParams(-1,32));
         ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
-        for(TasksStore.Task t:tasks.list(false,400)) {
-            TextView item=text((t.done?"✓ ":"○ ")+t.title+"\n"+t.details,14,Color.WHITE,false);
+        long now=System.currentTimeMillis();
+        for(TasksStore.Task t:taskItems) {
+            String priority="high".equals(t.priority)?"तातडीचे":"medium".equals(t.priority)?"मध्यम":"सामान्य";
+            String due=t.dueAt>0?new SimpleDateFormat("dd-MM-yyyy HH:mm",Locale.getDefault()).format(new Date(t.dueAt)):"तारीख दिलेली नाही";
+            String timing=t.dueAt>0?(t.dueAt<now&&!t.done?" • मुदत संपली":t.dueAt-now<86400000L&&!t.done?" • पुढील २४ तासांत":""):"";
+            String summary=(t.done?"✓ पूर्ण":"○ बाकी")+" • "+priority+" • "+t.category+"\n"+t.title+"\n"+t.details+(t.nextStep.isEmpty()?"":"\nपुढील पाऊल: "+t.nextStep)+"\nअंतिम तारीख: "+due+timing;
+            TextView item=text(summary,14,Color.WHITE,false);
             item.setGravity(Gravity.START); item.setPadding(14,12,14,12); item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.setMargins(0,5,0,5); list.addView(item,lp);
             item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(t.title).setItems(new String[]{t.done?"पुन्हा सुरू करा":"पूर्ण झाले","बदल करा","हटवा"},(d,w)->{
-                if(w==0){tasks.setDone(t.id,!t.done);showTasks();} else if(w==1)taskDialog(t.id,t.title,t.details);
+                if(w==0){tasks.setDone(t.id,!t.done);showTasks();} else if(w==1)taskDialog(t);
                 else new AlertDialog.Builder(this).setMessage("हे काम हटवायचे?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{tasks.delete(t.id);showTasks();}).show();
             }).show());
         }
-        if(list.getChildCount()==0)list.addView(text("कामांची यादी रिकामी आहे.",14,Color.LTGRAY,false));
+        if(list.getChildCount()==0)list.addView(text("या गाळणीत कामे नाहीत.",14,Color.LTGRAY,false));
         scroll.addView(list); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1)); root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
-    private void taskDialog(){taskDialog(null,null,null);}
-    private void taskDialog(Long id,String oldTitle,String oldDetails){
+    private void taskDialog(){taskDialog((TasksStore.Task)null);}
+    private void taskDialog(TasksStore.Task old){
         LinearLayout form=new LinearLayout(this); form.setPadding(20,4,20,4); form.setOrientation(LinearLayout.VERTICAL);
-        EditText title=editor("कामाचे नाव",1), details=editor("वर्णन / पुढील पाऊल",3);
-        if(oldTitle!=null)title.setText(oldTitle); if(oldDetails!=null)details.setText(oldDetails); form.addView(title); form.addView(details);
-        new AlertDialog.Builder(this).setTitle(id==null?"नवीन काम":"काम बदला").setView(form).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
-            try{if(id==null)tasks.create(title.getText().toString(),details.getText().toString());else tasks.update(id,title.getText().toString(),details.getText().toString());showTasks();}
-            catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+        EditText title=editor("कामाचे नाव",1), details=editor("वर्णन",2), category=editor("विभाग (उदा. वैयक्तिक, कार्यालय)",1);
+        EditText next=editor("पुढील छोटी कृती",2), due=editor("अंतिम तारीख (yyyy-MM-dd HH:mm) ऐच्छिक",1);
+        android.widget.Spinner priority=new android.widget.Spinner(this);
+        String[] labels={"सामान्य","मध्यम","तातडीचे"};String[] values={"normal","medium","high"};
+        priority.setAdapter(new android.widget.ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));
+        if(old!=null){
+            title.setText(old.title);details.setText(old.details);category.setText(old.category);next.setText(old.nextStep);
+            if(old.dueAt>0)due.setText(new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).format(new Date(old.dueAt)));
+            for(int i=0;i<values.length;i++)if(values[i].equals(old.priority))priority.setSelection(i);
+        } else category.setText("सामान्य");
+        form.addView(title);form.addView(details);form.addView(category);form.addView(priority);form.addView(next);form.addView(due);
+        new AlertDialog.Builder(this).setTitle(old==null?"नवीन काम":"काम बदला").setView(form).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
+            try{
+                String date=due.getText().toString().trim();long dueAt=0;
+                if(!date.isEmpty()){java.util.Date parsed=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).parse(date);if(parsed==null)throw new IllegalArgumentException("अंतिम तारीख तपासा.");dueAt=parsed.getTime();}
+                String p=values[priority.getSelectedItemPosition()];
+                if(old==null)tasks.create(title.getText().toString(),details.getText().toString(),category.getText().toString(),p,next.getText().toString(),dueAt);
+                else tasks.update(old.id,title.getText().toString(),details.getText().toString(),category.getText().toString(),p,next.getText().toString(),dueAt);
+                showTasks();
+            }catch(Exception e){Toast.makeText(this,"काम जतन झाले नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
         }).show();
     }
 
