@@ -236,3 +236,11 @@ Parity boundary:
 - Legacy scheduled autonomous runs, budget/token accounting, tasks/findings/checkpoints, channels, SendBlue, tool credential management and execution, WebSocket progress events, learning triggers/logs, and trace detail are not implemented yet.
 - No automatic tool execution or background work has been added. These require explicit safe execution contracts and permissions rather than silently inferring them from the legacy frontend.
 - Latest-source GitHub Actions run `47605512643` passed `compileDebugJavaWithJavac` and `testDebugUnitTest`; all four AgentStore Robolectric test methods passed. This is source/JVM validation only, not a phone test or APK build.
+
+
+### Agent task and run history extension (2026-12-06)
+- Agent database schema version 2 adds private `agent_tasks` and `agent_runs` tables. Upgrade from schema v1 is additive and preserves existing agent profiles/messages.
+- User can create task descriptions, mark tasks pending/active/completed/failed, delete tasks, and manually run a task with the configured Gemini-backed agent instructions.
+- Each run is recorded with status, task description, start/finish timestamps, generated output or error. History screen displays up to 100 recent runs.
+- Task execution is a single Gemini text-generation request. It does not execute tools, phone actions, connectors, channel delivery, autonomous schedules, or background tasks.
+- New Robolectric tests cover task CRUD/status, successful and failed run persistence, and v1-to-v2 migration. Latest source validation run `47605916651` has passed Java compilation; JVM tests are still running at time of this note.
