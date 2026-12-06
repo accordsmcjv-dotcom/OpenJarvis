@@ -820,7 +820,8 @@ public final class MainActivity extends Activity {
         }
         if(shown==0)list.addView(text("तातडीची किंवा मुदत ओलांडलेली कामे नाहीत.",14,Color.LTGRAY,false));sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("सर्व कामे",()->showTasks()));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
-\n    private void showNightReview(){
+
+    private void showNightReview(){
         base("Night Review • दिवसाचा आढावा");
         java.util.Calendar cal=java.util.Calendar.getInstance();cal.set(java.util.Calendar.HOUR_OF_DAY,0);cal.set(java.util.Calendar.MINUTE,0);cal.set(java.util.Calendar.SECOND,0);cal.set(java.util.Calendar.MILLISECOND,0);long midnight=cal.getTimeInMillis();
         int finished=0,remaining=0;StringBuilder summary=new StringBuilder("आज पूर्ण केलेली कामे\\n");
