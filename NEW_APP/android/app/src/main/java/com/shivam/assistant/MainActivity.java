@@ -219,7 +219,7 @@ public final class MainActivity extends Activity {
         if(enabled)for(SelfLearningStore.Entry learned:selfLearning.list(200))
             categoryCounts.put(learned.category,categoryCounts.containsKey(learned.category)?categoryCounts.get(learned.category)+1:1);
         StringBuilder categorySummary=new StringBuilder("Digital Twin नोंदी: ").append(enabled?selfLearning.list(200).size():0).append(" / २००");
-        for(java.util.Map.Entry<String,Integer> item:categoryCounts.entrySet())categorySummary.append("\\n").append(item.getKey()).append(": ").append(item.getValue());
+        for(java.util.Map.Entry<String,Integer> item:categoryCounts.entrySet())categorySummary.append("\n").append(item.getKey()).append(": ").append(item.getValue());
         root.addView(text(categorySummary.toString(),12,Color.LTGRAY,false),new LinearLayout.LayoutParams(-1,-2));
         root.addView(button(enabled?"Self Learning बंद करा":"Self Learning सुरू करा",()->{
             if(selfLearning.isEnabled()) new AlertDialog.Builder(this).setTitle("Self Learning बंद करायचे?")
@@ -256,7 +256,6 @@ public final class MainActivity extends Activity {
             try{
                 results.removeAllViews();
                 java.util.List<SmartRecallStore.Match> matches=smartRecall.search(q,30);
-                root.findViewWithTag("smart_recall_count");
                 results.addView(text("आढळलेल्या नोंदी: "+matches.size(),13,Color.rgb(135,225,255),true));
                 if(matches.isEmpty())results.addView(text("या शब्दाशी जुळणारी माहिती सापडली नाही.",14,Color.LTGRAY,false));
                 for(SmartRecallStore.Match m:matches){
