@@ -841,13 +841,13 @@ public final class MainActivity extends Activity {
         root.addView(text("परिस्थिती, पर्याय, निवड, कारण आणि पुनरावलोकनाची तारीख खाजगीपणे जतन करा.",12,Color.LTGRAY,false));
         EditText query=editor("निर्णय शोधा",1);root.addView(query);
         LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);ScrollView sc=new ScrollView(this);sc.addView(list);
-        Runnable refresh=()->{list.removeAllViews();for(DecisionMemoryStore.Decision d:decisions.search(query.getText().toString(),250)){
+        final Runnable[] refresh=new Runnable[1];refresh[0]=()->{list.removeAllViews();for(DecisionMemoryStore.Decision d:decisions.search(query.getText().toString(),250)){
             String review=d.reviewAt>0?new SimpleDateFormat("dd-MM-yyyy",Locale.getDefault()).format(new Date(d.reviewAt)):"तारीख नाही";
             TextView item=text(d.title+"\nनिवड: "+d.chosen+"\nकारण: "+d.rationale+"\nपुनरावलोकन: "+review+(d.outcome.isEmpty()?"":"\nपरिणाम: "+d.outcome),14,Color.WHITE,false);item.setGravity(Gravity.START);item.setPadding(14,12,14,12);item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));list.addView(item,new LinearLayout.LayoutParams(-1,-2));
-            item.setOnClickListener(v->{EditText outcome=editor("निर्णयाचा परिणाम / नंतरची नोंद",3);outcome.setText(d.outcome);new AlertDialog.Builder(this).setTitle(d.title).setMessage("परिस्थिती: "+d.context+"\nपर्याय: "+d.options+"\nनिवडीचे कारण: "+d.rationale).setView(outcome).setNegativeButton("बंद",null).setNeutralButton("हटवा",(a,b)->{decisions.delete(d.id);refresh.run();}).setPositiveButton("परिणाम जतन",(a,b)->{decisions.updateOutcome(d.id,outcome.getText().toString());refresh.run();}).show();});
+            item.setOnClickListener(v->{EditText outcome=editor("निर्णयाचा परिणाम / नंतरची नोंद",3);outcome.setText(d.outcome);new AlertDialog.Builder(this).setTitle(d.title).setMessage("परिस्थिती: "+d.context+"\nपर्याय: "+d.options+"\nनिवडीचे कारण: "+d.rationale).setView(outcome).setNegativeButton("बंद",null).setNeutralButton("हटवा",(a,b)->{decisions.delete(d.id);refresh[0].run();}).setPositiveButton("परिणाम जतन",(a,b)->{decisions.updateOutcome(d.id,outcome.getText().toString());refresh[0].run();}).show();});
         }if(list.getChildCount()==0)list.addView(text("अजून निर्णय नोंदवलेले नाहीत.",14,Color.LTGRAY,false));};
-        query.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
-        refresh.run();root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+        query.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh[0].run();}public void afterTextChanged(android.text.Editable e){}});
+        refresh[0].run();root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
     private void decisionDialog(){
         LinearLayout form=new LinearLayout(this);form.setPadding(16,4,16,4);form.setOrientation(LinearLayout.VERTICAL);
