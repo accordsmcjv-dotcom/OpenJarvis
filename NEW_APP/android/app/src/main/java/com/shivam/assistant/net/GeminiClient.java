@@ -19,6 +19,7 @@ public final class GeminiClient {
     public interface Result { void done(String answer,String error); }
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
+    public static final String MODEL_ID="gemini-3.8-flash";
     private GeminiClient(){}
     public static void validateApiKey(String key) {
         if(key==null||key.trim().length()<8||key.trim().length()>512)
@@ -42,7 +43,7 @@ public final class GeminiClient {
                 validateApiKey(key);
                 if(instructions==null||instructions.trim().length()<10||instructions.length()>4000)throw new Exception("Agent सूचना अवैध आहेत.");
                 if(history==null||history.isEmpty()||history.size()>30)throw new Exception("संवाद इतिहास अवैध आहे.");
-                URL u=new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
+                URL u=new URL("https://generativelanguage.googleapis.com/v1beta/models/"+MODEL_ID+":generateContent");
                 c=(HttpURLConnection)u.openConnection();c.setRequestMethod("POST");c.setConnectTimeout(15000);c.setReadTimeout(45000);c.setDoOutput(true);
                 c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("x-goog-api-key",key.trim());
                 JSONArray contents=new JSONArray();
@@ -75,7 +76,7 @@ public final class GeminiClient {
             HttpURLConnection c=null;
             try {
                 validateChatRequest(key,prompt);
-                URL u=new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
+                URL u=new URL("https://generativelanguage.googleapis.com/v1beta/models/"+MODEL_ID+":generateContent");
                 c=(HttpURLConnection)u.openConnection(); c.setRequestMethod("POST");
                 c.setConnectTimeout(15000); c.setReadTimeout(45000); c.setDoOutput(true);
                 c.setRequestProperty("Content-Type","application/json"); c.setRequestProperty("x-goog-api-key",key.trim());
