@@ -49,7 +49,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Deep Research: dedicated screen, explicit per-search consent, encrypted local Tavily key setting, HTTPS credential submission, query validation, summary/source cards and HTTPS-only source opening; Java compilation and all 5 JVM validation tests pass in GitHub Actions.
 - [ ] Deep Research live Tavily integration (requires user-provided key and configured HTTPS server).
 - [ ] Deep Research real-device screen and source-link verification.
-- [~] Agent Manager: on-device agent profile CRUD, enable/pause, private conversation history, Gemini-backed agent-specific instructions, local task CRUD/status, manually triggered Gemini task runs, and persistent run history; Java compilation and all 7 AgentStore Robolectric test methods pass in Actions runs `47605895408` and `47605916651`; full legacy parity (tasks, channels, tool execution, live events, learning logs, traces, budget/scheduling) remains under implementation.
+- [~] Agent Manager: on-device agent profile CRUD, enable/pause, private chat, task CRUD/status, Gemini task runs, persistent run history, WorkManager one-shot/repeating schedules (minimum 15 minutes), explicit-consent Learning Log (sensitive-data filter and 200-entry cap), per-agent Trace History, per-agent in-app/Android notification channels, and global allowlisted read-only local tools (clock, notes search, pending tasks). Source compilation and JVM tests pass in Actions run `47606812678`; latest security-filter update is undergoing a fresh validation. External SendBlue/channel delivery, external tool providers/credentials, WebSocket live events, remote managed-agent endpoints and full legacy orchestration remain incomplete.
 - [ ] Data sources/connectors, authentication and provider settings
 - [ ] Site management and site reminders
 - [ ] Government schemes
@@ -113,3 +113,16 @@ The previous frontend inventory identifies these screen-level modules:
 - Database schema v2 adds task/run tables with an additive migration from the prior v1 Agent database.
 
 - [ ] Agent Manager real-device verification (requires user-authorized APK build and phone test).
+
+
+## Agent Manager expanded implementation (2026-12-06)
+- Agent database schema v3 adds schedule, learning, trace, channel and tool-allowlist tables. Migrations are additive from v1/v2 and preserve existing agent profiles, conversations, tasks and run history.
+- Scheduling uses AndroidX WorkManager persistent one-time jobs; repeating intervals are re-enqueued after each run. Agent pause cancels pending work and resume re-enqueues it. Jobs require an enabled Agent and stored Gemini key, save output/error into Run History, and write trace events. This is background Gemini text execution only; it does not perform phone actions.
+- Learning Log only stores after explicit user consent, rejects common secret/identity-number patterns, and retains the newest 200 entries per Agent. Completed Run output can be manually saved after a confirmation prompt.
+- Trace History records manual and scheduled run start/completion/failure events.
+- Channels include always-retained in-app Run History and opt-in Android result notifications. External SendBlue delivery is not enabled because the old repository's frontend API calls were found without matching verified backend route handlers.
+- Secure Tools are a fixed allowlist of read-only local functions: local clock, note search and pending task listing. They execute only when the user manually runs an Agent task or an approved schedule; sensitive note/task text is filtered before being sent to Gemini. No arbitrary code, file writes, external API calls or phone controls are exposed.
+- [ ] External SendBlue channel verification/webhook/send/health integration (requires verified server API contract and credentials).
+- [ ] External tool discovery, encrypted provider credentials and remote tool execution (requires verified server-side contract and per-tool permission model).
+- [ ] Legacy WebSocket progress events, remote managed-agent checkpoints/recovery, budgets and full autonomous orchestrator parity.
+- [ ] Real-device verification of WorkManager execution across app close/reboot, Android notification permission and Gemini background response.
