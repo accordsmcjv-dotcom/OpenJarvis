@@ -51,4 +51,3 @@ public final class AgentToolExecutor {
         return lower.matches("(?s).*\\b\\d{12}\\b.*")||lower.matches("(?s).*\\b\\d{16}\\b.*");
     }
 }
-}
