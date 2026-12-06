@@ -211,11 +211,19 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a bounded arithmetic parser supporting parentheses, unary signs, decimals and standard operator precedence; no scripting engine or code execution.
 - [x] Connected the calculator feature tile to an interactive Marathi UI with calculate and clear actions.
 - [x] Added JVM tests for precedence, parentheses, unary signs, decimal division, division by zero, malformed/trailing input and input length limits.
-- [~] Smart Calculator UI and parser are implemented; GitHub compile/JVM test verification is pending.
+- [x] Smart Calculator UI and parser passed Java compilation and all JVM tests in GitHub Actions run `47669027863`.
 - [ ] Real-device UI verification pending. No APK assembled.
 
 ## Smart Converter — initial offline implementation (2026-12-06)
 - [x] Added conversions for length, mass, time and temperature, including Fahrenheit/Celsius/Kelvin.
 - [x] Connected the feature tile to a Marathi conversion screen with numeric value and From/To unit fields.
 - [x] Added tests for common conversions, equivalent units and invalid/mixed categories.
-- [ ] Latest GitHub compile/JVM tests pending; real-device UI verification pending. No APK assembled.
+- [x] Java compilation and all JVM tests passed in GitHub Actions run `47669027863`; real-device UI verification pending. No APK assembled.
+
+## Government Schemes — official portal directory (2026-12-06)
+- [x] Added an offline-searchable directory with categories and summaries for selected central scheme/service portals.
+- [x] Includes myScheme discovery portal and official portals for agriculture, health, housing, education, banking, employment and related services.
+- [x] Portal launch is user-initiated and restricted by an HTTPS domain allowlist; no personal eligibility data is collected or sent.
+- [x] Added JVM tests for text/category search and allowed/blocked URL domains.
+- [ ] GitHub compilation and unit tests for this latest change pending; real-device browser handoff pending. No APK assembled.
+- [ ] This is a portal directory, not a live eligibility engine or application-status integration; official portals must be checked for current terms.
