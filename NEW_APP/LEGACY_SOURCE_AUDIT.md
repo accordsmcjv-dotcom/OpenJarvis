@@ -221,3 +221,18 @@ Important implementation blocker:
 - The inspected legacy frontend calls the above routes, but these managed-agent route handlers were not found in the inspected repository-level `api_server.py`, `jarvis.py`, or `tools_engine.py`. The frontend is therefore not sufficient evidence for server-side validation, persistence rules, task schemas, event payloads, or tool execution safety.
 - Do not implement a fake local Agent Manager or claim parity from UI labels alone. Before coding, locate the actual backend/runtime source or establish the supported remote API contract, then map each action and permission/error path.
 - No Agent Manager code has been changed in the new app yet. This audit is discovery only.
+
+
+## Agent Manager — new local implementation (2026-12-06)
+
+The first independent on-device slice is now present:
+- `AgentStore`: app-private SQLite agent profiles (name, instructions, model, enabled state) and ordered per-agent conversation history; create/edit/enable-disable/delete/clear-history operations; input validation.
+- `GeminiClient.sendAgent`: direct HTTPS Gemini request with API key in `x-goog-api-key`, agent instructions in `systemInstruction`, and recent user/model turns. No key in URL or logs.
+- `MainActivity`: Agent list, create/edit, enable/disable, delete, clear conversation, and agent-specific chat UI. Explicitly informs the user that agents do not have phone-action or external-service permissions.
+- `AgentStoreTest`: four Robolectric tests for profile lifecycle, message ordering/history clearing, validation, and deletion/list ordering.
+
+Parity boundary:
+- This is a real, locally stored, Gemini-backed conversational agent, not a simulation of the missing legacy orchestrator.
+- Legacy scheduled autonomous runs, budget/token accounting, tasks/findings/checkpoints, channels, SendBlue, tool credential management and execution, WebSocket progress events, learning triggers/logs, and trace detail are not implemented yet.
+- No automatic tool execution or background work has been added. These require explicit safe execution contracts and permissions rather than silently inferring them from the legacy frontend.
+- Latest source validation is being checked; do not mark this feature complete until the latest compile and JVM tests pass.
