@@ -159,3 +159,8 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added four Robolectric tests for add/list, duplicate prevention, isolated removal, blank-input validation and clear.
 - [ ] Backup/restore of SHIVAM data is a separate next step; not implemented by this file index.
 - [ ] Real-device SAF permission persistence and file-opening verification pending.
+
+
+## Legacy source audit reference
+- [x] Initial read-only map of legacy HTTP routes and Android callable tools recorded in `NEW_APP/LEGACY_PARITY_AUDIT.md`.
+- [ ] Full handler schemas, frontend behaviors, approval gates and parity mapping remain under audit; source discovery is not implementation completion.
