@@ -1,0 +1,30 @@
+package com.shivam.assistant.data;
+
+import static org.junit.Assert.*;
+import java.util.Collections;
+import java.util.List;
+import org.junit.Test;
+
+public class PrivacyScannerTest {
+    @Test public void detectsAndMasksEmailAndPhone() {
+        List<PrivacyScanner.Finding> found=PrivacyScanner.inspect("नोंद",7,"माझा email user@example.com आणि फोन 9876543210");
+        assertEquals(2,found.size());
+        for(PrivacyScanner.Finding f:found)assertFalse(f.maskedPreview.contains("user@example.com")||f.maskedPreview.contains("9876543210"));
+    }
+    @Test public void detectsIdentityAndLikelyApiSecrets() {
+        assertEquals(1,PrivacyScanner.inspect("नोंद",1,"ओळख ABCDE1234F").size());
+        assertEquals("संभाव्य गुप्त कळ",PrivacyScanner.inspect("नोंद",1,"api_key=abcdefghijklmnop").get(0).kind);
+    }
+    @Test public void scansOnlySuppliedLocalNotesAndTasks() {
+        NotesStore.Note note=new NotesStore.Note(2,"संपर्क","user@example.com",1,1);
+        TasksStore.Task task=new TasksStore.Task(3,"फोन","9876543210","वैयक्तिक","normal","",0,false,1,1);
+        List<PrivacyScanner.Finding> found=PrivacyScanner.scan(Collections.singletonList(note),Collections.singletonList(task));
+        assertEquals(2,found.size());
+        assertEquals("नोंद",found.get(0).source);
+        assertEquals("काम",found.get(1).source);
+    }
+    @Test public void emptyInputReturnsNoFindings() {
+        assertTrue(PrivacyScanner.scan(null,null).isEmpty());
+        assertTrue(PrivacyScanner.inspect("नोंद",1,"सामान्य मजकूर").isEmpty());
+    }
+}
