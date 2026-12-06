@@ -26,6 +26,7 @@ import com.shivam.assistant.data.CalendarStore;
 import com.shivam.assistant.data.GoalsStore;
 import com.shivam.assistant.data.FollowUpStore;
 import com.shivam.assistant.data.DecisionMemoryStore;
+import com.shivam.assistant.data.AttentionFilter;
 import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.SelfLearningStore;
 import com.shivam.assistant.data.SmartRecallStore;
@@ -66,7 +67,7 @@ public final class MainActivity extends Activity {
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Work Organizer","Deep Research","फोनवरील कामे",
-        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा","Time Optimizer / वेळ नियोजन","Night Review / दिवसाचा आढावा","Priority Manager / प्राधान्य","Business Follow-ups / व्यावसायिक पाठपुरावा","Decision Memory / निर्णय नोंद",
+        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा","Time Optimizer / वेळ नियोजन","Night Review / दिवसाचा आढावा","Priority Manager / प्राधान्य","Business Follow-ups / व्यावसायिक पाठपुरावा","Decision Memory / निर्णय नोंद","Attention Filter / सूचना नियंत्रण",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
         "Photo Editor","File Manager व Backup","Business व Travel Planner",
         "Workflow Automation","Logs व Diagnostics","Self Health व Daily Briefing"
@@ -119,7 +120,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -140,6 +141,32 @@ public final class MainActivity extends Activity {
             ElevenLabsSpeechClient.speak(this,key,text,error->{if(error!=null)Toast.makeText(this,"आवाज त्रुटी: "+error,Toast.LENGTH_LONG).show();});
         }));
         root.addView(button("आवाज थांबवा",ElevenLabsSpeechClient::stop));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
+
+    private void showAttentionFilter() {
+        base("Attention Filter • सूचना नियंत्रण");
+        root.addView(text("फक्त SHIVAM कडून तयार होणाऱ्या सूचना नियंत्रित होतात. Android मधील इतर अॅप्सच्या सूचना बदलल्या जात नाहीत.",13,Color.LTGRAY,false));
+        CheckBox remindersMute=new CheckBox(this);
+        remindersMute.setText("आठवणींच्या सूचना शांत करा");
+        remindersMute.setTextColor(Color.WHITE);
+        remindersMute.setChecked(AttentionFilter.isMuted(this,"reminder"));
+        remindersMute.setOnCheckedChangeListener((v,checked)->{
+            AttentionFilter.setMuted(this,"reminder",checked);
+            Toast.makeText(this,checked?"आठवणींच्या सूचना शांत केल्या.":"आठवणींच्या सूचना सुरू केल्या.",Toast.LENGTH_SHORT).show();
+        });
+        root.addView(remindersMute);
+        CheckBox agentsMute=new CheckBox(this);
+        agentsMute.setText("Agent पूर्णता सूचना शांत करा");
+        agentsMute.setTextColor(Color.WHITE);
+        agentsMute.setChecked(AttentionFilter.isMuted(this,"agent"));
+        agentsMute.setOnCheckedChangeListener((v,checked)->{
+            AttentionFilter.setMuted(this,"agent",checked);
+            Toast.makeText(this,checked?"Agent सूचना शांत केल्या.":"Agent सूचना सुरू केल्या.",Toast.LENGTH_SHORT).show();
+        });
+        root.addView(agentsMute);
+        root.addView(text("शांत केलेल्या सूचना स्थानिक नोंदीत राहतात; फक्त सूचना दाखवली जाणार नाही.",12,Color.LTGRAY,false));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
 
