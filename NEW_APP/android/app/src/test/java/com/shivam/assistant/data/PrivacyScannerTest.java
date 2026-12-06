@@ -66,17 +66,20 @@ public class PrivacyScannerTest {
         store.finishRun(run,"api_key=abcdefghijklmnop",null);
         store.addLearning(id,"Contact at user@example.com","test",true);
         store.addTrace(id,run,"note","PAN ABCDE1234F");
+        store.setChannel(id,"in_app","9876543210",true);
         List<PrivacyScanner.Finding> found=PrivacyScanner.scanAgents(store);
         assertTrue(found.stream().anyMatch(f->"Agent सूचना".equals(f.source)));
         assertTrue(found.stream().anyMatch(f->"Agent संवाद".equals(f.source)));
         assertTrue(found.stream().anyMatch(f->"Agent Run".equals(f.source)));
         assertTrue(found.stream().anyMatch(f->"Agent Learning Log".equals(f.source)));
         assertTrue(found.stream().anyMatch(f->"Agent Trace".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Agent Channel".equals(f.source)));
         for(PrivacyScanner.Finding finding:found) {
             assertFalse(finding.maskedPreview.contains("user@example.com"));
             assertFalse(finding.maskedPreview.contains("9876543210"));
             assertFalse(finding.maskedPreview.contains("api_key=abcdefghijklmnop"));
             assertFalse(finding.maskedPreview.contains("ABCDE1234F"));
+            assertFalse(finding.maskedPreview.contains("9876543210"));
         }
         store.close();
     }
