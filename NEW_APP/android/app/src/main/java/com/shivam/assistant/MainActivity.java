@@ -1185,17 +1185,18 @@ public final class MainActivity extends Activity {
     }
 
 
-    private void showSiteManagement(){
+    private void showSiteManagement(){showSiteManagementFiltered("planned");}
+    private void showSiteManagementFiltered(String filter){
         base("Site Management • साइट भेटी");
         root.addView(text("साइट / वेबसाइट भेटींचे नियोजन फोनमध्ये ऑफलाइन जतन होते. वेबसाइट उघडणे ऐच्छिक आहे; कोणताही डेटा आपोआप बाहेर पाठवला जात नाही.",12,Color.LTGRAY,false));
         root.addView(button("+ नवीन साइट भेट",()->siteVisitDialog(null)));
         LinearLayout filters=new LinearLayout(this);filters.setOrientation(LinearLayout.HORIZONTAL);
-        filters.addView(button("नियोजित",()->showSiteList("planned")),new LinearLayout.LayoutParams(0,48,1));
-        filters.addView(button("भेट दिलेली",()->showSiteList("visited")),new LinearLayout.LayoutParams(0,48,1));
-        filters.addView(button("रद्द",()->showSiteList("cancelled")),new LinearLayout.LayoutParams(0,48,1));
-        filters.addView(button("सर्व",()->showSiteList("all")),new LinearLayout.LayoutParams(0,48,1));
+        filters.addView(button("नियोजित",()->showSiteManagementFiltered("planned")),new LinearLayout.LayoutParams(0,48,1));
+        filters.addView(button("भेट दिलेली",()->showSiteManagementFiltered("visited")),new LinearLayout.LayoutParams(0,48,1));
+        filters.addView(button("रद्द",()->showSiteManagementFiltered("cancelled")),new LinearLayout.LayoutParams(0,48,1));
+        filters.addView(button("सर्व",()->showSiteManagementFiltered("all")),new LinearLayout.LayoutParams(0,48,1));
         root.addView(filters);
-        showSiteList("planned");
+        showSiteList(filter);
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
     private void showSiteList(String filter){
@@ -1222,11 +1223,11 @@ public final class MainActivity extends Activity {
                 new AlertDialog.Builder(this).setTitle(visit.siteName).setItems(actions.toArray(new String[0]),(d,w)->{
                     String action=actions.get(w);
                     if("बदल करा".equals(action)){siteVisitDialog(visit);return;}
-                    if("भेट दिली असे चिन्हांकित करा".equals(action)){siteVisits.setStatus(visit.id,"visited");showSiteManagement();return;}
+                    if("भेट दिली असे चिन्हांकित करा".equals(action)){siteVisits.setStatus(visit.id,"visited");showSiteManagementFiltered(filter);return;}
                     if("पुन्हा नियोजित करा".equals(action)){siteVisits.setStatus(visit.id,"planned");showSiteManagement();return;}
                     if("भेट रद्द करा".equals(action)){siteVisits.setStatus(visit.id,"cancelled");showSiteManagement();return;}
                     if("वेबसाइट उघडा".equals(action)){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(visit.url)));}catch(Exception ex){Toast.makeText(this,"वेबसाइट उघडता आली नाही.",Toast.LENGTH_LONG).show();}return;}
-                    new AlertDialog.Builder(this).setMessage("ही साइट भेट नोंद कायमची हटवायची?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(x,y)->{siteVisits.delete(visit.id);showSiteManagement();}).show();
+                    new AlertDialog.Builder(this).setMessage("ही साइट भेट नोंद कायमची हटवायची?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(x,y)->{siteVisits.delete(visit.id);showSiteManagementFiltered(filter);}).show();
                 }).show();
             });
         }
