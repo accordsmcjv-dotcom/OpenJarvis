@@ -252,3 +252,10 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Fixed the official-domain allowlist to accept the exact `www.pmuy.gov.in` and `www.ncs.gov.in` catalog hosts.
 - [x] Rechecked latest cumulative source-validation runs: Java compilation and JVM tests passed (runs `47669884165`, `47669923349`, `47669956567`). The www-domain allowlist, event-log ordering/length regression and wake-word status UI all passed. These workflows do not assemble an APK.
 - [ ] Real-device verification remains pending; this must not be reported as completed until actually tested on the phone.
+
+
+## Email Drafts — local-first implementation (2026-12-06)
+- [x] Added a private SQLite store for recipient, CC, subject and body; supports create, update, bounded listing and delete.
+- [x] Added a Marathi screen to create/edit/delete drafts and hand them off to the user's chosen mail app through Android ACTION_SENDTO.
+- [x] SHIVAM does not send email itself; sending remains an explicit action in the user's mail app. No Gmail access, mailbox reading or background sending is enabled.
+- [ ] Automated store/UI tests and GitHub source validation pending; real-device mail-app handoff pending. No APK assembled.
