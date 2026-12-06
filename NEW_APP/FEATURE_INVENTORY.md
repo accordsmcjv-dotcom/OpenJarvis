@@ -397,7 +397,7 @@ The previous frontend inventory identifies these screen-level modules:
 ## Expanded device telemetry (2026-12-06)
 - [x] Self Health diagnostics now reports current time, network transport, ringer mode, wired/Bluetooth/USB headset presence, screen interactive state, keyguard lock state, Android thermal status (API 29+) and DND policy access.
 - [x] All readings are local Android system APIs; no additional broad device permission or network upload was added.
-- [x] Java compilation and JVM tests passed in run `47674759654`. [ ] Physical-device verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in runs `47674759654` and `47674983333`, including battery temperature, voltage and charging source. [ ] Physical-device verification pending. No APK assembled.
 
 
 ## Memory Conflict Scan — local potential-duplicate review (2026-12-06)
