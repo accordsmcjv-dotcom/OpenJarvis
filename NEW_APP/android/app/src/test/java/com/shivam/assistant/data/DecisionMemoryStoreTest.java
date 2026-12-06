@@ -2,7 +2,6 @@ package com.shivam.assistant.data;
 
 import static org.junit.Assert.*;
 import android.content.Context;
-import androidx.test.core.app.ApplicationProvider;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
