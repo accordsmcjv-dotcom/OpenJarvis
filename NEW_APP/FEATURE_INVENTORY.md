@@ -38,7 +38,9 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] Fresh offline SHIVAM Wake Word detector, fresh model/runtime, silent idle, Android 14+ microphone FGS lifecycle
 - [ ] Wake -> command capture -> response -> silent resume; diagnostic states and error reporting
 - [ ] Memory, smart recall, tasks, time optimizer, daily briefing\n- [x] Offline notes: create, edit, delete and search storage layer; create/edit/delete screens are now connected\n- [x] Offline reminders: create, status, delete, upcoming list and inexact notification scheduling are now connected
-- [ ] Digital Twin parity (profile CRUD + local explicit-consent learning implemented; legacy remote API sync, Smart Recall integration and full end-to-end verification remain)
+- [x] Digital Twin local parity layer: profile CRUD, explicit-consent Self Learning, enable/disable with clear, allowed categories, sensitive-data rejection, 200-entry cap, category counts
+- [x] Smart Recall local search: notes + Digital Twin profile + consented learning, relevance ordering and per-source limits
+- [ ] Digital Twin / Smart Recall automated tests and real-device end-to-end verification
 - [ ] Work Organizer
 - [ ] Deep Research, web search, citations and research timeline
 - [ ] Agents, data sources/connectors, authentication and provider settings
