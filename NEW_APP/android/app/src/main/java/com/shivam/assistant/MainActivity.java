@@ -504,7 +504,7 @@ public final class MainActivity extends Activity {
         root.addView(button("कामे आणि इतिहास",()->showAgentTasks(agentId)));
         ArrayList<GeminiClient.Turn> turns=new ArrayList<>();
         agents.addTrace(agentId,runId,"manual_started","वापरकर्त्याने काम Run केले.");
-        String toolContext=buildAgentToolContext(description);
+        String toolContext=AgentToolExecutor.buildContext(this,agents,description);
         turns.add(new GeminiClient.Turn("user","खालील काम पूर्ण करण्यासाठी उपयुक्त, स्पष्ट आणि कृतीयोग्य उत्तर द्या. तुम्ही फक्त मजकूर उत्तर तयार करू शकता; परवानगी दिलेल्या स्थानिक वाचन-Tools चा संदर्भ खाली दिला आहे. कोणतीही फोन कृती किंवा बाह्य सेवा स्वतःहून चालवू नका.\n\n"+toolContext+"\n\nकाम:\n"+description));
         GeminiClient.sendAgent(key,agent.instructions,turns,(answer,error)->{
             if(error==null){agents.finishRun(runId,answer,null);agents.setTaskStatus(taskId,"completed");agents.addTrace(agentId,runId,"completed","Gemini उत्तर यशस्वीरीत्या जतन झाले.");state.setText("काम पूर्ण झाले.\n\n"+answer);AgentNotification.sendIfEnabled(this,agents,agentId,agent.name,"Agent चे काम पूर्ण झाले.");}
@@ -646,22 +646,6 @@ public final class MainActivity extends Activity {
         root.addView(button("Agent नियंत्रण",()->showAgentControlCenter(agentId)));
     }
 
-    private String buildAgentToolContext(String prompt) {
-        StringBuilder out=new StringBuilder("सुरक्षित स्थानिक Tool संदर्भ:\n");
-        for(AgentStore.Tool tool:agents.tools()){
-            if(!tool.enabled)continue;
-            if("clock".equals(tool.key))out.append("- स्थानिक वेळ: ").append(new SimpleDateFormat("dd-MM-yyyy HH:mm",Locale.getDefault()).format(new Date())).append("\n");
-            else if("notes_search".equals(tool.key)){
-                List<NotesStore.Note> found=notes.search(prompt,5);out.append("- जुळलेल्या नोंदी: ");
-                if(found.isEmpty())out.append("काही सापडले नाही.\n");
-                else{out.append("\n");for(NotesStore.Note n:found)out.append("  • ").append(n.title).append(": ").append(n.content.substring(0,Math.min(350,n.content.length()))).append("\n");}
-            }else if("tasks_list".equals(tool.key)){
-                List<TasksStore.Task> found=tasks.list(false,10,"pending");out.append("- प्रलंबित कामे:\n");
-                for(TasksStore.Task t:found)out.append("  • ").append(t.title).append(" (").append(t.priority).append(")\n");
-            }
-        }
-        return out.toString();
-    }
 
     private void showDeepResearch() {
         base("Deep Research • सखोल ऑनलाइन संशोधन");
