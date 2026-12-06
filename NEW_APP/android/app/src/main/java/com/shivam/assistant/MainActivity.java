@@ -353,7 +353,7 @@ public final class MainActivity extends Activity {
                 Bitmap loaded=readPhoto(data.getData());if(loaded==null)throw new IllegalArgumentException("फोटो वाचता आला नाही.");
                 if(photoOriginal!=null&&!photoOriginal.isRecycled())photoOriginal.recycle();
                 if(photoRendered!=null&&photoRendered!=photoOriginal&&!photoRendered.isRecycled())photoRendered.recycle();
-                photoOriginal=loaded;photoRendered=null;photoBrightness=100;photoContrast=100;photoSaturation=100;photoRotation=0;photoFlip=false;photoOverlayText="";showPhotoEditor();
+                photoOriginal=loaded;photoRendered=null;photoBrightness=100;photoContrast=100;photoSaturation=100;photoRotation=0;photoFlip=false;photoOverlayText="";if(photoRendered!=null&&photoRendered!=photoOriginal&&!photoRendered.isRecycled())photoRendered.recycle();photoRendered=null;showPhotoEditor();
             }catch(Exception e){Toast.makeText(this,"फोटो उघडता आला नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
         } else if(requestCode==REQUEST_SAVE_PHOTO&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
             try(OutputStream out=getContentResolver().openOutputStream(data.getData())){
