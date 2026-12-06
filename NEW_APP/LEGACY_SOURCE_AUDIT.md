@@ -244,3 +244,13 @@ Parity boundary:
 - Each run is recorded with status, task description, start/finish timestamps, generated output or error. History screen displays up to 100 recent runs.
 - Task execution is a single Gemini text-generation request. It does not execute tools, phone actions, connectors, channel delivery, autonomous schedules, or background tasks.
 - New Robolectric tests cover task CRUD/status, successful and failed run persistence, and v1-to-v2 migration. GitHub Actions runs `47605895408` (Agent UI/source) and `47605916651` (task/run persistence and migration) both passed Java compilation and JVM unit tests. This is source/JVM validation only; no APK was assembled and no phone test was performed.
+
+
+## Agent Manager — expanded local implementation (2026-12-06)
+- Agent DB schema v3 adds schedules, consented learning records, trace events, channel preferences and a fixed tool allowlist. Migrations from v1/v2 are additive and preserve existing records.
+- AndroidX WorkManager persists scheduled Agent jobs. A scheduled job runs the selected Agent's Gemini text prompt, stores the result in Run History, writes trace events, and re-enqueues recurring work after each attempt. Repeat intervals are at least 15 minutes. Agent pause cancels pending scheduled work; resuming re-enqueues it.
+- Learning Log requires explicit consent for every saved entry, rejects common secret/identity-number patterns, caps history at 200 entries per Agent, and allows deleting entries. A completed run can be saved only after a confirmation prompt.
+- Trace History stores run start/completion/failure and schedule start/completion/failure events.
+- Channels provide in-app Run History and opt-in Android notifications. SendBlue is intentionally not represented as connected: the legacy frontend exposes verification/webhook/test/health API paths, but matching backend handlers were not found in the inspected source. No live outbound message can be safely implemented without a verified server contract.
+- Secure local tool allowlist includes only local clock, notes search and pending task listing. Tools are read-only, globally enabled/disabled for the app, require the user to run a task or enable a schedule, and filter sensitive note/task text before including context in Gemini requests. No arbitrary command execution, external HTTP tool or phone action is allowed.
+- GitHub Actions run `47606812678` passed Java compilation and the JVM test suite on the expanded implementation before the final sensitive-data-filter tightening. A newer validation run is pending. Validation does not assemble an APK and does not verify actual device scheduling or live Gemini calls.
