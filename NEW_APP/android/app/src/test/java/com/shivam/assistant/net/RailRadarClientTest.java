@@ -26,9 +26,10 @@ public class RailRadarClientTest {
         catch(IllegalArgumentException expected){assertTrue(expected.getMessage().contains("वेगवेगळी"));}
     }
     @Test public void formatsScheduleStopsInMarathi() throws Exception {
-        JSONObject data=new JSONObject("{\"train\":{\"number\":\"12919\",\"name\":\"Malwa SF Express\",\"source\":{\"name\":\"Indore\"},\"destination\":{\"name\":\"Katra\"},\"distance\":1639.3,\"duration\":1720,\"totalHalts\":49},\"route\":[{\"sequence\":1,\"station\":{\"name\":\"Indore Jn\"},\"departure\":\"11:50\",\"platform\":\"3\"}]}");
+        JSONObject data=new JSONObject("{\"train\":{\"number\":\"12919\",\"name\":\"Malwa SF Express\",\"source\":{\"name\":\"Indore\"},\"destination\":{\"name\":\"Katra\"},\"distance\":1639.3,\"duration\":1720,\"totalHalts\":49,\"runDays\":[\"Mon\",\"Tue\"]},\"route\":[{\"sequence\":1,\"station\":{\"name\":\"Indore Jn\"},\"departure\":\"11:50\",\"platform\":\"3\"}]}");
         String summary=RailRadarClient.toMarathiSummary("schedule",data);
         assertTrue(summary.contains("वेळापत्रकातील थांबे"));
+        assertTrue(summary.contains("धावण्याचे दिवस: Mon, Tue"));
         assertTrue(summary.contains("Indore Jn"));
         assertTrue(summary.contains("प्रस्थान 11:50"));
         assertFalse(summary.contains("{\"train\""));
