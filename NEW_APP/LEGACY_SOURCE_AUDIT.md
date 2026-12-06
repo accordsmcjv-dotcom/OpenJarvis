@@ -151,3 +151,11 @@ Parity gap / planned scope before marking complete:
 - Keep all data local and offline; no automatic actions or external sync.
 - Add JVM/Robolectric tests for validation, migration, sorting/filtering, and CRUD.
 - Update the feature checklist only after implementation and automated verification. Real-device testing remains a separate gate.
+
+
+## Work Organizer — new implementation update (2026-12-06)
+- Expanded `TasksStore` schema to v2 with category, explicit priority (high/medium/normal), next-step text, and optional due timestamp.
+- Added additive SQLite migration from v1; old task title/details/completion/timestamps remain intact and new fields receive defaults.
+- Updated task UI for create/edit, complete/reopen, delete, pending/completed/all filters, priority + due-date ordering, overdue and due-within-24-hours labels.
+- Added Robolectric test source covering CRUD, status transitions, filtering, priority/date ordering, input validation, and v1-to-v2 migration.
+- Tests have been authored but have **not** been run in this environment. Compile status is also unverified. No APK has been built.
