@@ -24,6 +24,7 @@ import android.widget.Toast;
 import android.text.TextWatcher;
 import android.text.Editable;
 import com.shivam.assistant.data.GovernmentSchemeCatalog;
+import com.shivam.assistant.data.ApprovalStore;
 import com.shivam.assistant.data.EmailDraftStore;
 import com.shivam.assistant.data.LocalEventLog;
 import com.shivam.assistant.data.NotesStore;
