@@ -206,3 +206,10 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added refresh and navigation controls; corrected labels to avoid claiming HTTPS validation or a trace viewer where those checks/views are not yet implemented.
 - [x] Java compilation and JVM unit tests passed in GitHub Actions run `47632770941`.
 - [ ] Dedicated diagnostics UI tests and physical-device verification remain pending. No APK assembled.
+
+## Smart Calculator — initial offline implementation (2026-12-06)
+- [x] Added a bounded arithmetic parser supporting parentheses, unary signs, decimals and standard operator precedence; no scripting engine or code execution.
+- [x] Connected the calculator feature tile to an interactive Marathi UI with calculate and clear actions.
+- [x] Added JVM tests for precedence, parentheses, unary signs, decimal division, division by zero, malformed/trailing input and input length limits.
+- [ ] Latest GitHub compile/JVM test run pending. Unit converter remains a separate implementation; this does not mark Smart Converter complete.
+- [ ] Real-device UI verification pending. No APK assembled.
