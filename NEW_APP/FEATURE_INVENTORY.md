@@ -378,3 +378,10 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Network calls run off the UI thread; added weather-code translation tests.
 - [ ] Latest-source Java compilation/JVM tests and real-device network verification pending. No APK assembled.
 - [ ] This is current conditions only; hourly/daily forecast, alerts and offline caching are not yet included.
+
+
+## Train Live Data — official NTES handoff (2026-12-06)
+- [x] Added a Marathi Train Live Data screen with Spot Your Train, Live Station, Train Schedule and Trains Between Stations entry points.
+- [x] Added official NTES website and CRIS NTES Android app links plus a user-tap 139 dialer action.
+- [x] No train status or platform data is fabricated or scraped; live details are shown by the official NTES service.
+- [ ] Direct in-app live-data API integration remains pending; device handoff verification pending. No APK assembled.
