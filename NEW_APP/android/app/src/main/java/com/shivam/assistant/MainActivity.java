@@ -41,6 +41,8 @@ import com.shivam.assistant.data.SmartActions;
 import com.shivam.assistant.data.TravelPlanStore;
 import com.shivam.assistant.data.WorkflowStore;
 import com.shivam.assistant.data.OfflineStatus;
+import com.shivam.assistant.data.DocumentComposer;
+import android.graphics.pdf.PdfDocument;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -115,9 +117,12 @@ public final class MainActivity extends Activity {
     private int photoBrightness=100,photoContrast=100,photoSaturation=100,photoRotation=0;
     private boolean photoFlip=false;
     private String photoOverlayText="";
+    private static final int REQUEST_IMPORT_DOCUMENT=2305, REQUEST_EXPORT_DOCUMENT=2306;
+    private EditText documentTitleField,documentBodyField;
+    private String pendingDocumentTitle="",pendingDocumentBody="",pendingDocumentFormat="txt";
     private String taskFilter="pending";
     private final String[] modules = {
-        "संवाद व Gemini","Offline Status / ऑफलाइन स्थिती","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
+        "संवाद व Gemini","Offline Status / ऑफलाइन स्थिती","Document Studio / दस्तऐवज","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Life Context / जीवन संदर्भ","Work Organizer","Deep Research","फोनवरील कामे",
         "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा","Time Optimizer / वेळ नियोजन","Night Review / दिवसाचा आढावा","Priority Manager / प्राधान्य","Risk Predictor / जोखीम तपासणी","Predictive Intelligence / पूर्वसूचना","Smart Actions / मंजुरीसह कृती","Proactive Suggestions / पुढील सूचना","Business Follow-ups / व्यावसायिक पाठपुरावा","Decision Memory / निर्णय नोंद","Attention Filter / सूचना नियंत्रण","Privacy Scan / गोपनीयता तपासणी",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
@@ -172,7 +177,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Offline Status"))showOfflineStatus(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Life Context"))showLifeContext(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Smart Actions"))showSmartActions(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Travel Planner"))showTravelPlanner(); else if(name.contains("Workflow Automation"))showWorkflowAutomation(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Photo Editor"))showPhotoEditor(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Offline Status"))showOfflineStatus(); else if(name.contains("Document Studio"))showDocumentStudio(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Life Context"))showLifeContext(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Smart Actions"))showSmartActions(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Travel Planner"))showTravelPlanner(); else if(name.contains("Workflow Automation"))showWorkflowAutomation(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Photo Editor"))showPhotoEditor(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -352,7 +357,17 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
-        if(requestCode==REQUEST_PICK_PHOTO&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+        if(requestCode==REQUEST_IMPORT_DOCUMENT&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            try{String imported=readImportedText(data.getData());if(documentBodyField!=null)documentBodyField.setText(imported);Toast.makeText(this,"मजकूर आयात झाला.",Toast.LENGTH_SHORT).show();}
+            catch(Exception e){Toast.makeText(this,"फाइल आयात झाली नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        } else if(requestCode==REQUEST_EXPORT_DOCUMENT&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            try(OutputStream out=getContentResolver().openOutputStream(data.getData())){
+                if(out==null)throw new IllegalStateException("फाइल लिहिण्यासाठी उपलब्ध नाही.");
+                if("pdf".equals(pendingDocumentFormat))writePdfDocument(pendingDocumentTitle,pendingDocumentBody,out);
+                else out.write(("csv".equals(pendingDocumentFormat)?pendingDocumentBody:DocumentComposer.textContent(pendingDocumentTitle,pendingDocumentBody)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                Toast.makeText(this,"दस्तऐवज नवीन फाइलमध्ये जतन झाला.",Toast.LENGTH_LONG).show();
+            }catch(Exception e){Toast.makeText(this,"दस्तऐवज जतन झाला नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        } else if(requestCode==REQUEST_PICK_PHOTO&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
             try{
                 Bitmap loaded=readPhoto(data.getData());if(loaded==null)throw new IllegalArgumentException("फोटो वाचता आला नाही.");
                 if(photoOriginal!=null&&!photoOriginal.isRecycled())photoOriginal.recycle();
@@ -1440,6 +1455,56 @@ public final class MainActivity extends Activity {
             }catch(Exception ex){answer.setText("रूपांतर झाले नाही");Toast.makeText(this,"मूल्य किंवा एकक तपासा.",Toast.LENGTH_LONG).show();}
         }));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
+    private void showDocumentStudio(){
+        base("Document Studio • दस्तऐवज");
+        root.addView(text("स्थानिक मजकूर दस्तऐवज तयार करा, TXT/CSV फाइल आयात करा आणि PDF/TXT/CSV स्वरूपात नवीन फाइल जतन करा. मूळ आयात केलेली फाइल बदलली जात नाही.",12,Color.LTGRAY,false));
+        documentTitleField=editor("दस्तऐवजाचे शीर्षक",1);documentTitleField.setText("SHIVAM Document");
+        documentBodyField=editor("दस्तऐवजाचा मजकूर लिहा…",8);
+        TextView count=text("शब्द: 0 • अक्षरे: 0",12,Color.rgb(93,220,255),true);
+        documentBodyField.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int n){count.setText("शब्द: "+DocumentComposer.wordCount(s.toString())+" • अक्षरे: "+s.length());}public void afterTextChanged(Editable e){}});
+        root.addView(documentTitleField);root.addView(documentBodyField,new LinearLayout.LayoutParams(-1,0,1));root.addView(count);
+        Spinner format=new Spinner(this);String[] labels={"PDF","TXT","CSV"};String[] values={"pdf","txt","csv"};format.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));root.addView(format);
+        root.addView(button("TXT / CSV फाइल आयात करा",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("*/*");pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"text/plain","text/csv","application/csv"});pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,REQUEST_IMPORT_DOCUMENT);}));
+        root.addView(button("दस्तऐवज फाइल जतन करा",()->{
+            try{
+                String title=documentTitleField.getText().toString(),body=documentBodyField.getText().toString();DocumentComposer.validate(title,body);
+                pendingDocumentTitle=title;pendingDocumentBody=body;pendingDocumentFormat=values[format.getSelectedItemPosition()];
+                String mime="pdf".equals(pendingDocumentFormat)?"application/pdf":"csv".equals(pendingDocumentFormat)?"text/csv":"text/plain";
+                String ext=pendingDocumentFormat;Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT);save.addCategory(Intent.CATEGORY_OPENABLE);save.setType(mime);save.putExtra(Intent.EXTRA_TITLE,DocumentComposer.safeFilename(title)+"."+ext);startActivityForResult(save,REQUEST_EXPORT_DOCUMENT);
+            }catch(Exception e){Toast.makeText(this,"दस्तऐवज तयार झाला नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        }));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private String readImportedText(Uri uri)throws Exception{
+        StringBuilder out=new StringBuilder();
+        try(InputStream in=getContentResolver().openInputStream(uri)){
+            if(in==null)throw new IllegalArgumentException("फाइल वाचता आली नाही.");
+            byte[] buffer=new byte[4096];int n,total=0;
+            while((n=in.read(buffer))!=-1){total+=n;if(total>100000)throw new IllegalArgumentException("फाइल १०० KB पेक्षा मोठी आहे.");out.append(new String(buffer,0,n,java.nio.charset.StandardCharsets.UTF_8));}
+        }
+        if(out.toString().trim().isEmpty())throw new IllegalArgumentException("फाइल रिकामी आहे.");
+        return out.toString();
+    }
+    private void writePdfDocument(String title,String body,OutputStream out)throws Exception{
+        PdfDocument pdf=new PdfDocument();int width=595,height=842,margin=42,lineHeight=19,pageNo=1;Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);paint.setTextSize(12);paint.setColor(Color.BLACK);
+        PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(width,height,pageNo).create());Canvas canvas=page.getCanvas();int y=margin+12;
+        paint.setTextSize(19);paint.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.BOLD));canvas.drawText(title,margin,y,paint);y+=34;
+        paint.setTextSize(12);paint.setTypeface(Typeface.create(Typeface.DEFAULT,Typeface.NORMAL));
+        for(String paragraph:body.split("\\r?\\n",-1)){
+            StringBuilder line=new StringBuilder();
+            for(String word:paragraph.split("\\s+")){
+                String candidate=line.length()==0?word:line+" "+word;
+                if(paint.measureText(candidate)>width-2*margin&&line.length()>0){
+                    if(y>height-margin){pdf.finishPage(page);page=pdf.startPage(new PdfDocument.PageInfo.Builder(width,height,++pageNo).create());canvas=page.getCanvas();y=margin;}
+                    canvas.drawText(line.toString(),margin,y,paint);y+=lineHeight;line.setLength(0);line.append(word);
+                }else{if(line.length()>0)line.append(' ');line.append(word);}
+            }
+            if(line.length()>0){if(y>height-margin){pdf.finishPage(page);page=pdf.startPage(new PdfDocument.PageInfo.Builder(width,height,++pageNo).create());canvas=page.getCanvas();y=margin;}canvas.drawText(line.toString(),margin,y,paint);y+=lineHeight;}
+            y+=6;
+        }
+        pdf.finishPage(page);pdf.writeTo(out);pdf.close();
     }
 
     private boolean hasValidatedInternet(){
