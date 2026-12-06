@@ -53,6 +53,7 @@ public final class ReminderScheduler {
     }
 
     private static void postNotification(Context context,int id,String title,String note) {
+        if(!AttentionFilter.shouldDeliver(context,"reminder"))return;
         createChannel(context);
         Notification.Builder builder=Build.VERSION.SDK_INT>=Build.VERSION_CODES.O
                 ? new Notification.Builder(context,CHANNEL_ID) : new Notification.Builder(context);
