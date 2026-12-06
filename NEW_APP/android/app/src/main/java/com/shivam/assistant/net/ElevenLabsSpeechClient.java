@@ -60,9 +60,8 @@ public final class ElevenLabsSpeechClient {
                         player.setDataSource(ready.getAbsolutePath());
                         player.setOnCompletionListener(mp->{mp.release();if(player==mp)player=null;ready.delete();});
                         player.setOnErrorListener((mp,what,extra)->{mp.release();if(player==mp)player=null;ready.delete();if(callback!=null)callback.done("ऑडिओ प्ले करता आला नाही.");return true;});
-                        player.setOnPreparedListener(MediaPlayer::start);
+                        player.setOnPreparedListener(mp->{mp.start();if(callback!=null)callback.done(null);});
                         player.prepareAsync();
-                        if(callback!=null)callback.done(null);
                     }catch(Exception e){ready.delete();if(callback!=null)callback.done(e.getMessage());}
                 });
                 audio=null;
