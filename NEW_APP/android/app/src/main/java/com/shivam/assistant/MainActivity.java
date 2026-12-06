@@ -648,7 +648,7 @@ public final class MainActivity extends Activity {
 
     private void showAgentTools(long agentId) {
         base("सुरक्षित Agent Tools");
-        root.addView(text("फक्त परवानगी दिलेली, वाचनापुरती स्थानिक साधने. ही साधने वापरकर्त्याने Run दाबल्यावरच चालतात; बाह्य API किंवा फोनवरील बदल नाहीत.",12,Color.LTGRAY,false));
+        root.addView(text("या फोनवरील सर्व Agent साठी परवानगी यादी. फक्त वाचनापुरती स्थानिक साधने; Run दाबल्यावरच चालतात. बाह्य API किंवा फोनवरील बदल नाहीत.",12,Color.LTGRAY,false));
         for(AgentStore.Tool tool:agents.tools()){
             CheckBox check=new CheckBox(this);check.setText(tool.label+"\n"+tool.description);check.setTextColor(Color.WHITE);check.setChecked(tool.enabled);root.addView(check);
             check.setOnCheckedChangeListener((button,checked)->{try{agents.setToolEnabled(tool.key,checked);}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}});
