@@ -666,6 +666,10 @@ public final class MainActivity extends Activity {
             try{Intent voice=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);voice.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);voice.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"mr-IN");voice.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"mr-IN");voice.putExtra(RecognizerIntent.EXTRA_PROMPT,"मराठीत बोला");voice.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1);startActivityForResult(voice,REQUEST_VOICE_INPUT);}
             catch(Exception e){Toast.makeText(this,"या फोनवर आवाज ओळखण्याची सुविधा उपलब्ध नाही.",Toast.LENGTH_LONG).show();}
         }));
+        root.addView(button("Clipboard मधून मजकूर घ्या",()->{
+            try{android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);if(clipboard==null||!clipboard.hasPrimaryClip()||clipboard.getPrimaryClip().getItemCount()==0){Toast.makeText(this,"Clipboard रिकामा आहे.",Toast.LENGTH_SHORT).show();return;}CharSequence copied=clipboard.getPrimaryClip().getItemAt(0).coerceToText(this);if(copied!=null){prompt.setText(copied);prompt.setSelection(prompt.length());}}
+            catch(Exception e){Toast.makeText(this,"Clipboard वाचता आला नाही.",Toast.LENGTH_SHORT).show();}
+        }));
         root.addView(button("संदेश पाठवा",()->{
             String q=prompt.getText().toString().trim(); if(q.isEmpty())return;
             String key; try{key=credentials.get("gemini_api_key");}catch(Exception e){key="";}
