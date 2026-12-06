@@ -194,5 +194,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a new private offline SQLite store for planned site visits, site name, optional HTTP/HTTPS URL, purpose, notes, planned time, visited time and status.
 - [x] Added strict URL validation (rejects javascript/data schemes, missing hosts and embedded user credentials), bounded text fields and bounded listing.
 - [x] Added Robolectric tests for create/update/status/delete, unsafe URL rejection and result limits.
-- [ ] MainActivity screen/navigation integration and feature-level workflow remain pending.
-- [ ] GitHub source compile/JVM validation is pending. No APK assembled and no phone test performed.
+- [x] Added the Site Management screen to the feature list with planned/visited/cancelled/all filters, create/edit/delete, status changes and safe optional website opening.
+- [x] Added optional Android visit-time reminders linked to the site visit record; completing, cancelling, editing or deleting a visit cancels the previous linked alarm and reminder record.
+- [x] Added Android 13+ notification permission request for site-visit alerts.
+- [ ] Final MainActivity + database migration + site-visit reminder integration compile/JVM validation is pending in GitHub Actions. No APK assembled and no phone test performed.
