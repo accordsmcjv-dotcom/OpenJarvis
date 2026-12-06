@@ -14,6 +14,9 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Spinner;
+import android.widget.ArrayAdapter;
+import android.widget.CheckBox;
 import android.widget.Toast;
 import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
@@ -384,12 +387,13 @@ public final class MainActivity extends Activity {
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,5);list.addView(item,p);
             item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(a.name)
-                .setItems(new String[]{"संवाद सुरू करा","कामे व Run History","Agent बदला",a.enabled?"Agent थांबवा":"Agent सुरू करा","संवाद इतिहास पुसा","Agent हटवा"},(d,w)->{
+                .setItems(new String[]{"संवाद सुरू करा","कामे व Run History","वेळापत्रक, Learning, Channels व Tools","Agent बदला",a.enabled?"Agent थांबवा":"Agent सुरू करा","संवाद इतिहास पुसा","Agent हटवा"},(d,w)->{
                     if(w==0)showAgentChat(a.id);
                     else if(w==1)showAgentTasks(a.id);
-                    else if(w==2)agentDialog(a);
-                    else if(w==3){agents.setEnabled(a.id,!a.enabled);showAgents();}
-                    else if(w==4)new AlertDialog.Builder(this).setMessage("या Agent चा संवाद इतिहास पुसायचा?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{agents.clearMessages(a.id);showAgents();}).show();
+                    else if(w==2)showAgentControlCenter(a.id);
+                    else if(w==3)agentDialog(a);
+                    else if(w==4){agents.setEnabled(a.id,!a.enabled);showAgents();}
+                    else if(w==5)new AlertDialog.Builder(this).setMessage("या Agent चा संवाद इतिहास पुसायचा?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{agents.clearMessages(a.id);showAgents();}).show();
                     else new AlertDialog.Builder(this).setMessage("हा Agent आणि त्याचा संवाद इतिहास कायमचा हटवायचा?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(x,y)->{agents.delete(a.id);showAgents();}).show();
                 }).show());
         }
