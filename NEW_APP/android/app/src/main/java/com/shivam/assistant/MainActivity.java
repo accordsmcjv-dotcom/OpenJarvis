@@ -258,7 +258,7 @@ public final class MainActivity extends Activity {
     }
 
     private List<SQLiteOpenHelper> backupStores(){
-        return Arrays.asList(notes,reminders,tasks,finance,calendar,goals,followUps,decisions,digitalTwin,selfLearning,agents);
+        return Arrays.asList(notes,reminders,tasks,finance,calendar,goals,followUps,decisions,emailDrafts,approvals,digitalTwin,selfLearning,agents);
     }
     private void backupPasswordDialog(boolean restore){
         EditText password=editor("किमान ८ अक्षरांचा पासवर्ड",1);
