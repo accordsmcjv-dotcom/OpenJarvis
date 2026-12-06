@@ -138,7 +138,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -1189,6 +1189,34 @@ public final class MainActivity extends Activity {
     }
 
 
+
+    private void showPhoneApps(){
+        base("फोनवरील कामे • अॅप उघडा");
+        root.addView(text("फक्त तुम्ही निवडलेले अॅप उघडेल. SHIVAM इतर अॅपमध्ये स्वतःहून कृती करत नाही.",13,Color.LTGRAY,false));
+        EditText search=editor("अॅपचे नाव शोधा",1);root.addView(search);
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
+        java.util.ArrayList<android.content.pm.ResolveInfo> apps=new java.util.ArrayList<>();
+        Intent launcher=new Intent(Intent.ACTION_MAIN);launcher.addCategory(Intent.CATEGORY_LAUNCHER);
+        try{apps.addAll(getPackageManager().queryIntentActivities(launcher,0));}catch(Exception ignored){}
+        java.util.Collections.sort(apps,(a,b)->String.valueOf(a.loadLabel(getPackageManager())).compareToIgnoreCase(String.valueOf(b.loadLabel(getPackageManager()))));
+        Runnable refresh=()->{
+            list.removeAllViews();String q=search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);int count=0;
+            for(android.content.pm.ResolveInfo info:apps){
+                String pkg=info.activityInfo==null?"":info.activityInfo.packageName;
+                if(pkg.isEmpty()||pkg.equals(getPackageName()))continue;
+                String label=String.valueOf(info.loadLabel(getPackageManager()));
+                if(!q.isEmpty()&&!label.toLowerCase(java.util.Locale.ROOT).contains(q)&&!pkg.toLowerCase(java.util.Locale.ROOT).contains(q))continue;
+                TextView row=text(label+"\n"+pkg+"   ›",14,Color.WHITE,true);row.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);row.setPadding(14,8,14,8);
+                row.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+                LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,60);rp.setMargins(0,3,0,3);list.addView(row,rp);count++;
+                row.setOnClickListener(v->{try{Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);if(launch==null){Toast.makeText(this,"या अॅपचा Launch पर्याय उपलब्ध नाही.",Toast.LENGTH_SHORT).show();return;}launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(launch);LocalEventLog.record(this,"user_launched_app");}catch(Exception e){Toast.makeText(this,"अॅप उघडता आले नाही.",Toast.LENGTH_LONG).show();}});
+            }
+            if(count==0)list.addView(text("या नावाचे उघडता येणारे अॅप सापडले नाही.",14,Color.LTGRAY,false));
+        };
+        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){refresh.run();}public void afterTextChanged(Editable e){}});
+        refresh.run();root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
 
     private void showGovernmentSchemes(){
         base("Government Schemes • सरकारी योजना");
