@@ -36,6 +36,20 @@ public class PrivacyScannerTest {
             assertFalse(finding.maskedPreview.contains(secret));
         }
     }
+    @Test public void scansDigitalTwinAndConsentedLearningRecords() {
+        DigitalTwinStore.Entry twin=new DigitalTwinStore.Entry(11,"contact","ईमेल","user@example.com",1,1);
+        SelfLearningStore.Entry learning=new SelfLearningStore.Entry(12,"preference","फोन","9876543210",1);
+        List<PrivacyScanner.Finding> found=PrivacyScanner.scan(null,null,
+                Collections.singletonList(twin),Collections.singletonList(learning));
+        assertEquals(2,found.size());
+        assertEquals("Digital Twin",found.get(0).source);
+        assertEquals("Self Learning",found.get(1).source);
+        for(PrivacyScanner.Finding item:found){
+            assertFalse(item.maskedPreview.contains("user@example.com"));
+            assertFalse(item.maskedPreview.contains("9876543210"));
+        }
+    }
+
     @Test public void emptyInputReturnsNoFindings() {
         assertTrue(PrivacyScanner.scan(null,null).isEmpty());
         assertTrue(PrivacyScanner.inspect("नोंद",1,"सामान्य मजकूर").isEmpty());
