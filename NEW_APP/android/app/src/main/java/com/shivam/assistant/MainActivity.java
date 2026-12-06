@@ -503,10 +503,12 @@ public final class MainActivity extends Activity {
         root.addView(state,new LinearLayout.LayoutParams(-1,100));
         root.addView(button("कामे आणि इतिहास",()->showAgentTasks(agentId)));
         ArrayList<GeminiClient.Turn> turns=new ArrayList<>();
-        turns.add(new GeminiClient.Turn("user","खालील काम पूर्ण करण्यासाठी उपयुक्त, स्पष्ट आणि कृतीयोग्य उत्तर द्या. तुम्ही फक्त मजकूर उत्तर तयार करू शकता; फोनवरील कृती किंवा बाह्य टूल चालवू नका.\n\nकाम:\n"+description));
+        agents.addTrace(agentId,runId,"manual_started","वापरकर्त्याने काम Run केले.");
+        String toolContext=buildAgentToolContext(description);
+        turns.add(new GeminiClient.Turn("user","खालील काम पूर्ण करण्यासाठी उपयुक्त, स्पष्ट आणि कृतीयोग्य उत्तर द्या. तुम्ही फक्त मजकूर उत्तर तयार करू शकता; परवानगी दिलेल्या स्थानिक वाचन-Tools चा संदर्भ खाली दिला आहे. कोणतीही फोन कृती किंवा बाह्य सेवा स्वतःहून चालवू नका.\n\n"+toolContext+"\n\nकाम:\n"+description));
         GeminiClient.sendAgent(key,agent.instructions,turns,(answer,error)->{
-            if(error==null){agents.finishRun(runId,answer,null);agents.setTaskStatus(taskId,"completed");state.setText("काम पूर्ण झाले.\n\n"+answer);}
-            else{agents.finishRun(runId,null,error);agents.setTaskStatus(taskId,"failed");state.setText("काम पूर्ण झाले नाही.\n"+error);}
+            if(error==null){agents.finishRun(runId,answer,null);agents.setTaskStatus(taskId,"completed");agents.addTrace(agentId,runId,"completed","Gemini उत्तर यशस्वीरीत्या जतन झाले.");state.setText("काम पूर्ण झाले.\n\n"+answer);AgentNotification.sendIfEnabled(this,agents,agentId,agent.name,"Agent चे काम पूर्ण झाले.");}
+            else{agents.finishRun(runId,null,error);agents.setTaskStatus(taskId,"failed");agents.addTrace(agentId,runId,"failed",error);state.setText("काम पूर्ण झाले नाही.\n"+error);AgentNotification.sendIfEnabled(this,agents,agentId,agent.name,"Agent चे काम अयशस्वी झाले.");}
             root.addView(button("Run History पाहा",()->showAgentRuns(agentId)));
         });
     }
@@ -525,6 +527,9 @@ public final class MainActivity extends Activity {
             TextView card=text(detail,13,Color.WHITE,false);card.setGravity(Gravity.START);card.setPadding(13,12,13,12);
             card.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);list.addView(card,lp);
+            if("completed".equals(run.status)&&run.output!=null&&!run.output.isEmpty())card.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Learning Log")
+                .setMessage("या Run मधील उत्तर Learning Log मध्ये जतन करायचे? संवेदनशील माहिती असल्यास जतन करू नका.")
+                .setNegativeButton("नको",null).setPositiveButton("संमती देऊन जतन",(d,w)->{try{agents.addLearning(agentId,run.output,"run:"+run.id,true);Toast.makeText(this,"Learning जतन झाले.",Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}}).show());
         }
         if(history.isEmpty())list.addView(text("अजून Run History उपलब्ध नाही.",14,Color.LTGRAY,false));
         scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
