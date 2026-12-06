@@ -433,7 +433,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added Marathi screen to validate phone number and message text.
 - [x] Opens the system Dialer, SMS composer or Android share chooser only after a user tap; no call or message is sent automatically.
 - [x] Added JVM validation tests for phone formatting and message boundaries.
-- [ ] Latest-source Java compilation/JVM tests and device handoff verification pending. No APK assembled.
+- [x] Phone/message validation tests passed in run `47675228674`; integrated Dialer/SMS/share screen Java compilation/JVM tests passed in run `47675243403`. [ ] Device handoff verification pending. No APK assembled.
 - [ ] This is Android intent handoff, not SendBlue provider integration or background messaging.
 
 
