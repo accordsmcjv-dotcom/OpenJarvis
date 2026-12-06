@@ -30,3 +30,5 @@ jobs:
       - name: Run JVM unit tests (does not assemble APK)
         working-directory: NEW_APP/android
         run: gradle --no-daemon :app:testDebugUnitTest
+
+# This source-only workflow runs Java compilation and JVM tests; it never assembles an APK.
