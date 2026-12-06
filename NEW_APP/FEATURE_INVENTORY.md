@@ -143,3 +143,10 @@ The previous frontend inventory identifies these screen-level modules:
 - API-key validity, paid quota, actual audio playback and device behavior remain unverified until the user supplies a key and tests on device.
 - No Android system female TTS fallback is used. No APK assembled.
 \n\n## Attention Filter (2026-12-06)\n- Added local per-category mute preferences for reminder and Agent completion notifications.\n- Integrated filtering at notification delivery; records/tasks/runs remain stored and accessible.\n- UI states scope clearly: this does not control notifications from other Android apps.\n- Robolectric tests cover default delivery, independent category settings, reset and invalid category handling.\n- CI verification pending; no APK/device test.\n
+
+## Privacy Scan (2026-12-06)
+- Added on-device pattern checks for email addresses, Indian mobile numbers, Aadhaar-like 12-digit values, PAN-like values and common API/secret token formats in the app's local Notes and Tasks only.
+- The scan is read-only, does not persist matched values, does not send data to a server, and masks matched strings in the displayed preview.
+- Result set is capped at 100 findings; this is a heuristic scan and can produce false positives or miss formats it does not recognize.
+- Added four JVM unit tests for detection, masking, local-source scope and empty input.
+- Source compilation/unit test validation is running; no APK built and no phone test performed.
