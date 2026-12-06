@@ -24,6 +24,7 @@ import android.widget.Toast;
 import android.text.TextWatcher;
 import android.text.Editable;
 import com.shivam.assistant.data.GovernmentSchemeCatalog;
+import com.shivam.assistant.data.LocalEventLog;
 import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
 import com.shivam.assistant.data.SiteVisitStore;
@@ -137,7 +138,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs")||name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -1256,6 +1257,25 @@ public final class MainActivity extends Activity {
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
 
+    private void showLocalLogs(){
+        base("Logs • SHIVAM अॅप घटना");
+        root.addView(text("या फोनवरच जतन केलेल्या मर्यादित अॅप घटना. संदेश, API keys, फाइल नावे किंवा वैयक्तिक नोंदी लॉगमध्ये साठवू नयेत.",13,Color.LTGRAY,false));
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
+        Runnable refresh=()->{
+            list.removeAllViews();
+            java.util.ArrayList<LocalEventLog.Entry> entries=LocalEventLog.recent(this);
+            if(entries.isEmpty())list.addView(text("अद्याप अॅप घटना नोंदलेली नाही.",14,Color.LTGRAY,false));
+            for(LocalEventLog.Entry entry:entries){
+                TextView row=text(LocalEventLog.format(entry),13,Color.WHITE,false);row.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);row.setPadding(12,8,12,8);
+                row.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));list.addView(row,new LinearLayout.LayoutParams(-1,-2));
+            }
+        };
+        refresh.run();root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("घटना नोंदी पुसा",()->new AlertDialog.Builder(this).setMessage("SHIVAM च्या स्थानिक घटना नोंदी पुसायच्या?").setNegativeButton("नको",null).setPositiveButton("पुसा",(d,w)->{LocalEventLog.clear(this);refresh.run();}).show()));
+        root.addView(button("Self Health तपासा",()->showDiagnostics()));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
     private boolean credentialConfigured(String key){
         try{String value=credentials.get(key);return value!=null&&!value.trim().isEmpty();}
         catch(Exception ignored){return false;}
@@ -1292,6 +1312,7 @@ public final class MainActivity extends Activity {
             report.setText(out.toString());
         };
         refresh.run();
+        root.addView(button("अॅप घटना Logs",()->showLocalLogs()));
         root.addView(button("माहिती पुन्हा तपासा",refresh));
         root.addView(button("Agents व्यवस्थापन",()->showAgents()));
         root.addView(button("सर्व सुविधा",()->showModules()));
