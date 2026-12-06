@@ -24,19 +24,27 @@ public final class ElevenLabsSpeechClient {
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static MediaPlayer player;
     private ElevenLabsSpeechClient(){}
+    public static void validateApiKey(String apiKey) {
+        if(apiKey==null||apiKey.trim().isEmpty()||apiKey.trim().length()>512)
+            throw new IllegalArgumentException("ElevenLabs API Key अवैध आहे.");
+    }
+    public static String normalizeText(String text) {
+        if(text==null||text.trim().isEmpty())throw new IllegalArgumentException("बोलण्यासाठी मजकूर उपलब्ध नाही.");
+        String spoken=text.trim();
+        return spoken.length()>4500?spoken.substring(0,4500):spoken;
+    }
 
     public static void speak(Context context,String apiKey,String text,Result callback) {
         final Context app=context.getApplicationContext();
         IO.execute(()->{
             HttpURLConnection connection=null; File audio=null;
             try {
-                if(apiKey==null||apiKey.trim().isEmpty())throw new Exception("ElevenLabs API Key सेटिंग्जमध्ये जतन करा.");
-                if(text==null||text.trim().isEmpty())throw new Exception("बोलण्यासाठी मजकूर उपलब्ध नाही.");
-                String spoken=text.trim();if(spoken.length()>4500)spoken=spoken.substring(0,4500);
+                validateApiKey(apiKey);
+                String spoken=normalizeText(text);
                 URL url=new URL("https://api.elevenlabs.io/v1/text-to-speech/"+VOICE_ID+"?output_format=mp3_44100_128");
                 connection=(HttpURLConnection)url.openConnection();connection.setRequestMethod("POST");
                 connection.setConnectTimeout(15000);connection.setReadTimeout(60000);connection.setDoOutput(true);
-                connection.setRequestProperty("Content-Type","application/json");connection.setRequestProperty("Accept","audio/mpeg");connection.setRequestProperty("xi-api-key",apiKey);
+                connection.setRequestProperty("Content-Type","application/json");connection.setRequestProperty("Accept","audio/mpeg");connection.setRequestProperty("xi-api-key",apiKey.trim());
                 JSONObject body=new JSONObject().put("text",spoken).put("model_id","eleven_multilingual_v2")
                     .put("voice_settings",new JSONObject().put("stability",0.55).put("similarity_boost",0.82).put("speed",1.0));
                 try(OutputStream out=connection.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}
