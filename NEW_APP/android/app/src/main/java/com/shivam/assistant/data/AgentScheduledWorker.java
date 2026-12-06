@@ -39,13 +39,13 @@ public final class AgentScheduledWorker extends Worker {
             if(error.get()!=null)throw new IllegalStateException(error.get());
             store.finishRun(runId,answer.get(),null);
             store.addTrace(agent.id,runId,"scheduled_completed","वेळापत्रकातील काम पूर्ण झाले.");
-            notifyResult(agent.name,"वेळापत्रकातील Agent काम पूर्ण झाले.");
+            AgentNotification.sendIfEnabled(getApplicationContext(),store,agent.id,agent.name,"वेळापत्रकातील Agent काम पूर्ण झाले.");
             advanceSchedule(schedule,store);
             return Result.success();
         }catch(Exception e){
             String message=e.getMessage()==null?"काम अयशस्वी झाले.":e.getMessage();
             if(runId>0){store.finishRun(runId,null,message);store.addTrace(schedule.agentId,runId,"scheduled_failed",message);}
-            notifyResult("SHIVAM Agent","वेळापत्रकातील काम पूर्ण झाले नाही: "+message);
+            if(schedule!=null)AgentNotification.sendIfEnabled(getApplicationContext(),store,schedule.agentId,"SHIVAM Agent","वेळापत्रकातील काम पूर्ण झाले नाही: "+message);
             if(schedule!=null)advanceSchedule(schedule,store);
             return Result.failure();
         }finally{store.close();}
@@ -55,15 +55,5 @@ public final class AgentScheduledWorker extends Worker {
         long next=s.intervalMs>0?now+s.intervalMs:0;
         store.markScheduleRun(s.id,next,now);
         if(next>0)AgentScheduleManager.enqueue(getApplicationContext(),s.id,next);
-    }
-    private void notifyResult(String title,String body){
-        Context c=getApplicationContext();String channel="shivam_agent_schedule";
-        NotificationManager manager=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
-        if(manager==null)return;
-        if(Build.VERSION.SDK_INT>=26&&manager.getNotificationChannel(channel)==null)
-            manager.createNotificationChannel(new NotificationChannel(channel,"SHIVAM Agent वेळापत्रक",NotificationManager.IMPORTANCE_DEFAULT));
-        Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,channel):new Notification.Builder(c);
-        builder.setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title).setContentText(body).setAutoCancel(true);
-        try{manager.notify((int)(System.currentTimeMillis()&0x7fffffff),builder.build());}catch(SecurityException ignored){}
     }
 }
