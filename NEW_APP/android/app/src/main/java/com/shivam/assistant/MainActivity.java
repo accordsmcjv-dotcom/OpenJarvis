@@ -27,6 +27,7 @@ import com.shivam.assistant.data.GovernmentSchemeCatalog;
 import com.shivam.assistant.data.RiskPredictor;
 import com.shivam.assistant.data.ProactiveSuggestions;
 import com.shivam.assistant.data.PredictiveIntelligence;
+import com.shivam.assistant.data.LifeContextMatcher;
 import com.shivam.assistant.data.ApprovalStore;
 import com.shivam.assistant.data.KnowledgeGraphStore;
 import com.shivam.assistant.data.EmailDraftStore;
@@ -93,7 +94,7 @@ public final class MainActivity extends Activity {
     private String taskFilter="pending";
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
-        "आठवणी व नियोजन","Digital Twin","Smart Recall","Work Organizer","Deep Research","फोनवरील कामे",
+        "आठवणी व नियोजन","Digital Twin","Smart Recall","Life Context / जीवन संदर्भ","Work Organizer","Deep Research","फोनवरील कामे",
         "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा","Time Optimizer / वेळ नियोजन","Night Review / दिवसाचा आढावा","Priority Manager / प्राधान्य","Risk Predictor / जोखीम तपासणी","Predictive Intelligence / पूर्वसूचना","Proactive Suggestions / पुढील सूचना","Business Follow-ups / व्यावसायिक पाठपुरावा","Decision Memory / निर्णय नोंद","Attention Filter / सूचना नियंत्रण","Privacy Scan / गोपनीयता तपासणी",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
         "Photo Editor","File Manager व Backup","Business व Travel Planner",
@@ -147,7 +148,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Life Context"))showLifeContext(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -1156,6 +1157,51 @@ public final class MainActivity extends Activity {
         root.addView(button("पुन्हा तपासा",()->showPredictiveIntelligence()));
         root.addView(button("कामे उघडा",()->showTasks()));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
+    private void showLifeContext(){
+        base("Life Context • जीवन संदर्भ");
+        root.addView(text("नोंदी, Digital Twin, संमतीने जतन केलेले Self Learning, कामे, आठवणी, साइट भेटी, ज्ञान-जाळे आणि Agent संभाषणांमध्ये स्थानिक शोध.",12,Color.LTGRAY,false));
+        EditText query=editor("किमान २ अक्षरांचा शोध",1);root.addView(query);
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);scroll.addView(list);
+        final Runnable[] refresh=new Runnable[1];
+        refresh[0]=()->{
+            list.removeAllViews();String q=query.getText().toString().trim();
+            if(q.length()<2||q.length()>100){list.addView(text("शोधण्यासाठी २ ते १०० अक्षरे लिहा.",13,Color.LTGRAY,false));return;}
+            int count=0;
+            for(NotesStore.Note n:notes.search(q,30)){addLifeContextItem(list,"नोंद",n.title,n.content);count++;}
+            for(SmartRecallStore.Match match:smartRecall.search(q,30)){
+                if(!"नोंद".equals(match.source)){addLifeContextItem(list,match.source,match.title,match.body);count++;}
+            }
+            for(TasksStore.Task t:tasks.list(true,500,"all")){
+                if(LifeContextMatcher.matches(q,t.title,t.details,t.category,t.nextStep)){addLifeContextItem(list,"काम • "+(t.done?"पूर्ण":"बाकी"),t.title,t.details+" "+t.nextStep);count++;}
+            }
+            for(ReminderStore.Reminder r:reminders.pendingAll(300)){
+                if(LifeContextMatcher.matches(q,r.title,r.note)){addLifeContextItem(list,"आठवण",r.title,r.note);count++;}
+            }
+            for(SiteVisitStore.Visit v:siteVisits.list("all",300)){
+                if(LifeContextMatcher.matches(q,v.siteName,v.purpose,v.notes)){addLifeContextItem(list,"साइट भेट • "+v.status,v.siteName,v.purpose+" "+v.notes);count++;}
+            }
+            for(KnowledgeGraphStore.Link link:knowledgeGraph.search(q,100)){
+                addLifeContextItem(list,"ज्ञान-जाळे",link.source+" — "+link.relation+" — "+link.target,link.notes);count++;
+            }
+            for(AgentStore.Agent agent:agents.list()){
+                for(AgentStore.Message message:agents.messages(agent.id,100)){
+                    if(LifeContextMatcher.matches(q,message.content)){addLifeContextItem(list,"Agent संभाषण • "+agent.name,message.role,message.content);count++;}
+                }
+            }
+            if(count==0)list.addView(text("या शब्दाशी जुळणारा स्थानिक संदर्भ सापडला नाही.",13,Color.LTGRAY,false));
+        };
+        query.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh[0].run();}public void afterTextChanged(Editable e){}});
+        refresh[0].run();root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("Smart Recall उघडा",()->showSmartRecall()));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private void addLifeContextItem(LinearLayout list,String source,String title,String body){
+        String detail=source+"\n"+title+(body==null||body.trim().isEmpty()?"":"\n"+body);
+        TextView item=text(detail,13,Color.WHITE,false);item.setGravity(Gravity.START);item.setPadding(12,10,12,10);
+        item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,3,0,3);list.addView(item,lp);
     }
 
     private void showNightReview(){
