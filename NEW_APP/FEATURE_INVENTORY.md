@@ -197,4 +197,4 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added the Site Management screen to the feature list with planned/visited/cancelled/all filters, create/edit/delete, status changes and safe optional website opening.
 - [x] Added optional Android visit-time reminders linked to the site visit record; completing, cancelling, editing or deleting a visit cancels the previous linked alarm and reminder record.
 - [x] Added Android 13+ notification permission request for site-visit alerts.
-- [ ] Final MainActivity + database migration + site-visit reminder integration compile/JVM validation is pending in GitHub Actions. No APK assembled and no phone test performed.
+- [x] Final MainActivity + database migration + site-visit reminder integration compiled and all JVM tests passed in GitHub Actions run `47632571095`. No APK assembled and no phone test performed.
