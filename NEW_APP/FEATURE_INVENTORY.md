@@ -317,4 +317,4 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a Marathi module screen with explicit Approval Manager handoff.
 - [x] Every action prompt is marked approval-required; the app only records the request and never executes it automatically.
 - [x] Added JVM tests for eligibility, closed-item filtering and the 20-item cap.
-- [x] Smart Actions eligibility/limit tests passed in run `47672803268`. [ ] Integrated-screen Java compilation/JVM validation and real-device UI verification pending. No APK assembled.
+- [x] Smart Actions eligibility/limit tests passed in run `47672803268`; integrated screen Java compilation and all JVM tests passed in run `47672836158`. [ ] Real-device UI verification pending. No APK assembled.
