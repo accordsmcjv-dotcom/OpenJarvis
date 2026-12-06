@@ -352,3 +352,12 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added the narrow ACCESS_NETWORK_STATE permission and unit tests for status descriptions.
 - [ ] Latest-source Java compilation/JVM tests and device network-state verification pending. No APK assembled.
 - [ ] Remote server/cloud health is intentionally not inferred from network connectivity.
+
+
+## Document Studio — local text import and PDF/TXT/CSV export (2026-12-06)
+- [x] Added a Marathi document editor with title, body and live word/character counts.
+- [x] Supports TXT/CSV import through Android's document picker (100 KB limit).
+- [x] Exports PDF, TXT and CSV to a new user-selected file; PDF output paginates long text.
+- [x] Added document validation, word-count and safe-filename tests.
+- [ ] Latest-source Java compilation/JVM tests and real-device import/export verification pending. No APK assembled.
+- [ ] Legacy DOCX/XLSX generation and extraction, plus AI summarization, remain separate parity gaps.
