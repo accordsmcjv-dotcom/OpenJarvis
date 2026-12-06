@@ -24,6 +24,7 @@ import com.shivam.assistant.data.TasksStore;
 import com.shivam.assistant.data.FinanceStore;
 import com.shivam.assistant.data.CalendarStore;
 import com.shivam.assistant.data.GoalsStore;
+import com.shivam.assistant.data.FollowUpStore;
 import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.SelfLearningStore;
 import com.shivam.assistant.data.SmartRecallStore;
@@ -51,6 +52,7 @@ public final class MainActivity extends Activity {
     private FinanceStore finance;
     private CalendarStore calendar;
     private GoalsStore goals;
+    private FollowUpStore followUps;
     private String financeFilter="all";
     private DigitalTwinStore digitalTwin;
     private SelfLearningStore selfLearning;
@@ -61,7 +63,7 @@ public final class MainActivity extends Activity {
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Work Organizer","Deep Research","फोनवरील कामे",
-        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा","Time Optimizer / वेळ नियोजन","Night Review / दिवसाचा आढावा","Priority Manager / प्राधान्य",
+        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा","Time Optimizer / वेळ नियोजन","Night Review / दिवसाचा आढावा","Priority Manager / प्राधान्य","Business Follow-ups / व्यावसायिक पाठपुरावा",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
         "Photo Editor","File Manager व Backup","Business व Travel Planner",
         "Workflow Automation","Logs व Diagnostics","Self Health व Daily Briefing"
@@ -69,7 +71,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); followUps=new FollowUpStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -114,7 +116,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -811,7 +813,26 @@ public final class MainActivity extends Activity {
 
 
 
-    private void showPriorityManager(){
+
+    private void showFollowUps(){
+        base("Business Follow-ups • व्यावसायिक पाठपुरावा");
+        root.addView(button("+ संपर्क / पाठपुरावा नोंद",()->followUpDialog()));
+        root.addView(text("ग्राहक, भागीदार किंवा कामाशी संबंधित पुढील कृतींची खाजगी सूची.",12,Color.LTGRAY,false));
+        ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(FollowUpStore.FollowUp f:followUps.list("all",250)){
+            String due=f.dueAt>0?new SimpleDateFormat("dd-MM-yyyy",Locale.getDefault()).format(new Date(f.dueAt)):"तारीख नाही";
+            TextView item=text(f.contact+(f.organization.isEmpty()?"":" • "+f.organization)+"\\n"+f.topic+"\\nपुढील कृती: "+f.nextAction+"\\n"+due+" • "+f.status+(f.notes.isEmpty()?"":"\\n"+f.notes),14,Color.WHITE,false);item.setGravity(Gravity.START);item.setPadding(14,12,14,12);item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));list.addView(item,new LinearLayout.LayoutParams(-1,-2));
+            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(f.contact).setItems(new String[]{"पूर्ण","उत्तराची प्रतीक्षा","पुन्हा उघडा","हटवा"},(d,w)->{if(w<3){followUps.updateStatus(f.id,w==0?"done":w==1?"waiting":"open");showFollowUps();}else new AlertDialog.Builder(this).setMessage("ही नोंद हटवायची?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{followUps.delete(f.id);showFollowUps();}).show();}).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("पाठपुराव्याच्या नोंदी नाहीत.",14,Color.LTGRAY,false));sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private void followUpDialog(){
+        LinearLayout f=new LinearLayout(this);f.setPadding(16,4,16,4);f.setOrientation(LinearLayout.VERTICAL);
+        EditText contact=editor("संपर्क / व्यक्ती",1),org=editor("संस्था / ग्राहक (ऐच्छिक)",1),topic=editor("विषय",1),action=editor("पुढील कृती",2),date=editor("अंतिम तारीख yyyy-MM-dd (ऐच्छिक)",1),notesField=editor("खाजगी संदर्भ नोंदी",2);
+        f.addView(contact);f.addView(org);f.addView(topic);f.addView(action);f.addView(date);f.addView(notesField);
+        new AlertDialog.Builder(this).setTitle("नवीन पाठपुरावा").setView(f).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{try{long due=0;String ds=date.getText().toString().trim();if(!ds.isEmpty())due=new SimpleDateFormat("yyyy-MM-dd",Locale.US).parse(ds).getTime();followUps.create(contact.getText().toString(),org.getText().toString(),topic.getText().toString(),action.getText().toString(),due,notesField.getText().toString());showFollowUps();}catch(Exception ex){Toast.makeText(this,"पाठपुरावा जतन झाला नाही: "+ex.getMessage(),Toast.LENGTH_LONG).show();}}).show();
+    }
+\n    private void showPriorityManager(){
         base("Priority Manager • प्राधान्य");
         root.addView(text("तातडीची व मुदत ओलांडलेली कामे प्रथम दाखवली आहेत.",12,Color.LTGRAY,false));
         long now=System.currentTimeMillis();ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);int shown=0;
@@ -924,6 +945,6 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
+        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(followUps!=null)followUps.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
     }
 }
