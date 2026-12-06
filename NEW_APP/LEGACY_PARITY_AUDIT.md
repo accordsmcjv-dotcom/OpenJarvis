@@ -188,7 +188,7 @@ These remain explicit gaps; the current local equivalents must not be described 
 - Integrated Badnera/Shrirampur weather screen passed Java compilation and JVM tests in run 47674616812; weather-code tests passed in 47674544550. Physical network test pending.
 - Official NTES handoff passed Java compilation and JVM tests in run 47674664196. Direct in-app NTES data integration remains pending.
 - Cost Comparison category tests passed in 47674697510 and integrated screen passed in 47674712167.
-- Expanded Android device telemetry passed Java compilation/JVM tests in 47674759654.
+- Expanded Android device telemetry passed Java compilation/JVM tests in 47674759654; battery temperature, voltage and charging source additions passed in 47674983333.
 - Memory Dashboard passed Java compilation/JVM tests in 47674410659.
 - Document Studio passed Java compilation/JVM tests in 47673911249.
 - Memory conflict review and Cloud Status/Gemini test are newly added; their latest validation runs are still in progress.
