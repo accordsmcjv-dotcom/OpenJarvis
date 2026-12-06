@@ -327,3 +327,12 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added Robolectric tests for create/list/delete, checklist persistence and validation.
 - [ ] Latest-source Java compilation/JVM tests and real-device navigation handoff verification pending. No APK assembled.
 - [ ] Live transit/train schedule and route estimates are not included in this local planner.
+
+
+## Smart Workflow Automation — local template and step lifecycle (2026-12-06)
+- [x] Added private SQLite workflow storage with title, template, step IDs, completion state and timestamps.
+- [x] Added Site Visit, Client Follow-up and Daily Routine templates plus custom workflows.
+- [x] Added a Marathi screen to create workflows, mark steps complete/incomplete and delete workflows.
+- [x] Included workflow storage in encrypted local backup; added Robolectric lifecycle and validation tests.
+- [ ] Latest-source Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
+- [ ] Legacy workflow triggers, timed automation and external integrations are not enabled; this is a local checklist workflow only.
