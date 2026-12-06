@@ -14,6 +14,7 @@ public final class AgentNotification {
         for(AgentStore.Channel channel:store.channels(agentId))
             if("android_notification".equals(channel.type)&&channel.enabled){enabled=true;break;}
         if(!enabled)return;
+        if(!AttentionFilter.shouldDeliver(context,"agent"))return;
         NotificationManager manager=(NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
         if(manager==null)return;
         String channelId="shivam_agent_results";
