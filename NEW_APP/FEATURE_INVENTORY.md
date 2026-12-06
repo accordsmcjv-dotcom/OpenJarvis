@@ -301,3 +301,12 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added JVM tests for pending/completed filtering, 72-hour boundary behavior and the 20-result cap.
 - [x] Read-only and offline; no automatic actions or external data transmission.
 - [ ] Latest-source GitHub Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
+
+
+## Life Context — cross-feature local search (2026-12-06)
+- [x] Recreated the legacy Life Context lookup across private notes, Digital Twin, enabled Self Learning, tasks, pending reminders, site visits and recent SHIVAM Agent messages.
+- [x] Extended results to user-authored Knowledge Graph links.
+- [x] Added a Marathi search screen with 2–100 character validation; all reads remain local and bounded by store result limits.
+- [x] Added JVM tests for case-insensitive matching, Marathi text and invalid query boundaries.
+- [ ] Latest-source Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
+- [ ] Conversation coverage is limited to messages saved under SHIVAM Agents; this does not recreate legacy global chat-history indexing.
