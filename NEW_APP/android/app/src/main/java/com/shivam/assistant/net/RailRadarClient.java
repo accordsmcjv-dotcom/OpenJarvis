@@ -98,9 +98,47 @@ public final class RailRadarClient {
                 b.append("\n");
                 if(i>=59){b.append("… उर्वरित गाड्या वगळल्या.\n");break;}
             }
-        }else{
-            b.append("रेल्वे माहिती\n");
-            b.append(d.toString());
+        }else if("schedule".equals(kind)){
+            JSONObject train=d.optJSONObject("train");
+            if(train!=null){
+                b.append("ट्रेन: ").append(train.optString("number","—")).append(" • ").append(train.optString("name","नाव उपलब्ध नाही"));
+                JSONObject source=train.optJSONObject("source"),destination=train.optJSONObject("destination");
+                if(source!=null&&destination!=null)b.append("\nमार्ग: ").append(source.optString("name",source.optString("code","—"))).append(" ते ").append(destination.optString("name",destination.optString("code","—")));
+                if(train.has("distance"))b.append("\nअंतर: ").append(train.optDouble("distance",0)).append(" किमी");
+                if(train.has("duration"))b.append("\nप्रवास वेळ: ").append(train.optInt("duration",0)/60).append(" तास ").append(train.optInt("duration",0)%60).append(" मिनिटे");
+                if(train.has("totalHalts"))b.append("\nएकूण थांबे: ").append(train.optInt("totalHalts"));
+                JSONArray days=train.optJSONArray("runDays");if(days!=null)b.append("\nधावण्याचे दिवस: ").append(days.join(", "));
+            }
+            b.append("\n\nवेळापत्रकातील थांबे:\n");
+            JSONArray route=d.optJSONArray("route");
+            if(route!=null)for(int i=0;i<route.length();i++){
+                JSONObject stop=route.optJSONObject(i);if(stop==null)continue;
+                JSONObject station=stop.optJSONObject("station");
+                String name=station==null?stop.optString("stationName",stop.optString("stationCode","—")):station.optString("name",station.optString("code","—"));
+                b.append(stop.optInt("sequence",i+1)).append(". ").append(name);
+                if(stop.has("arrival"))b.append(" • आगमन ").append(stop.optString("arrival"));
+                if(stop.has("departure"))b.append(" • प्रस्थान ").append(stop.optString("departure"));
+                if(stop.has("platform"))b.append(" • प्लॅटफॉर्म ").append(stop.optString("platform"));
+                if(stop.has("distance"))b.append(" • ").append(stop.optDouble("distance",0)).append(" किमी");
+                b.append("\n");if(i>=79){b.append("… उर्वरित थांबे वगळले.\n");break;}
+            }
+        }else if("between".equals(kind)){
+            JSONObject from=d.optJSONObject("from"),to=d.optJSONObject("to");
+            b.append("मार्ग: ").append(from==null?"—":from.optString("name",from.optString("code","—")));
+            b.append(" ते ").append(to==null?"—":to.optString("name",to.optString("code","—")));
+            b.append("\nउपलब्ध गाड्या: ").append(d.optInt("count",0)).append("\n\n");
+            JSONArray trains=d.optJSONArray("trains");
+            if(trains!=null)for(int i=0;i<trains.length();i++){
+                JSONObject row=trains.optJSONObject(i);if(row==null)continue;
+                JSONObject train=row.optJSONObject("train"),start=row.optJSONObject("from"),end=row.optJSONObject("to");
+                if(train!=null)b.append(train.optString("number","—")).append(" • ").append(train.optString("name","नाव उपलब्ध नाही"));
+                if(start!=null)b.append("\nप्रस्थान: ").append(start.optString("departure","—"));
+                if(end!=null)b.append(" • आगमन: ").append(end.optString("arrival","—"));
+                if(row.has("duration"))b.append("\nप्रवास वेळ: ").append(row.optInt("duration",0)/60).append(" तास ").append(row.optInt("duration",0)%60).append(" मिनिटे");
+                if(row.has("distance"))b.append(" • अंतर: ").append(row.optDouble("distance",0)).append(" किमी");
+                if(row.has("totalHaltsBetween"))b.append(" • मधले थांबे: ").append(row.optInt("totalHaltsBetween"));
+                b.append("\n\n");if(i>=59){b.append("… उर्वरित गाड्या वगळल्या.\n");break;}
+            }
         }
         String updated=d.optString("_shivamUpdatedAt","");
         if(!updated.isEmpty())b.append("\n\nमाहितीची वेळ: ").append(updated);
