@@ -208,7 +208,7 @@ public final class MainActivity extends Activity {
 
     private void showFileManager() {
         base("File Manager • सुरक्षित फाइल यादी");
-        root.addView(text("फाइल्स Android च्या अधिकृत निवड विंडोद्वारे निवडा. SHIVAM फाइलची प्रत बनवत नाही; फक्त निवडलेल्या फाइलचा प्रवेश-पत्ता खाजगीरीत्या जतन करतो. बॅकअप व पुनर्स्थापना पुढील टप्प्यात जोडत आहोत.",13,Color.LTGRAY,false));
+        root.addView(text("फाइल्स Android च्या अधिकृत निवड विंडोद्वारे निवडा. SHIVAM फाइलची प्रत बनवत नाही; फक्त निवडलेल्या फाइलचा प्रवेश-पत्ता खाजगीरीत्या जतन करतो. पासवर्ड-सुरक्षित स्थानिक Backup/Restore उपलब्ध आहे. API Keys बॅकअपमध्ये नसतात.",13,Color.LTGRAY,false));
         root.addView(button("🔐 सुरक्षित बॅकअप तयार करा",()->backupPasswordDialog(false)));
         root.addView(button("♻️ बॅकअप पुनर्स्थापित करा",()->{
             Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("*/*");pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -254,7 +254,7 @@ public final class MainActivity extends Activity {
         EditText password=editor("किमान ८ अक्षरांचा पासवर्ड",1);
         password.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         new AlertDialog.Builder(this).setTitle(restore?"बॅकअप पासवर्ड":"नवीन बॅकअप पासवर्ड").setMessage("पासवर्ड फक्त या प्रक्रियेसाठी वापरला जाईल. SHIVAM तो जतन करणार नाही.")
-            .setView(password).setNegativeButton("रद्द",null).setPositiveButton("पुढे",(d,w)->{
+            .setView(password).setNegativeButton("रद्द",(d,w)->{if(restore)pendingRestoreUri=null;}).setPositiveButton("पुढे",(d,w)->{
                 String value=password.getText().toString();
                 if(value.length()<8||value.length()>128){Toast.makeText(this,"पासवर्ड ८ ते १२८ अक्षरांचा असावा.",Toast.LENGTH_LONG).show();return;}
                 if(restore){
@@ -321,8 +321,9 @@ public final class MainActivity extends Activity {
                 Toast.makeText(this,"फाइलची नोंद सुरक्षितपणे जतन झाली.",Toast.LENGTH_SHORT).show();
             }catch(Exception e){Toast.makeText(this,"फाइलची कायमची परवानगी मिळाली नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
             showFileManager();
-        } else if(requestCode==REQUEST_CREATE_BACKUP&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
-            writeBackup(data.getData());
+        } else if(requestCode==REQUEST_CREATE_BACKUP){
+            if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)writeBackup(data.getData());
+            else pendingBackupPassword=null;
         } else if(requestCode==REQUEST_RESTORE_BACKUP&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
             pendingRestoreUri=data.getData();backupPasswordDialog(true);
         }
