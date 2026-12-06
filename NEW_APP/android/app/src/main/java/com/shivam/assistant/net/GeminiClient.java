@@ -20,21 +20,31 @@ public final class GeminiClient {
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private GeminiClient(){}
+    public static void validateApiKey(String key) {
+        if(key==null||key.trim().length()<8||key.trim().length()>512)
+            throw new IllegalArgumentException("Gemini API Key अवैध आहे.");
+    }
+    public static void validateChatRequest(String key,String prompt) {
+        validateApiKey(key);
+        if(prompt==null||prompt.trim().isEmpty()||prompt.trim().length()>12000)
+            throw new IllegalArgumentException("प्रश्न रिकामा किंवा १२,००० अक्षरांपेक्षा मोठा आहे.");
+    }
     public static final class Turn {
         public final String role,text;
         public Turn(String role,String text){this.role=role;this.text=text;}
     }
     /** Runs one locally configured agent using its private instructions and recent stored turns. */
     public static void sendAgent(String key,String instructions,List<Turn> history,Result callback) {
+        if(callback==null)return;
         IO.execute(()->{
             HttpURLConnection c=null;
             try {
-                if(key==null||key.trim().isEmpty())throw new Exception("Gemini API Key सेट करा.");
+                validateApiKey(key);
                 if(instructions==null||instructions.trim().length()<10||instructions.length()>4000)throw new Exception("Agent सूचना अवैध आहेत.");
                 if(history==null||history.isEmpty()||history.size()>30)throw new Exception("संवाद इतिहास अवैध आहे.");
                 URL u=new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
                 c=(HttpURLConnection)u.openConnection();c.setRequestMethod("POST");c.setConnectTimeout(15000);c.setReadTimeout(45000);c.setDoOutput(true);
-                c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("x-goog-api-key",key);
+                c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("x-goog-api-key",key.trim());
                 JSONArray contents=new JSONArray();
                 for(Turn turn:history){
                     if(turn==null||(!"user".equals(turn.role)&&!"model".equals(turn.role))||turn.text==null||turn.text.trim().isEmpty())continue;
@@ -60,13 +70,15 @@ public final class GeminiClient {
     }
 
     public static void send(String key,String prompt,Result callback) {
+        if(callback==null)return;
         IO.execute(()->{
             HttpURLConnection c=null;
             try {
+                validateChatRequest(key,prompt);
                 URL u=new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
                 c=(HttpURLConnection)u.openConnection(); c.setRequestMethod("POST");
                 c.setConnectTimeout(15000); c.setReadTimeout(45000); c.setDoOutput(true);
-                c.setRequestProperty("Content-Type","application/json"); c.setRequestProperty("x-goog-api-key",key);
+                c.setRequestProperty("Content-Type","application/json"); c.setRequestProperty("x-goog-api-key",key.trim());
                 JSONObject part=new JSONObject().put("text","तुम्ही SHIVAM आहात. वापरकर्त्याला साध्या, आदरयुक्त मराठीत उत्तर द्या.\n\n"+prompt);
                 JSONObject body=new JSONObject().put("contents",new JSONArray().put(new JSONObject().put("parts",new JSONArray().put(part))));
                 try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}
