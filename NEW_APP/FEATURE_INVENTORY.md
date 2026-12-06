@@ -49,7 +49,8 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Deep Research: dedicated screen, explicit per-search consent, encrypted local Tavily key setting, HTTPS credential submission, query validation, summary/source cards and HTTPS-only source opening; Java compilation and all 5 JVM validation tests pass in GitHub Actions.
 - [ ] Deep Research live Tavily integration (requires user-provided key and configured HTTPS server).
 - [ ] Deep Research real-device screen and source-link verification.
-- [ ] Agents, data sources/connectors, authentication and provider settings
+- [~] Agent Manager legacy UI/API surface audited; backend route implementation still needs locating before safe parity work.
+- [ ] Data sources/connectors, authentication and provider settings
 - [ ] Site management and site reminders
 - [ ] Government schemes
 - [ ] Smart calculator and converter
