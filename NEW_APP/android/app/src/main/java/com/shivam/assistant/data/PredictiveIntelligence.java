@@ -23,7 +23,7 @@ public final class PredictiveIntelligence {
             if(r.dueAt<=0)continue;
             long hours=(r.dueAt-now)/3600000L;
             if(hours<=72)out.add(new Prediction("reminder",r.title,
-                hours<0?"आठवणीची वेळ निघून गेली आहे.":"आठवणीची वेळ पुढील ७२ तासांत आहे.",r.dueAt));
+                r.dueAt<now?"आठवणीची वेळ निघून गेली आहे.":"आठवणीची वेळ पुढील ७२ तासांत आहे.",r.dueAt));
             if(out.size()>=20)return out;
         }
         return out;
