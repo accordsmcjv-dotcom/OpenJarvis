@@ -3,6 +3,8 @@ package com.shivam.assistant;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.provider.OpenableColumns;
+import android.database.Cursor;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
@@ -28,6 +30,7 @@ import com.shivam.assistant.data.FollowUpStore;
 import com.shivam.assistant.data.DecisionMemoryStore;
 import com.shivam.assistant.data.AttentionFilter;
 import com.shivam.assistant.data.PrivacyScanner;
+import com.shivam.assistant.data.FileVaultStore;
 import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.SelfLearningStore;
 import com.shivam.assistant.data.SmartRecallStore;
@@ -64,6 +67,7 @@ public final class MainActivity extends Activity {
     private SmartRecallStore smartRecall;
     private AgentStore agents;
     private CredentialStore credentials;
+    private FileVaultStore fileVault;
     private String taskFilter="pending";
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
@@ -76,7 +80,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); followUps=new FollowUpStore(this); decisions=new DecisionMemoryStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); followUps=new FollowUpStore(this); decisions=new DecisionMemoryStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this); fileVault=new FileVaultStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -121,7 +125,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -191,6 +195,78 @@ public final class MainActivity extends Activity {
         scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("पुन्हा तपासा",()->showPrivacyScan()));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
+    private static final int REQUEST_PICK_FILE=8102;
+
+    private void showFileManager() {
+        base("File Manager • सुरक्षित फाइल यादी");
+        root.addView(text("फाइल्स Android च्या अधिकृत निवड विंडोद्वारे निवडा. SHIVAM फाइलची प्रत बनवत नाही; फक्त निवडलेल्या फाइलचा प्रवेश-पत्ता खाजगीरीत्या जतन करतो.",13,Color.LTGRAY,false));
+        root.addView(button("+ फोनमधून फाइल निवडा",()->{
+            Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            pick.setType("*/*");
+            pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            try { startActivityForResult(pick,REQUEST_PICK_FILE); }
+            catch(Exception e){Toast.makeText(this,"फाइल निवड विंडो उघडता आली नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        }));
+        List<String> uris=fileVault.list();
+        root.addView(text("जतन केलेल्या फाइल्स: "+uris.size(),15,Color.rgb(125,231,255),true));
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(String raw:uris){
+            Uri uri=Uri.parse(raw);String name=displayFileName(uri);String meta=fileMetadata(uri);
+            TextView item=text(name+"\\n"+meta+"\\n"+raw,13,Color.WHITE,false);
+            item.setGravity(Gravity.START);item.setPadding(14,12,14,12);
+            item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);list.addView(item,lp);
+            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(name)
+                .setItems(new String[]{"फाइल उघडा","यादीतून काढा"},(d,w)->{
+                    if(w==0)openVaultFile(uri);
+                    else new AlertDialog.Builder(this).setMessage("फक्त SHIVAM च्या यादीतून काढायचे? मूळ फाइल हटवली जाणार नाही.")
+                        .setNegativeButton("रद्द",null).setPositiveButton("काढा",(x,y)->{
+                            fileVault.remove(raw);
+                            try{getContentResolver().releasePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+                            showFileManager();
+                        }).show();
+                }).show());
+        }
+        if(uris.isEmpty())list.addView(text("अजून फाइल निवडलेली नाही.",14,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
+    private String displayFileName(Uri uri) {
+        try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
+            if(c!=null&&c.moveToFirst()){int i=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(i>=0)return c.getString(i);}
+        }catch(Exception ignored){}
+        return uri.getLastPathSegment()==null?"नाव नसलेली फाइल":uri.getLastPathSegment();
+    }
+    private String fileMetadata(Uri uri) {
+        String type="प्रकार अज्ञात",size="आकार अज्ञात";
+        try{String t=getContentResolver().getType(uri);if(t!=null)type=t;}catch(Exception ignored){}
+        try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.SIZE},null,null,null)){
+            if(c!=null&&c.moveToFirst()){int i=c.getColumnIndex(OpenableColumns.SIZE);if(i>=0&&!c.isNull(i)){long n=c.getLong(i);size=n<1024?n+" B":n<1048576?(n/1024)+" KB":String.format(Locale.getDefault(),"%.1f MB",n/1048576.0);}}
+        }catch(Exception ignored){}
+        return type+" • "+size;
+    }
+    private void openVaultFile(Uri uri) {
+        try{
+            Intent view=new Intent(Intent.ACTION_VIEW);view.setDataAndType(uri,getContentResolver().getType(uri));
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(view);
+        }catch(Exception e){Toast.makeText(this,"फाइल उघडता आली नाही. परवानगी किंवा संबंधित अॅप तपासा.",Toast.LENGTH_LONG).show();}
+    }
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQUEST_PICK_FILE&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            Uri uri=data.getData();
+            try{
+                int flags=data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION;
+                getContentResolver().takePersistableUriPermission(uri,flags);
+                fileVault.add(uri.toString());
+                Toast.makeText(this,"फाइलची नोंद सुरक्षितपणे जतन झाली.",Toast.LENGTH_SHORT).show();
+            }catch(Exception e){Toast.makeText(this,"फाइलची कायमची परवानगी मिळाली नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+            showFileManager();
+        }
     }
 
     private void showInfo(String module) {
