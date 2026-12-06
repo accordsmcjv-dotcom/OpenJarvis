@@ -21,6 +21,7 @@ import android.widget.Toast;
 import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
 import com.shivam.assistant.data.TasksStore;
+import com.shivam.assistant.data.FinanceStore;
 import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.SelfLearningStore;
 import com.shivam.assistant.data.SmartRecallStore;
@@ -45,6 +46,8 @@ public final class MainActivity extends Activity {
     private NotesStore notes;
     private ReminderStore reminders;
     private TasksStore tasks;
+    private FinanceStore finance;
+    private String financeFilter="all";
     private DigitalTwinStore digitalTwin;
     private SelfLearningStore selfLearning;
     private SmartRecallStore smartRecall;
@@ -54,7 +57,7 @@ public final class MainActivity extends Activity {
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Work Organizer","Deep Research","फोनवरील कामे",
-        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources",
+        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
         "Photo Editor","File Manager व Backup","Business व Travel Planner",
         "Workflow Automation","Logs व Diagnostics","Self Health व Daily Briefing"
@@ -62,7 +65,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -104,7 +107,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -723,6 +726,52 @@ public final class MainActivity extends Activity {
         root.addView(button("सुविधा सूची",()->showModules()));
     }
 
+
+    private void showFinance() {
+        base("आर्थिक व्यवस्थापन • Finance");
+        FinanceStore.Summary s=finance.summary();
+        TextView summary=text("एकूण नोंदी: "+s.count+"\nउत्पन्न: ₹"+money(s.income)+"\nखर्च: ₹"+money(s.expense)+"\nशिल्लक: ₹"+money(s.balance),16,Color.WHITE,true);
+        summary.setPadding(14,16,14,16);summary.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+        root.addView(summary,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(button("+ उत्पन्न / खर्च नोंदवा",()->financeDialog(null)));
+        LinearLayout filters=new LinearLayout(this);filters.setOrientation(LinearLayout.HORIZONTAL);
+        filters.addView(button("सर्व",()->{financeFilter="all";showFinance();}),new LinearLayout.LayoutParams(0,48,1));
+        filters.addView(button("उत्पन्न",()->{financeFilter="income";showFinance();}),new LinearLayout.LayoutParams(0,48,1));
+        filters.addView(button("खर्च",()->{financeFilter="expense";showFinance();}),new LinearLayout.LayoutParams(0,48,1));
+        root.addView(filters);
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(FinanceStore.Entry e:finance.list(financeFilter,1000)){
+            String kind="income".equals(e.type)?"उत्पन्न":"खर्च";
+            TextView card=text(kind+" • ₹"+money(e.amount)+"\n"+e.category+" • "+e.date+"\n"+e.note,14,"income".equals(e.type)?Color.rgb(120,235,170):Color.rgb(255,174,150),true);
+            card.setGravity(Gravity.START);card.setPadding(14,12,14,12);card.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);list.addView(card,lp);
+            card.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("आर्थिक नोंद").setItems(new String[]{"बदल करा","हटवा"},(d,w)->{
+                if(w==0)financeDialog(e);else new AlertDialog.Builder(this).setMessage("ही नोंद हटवायची?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{finance.delete(e.id);showFinance();}).show();
+            }).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("अजून आर्थिक नोंदी नाहीत.",14,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private String money(double value){return String.format(Locale.US,"%.2f",value);}
+    private void financeDialog(FinanceStore.Entry old){
+        LinearLayout form=new LinearLayout(this);form.setPadding(20,4,20,4);form.setOrientation(LinearLayout.VERTICAL);
+        Spinner type=new Spinner(this);ArrayAdapter<String> types=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"उत्पन्न","खर्च"});type.setAdapter(types);
+        EditText amount=editor("रक्कम (₹)",1),category=editor("वर्ग (उदा. पगार, अन्न, प्रवास)",1),note=editor("नोंद (ऐच्छिक)",2),date=editor("तारीख yyyy-MM-dd",1);
+        date.setText(new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date()));
+        if(old!=null){type.setSelection("income".equals(old.type)?0:1);amount.setText(money(old.amount));category.setText(old.category);note.setText(old.note);date.setText(old.date);}
+        form.addView(type);form.addView(amount);form.addView(category);form.addView(note);form.addView(date);
+        new AlertDialog.Builder(this).setTitle(old==null?"नवीन आर्थिक नोंद":"आर्थिक नोंद बदला").setView(form).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
+            try{
+                String kind=type.getSelectedItemPosition()==0?"income":"expense";
+                double value=Double.parseDouble(amount.getText().toString().trim());
+                if(old==null)finance.create(kind,value,category.getText().toString(),note.getText().toString(),date.getText().toString());
+                else finance.update(old.id,kind,value,category.getText().toString(),note.getText().toString(),date.getText().toString());
+                showFinance();
+            }catch(Exception e){Toast.makeText(this,"नोंद जतन झाली नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        }).show();
+    }
+
     private void showSettings() {
         base("खाजगी जोडणी व सुरक्षितता");
         TextView warning=text("API Keys या फक्त या नवीन अॅपमध्ये तुम्ही स्वतः भरायच्या आहेत. त्या Android Keystore वापरून कूटबद्ध साठवल्या जातात. जुन्या अॅपमधील Keys आपोआप कॉपी होत नाहीत.",13,Color.LTGRAY,false);
@@ -749,6 +798,6 @@ public final class MainActivity extends Activity {
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
     @Override protected void onDestroy() {
-        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
+        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
     }
 }
