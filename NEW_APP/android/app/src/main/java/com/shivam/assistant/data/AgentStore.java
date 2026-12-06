@@ -64,9 +64,11 @@ public final class AgentStore extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE messages(id INTEGER PRIMARY KEY AUTOINCREMENT,agent_id INTEGER NOT NULL,role TEXT NOT NULL CHECK(role IN ('user','model')),content TEXT NOT NULL,created_at INTEGER NOT NULL,FOREIGN KEY(agent_id) REFERENCES agents(id) ON DELETE CASCADE)");
         db.execSQL("CREATE INDEX agent_messages_idx ON messages(agent_id,created_at DESC)");
         createTaskAndRunTables(db);
+        createAgentExtras(db);
     }
     @Override public void onUpgrade(SQLiteDatabase db,int oldVersion,int newVersion) {
         if(oldVersion<2) createTaskAndRunTables(db);
+        if(oldVersion<3) createAgentExtras(db);
     }
     private static void createTaskAndRunTables(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE IF NOT EXISTS agent_tasks(id INTEGER PRIMARY KEY AUTOINCREMENT,agent_id INTEGER NOT NULL,description TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','active','completed','failed')),created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL)");
