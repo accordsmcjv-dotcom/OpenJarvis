@@ -1615,10 +1615,11 @@ public final class MainActivity extends Activity {
         String key;
         try{key=credentials.get("railradar_api_key");}catch(Exception e){key="";}
         if(key==null||key.trim().isEmpty()){output.setText("आधी RailRadar API Key जतन करा.");return;}
+        final String apiKey=key;
         output.setText("रेल्वे माहिती मिळवत आहे…");
         new Thread(()->{
             try{
-                org.json.JSONObject data=com.shivam.assistant.net.RailRadarClient.fetch(key,kind,trainNumber,fromCode,toCode);
+                org.json.JSONObject data=com.shivam.assistant.net.RailRadarClient.fetch(apiKey,kind,trainNumber,fromCode,toCode);
                 String rendered=com.shivam.assistant.net.RailRadarClient.toMarathiSummary(kind,data);
                 runOnUiThread(()->output.setText(rendered));
             }catch(Exception e){runOnUiThread(()->output.setText("माहिती मिळाली नाही: "+e.getMessage()+"\\nAPI Key, इंटरनेट आणि RailRadar quota तपासा."));}
