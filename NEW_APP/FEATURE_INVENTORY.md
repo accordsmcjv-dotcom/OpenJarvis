@@ -392,3 +392,9 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added Marathi comparison screen with totals, record counts and manual refresh.
 - [x] Excludes income and does not connect to bank accounts; added Robolectric aggregation test.
 - [ ] Latest-source Java compilation/JVM tests and device UI verification pending. No APK assembled.
+
+
+## Expanded device telemetry (2026-12-06)
+- [x] Self Health diagnostics now reports current time, network transport, ringer mode, wired/Bluetooth/USB headset presence, screen interactive state, keyguard lock state, Android thermal status (API 29+) and DND policy access.
+- [x] All readings are local Android system APIs; no additional broad device permission or network upload was added.
+- [ ] Latest-source Java compilation and physical-device verification pending. No APK assembled.
