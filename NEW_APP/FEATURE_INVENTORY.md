@@ -211,5 +211,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a bounded arithmetic parser supporting parentheses, unary signs, decimals and standard operator precedence; no scripting engine or code execution.
 - [x] Connected the calculator feature tile to an interactive Marathi UI with calculate and clear actions.
 - [x] Added JVM tests for precedence, parentheses, unary signs, decimal division, division by zero, malformed/trailing input and input length limits.
-- [ ] Latest GitHub compile/JVM test run pending. Unit converter remains a separate implementation; this does not mark Smart Converter complete.
+- [~] Smart Calculator UI and parser are implemented; GitHub compile/JVM test verification is pending.
 - [ ] Real-device UI verification pending. No APK assembled.
+
+## Smart Converter — initial offline implementation (2026-12-06)
+- [x] Added conversions for length, mass, time and temperature, including Fahrenheit/Celsius/Kelvin.
+- [x] Connected the feature tile to a Marathi conversion screen with numeric value and From/To unit fields.
+- [x] Added tests for common conversions, equivalent units and invalid/mixed categories.
+- [ ] Latest GitHub compile/JVM tests pending; real-device UI verification pending. No APK assembled.
