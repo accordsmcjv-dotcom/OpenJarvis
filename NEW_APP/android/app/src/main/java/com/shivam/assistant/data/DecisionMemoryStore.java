@@ -39,7 +39,8 @@ public final class DecisionMemoryStore extends SQLiteOpenHelper {
         int n=Math.max(1,Math.min(500,limit));ArrayList<Decision> out=new ArrayList<>();String q=safe(query);
         String where=null;String[] args=null;
         if(!q.isEmpty()){where="title LIKE ? OR context LIKE ? OR options LIKE ? OR chosen LIKE ? OR rationale LIKE ? OR outcome LIKE ?";String p="%"+q+"%";args=new String[]{p,p,p,p,p,p};}
-        String sql="SELECT id,title,context,options,chosen,rationale,outcome,review_at,created_at,updated_at FROM decisions"+(where==null?"":" WHERE "+where)+" ORDER BY CASE WHEN review_at>0 THEN review_at ELSE 9223372036854775807 END ASC,updated_at DESC LIMIT ?"; String[] rawArgs=new String[(args==null?0:args.length)+1]; if(args!=null)System.arraycopy(args,0,rawArgs,0,args.length);rawArgs[rawArgs.length-1]=String.valueOf(n);\n        try(Cursor c=getReadableDatabase().rawQuery(sql,rawArgs)){
+        String sql="SELECT id,title,context,options,chosen,rationale,outcome,review_at,created_at,updated_at FROM decisions"+(where==null?"":" WHERE "+where)+" ORDER BY CASE WHEN review_at>0 THEN review_at ELSE 9223372036854775807 END ASC,updated_at DESC LIMIT ?"; String[] rawArgs=new String[(args==null?0:args.length)+1]; if(args!=null)System.arraycopy(args,0,rawArgs,0,args.length);rawArgs[rawArgs.length-1]=String.valueOf(n);
+        try(Cursor c=getReadableDatabase().rawQuery(sql,rawArgs)){
             while(c.moveToNext())out.add(new Decision(c.getLong(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getLong(7),c.getLong(8),c.getLong(9)));
         }return out;
     }
