@@ -9,6 +9,13 @@ import android.database.sqlite.SQLiteOpenHelper;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -20,6 +27,8 @@ import android.widget.TextView;
 import android.widget.Spinner;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
+import android.widget.ImageView;
+import android.widget.SeekBar;
 import android.widget.Toast;
 import android.text.TextWatcher;
 import android.text.Editable;
@@ -96,6 +105,12 @@ public final class MainActivity extends Activity {
     private FileVaultStore fileVault;
     private Uri pendingRestoreUri;
     private String pendingBackupPassword;
+    private static final int REQUEST_PICK_PHOTO=2301, REQUEST_SAVE_PHOTO=2302;
+    private Bitmap photoOriginal,photoRendered;
+    private ImageView photoPreview;
+    private int photoBrightness=100,photoContrast=100,photoSaturation=100,photoRotation=0;
+    private boolean photoFlip=false;
+    private String photoOverlayText="";
     private String taskFilter="pending";
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
@@ -153,7 +168,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Life Context"))showLifeContext(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Smart Actions"))showSmartActions(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Travel Planner"))showTravelPlanner(); else if(name.contains("Workflow Automation"))showWorkflowAutomation(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Life Context"))showLifeContext(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Smart Actions"))showSmartActions(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Travel Planner"))showTravelPlanner(); else if(name.contains("Workflow Automation"))showWorkflowAutomation(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Photo Editor"))showPhotoEditor(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -333,7 +348,19 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
-        if(requestCode==REQUEST_PICK_FILE&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+        if(requestCode==REQUEST_PICK_PHOTO&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            try{
+                Bitmap loaded=readPhoto(data.getData());if(loaded==null)throw new IllegalArgumentException("फोटो वाचता आला नाही.");
+                if(photoOriginal!=null&&!photoOriginal.isRecycled())photoOriginal.recycle();
+                if(photoRendered!=null&&photoRendered!=photoOriginal&&!photoRendered.isRecycled())photoRendered.recycle();
+                photoOriginal=loaded;photoRendered=null;photoBrightness=100;photoContrast=100;photoSaturation=100;photoRotation=0;photoFlip=false;photoOverlayText="";showPhotoEditor();
+            }catch(Exception e){Toast.makeText(this,"फोटो उघडता आला नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        } else if(requestCode==REQUEST_SAVE_PHOTO&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            try(OutputStream out=getContentResolver().openOutputStream(data.getData())){
+                renderPhoto();if(photoRendered==null||out==null||!photoRendered.compress(Bitmap.CompressFormat.JPEG,92,out))throw new IllegalStateException("फोटो लिहिता आला नाही.");
+                Toast.makeText(this,"संपादित फोटो नवीन फाइलमध्ये जतन झाला. मूळ फोटो सुरक्षित आहे.",Toast.LENGTH_LONG).show();
+            }catch(Exception e){Toast.makeText(this,"फोटो जतन झाला नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        } else if(requestCode==REQUEST_PICK_FILE&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
             Uri uri=data.getData();
             try{
                 int flags=data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION;
@@ -1409,6 +1436,67 @@ public final class MainActivity extends Activity {
             }catch(Exception ex){answer.setText("रूपांतर झाले नाही");Toast.makeText(this,"मूल्य किंवा एकक तपासा.",Toast.LENGTH_LONG).show();}
         }));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
+    private void showPhotoEditor(){
+        base("Photo Editor • फोटो संपादन");
+        root.addView(text("मूळ फोटोतील चेहरा आणि ओळख पुन्हा तयार किंवा बदलली जात नाही. येथे फक्त संपूर्ण फोटोवर brightness, contrast, saturation, rotation, flip आणि तुमचा मजकूर लागू होतो. AI face retouch किंवा face regeneration नाही.",12,Color.LTGRAY,false));
+        root.addView(button("फोटो निवडा",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.setType("image/*");pick.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(pick,REQUEST_PICK_PHOTO);}));
+        if(photoOriginal==null){root.addView(text("संपादन सुरू करण्यासाठी फोनमधून फोटो निवडा. मूळ फाइल बदलली जाणार नाही.",14,Color.WHITE,false));root.addView(button("मुख्य स्क्रीन",()->buildHome()));return;}
+        photoPreview=new ImageView(this);photoPreview.setAdjustViewBounds(true);photoPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);photoPreview.setImageBitmap(photoRendered==null?photoOriginal:photoRendered);
+        LinearLayout.LayoutParams imageLp=new LinearLayout.LayoutParams(-1,0,1);imageLp.setMargins(0,8,0,8);root.addView(photoPreview,imageLp);
+        addPhotoSlider("Brightness",photoBrightness,value->{photoBrightness=value;renderPhoto();});
+        addPhotoSlider("Contrast",photoContrast,value->{photoContrast=value;renderPhoto();});
+        addPhotoSlider("Saturation",photoSaturation,value->{photoSaturation=value;renderPhoto();});
+        EditText overlay=editor("फोटोवर लिहायचा मजकूर (ऐच्छिक)",1);overlay.setText(photoOverlayText);root.addView(overlay);
+        overlay.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){photoOverlayText=s.toString();renderPhoto();}public void afterTextChanged(Editable e){}});
+        LinearLayout actions=new LinearLayout(this);actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.addView(button("↻ फिरवा",()->{photoRotation=(photoRotation+90)%360;renderPhoto();}),new LinearLayout.LayoutParams(0,48,1));
+        actions.addView(button("Flip",()->{photoFlip=!photoFlip;renderPhoto();}),new LinearLayout.LayoutParams(0,48,1));
+        actions.addView(button("Reset",()->{photoBrightness=100;photoContrast=100;photoSaturation=100;photoRotation=0;photoFlip=false;photoOverlayText="";showPhotoEditor();}),new LinearLayout.LayoutParams(0,48,1));
+        root.addView(actions);
+        root.addView(button("संपादित फोटो जतन करा",()->{
+            try{renderPhoto();Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT);save.addCategory(Intent.CATEGORY_OPENABLE);save.setType("image/jpeg");save.putExtra(Intent.EXTRA_TITLE,"SHIVAM_edited_photo.jpg");startActivityForResult(save,REQUEST_SAVE_PHOTO);}
+            catch(Exception e){Toast.makeText(this,"फोटो जतन करता आला नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        }));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private interface PhotoValueChanged{void changed(int value);}
+    private void addPhotoSlider(String name,int current,PhotoValueChanged changed){
+        TextView label=text(name+" • "+current+"%",12,Color.LTGRAY,false);root.addView(label);
+        SeekBar bar=new SeekBar(this);bar.setMax(150);bar.setProgress(Math.max(0,Math.min(150,current)));root.addView(bar);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar seek,int value,boolean fromUser){label.setText(name+" • "+value+"%");if(fromUser)changed.changed(value);}
+            public void onStartTrackingTouch(SeekBar seek){}
+            public void onStopTrackingTouch(SeekBar seek){}
+        });
+    }
+    private void renderPhoto(){
+        if(photoOriginal==null)return;
+        try{
+            ColorMatrix saturation=new ColorMatrix();saturation.setSaturation(photoSaturation/100f);
+            float contrast=photoContrast/100f,offset=128f*(1f-contrast)+(photoBrightness-100)*2.55f;
+            ColorMatrix tone=new ColorMatrix(new float[]{contrast,0,0,0,offset,0,contrast,0,0,offset,0,0,contrast,0,offset,0,0,0,1,0});
+            saturation.postConcat(tone);
+            Bitmap filtered=Bitmap.createBitmap(photoOriginal.getWidth(),photoOriginal.getHeight(),Bitmap.Config.ARGB_8888);
+            Canvas canvas=new Canvas(filtered);Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);paint.setColorFilter(new ColorMatrixColorFilter(saturation));canvas.drawBitmap(photoOriginal,0,0,paint);
+            Matrix matrix=new Matrix();if(photoRotation!=0)matrix.postRotate(photoRotation);if(photoFlip)matrix.postScale(-1,1);
+            Bitmap transformed=(photoRotation!=0||photoFlip)?Bitmap.createBitmap(filtered,0,0,filtered.getWidth(),filtered.getHeight(),matrix,true):filtered;
+            if(transformed!=filtered)filtered.recycle();
+            if(!photoOverlayText.trim().isEmpty()){
+                Canvas textCanvas=new Canvas(transformed);Paint textPaint=new Paint(Paint.ANTI_ALIAS_FLAG);textPaint.setColor(Color.WHITE);textPaint.setTextSize(Math.max(24,transformed.getWidth()/22f));textPaint.setShadowLayer(4,2,2,Color.BLACK);
+                textCanvas.drawText(photoOverlayText.trim(),24,transformed.getHeight()-32,textPaint);
+            }
+            if(photoRendered!=null&&photoRendered!=photoOriginal&&!photoRendered.isRecycled())photoRendered.recycle();
+            photoRendered=transformed;if(photoPreview!=null)photoPreview.setImageBitmap(photoRendered);
+        }catch(Exception e){Toast.makeText(this,"पूर्वदृश्य तयार करता आले नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+    }
+    private Bitmap readPhoto(Uri uri)throws Exception{
+        BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;
+        try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,bounds);}
+        int sample=1;while(bounds.outWidth/sample>2048||bounds.outHeight/sample>2048)sample*=2;
+        BitmapFactory.Options options=new BitmapFactory.Options();options.inSampleSize=sample;
+        try(InputStream in=getContentResolver().openInputStream(uri)){return BitmapFactory.decodeStream(in,null,options);}
     }
 
     private void showSmartCalculator(){
