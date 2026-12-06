@@ -59,7 +59,7 @@ public final class MainActivity extends Activity {
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Work Organizer","Deep Research","फोनवरील कामे",
-        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम",
+        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
         "Photo Editor","File Manager व Backup","Business व Travel Planner",
         "Workflow Automation","Logs व Diagnostics","Self Health व Daily Briefing"
@@ -98,7 +98,7 @@ public final class MainActivity extends Activity {
             new LinearLayout.LayoutParams(-1,66));
         root.addView(button("SHIVAM शी संवाद",()->showChat()),new LinearLayout.LayoutParams(-1,52));
         root.addView(button("सर्व सुविधा",()->showModules()),new LinearLayout.LayoutParams(-1,52));
-        root.addView(button("नोंदी उघडा",()->showNotes()),new LinearLayout.LayoutParams(-1,48));
+        root.addView(button("झटपट नोंद",()->showQuickCapture()),new LinearLayout.LayoutParams(-1,48));\n        root.addView(button("नोंदी उघडा",()->showNotes()),new LinearLayout.LayoutParams(-1,48));
         root.addView(button("आठवणी उघडा",()->showReminders()),new LinearLayout.LayoutParams(-1,48));
         root.addView(button("खाजगी API सेटिंग्ज",()->showSettings()),new LinearLayout.LayoutParams(-1,48));
     }
@@ -109,7 +109,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -800,7 +800,17 @@ public final class MainActivity extends Activity {
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
 
-    private void showCalendar(){
+
+    private void showQuickCapture(){
+        base("Quick Capture • झटपट नोंद");
+        EditText capture=editor("विचार, काम किंवा आठवण लगेच लिहा…",5);capture.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(capture,new LinearLayout.LayoutParams(-1,150));
+        root.addView(button("खाजगी नोंदीत त्वरित जतन",()->{try{String value=capture.getText().toString().trim();if(value.isEmpty())throw new IllegalArgumentException("नोंद रिकामी आहे.");String stamp=new SimpleDateFormat("dd-MM-yyyy HH:mm",Locale.getDefault()).format(new Date());notes.create("Quick Capture • "+stamp,value);capture.setText("");Toast.makeText(this,"झटपट नोंद जतन झाली.",Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}}));
+        root.addView(text("अलीकडील झटपट नोंदी",14,Color.rgb(93,220,255),true));
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(NotesStore.Note n:notes.search("Quick Capture •",100)){TextView t=text(n.title+"\\n"+n.content,13,Color.WHITE,false);t.setGravity(Gravity.START);t.setPadding(12,10,12,10);t.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));list.addView(t,new LinearLayout.LayoutParams(-1,-2));}
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+\n    private void showCalendar(){
         base("Calendar • कार्यक्रम व दिनदर्शिका");
         root.addView(button("+ कार्यक्रम नोंदवा",()->calendarDialog(null)));
         long now=System.currentTimeMillis();
