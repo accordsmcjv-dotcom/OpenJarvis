@@ -22,6 +22,7 @@ import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
 import com.shivam.assistant.data.TasksStore;
 import com.shivam.assistant.data.FinanceStore;
+import com.shivam.assistant.data.CalendarStore;
 import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.SelfLearningStore;
 import com.shivam.assistant.data.SmartRecallStore;
@@ -47,6 +48,7 @@ public final class MainActivity extends Activity {
     private ReminderStore reminders;
     private TasksStore tasks;
     private FinanceStore finance;
+    private CalendarStore calendar;
     private String financeFilter="all";
     private DigitalTwinStore digitalTwin;
     private SelfLearningStore selfLearning;
@@ -57,7 +59,7 @@ public final class MainActivity extends Activity {
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Work Organizer","Deep Research","फोनवरील कामे",
-        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी",
+        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
         "Photo Editor","File Manager व Backup","Business व Travel Planner",
         "Workflow Automation","Logs व Diagnostics","Self Health व Daily Briefing"
@@ -65,7 +67,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -107,7 +109,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -797,7 +799,35 @@ public final class MainActivity extends Activity {
         }));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
-    @Override protected void onDestroy() {
-        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
+
+    private void showCalendar(){
+        base("Calendar • कार्यक्रम व दिनदर्शिका");
+        root.addView(button("+ कार्यक्रम नोंदवा",()->calendarDialog(null)));
+        long now=System.currentTimeMillis();
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(CalendarStore.Event e:calendar.list(now-86400000L,now+365L*86400000L,300)){
+            String time=new SimpleDateFormat("dd-MM-yyyy HH:mm",Locale.getDefault()).format(new Date(e.startAt));
+            String end=new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(e.endAt));
+            TextView item=text(e.title+"\\n"+time+" – "+end+"\\n"+e.location+"\\n"+e.details,14,Color.WHITE,false);item.setGravity(Gravity.START);item.setPadding(14,12,14,12);item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);list.addView(item,lp);
+            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(e.title).setItems(new String[]{"बदल करा","हटवा"},(d,w)->{if(w==0)calendarDialog(e);else new AlertDialog.Builder(this).setMessage("कार्यक्रम हटवायचा?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{calendar.delete(e.id);showCalendar();}).show();}).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("आगामी कार्यक्रम नोंदवलेले नाहीत.",14,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private void calendarDialog(CalendarStore.Event old){
+        LinearLayout f=new LinearLayout(this);f.setPadding(18,4,18,4);f.setOrientation(LinearLayout.VERTICAL);
+        EditText title=editor("कार्यक्रमाचे शीर्षक",1),location=editor("ठिकाण (ऐच्छिक)",1),details=editor("विवरण (ऐच्छिक)",3),start=editor("सुरुवात yyyy-MM-dd HH:mm",1),end=editor("समाप्ती yyyy-MM-dd HH:mm",1);
+        long base=System.currentTimeMillis()+3600000L;SimpleDateFormat fmt=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US);
+        if(old!=null){title.setText(old.title);location.setText(old.location);details.setText(old.details);start.setText(fmt.format(new Date(old.startAt)));end.setText(fmt.format(new Date(old.endAt)));}
+        else{start.setText(fmt.format(new Date(base)));end.setText(fmt.format(new Date(base+3600000L)));}
+        f.addView(title);f.addView(location);f.addView(details);f.addView(start);f.addView(end);
+        new AlertDialog.Builder(this).setTitle(old==null?"नवीन कार्यक्रम":"कार्यक्रम बदला").setView(f).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
+            try{long a=fmt.parse(start.getText().toString()).getTime(),b=fmt.parse(end.getText().toString()).getTime();if(old==null)calendar.create(title.getText().toString(),details.getText().toString(),location.getText().toString(),a,b);else calendar.update(old.id,title.getText().toString(),details.getText().toString(),location.getText().toString(),a,b);showCalendar();}
+            catch(Exception ex){Toast.makeText(this,"कार्यक्रम जतन झाला नाही: "+ex.getMessage(),Toast.LENGTH_LONG).show();}
+        }).show();
+    }
+\n    @Override protected void onDestroy() {
+        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
     }
 }
