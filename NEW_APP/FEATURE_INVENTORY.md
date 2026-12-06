@@ -49,7 +49,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Deep Research: dedicated screen, explicit per-search consent, encrypted local Tavily key setting, HTTPS credential submission, query validation, summary/source cards and HTTPS-only source opening; Java compilation and all 5 JVM validation tests pass in GitHub Actions.
 - [ ] Deep Research live Tavily integration (requires user-provided key and configured HTTPS server).
 - [ ] Deep Research real-device screen and source-link verification.
-- [~] Agent Manager: on-device agent profile CRUD, enable/pause, private conversation history, Gemini-backed agent-specific instructions; Java compilation and all 4 AgentStore Robolectric tests pass in Actions run `47605512643`; full legacy parity (tasks, channels, tool execution, live events, learning logs, traces, budget/scheduling) remains under implementation.
+- [~] Agent Manager: on-device agent profile CRUD, enable/pause, private conversation history, Gemini-backed agent-specific instructions, local task CRUD/status, manually triggered Gemini task runs, and persistent run history; latest compile passed, task/migration JVM tests pending; full legacy parity (tasks, channels, tool execution, live events, learning logs, traces, budget/scheduling) remains under implementation.
 - [ ] Data sources/connectors, authentication and provider settings
 - [ ] Site management and site reminders
 - [ ] Government schemes
@@ -104,3 +104,10 @@ The previous frontend inventory identifies these screen-level modules:
 - Latest Android-source validation run `47605512643` passed both `compileDebugJavaWithJavac` and `testDebugUnitTest`.
 - Agent execution is text-only Gemini conversation. It does not run phone actions, arbitrary tools, channel integrations, background schedules, or autonomous learning.
 - API key remains in encrypted local `CredentialStore`; profile and chat history are stored in app-private SQLite.
+
+
+## Agent task and run history scope
+- Tasks are user-created and stored locally; statuses are pending/active/completed/failed.
+- A manual Run invokes Gemini text generation with the Agent's instructions; output/error and timestamps are stored locally.
+- No autonomous scheduler, external tools, phone actions, channel delivery, or unattended execution is enabled.
+- Database schema v2 adds task/run tables with an additive migration from the prior v1 Agent database.
