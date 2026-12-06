@@ -151,7 +151,7 @@ These five features are no longer missing at the code level. Real-device verific
 
 - Smart Travel Planner now has a private SQLite trip list, origin/destination/date/mode, notes, packing checklist and explicit Google Maps handoff. Source validation passed in runs 47673181579 and 47673228606. Live train schedules, live route estimates and turn-by-turn in-app navigation remain separate gaps.
 - Smart Workflow Automation now has Site Visit, Client Follow-up, Daily Routine and custom checklist workflows with step completion and deletion. Source validation passed in run 47673338903. Background triggers, timed automation and external side effects remain disabled/not implemented.
-- Photo Editor now has local image selection, global brightness/contrast/saturation, rotation, flip, optional text overlay and export to a new JPEG. It does not regenerate or retouch faces and never overwrites the source image. Source validation is pending; advanced crop/layers/selective edits remain gaps.
+- Photo Editor now has local image selection, global brightness/contrast/saturation, rotation, flip, optional text overlay and export to a new JPEG. It does not regenerate or retouch faces and never overwrites the source image. Cumulative Java compilation/JVM validation passed in run 47673911249; physical image import/export verification remains pending. Advanced crop/layers/selective edits remain gaps.
 
 The basic local implementations are no longer absent, but the listed advanced/provider/device capabilities remain open and must not be represented as full parity.
 
