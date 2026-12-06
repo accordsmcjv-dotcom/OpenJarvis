@@ -1,6 +1,7 @@
 package com.shivam.assistant.net;
 
 import org.junit.Test;
+import org.json.JSONObject;
 import static org.junit.Assert.*;
 
 public class RailRadarClientTest {
@@ -24,6 +25,25 @@ public class RailRadarClientTest {
         try{RailRadarClient.validate("railradar-test-key","between",null,"PUNE","pune");fail("Expected distinct stations");}
         catch(IllegalArgumentException expected){assertTrue(expected.getMessage().contains("वेगवेगळी"));}
     }
+    @Test public void formatsScheduleStopsInMarathi() throws Exception {
+        JSONObject data=new JSONObject("{\"train\":{\"number\":\"12919\",\"name\":\"Malwa SF Express\",\"source\":{\"name\":\"Indore\"},\"destination\":{\"name\":\"Katra\"},\"distance\":1639.3,\"duration\":1720,\"totalHalts\":49},\"route\":[{\"sequence\":1,\"station\":{\"name\":\"Indore Jn\"},\"departure\":\"11:50\",\"platform\":\"3\"}]}");
+        String summary=RailRadarClient.toMarathiSummary("schedule",data);
+        assertTrue(summary.contains("वेळापत्रकातील थांबे"));
+        assertTrue(summary.contains("Indore Jn"));
+        assertTrue(summary.contains("प्रस्थान 11:50"));
+        assertFalse(summary.contains("{\"train\""));
+    }
+
+    @Test public void formatsBetweenStationTrainsInMarathi() throws Exception {
+        JSONObject data=new JSONObject("{\"from\":{\"name\":\"Ujjain Jn\"},\"to\":{\"name\":\"Indore Jn\"},\"count\":1,\"trains\":[{\"train\":{\"number\":\"19304\",\"name\":\"Bhopal - Indore Express\"},\"from\":{\"departure\":\"03:05\"},\"to\":{\"arrival\":\"04:45\"},\"distance\":79.4,\"duration\":100,\"totalHaltsBetween\":1}]}");
+        String summary=RailRadarClient.toMarathiSummary("between",data);
+        assertTrue(summary.contains("उपलब्ध गाड्या: 1"));
+        assertTrue(summary.contains("19304"));
+        assertTrue(summary.contains("प्रस्थान: 03:05"));
+        assertTrue(summary.contains("आगमन: 04:45"));
+        assertFalse(summary.contains("{\"from\""));
+    }
+
     @Test public void rejectsUnknownQueryKind(){
         try{RailRadarClient.validate("railradar-test-key","pnr","1234567890",null,null);fail("Expected unknown query");}
         catch(IllegalArgumentException expected){assertTrue(expected.getMessage().contains("अज्ञात"));}
