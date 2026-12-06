@@ -17,6 +17,7 @@ import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
 import com.shivam.assistant.data.TasksStore;
 import com.shivam.assistant.data.DigitalTwinStore;
+import com.shivam.assistant.data.SelfLearningStore;
 import com.shivam.assistant.data.ReminderScheduler;
 import com.shivam.assistant.security.CredentialStore;
 import com.shivam.assistant.net.GeminiClient;
@@ -30,6 +31,7 @@ public final class MainActivity extends Activity {
     private ReminderStore reminders;
     private TasksStore tasks;
     private DigitalTwinStore digitalTwin;
+    private SelfLearningStore selfLearning;
     private CredentialStore credentials;
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
@@ -42,7 +44,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); digitalTwin=new DigitalTwinStore(this); credentials=new CredentialStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); credentials=new CredentialStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -191,42 +193,62 @@ public final class MainActivity extends Activity {
 
     private void showDigitalTwin() {
         base("Digital Twin • वैयक्तिक माहिती");
-        TextView privacy=text("तुम्ही स्वतः जोडलेली माहिती फक्त या फोनमध्ये ऑफलाइन साठवली जाते. कोणताही स्वयंचलित अंदाज किंवा क्लाउड पाठवणी नाही.",13,Color.LTGRAY,false);
+        TextView privacy=text("प्रोफाइल माहिती या फोनमध्ये ऑफलाइन साठवली जाते. Self Learning स्वतंत्रपणे, तुमच्या स्पष्ट संमतीनंतरच सुरू होते.",13,Color.LTGRAY,false);
         privacy.setPadding(8,8,8,8); root.addView(privacy,new LinearLayout.LayoutParams(-1,76));
-        root.addView(text("जतन केलेल्या नोंदी: "+digitalTwin.count(),13,Color.rgb(135,225,255),true),new LinearLayout.LayoutParams(-1,36));
-        root.addView(button("+ नवीन माहिती जोडा",()->digitalTwinDialog(null,null,null,null)));
+        root.addView(text("वैयक्तिक प्रोफाइल • "+digitalTwin.count()+" नोंदी",13,Color.rgb(135,225,255),true),new LinearLayout.LayoutParams(-1,36));
+        root.addView(button("+ प्रोफाइल माहिती जोडा",()->digitalTwinDialog(null,null,null,null)));
         ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
         for(DigitalTwinStore.Entry entry:digitalTwin.list(300)) {
             TextView item=text(entry.category+" • "+entry.title+"\n"+entry.details,14,Color.WHITE,false);
             item.setGravity(Gravity.START); item.setPadding(14,12,14,12); item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2); p.setMargins(0,5,0,5); list.addView(item,p);
-            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(entry.title)
-                .setItems(new String[]{"बदल करा","हटवा"},(d,w)->{
-                    if(w==0)digitalTwinDialog(entry.id,entry.category,entry.title,entry.details);
-                    else new AlertDialog.Builder(this).setMessage("ही माहिती हटवायची?").setNegativeButton("नाही",null)
-                        .setPositiveButton("हो",(x,y)->{digitalTwin.delete(entry.id);showDigitalTwin();}).show();
-                }).show());
+            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(entry.title).setItems(new String[]{"बदल करा","हटवा"},(d,w)->{
+                if(w==0)digitalTwinDialog(entry.id,entry.category,entry.title,entry.details);
+                else new AlertDialog.Builder(this).setMessage("ही माहिती हटवायची?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{digitalTwin.delete(entry.id);showDigitalTwin();}).show();
+            }).show());
         }
-        if(list.getChildCount()==0)list.addView(text("अद्याप वैयक्तिक माहिती जोडलेली नाही.",14,Color.LTGRAY,false));
+        if(list.getChildCount()==0)list.addView(text("प्रोफाइलमध्ये अजून माहिती नाही.",14,Color.LTGRAY,false));
         scroll.addView(list); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        boolean enabled=selfLearning.isEnabled();
+        root.addView(text("Self Learning • "+(enabled?"सुरू आहे":"बंद आहे"),15,enabled?Color.rgb(100,230,170):Color.LTGRAY,true),new LinearLayout.LayoutParams(-1,38));
+        root.addView(button(enabled?"Self Learning बंद करा":"Self Learning सुरू करा",()->{
+            if(selfLearning.isEnabled()) new AlertDialog.Builder(this).setTitle("Self Learning बंद करायचे?")
+                .setMessage("बंद केल्यावर Self Learning मधील सर्व शिकवलेल्या नोंदी हटतील. प्रोफाइलमधील नोंदी कायम राहतील.")
+                .setNegativeButton("रद्द",null).setPositiveButton("बंद करा",(d,w)->{selfLearning.setEnabled(false);showDigitalTwin();}).show();
+            else new AlertDialog.Builder(this).setTitle("Self Learning साठी स्पष्ट संमती")
+                .setMessage("तुम्ही स्वतः निवडून दिलेल्या आवडी, दिनक्रम आणि कामाच्या पद्धती या फोनमध्ये ऑफलाइन जतन होतील. संवेदनशील माहिती जतन करू नये. कधीही बंद करून शिकवलेल्या नोंदी हटवू शकता. सुरू करायचे?")
+                .setNegativeButton("नको",null).setPositiveButton("मी संमती देतो/देते",(d,w)->{selfLearning.setEnabled(true);showDigitalTwin();}).show();
+        }));
+        root.addView(button("+ शिकवलेली माहिती जोडा",()->{
+            if(!selfLearning.isEnabled()){Toast.makeText(this,"आधी Self Learning सुरू करून संमती द्या.",Toast.LENGTH_LONG).show();return;}
+            selfLearningDialog();
+        }));
+        for(SelfLearningStore.Entry entry:selfLearning.list(200)){
+            TextView learned=text(entry.category+" • "+entry.title+"\n"+entry.value,14,Color.WHITE,false);
+            learned.setGravity(Gravity.START); learned.setPadding(14,10,14,10);
+            learned.setBackground(panel(Color.rgb(12,38,48),Color.rgb(35,105,112)));
+            learned.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(entry.title)
+                .setMessage("ही शिकवलेली नोंद हटवायची?").setNegativeButton("नाही",null)
+                .setPositiveButton("हटवा",(d,w)->{selfLearning.delete(entry.id);showDigitalTwin();}).show());
+            root.addView(learned,new LinearLayout.LayoutParams(-1,-2));
+        }
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
-    private void digitalTwinDialog(Long id,String oldCategory,String oldTitle,String oldDetails) {
+    private void selfLearningDialog() {
         LinearLayout form=new LinearLayout(this); form.setPadding(20,4,20,4); form.setOrientation(LinearLayout.VERTICAL);
-        EditText category=editor("विभाग (उदा. आवडी, उद्दिष्टे, काम)",1);
-        EditText title=editor("माहितीचे शीर्षक",1), details=editor("तपशील",4);
-        if(oldCategory!=null)category.setText(oldCategory); if(oldTitle!=null)title.setText(oldTitle); if(oldDetails!=null)details.setText(oldDetails);
-        form.addView(category); form.addView(title); form.addView(details);
-        new AlertDialog.Builder(this).setTitle(id==null?"Digital Twin माहिती जोडा":"माहिती बदला").setView(form)
-            .setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
-                try {
-                    if(id==null)digitalTwin.add(category.getText().toString(),title.getText().toString(),details.getText().toString());
-                    else digitalTwin.update(id,category.getText().toString(),title.getText().toString(),details.getText().toString());
-                    showDigitalTwin();
-                } catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+        android.widget.Spinner kind=new android.widget.Spinner(this);
+        String[] labels={"आवड / पसंती","दिनक्रम","कामाची पद्धत"};
+        String[] values={"preference","routine","workflow"};
+        kind.setAdapter(new android.widget.ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));
+        EditText title=editor("शीर्षक (उदा. उत्तर मराठीत द्यावे)",1);
+        EditText value=editor("तपशील (उदा. नेहमी साध्या मराठीत उत्तर द्या)",3);
+        form.addView(kind); form.addView(title); form.addView(value);
+        new AlertDialog.Builder(this).setTitle("SHIVAM ला शिकवा").setView(form).setNegativeButton("रद्द",null)
+            .setPositiveButton("जतन",(d,w)->{
+                try { selfLearning.add(values[kind.getSelectedItemPosition()],title.getText().toString(),value.getText().toString()); showDigitalTwin(); }
+                catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
             }).show();
     }
-
     private void showChat() {
         base("SHIVAM • AI संवाद");
         TextView status=text("Gemini सुरक्षित HTTPS जोडणी • API Key सेटिंग्जमध्ये जतन करा",12,Color.LTGRAY,false);
@@ -278,6 +300,6 @@ public final class MainActivity extends Activity {
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
     @Override protected void onDestroy() {
-        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(digitalTwin!=null)digitalTwin.close(); super.onDestroy();
+        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); super.onDestroy();
     }
 }
