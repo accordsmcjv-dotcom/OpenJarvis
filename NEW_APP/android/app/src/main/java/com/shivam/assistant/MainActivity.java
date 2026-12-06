@@ -383,6 +383,13 @@ public final class MainActivity extends Activity {
         scroll.addView(list); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
+    private void ensureReminderNotificationPermission() {
+        if(android.os.Build.VERSION.SDK_INT>=33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},7302);
+        }
+    }
+
     private void reminderDialog() {
         LinearLayout form=new LinearLayout(this); form.setPadding(20,4,20,4); form.setOrientation(LinearLayout.VERTICAL);
         EditText title=editor("आठवणीचे शीर्षक",1), note=editor("अतिरिक्त माहिती (ऐच्छिक)",2);
@@ -396,6 +403,7 @@ public final class MainActivity extends Activity {
                     if(at<=System.currentTimeMillis())throw new IllegalArgumentException("भविष्यातील वेळ निवडा.");
                     long id=reminders.create(title.getText().toString(),note.getText().toString(),at);
                     ReminderScheduler.schedule(this,id,title.getText().toString(),note.getText().toString(),at);
+                    ensureReminderNotificationPermission();
                     showReminders();
                 } catch(Exception e){Toast.makeText(this,"आठवण जतन झाली नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
             }).show();
