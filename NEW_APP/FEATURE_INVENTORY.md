@@ -50,7 +50,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] Deep Research live Tavily integration (requires user-provided key and configured HTTPS server).
 - [ ] Deep Research real-device screen and source-link verification.
 - [~] Agent Manager: on-device agent profile CRUD, enable/pause, private chat, task CRUD/status, Gemini task runs, persistent run history, WorkManager one-shot/repeating schedules (minimum 15 minutes), explicit-consent Learning Log (sensitive-data filter and 200-entry cap), per-agent Trace History, per-agent in-app/Android notification channels, and global allowlisted read-only local tools (clock, notes search, pending tasks). Source compilation and JVM tests pass in latest Actions run `47606980748` (9 AgentStore Robolectric test methods included). External SendBlue/channel delivery, external tool providers/credentials, WebSocket live events, remote managed-agent endpoints and full legacy orchestration remain incomplete.
-- [ ] Data sources/connectors, authentication and provider settings
+- [x] Calendar / Events: private offline SQLite event records, date-range listing, create/edit/delete UI, validation and Robolectric tests added; latest-source CI verification pending. Device calendar sync/permissions not yet implemented.\n- [ ] Data sources/connectors, authentication and provider settings
 - [ ] Site management and site reminders
 - [ ] Government schemes
 - [ ] Smart calculator and converter
@@ -134,3 +134,4 @@ The previous frontend inventory identifies these screen-level modules:
 - Input validation rejects unsupported types, non-finite/non-positive/oversized amounts, empty/oversized categories, oversized notes and invalid calendar dates.
 - Added four Robolectric test methods covering totals, CRUD/filter/order, invalid inputs and result limits.
 - Latest-source compile and JVM validation is pending. Real-device verification remains pending. No APK was built.
+\n\n## Calendar / Events (2026-12-06)\n- New independent local event store and UI added: title, details, location, start/end date-time, upcoming range listing, edit/delete.\n- Two Robolectric test methods cover CRUD, range filtering, limit and validation.\n- CI source compile/unit test is pending; no APK assembled and no phone test performed.\n
