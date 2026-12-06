@@ -86,6 +86,7 @@ public class PrivacyScannerTest {
 
     @Test public void scansAdditionalLocalStoresBeyondNotesAndAgents() {
         List<PrivacyScanner.Finding> found=new java.util.ArrayList<>();
+        found.addAll(PrivacyScanner.scanReminders(Collections.singletonList(new ReminderStore.Reminder(20,"reminder","phone 9876543210",1,"pending",1))));
         found.addAll(PrivacyScanner.scanEmailDrafts(Collections.singletonList(new EmailDraftStore.Draft(21,"user@example.com","","subject","body",1))));
         found.addAll(PrivacyScanner.scanFinance(Collections.singletonList(new FinanceStore.Entry(22,"expense",10,"category","PAN ABCDE1234F","2026-12-06",1))));
         found.addAll(PrivacyScanner.scanCalendar(Collections.singletonList(new CalendarStore.Event(23,"event","details","phone 9876543210",1,2,1))));
