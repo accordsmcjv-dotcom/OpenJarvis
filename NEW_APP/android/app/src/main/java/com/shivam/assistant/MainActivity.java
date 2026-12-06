@@ -215,6 +215,12 @@ public final class MainActivity extends Activity {
         scroll.addView(list); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         boolean enabled=selfLearning.isEnabled();
         root.addView(text("Self Learning • "+(enabled?"सुरू आहे":"बंद आहे"),15,enabled?Color.rgb(100,230,170):Color.LTGRAY,true),new LinearLayout.LayoutParams(-1,38));
+        java.util.Map<String,Integer> categoryCounts=new java.util.TreeMap<>();
+        if(enabled)for(SelfLearningStore.Entry learned:selfLearning.list(200))
+            categoryCounts.put(learned.category,categoryCounts.containsKey(learned.category)?categoryCounts.get(learned.category)+1:1);
+        StringBuilder categorySummary=new StringBuilder("Digital Twin नोंदी: ").append(enabled?selfLearning.list(200).size():0).append(" / २००");
+        for(java.util.Map.Entry<String,Integer> item:categoryCounts.entrySet())categorySummary.append("\\n").append(item.getKey()).append(": ").append(item.getValue());
+        root.addView(text(categorySummary.toString(),12,Color.LTGRAY,false),new LinearLayout.LayoutParams(-1,-2));
         root.addView(button(enabled?"Self Learning बंद करा":"Self Learning सुरू करा",()->{
             if(selfLearning.isEnabled()) new AlertDialog.Builder(this).setTitle("Self Learning बंद करायचे?")
                 .setMessage("बंद केल्यावर Self Learning मधील सर्व शिकवलेल्या नोंदी हटतील. प्रोफाइलमधील नोंदी कायम राहतील.")
