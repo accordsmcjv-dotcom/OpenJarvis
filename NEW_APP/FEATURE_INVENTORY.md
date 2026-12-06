@@ -361,3 +361,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added document validation, word-count and safe-filename tests.
 - [x] Java compilation and JVM tests passed in runs `47673825991`, `47673830022` and `47673911249`. [ ] Real-device import/export verification pending. No APK assembled.
 - [ ] Legacy DOCX/XLSX generation and extraction, plus AI summarization, remain separate parity gaps.
+
+
+## Memory Dashboard — privacy-safe local memory counts (2026-12-06)
+- [x] Added aggregate counts for notes, tasks, pending reminders, Digital Twin, consented Self Learning, agents/messages, Knowledge Graph, workflows and pending approvals.
+- [x] Added a Marathi screen with manual refresh; no memory text or sensitive record contents are displayed.
+- [x] Added unit tests for aggregation and negative-count handling.
+- [ ] Latest-source Java compilation/JVM tests and real-device verification pending. No APK assembled.
+- [ ] Counts are bounded by each store's list limit; global legacy chat-history and full database-size statistics are not included.
