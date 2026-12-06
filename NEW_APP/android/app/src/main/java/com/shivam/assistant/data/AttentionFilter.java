@@ -26,7 +26,7 @@ public final class AttentionFilter {
     }
 
     private static String normalize(String category) {
-        if ("reminder".equals(category) || "agent".equals(category) || "system".equals(category)) return category;
+        if ("reminder".equals(category) || "agent".equals(category)) return category;
         throw new IllegalArgumentException("अनोळखी सूचना प्रकार.");
     }
 }
