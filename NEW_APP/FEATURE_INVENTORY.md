@@ -225,7 +225,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Includes myScheme discovery portal and official portals for agriculture, health, housing, education, banking, employment and related services.
 - [x] Portal launch is user-initiated and restricted by an HTTPS domain allowlist; no personal eligibility data is collected or sent.
 - [x] Added JVM tests for text/category search and allowed/blocked URL domains.
-- [ ] GitHub compilation and unit tests for this latest change pending; real-device browser handoff pending. No APK assembled.
+- [x] GitHub Java compilation and JVM tests passed in source-validation runs `47669884165`, `47669923349` and `47669956567`; real-device browser handoff pending. No APK assembled.
 - [ ] This is a portal directory, not a live eligibility engine or application-status integration; official portals must be checked for current terms.
 
 ## Logs — private local app event history (2026-12-06)
@@ -233,13 +233,13 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Only static feature-open labels are recorded; prompt contents, API keys, personal notes and file names are not passed to the logger.
 - [x] Secret-like labels, control characters and oversized labels are rejected; users can clear the history.
 - [x] Added JVM/Robolectric tests for ordering, size cap, sensitive-label rejection and clearing.
-- [ ] GitHub compile/JVM test verification pending; physical-device verification pending. No APK assembled.
+- [x] GitHub Java compilation and JVM tests passed in source-validation run `47669956567`; physical-device verification pending. No APK assembled.
 
 ## Phone Actions / User-selected App Launcher (2026-12-06)
 - [x] Added Android launcher-intent visibility query, not broad `QUERY_ALL_PACKAGES` access.
 - [x] Added an app list with local name/package search; apps open only after the user taps the selected row.
 - [x] No automated interaction with other apps, no accessibility control, and no background app launching.
-- [ ] GitHub compile/JVM validation and physical-device app visibility/launch verification pending. No APK assembled.
+- [x] GitHub Java compilation and JVM tests passed in source-validation run `47669956567`; physical-device app visibility/launch verification pending. No APK assembled.
 
 
 ## Wake Word — status transparency UI (2026-12-06)
@@ -250,4 +250,5 @@ The previous frontend inventory identifies these screen-level modules:
 
 ## Latest validation follow-up
 - [x] Fixed the official-domain allowlist to accept the exact `www.pmuy.gov.in` and `www.ncs.gov.in` catalog hosts.
-- [ ] CI for the current cumulative branch commits is running; the previous run failed only the government-portal URL allowlist test, while Java compilation succeeded. Recheck the newest run before marking these modules validated.
+- [x] Rechecked latest cumulative source-validation runs: Java compilation and JVM tests passed (runs `47669884165`, `47669923349`, `47669956567`). The www-domain allowlist, event-log ordering/length regression and wake-word status UI all passed. These workflows do not assemble an APK.
+- [ ] Real-device verification remains pending; this must not be reported as completed until actually tested on the phone.
