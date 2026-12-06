@@ -25,9 +25,9 @@ public final class SmartRecallStore {
         if(query==null||query.trim().length()<2||query.trim().length()>100)throw new IllegalArgumentException("शोध २ ते १०० अक्षरांचा असावा.");
         String clean=query.trim();String q=clean.toLowerCase(Locale.ROOT);
         ArrayList<Match> out=new ArrayList<>();
-        int noteCount=0;for(NotesStore.Note n:notes.search(clean,100)){if(noteCount++>=10)break;
+        int noteCount=0;for(NotesStore.Note n:notes.search(clean,100)){
             int score=score(q,n.title,n.content);
-            out.add(new Match("नोंद","notes",n.title,n.content,score));
+            if(score>0){out.add(new Match("नोंद","notes",n.title,n.content,score));if(++noteCount>=10)break;}
         }
         int twinCount=0;for(DigitalTwinStore.Entry e:twin.list(300)){if(twinCount>=10)break;
             int score=score(q,e.category+" "+e.title,e.details);
