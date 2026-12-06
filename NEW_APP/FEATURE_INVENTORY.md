@@ -285,3 +285,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a dedicated Marathi screen, module navigation and refresh action. Results are capped at 50 and sorted by severity/time.
 - [x] Signals are heuristic review prompts, not guaranteed predictions; no data leaves the device and no action runs automatically.
 - [ ] GitHub Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
+
+
+## Proactive Suggestions — local next-step prompts (2026-12-06)
+- [x] Audited the legacy route: suggests a small next action for pending tasks and preparation for reminders; approval is required.
+- [x] Added a local-only suggestion engine for incomplete tasks and pending reminders, bounded to 12 suggestions.
+- [x] Added a Marathi module screen. Users can create a request in Approval Manager; this only records the request and does not execute it.
+- [x] Added JVM tests for next-step text, completed/closed filtering and the 12-item cap.
+- [ ] Latest-source GitHub Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
