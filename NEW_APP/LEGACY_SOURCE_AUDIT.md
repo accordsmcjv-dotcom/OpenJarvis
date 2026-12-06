@@ -254,3 +254,69 @@ Parity boundary:
 - Channels provide in-app Run History and opt-in Android notifications. SendBlue is intentionally not represented as connected: the legacy frontend exposes verification/webhook/test/health API paths, but matching backend handlers were not found in the inspected source. No live outbound message can be safely implemented without a verified server contract.
 - Secure local tool allowlist includes only local clock, notes search and pending task listing. Tools are read-only, globally enabled/disabled for the app, require the user to run a task or enable a schedule, and filter sensitive note/task text before including context in Gemini requests. No arbitrary command execution, external HTTP tool or phone action is allowed.
 - GitHub Actions run `47606980748` passed `compileDebugJavaWithJavac` and `testDebugUnitTest` after the sensitive-data filter, WorkManager scheduling, UI and tool-executor changes. The AgentStore test class now has nine Robolectric test methods covering profile/history, task/run persistence, schedule lifecycle, learning consent/sensitive-data rejection, trace/channel/tool allowlisting and v1 migration. Validation does not assemble an APK and does not verify actual device scheduling, Android notification delivery or live Gemini calls.
+
+
+## Legacy API-client feature inventory — expanded audit (2026-12-06)
+
+The old `frontend/src/lib/api.ts` exports the following callable feature groups. This inventory is intentionally broader than the original 50-tile list because some features were exposed only through the chat, desktop dashboard, or API client.
+
+### Runtime, models and telemetry
+- `initApiBase`, `getSetupStatus`, `startBackend`, `resetInferenceSource`
+- `fetchModels`, `fetchRecommendedModel`, `pullModel`, `deleteModel`, `preloadModel`
+- `fetchSavings`, `fetchServerInfo`, `checkHealth`, `fetchEnergy`, `fetchTelemetry`, `fetchTraces`
+- `getCloudKeyStatus`, `saveCloudKey`, `fetchAvailableTools`, `fetchToolCredentialStatus`, `saveToolCredentials`, `deleteToolCredential`
+
+### Voice, chat and research
+- `transcribeAudio`, `synthesizeSpeech`, `fetchTtsHealth`, `fetchSpeechHealth`
+- Streaming chat/SSE, message attachment and multimodal handling in `ChatArea.tsx` / `InputArea.tsx`
+- `runDeepResearch`, `createSmartReply`
+
+### Agents, schedules, channels and traces
+- `fetchManagedAgents`, `fetchManagedAgent`, `createManagedAgent`, `updateManagedAgent`, `deleteManagedAgent`, `pauseManagedAgent`, `resumeManagedAgent`
+- `fetchAgentTasks`, `createAgentTask`, `fetchAgentChannels`, `bindAgentChannel`, `unbindAgentChannel`
+- `fetchTemplates`, `runManagedAgent`, `recoverManagedAgent`, `fetchAgentState`, `sendAgentMessage`, `askAgent`, `fetchAgentMessages`, `fetchErrorAgents`
+- `fetchLearningLog`, `triggerLearning`, `fetchAgentTraces`, `fetchAgentTrace`
+
+### Memory, productivity and intelligence
+- `getMemoryStats`, `searchMemory`, `storeMemory`, `indexMemoryPath`, `getMemoryConfig`
+- `fetchDailyBriefing`, `fetchPriorityBriefing`, `fetchProactiveSuggestions`, `fetchSmartRecall`, `fetchNightReview`, `fetchSmartActions`
+- `fetchTimeOptimizer`, `rescheduleOptimizedReminder`, `fetchRiskPredictor`, `fetchSelfLearning`, `updateSelfLearning`, `fetchDigitalTwin`, `fetchAttentionFilter`, `fetchSelfHealth`
+- `fetchKnowledgeGraph`, `saveKnowledgeGraphLink`, `saveDecisionMemory`, `actOnReminder`, `fetchWorkOrganizer`
+
+### Personal data and business modules
+- `fetchNotes`, `createNote`, `updateNote`, `deleteNote`
+- `fetchSiteVisits`, `createSiteVisit`, `searchGovernmentSchemes`
+- `fetchBusinessFollowups`, `createBusinessFollowup`, `completeBusinessFollowup`
+- `fetchShivamEmailDrafts`, `saveShivamEmailDraft`, `fetchShivamCalendar`, `addShivamCalendarEvent`
+- `fetchShivamFinance`, `addShivamFinance`, `fetchShivamFileManager`
+- `fetchShivamTravelPlans`, `addShivamTravelPlan`, `fetchShivamWorkflows`, `createShivamWorkflow`, `updateShivamWorkflowStep`, `deleteShivamWorkflow`
+- `createSmartDocument`
+
+### External connectors and messaging
+- `frontend/src/lib/connectors-api.ts`: `listConnectors`, `getConnector`, `connectSource`, `startServerOAuth`, `disconnectSource`, `disconnectSourceUntilComplete`, `getSyncStatus`, `triggerSync`
+- SendBlue: `sendblueVerify`, `sendblueRegisterWebhook`, `sendblueTest`, `sendblueHealth`
+
+### UI-only / native feature surfaces discovered
+- Chat attachment controls include file, camera, image, scan/vision, document and clipboard entry points; also phone contact/call/message, YouTube search, app open/reopen, and current-location plugin hooks.
+- Photo Editor has local image adjustments (brightness, contrast, saturation), rotate, horizontal/vertical flip, crop ratios, text overlay and export.
+- Smart Travel Planner has car/bike/bus/train/flight/walk modes, trip notes and checklists, plus a native navigation bridge.
+- Smart Workflow Automation includes templates for site visits, client follow-up and daily routine, with step lifecycle actions.
+- Energy Dashboard reads energy samples and telemetry; Cost Comparison displays estimated cloud-provider token costs against recorded savings.
+- Trace Debugger exposes per-run step type, duration and structured trace data.
+- App Drawer queries installed launchable apps and opens a selected app.
+- Smart Business Assistant manages client/project follow-ups.
+
+### Confirmed parity gaps to keep open (not marked complete)
+- Photo Editor (must preserve original identity/face if AI styling is ever added; basic local editing is a separate scope).
+- Smart Travel Planner (trip CRUD, mode, checklist and navigation handoff).
+- Workflow Automation (templates, step completion/update/delete, scheduling/trigger rules and approval gates).
+- Smart Document creation, download, extraction and conversion.
+- Full connector lifecycle/OAuth/sync; Gmail, Drive, Calendar and Slack provider adapters.
+- SendBlue verification, webhook registration, test and health.
+- Chat streaming, transcription, attachment/vision/clipboard/contact/location/app actions.
+- Model catalogue, pull/delete/preload and inference-source setup; energy/savings/telemetry/trace dashboard.
+- Memory indexing/configuration/statistics, conflict detection and backup-integrity tools.
+- Predictive Intelligence, Life Context, Proactive Suggestions and Smart Actions.
+- Offline status, cloud status, setup/reset, full health and TTS health checks.
+
+A feature is only marked complete in `FEATURE_INVENTORY.md` after its implementation and automated tests exist. Real-device checks and provider credentials remain separate gates.
