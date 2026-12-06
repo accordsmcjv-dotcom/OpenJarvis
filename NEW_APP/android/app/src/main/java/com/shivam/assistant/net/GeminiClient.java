@@ -10,6 +10,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -19,6 +20,45 @@ public final class GeminiClient {
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private GeminiClient(){}
+    public static final class Turn {
+        public final String role,text;
+        public Turn(String role,String text){this.role=role;this.text=text;}
+    }
+    /** Runs one locally configured agent using its private instructions and recent stored turns. */
+    public static void sendAgent(String key,String instructions,List<Turn> history,Result callback) {
+        IO.execute(()->{
+            HttpURLConnection c=null;
+            try {
+                if(key==null||key.trim().isEmpty())throw new Exception("Gemini API Key सेट करा.");
+                if(instructions==null||instructions.trim().length()<10||instructions.length()>4000)throw new Exception("Agent सूचना अवैध आहेत.");
+                if(history==null||history.isEmpty()||history.size()>30)throw new Exception("संवाद इतिहास अवैध आहे.");
+                URL u=new URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
+                c=(HttpURLConnection)u.openConnection();c.setRequestMethod("POST");c.setConnectTimeout(15000);c.setReadTimeout(45000);c.setDoOutput(true);
+                c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("x-goog-api-key",key);
+                JSONArray contents=new JSONArray();
+                for(Turn turn:history){
+                    if(turn==null||(!"user".equals(turn.role)&&!"model".equals(turn.role))||turn.text==null||turn.text.trim().isEmpty())continue;
+                    contents.put(new JSONObject().put("role",turn.role).put("parts",new JSONArray().put(new JSONObject().put("text",turn.text))));
+                }
+                if(contents.length()==0)throw new Exception("संवाद संदेश उपलब्ध नाही.");
+                JSONObject system=new JSONObject().put("parts",new JSONArray().put(new JSONObject().put("text",
+                    "तुम्ही SHIVAM मधील स्वतंत्र AI Agent आहात. नेहमी साध्या, आदरयुक्त मराठीत उत्तर द्या. खालील Agent सूचना पाळा.\n\n"+instructions.trim())));
+                JSONObject body=new JSONObject().put("systemInstruction",system).put("contents",contents);
+                try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}
+                int status=c.getResponseCode();InputStream in=status<400?c.getInputStream():c.getErrorStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+                if(in!=null)try(InputStream stream=in){byte[] buf=new byte[4096];int n;while((n=stream.read(buf))>0&&bytes.size()<900000)bytes.write(buf,0,n);}
+                JSONObject response=new JSONObject(bytes.toString("UTF-8"));
+                if(status<200||status>=300)throw new Exception(response.optJSONObject("error")!=null?response.getJSONObject("error").optString("message","API त्रुटी"):"HTTP "+status);
+                JSONArray candidates=response.optJSONArray("candidates");JSONArray parts=candidates!=null&&candidates.length()>0?candidates.getJSONObject(0).getJSONObject("content").optJSONArray("parts"):null;
+                StringBuilder answer=new StringBuilder();
+                if(parts!=null)for(int i=0;i<parts.length();i++){JSONObject p=parts.optJSONObject(i);if(p!=null)answer.append(p.optString("text",""));}
+                if(answer.toString().trim().isEmpty())throw new Exception("Agent कडून मजकूर उत्तर मिळाले नाही.");
+                String result=answer.toString();MAIN.post(()->callback.done(result,null));
+            }catch(Exception e){String msg=e.getMessage()==null?"जोडणी अयशस्वी.":e.getMessage();MAIN.post(()->callback.done(null,msg));}
+            finally{if(c!=null)c.disconnect();}
+        });
+    }
+
     public static void send(String key,String prompt,Result callback) {
         IO.execute(()->{
             HttpURLConnection c=null;
