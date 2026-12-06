@@ -379,7 +379,7 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
         for(AgentStore.Agent a:agents.list()){
             TextView item=text(a.name+"  •  "+(a.enabled?"सक्रिय":"थांबवले")+
-                "\\n"+a.instructions,14,Color.WHITE,false);
+                "\n"+a.instructions,14,Color.WHITE,false);
             item.setGravity(Gravity.START);item.setPadding(14,12,14,12);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,5);list.addView(item,p);
