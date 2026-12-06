@@ -180,6 +180,16 @@ public final class AgentStore extends SQLiteOpenHelper {
             while(c.moveToNext())out.add(new Schedule(c.getLong(c.getColumnIndexOrThrow("id")),c.getLong(c.getColumnIndexOrThrow("agent_id")),c.getString(c.getColumnIndexOrThrow("prompt")),c.getLong(c.getColumnIndexOrThrow("due_at")),c.getLong(c.getColumnIndexOrThrow("interval_ms")),c.getInt(c.getColumnIndexOrThrow("enabled"))!=0,c.getLong(c.getColumnIndexOrThrow("last_run_at"))));
         }return out;
     }
+    public synchronized Schedule schedule(long id){
+        try(Cursor c=getReadableDatabase().query("agent_schedules",null,"id=?",new String[]{String.valueOf(id)},null,null,null,"1")){
+            return c.moveToFirst()?new Schedule(c.getLong(c.getColumnIndexOrThrow("id")),c.getLong(c.getColumnIndexOrThrow("agent_id")),c.getString(c.getColumnIndexOrThrow("prompt")),c.getLong(c.getColumnIndexOrThrow("due_at")),c.getLong(c.getColumnIndexOrThrow("interval_ms")),c.getInt(c.getColumnIndexOrThrow("enabled"))!=0,c.getLong(c.getColumnIndexOrThrow("last_run_at"))):null;
+        }
+    }
+    public synchronized List<Schedule> allEnabledSchedules(){
+        ArrayList<Schedule> out=new ArrayList<>();try(Cursor c=getReadableDatabase().query("agent_schedules",null,"enabled=1",null,null,null,"due_at ASC")){
+            while(c.moveToNext())out.add(new Schedule(c.getLong(c.getColumnIndexOrThrow("id")),c.getLong(c.getColumnIndexOrThrow("agent_id")),c.getString(c.getColumnIndexOrThrow("prompt")),c.getLong(c.getColumnIndexOrThrow("due_at")),c.getLong(c.getColumnIndexOrThrow("interval_ms")),true,c.getLong(c.getColumnIndexOrThrow("last_run_at"))));
+        }return out;
+    }
     public synchronized List<Schedule> dueSchedules(long now){
         ArrayList<Schedule> out=new ArrayList<>();try(Cursor c=getReadableDatabase().query("agent_schedules",null,"enabled=1 AND due_at<=?",new String[]{String.valueOf(now)},null,null,"due_at ASC")){
             while(c.moveToNext())out.add(new Schedule(c.getLong(c.getColumnIndexOrThrow("id")),c.getLong(c.getColumnIndexOrThrow("agent_id")),c.getString(c.getColumnIndexOrThrow("prompt")),c.getLong(c.getColumnIndexOrThrow("due_at")),c.getLong(c.getColumnIndexOrThrow("interval_ms")),true,c.getLong(c.getColumnIndexOrThrow("last_run_at"))));
