@@ -134,7 +134,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Logs")||name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs")||name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -1185,6 +1185,23 @@ public final class MainActivity extends Activity {
     }
 
 
+
+    private void showSmartConverter(){
+        base("Smart Converter • एकक रूपांतरण");
+        root.addView(text("ऑफलाइन रूपांतरण: लांबी, वजन, वेळ आणि तापमान.\nFrom / To मध्ये एकक लिहा: km, m, mi, kg, g, lb, min, h, C, F, K इ.",13,Color.LTGRAY,false));
+        EditText amount=editor("मूल्य (उदा. 12.5)",1),from=editor("From (उदा. km)",1),to=editor("To (उदा. mi)",1);
+        amount.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL|android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
+        root.addView(amount);root.addView(from);root.addView(to);
+        TextView answer=text("रूपांतरित उत्तर येथे",21,Color.rgb(93,220,255),true);
+        answer.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(answer,new LinearLayout.LayoutParams(-1,86));
+        root.addView(button("रूपांतर करा",()->{
+            try{double v=Double.parseDouble(amount.getText().toString().trim());
+                double result=com.shivam.assistant.data.SmartConverter.convert(v,from.getText().toString(),to.getText().toString());
+                answer.setText(java.text.NumberFormat.getNumberInstance(java.util.Locale.getDefault()).format(result));
+            }catch(Exception ex){answer.setText("रूपांतर झाले नाही");Toast.makeText(this,"मूल्य किंवा एकक तपासा.",Toast.LENGTH_LONG).show();}
+        }));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
 
     private void showSmartCalculator(){
         base("Smart Calculator • सुरक्षित गणित");
