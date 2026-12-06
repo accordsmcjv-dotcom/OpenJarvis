@@ -31,6 +31,9 @@ public final class PrivacyScanner {
         if(learning!=null)for(SelfLearningStore.Entry e:learning)add(out,"Self Learning",e.id,e.category+" "+e.title+" "+e.value);
         return out;
     }
+    public static List<Finding> scanReminders(List<ReminderStore.Reminder> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(ReminderStore.Reminder r:items)add(out,"Reminder",r.id,r.title+" "+r.note);return out;
+    }
     public static List<Finding> scanEmailDrafts(List<EmailDraftStore.Draft> items){
         ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(EmailDraftStore.Draft d:items)add(out,"Email Draft",d.id,d.recipient+" "+d.cc+" "+d.subject+" "+d.body);return out;
     }
