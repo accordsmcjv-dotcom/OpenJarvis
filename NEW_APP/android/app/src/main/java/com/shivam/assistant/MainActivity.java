@@ -238,10 +238,11 @@ public final class MainActivity extends Activity {
 
     private void showPrivacyScan() {
         base("Privacy Scan • खाजगी माहिती तपासणी");
-        root.addView(text("ही तपासणी Notes, Tasks, Digital Twin, संमती दिलेले Self Learning, Email Drafts, Finance, Calendar, Business Follow-ups, Decision Memory, Goals, Workflows, Travel Plans, Site Visits, Knowledge Graph, Approvals आणि Agent सूचना/संवाद/कामे/Run History/Learning Log/Trace History/चॅनेल तपासते. बंद असलेले Self Learning वाचले जात नाही. तपासणी फोनवरच होते; माहिती इंटरनेटवर पाठवली जात नाही.",13,Color.LTGRAY,false));
+        root.addView(text("ही तपासणी Notes, Tasks, Digital Twin, संमती दिलेले Self Learning, Email Drafts, Finance, Calendar, Reminders, Business Follow-ups, Decision Memory, Goals, Workflows, Travel Plans, Site Visits, Knowledge Graph, Approvals आणि Agent सूचना/संवाद/कामे/Run History/Learning Log/Trace History/चॅनेल तपासते. बंद असलेले Self Learning वाचले जात नाही. तपासणी फोनवरच होते; माहिती इंटरनेटवर पाठवली जात नाही.",13,Color.LTGRAY,false));
         List<PrivacyScanner.Finding> findings=new ArrayList<>(PrivacyScanner.scan(notes.search("",500),tasks.list(true,500),digitalTwin.list(500),selfLearning.isEnabled()?selfLearning.list(200):java.util.Collections.emptyList()));
         findings.addAll(PrivacyScanner.scanAgents(agents));
         findings.addAll(PrivacyScanner.scanEmailDrafts(emailDrafts.list(200)));
+        findings.addAll(PrivacyScanner.scanReminders(reminders.upcoming(System.currentTimeMillis(),500)));
         findings.addAll(PrivacyScanner.scanFinance(finance.list("all",500)));
         findings.addAll(PrivacyScanner.scanCalendar(calendar.list(0,Long.MAX_VALUE,500)));
         findings.addAll(PrivacyScanner.scanFollowUps(followUps.list("all",300)));
