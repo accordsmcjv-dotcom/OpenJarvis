@@ -1911,6 +1911,7 @@ public final class MainActivity extends Activity {
     private void showTravelPlanner(){
         base("Smart Travel Planner • प्रवास नियोजन");
         root.addView(text("प्रवासाचे ठिकाण, तारीख, वाहनप्रकार, टिपा आणि सामानाची यादी फोनमध्ये खाजगीपणे जतन करा. Navigation सुरू करणे स्वतंत्रपणे तुमच्या टॅपनेच होईल.",12,Color.LTGRAY,false));
+        root.addView(button("रेल्वेची Live माहिती तपासा",()->showTrainLiveData()));
         LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
         EditText origin=editor("कोठून निघणार?",1),destination=editor("कोठे जाणार?",1),date=editor("तारीख YYYY-MM-DD",1),notesField=editor("प्रवासाच्या टिपा",2),packing=editor("सामानाची यादी — प्रत्येक वस्तू नवीन ओळीत",3);
         Spinner mode=new Spinner(this);String[] labels={"कार","दुचाकी","बस","रेल्वे","विमान","पायी"};String[] values={"car","bike","bus","train","flight","walk"};
