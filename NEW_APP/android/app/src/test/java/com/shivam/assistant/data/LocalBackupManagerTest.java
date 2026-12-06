@@ -45,6 +45,20 @@ public class LocalBackupManagerTest {
         }catch(Exception expected){assertNotNull(expected.getMessage());}
     }
 
+    @Test public void tamperedBackupCannotReplaceExistingDatabase() throws Exception {
+        Context c=context();TestStore store=new TestStore(c);store.put("keep this data");
+        ByteArrayOutputStream output=new ByteArrayOutputStream();
+        LocalBackupManager.createEncryptedBackup(c,Collections.singletonList(store),"StrongPass123",output);
+        byte[] damaged=output.toByteArray();damaged[damaged.length-1]^=0x01;
+        try{
+            LocalBackupManager.restoreEncryptedBackup(c,Collections.singletonList(new TestStore(c)),"StrongPass123",new ByteArrayInputStream(damaged));
+            fail("modified authentication tag must reject the backup");
+        }catch(Exception expected){assertNotNull(expected.getMessage());}
+        TestStore reopened=new TestStore(c);
+        assertEquals("keep this data",reopened.read());
+        reopened.close();
+    }
+
     @Test public void rejectsShortPasswords() throws Exception {
         Context c=context();TestStore store=new TestStore(c);
         try{LocalBackupManager.createEncryptedBackup(c,Collections.singletonList(store),"short",new ByteArrayOutputStream());fail("short password must fail");}
