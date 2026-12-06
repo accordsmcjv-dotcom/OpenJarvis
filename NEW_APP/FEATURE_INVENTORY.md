@@ -198,3 +198,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added optional Android visit-time reminders linked to the site visit record; completing, cancelling, editing or deleting a visit cancels the previous linked alarm and reminder record.
 - [x] Added Android 13+ notification permission request for site-visit alerts.
 - [x] Final MainActivity + database migration + site-visit reminder integration compiled and all JVM tests passed in GitHub Actions run `47632571095`. No APK assembled and no phone test performed.
+
+## Self Health / Local Diagnostics (2026-12-06)
+- [x] Added an on-device read-only diagnostics panel for device/Android/app version, RAM, internal storage and battery state.
+- [x] Shows only whether Gemini, ElevenLabs, Tavily and server URL settings are present; it never displays key contents.
+- [x] Shows local-store initialization and clearly marks wake-word model availability and real-device testing as pending.
+- [x] Added refresh and navigation controls; corrected labels to avoid claiming HTTPS validation or a trace viewer where those checks/views are not yet implemented.
+- [x] Java compilation and JVM unit tests passed in GitHub Actions run `47632770941`.
+- [ ] Dedicated diagnostics UI tests and physical-device verification remain pending. No APK assembled.
