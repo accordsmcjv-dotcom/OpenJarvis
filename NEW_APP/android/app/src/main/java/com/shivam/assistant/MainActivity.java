@@ -238,8 +238,8 @@ public final class MainActivity extends Activity {
 
     private void showPrivacyScan() {
         base("Privacy Scan • खाजगी माहिती तपासणी");
-        root.addView(text("ही तपासणी फक्त SHIVAM च्या स्थानिक Notes आणि Tasks मधील मजकूर तपासते. कोणतीही माहिती इंटरनेटवर पाठवली जात नाही.",13,Color.LTGRAY,false));
-        List<PrivacyScanner.Finding> findings=PrivacyScanner.scan(notes.search("",500),tasks.list(true,500));
+        root.addView(text("ही तपासणी SHIVAM च्या स्थानिक Notes, Tasks, Digital Twin आणि संमती दिलेल्या Self Learning मधील मजकूर तपासते. बंद असलेले Self Learning वाचले जात नाही. कोणतीही माहिती इंटरनेटवर पाठवली जात नाही.",13,Color.LTGRAY,false));
+        List<PrivacyScanner.Finding> findings=PrivacyScanner.scan(notes.search("",500),tasks.list(true,500),digitalTwin.list(500),selfLearning.isEnabled()?selfLearning.list(200):java.util.Collections.emptyList());
         int emails=0,phones=0,ids=0,secrets=0;
         for(PrivacyScanner.Finding f:findings){
             if("ईमेल".equals(f.kind))emails++; else if("फोन क्रमांक".equals(f.kind))phones++; else if("ओळख क्रमांक".equals(f.kind))ids++; else secrets++;
