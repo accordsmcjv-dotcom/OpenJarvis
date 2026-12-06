@@ -369,3 +369,12 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added unit tests for aggregation and negative-count handling.
 - [ ] Latest-source Java compilation/JVM tests and real-device verification pending. No APK assembled.
 - [ ] Counts are bounded by each store's list limit; global legacy chat-history and full database-size statistics are not included.
+
+
+## Live Weather — Badnera default / Shrirampur option (2026-12-06)
+- [x] Added live current-weather lookup through Open-Meteo geocoding and forecast APIs; no API key or location permission required.
+- [x] Badnera, Maharashtra is the default city; Shrirampur, Maharashtra is selectable.
+- [x] Shows temperature, feels-like temperature, humidity, precipitation, wind and Marathi weather description.
+- [x] Network calls run off the UI thread; added weather-code translation tests.
+- [ ] Latest-source Java compilation/JVM tests and real-device network verification pending. No APK assembled.
+- [ ] This is current conditions only; hourly/daily forecast, alerts and offline caching are not yet included.
