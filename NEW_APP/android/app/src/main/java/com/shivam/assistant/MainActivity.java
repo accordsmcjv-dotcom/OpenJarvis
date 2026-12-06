@@ -134,7 +134,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Logs")||name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -1184,6 +1184,49 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
+
+
+    private boolean credentialConfigured(String key){
+        try{String value=credentials.get(key);return value!=null&&!value.trim().isEmpty();}
+        catch(Exception ignored){return false;}
+    }
+    private void showDiagnostics(){
+        base("Self Health • Logs व Diagnostics");
+        root.addView(text("फक्त या फोनवरील सिस्टम माहिती व अॅपची स्थानिक स्थिती. कोणताही लॉग किंवा वैयक्तिक डेटा बाहेर पाठवला जात नाही.",12,Color.LTGRAY,false));
+        TextView report=text("",13,Color.WHITE,false);report.setGravity(Gravity.START);report.setPadding(14,14,14,14);report.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+        root.addView(report,new LinearLayout.LayoutParams(-1,0,1));
+        Runnable refresh=()->{
+            StringBuilder out=new StringBuilder();
+            out.append("डिव्हाइस\n");
+            out.append("मॉडेल: ").append(android.os.Build.MANUFACTURER).append(" ").append(android.os.Build.MODEL).append("\n");
+            out.append("Android: ").append(android.os.Build.VERSION.RELEASE).append(" • API ").append(android.os.Build.VERSION.SDK_INT).append("\n");
+            try{android.content.pm.PackageInfo p=getPackageManager().getPackageInfo(getPackageName(),0);out.append("SHIVAM आवृत्ती: ").append(p.versionName).append(" (").append(p.versionCode).append(")\n");}catch(Exception ignored){out.append("SHIVAM आवृत्ती: उपलब्ध नाही\n");}
+            out.append("\nमेमरी\n");
+            android.app.ActivityManager.MemoryInfo mem=new android.app.ActivityManager.MemoryInfo();
+            android.app.ActivityManager am=(android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE);
+            if(am!=null){am.getMemoryInfo(mem);out.append("उपलब्ध RAM: ").append(android.text.format.Formatter.formatFileSize(this,mem.availMem)).append("\n");out.append("एकूण RAM: ").append(android.text.format.Formatter.formatFileSize(this,mem.totalMem)).append("\n");out.append("RAM कमी: ").append(mem.lowMemory?"होय":"नाही").append("\n");}
+            android.os.StatFs fs=new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+            out.append("उपलब्ध अंतर्गत जागा: ").append(android.text.format.Formatter.formatFileSize(this,fs.getAvailableBytes())).append("\n");
+            out.append("\nबॅटरी\n");
+            android.content.Intent battery=registerReceiver(null,new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if(battery!=null){int level=battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL,-1),scale=battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE,100),status=battery.getIntExtra(android.os.BatteryManager.EXTRA_STATUS,-1);out.append("चार्ज: ").append(level>=0&&scale>0?(level*100/scale)+"%":"माहिती नाही").append("\n");out.append("स्थिती: ").append(status==android.os.BatteryManager.BATTERY_STATUS_CHARGING?"चार्ज होत आहे":status==android.os.BatteryManager.BATTERY_STATUS_FULL?"पूर्ण": "बॅटरीवर").append("\n");}
+            out.append("\nखाजगी API सेटिंग्ज\n");
+            out.append("Gemini Key: ").append(credentialConfigured("gemini_api_key")?"जतन आहे":"नाही").append("\n");
+            out.append("ElevenLabs Key: ").append(credentialConfigured("elevenlabs_api_key")?"जतन आहे":"नाही").append("\n");
+            out.append("Tavily Key: ").append(credentialConfigured("tavily_api_key")?"जतन आहे":"नाही").append("\n");
+            out.append("HTTPS Server: ").append(credentialConfigured("server_url")?"जतन आहे":"नाही").append("\n");
+            out.append("\nसेवा स्थिती\n");
+            out.append("स्थानीय नोंदी/डेटाबेस: ").append(notes!=null&&reminders!=null&&siteVisits!=null?"उघडलेले":"तपासणी आवश्यक").append("\n");
+            out.append("Wake Word: मॉडेल उपलब्धतेची स्वतंत्र तपासणी बाकी\n");
+            out.append("फोनवरील प्रत्यक्ष सेवा चाचणी: अद्याप केलेली नाही");
+            report.setText(out.toString());
+        };
+        refresh.run();
+        root.addView(button("माहिती पुन्हा तपासा",refresh));
+        root.addView(button("Agents Trace History",()->showAgents()));
+        root.addView(button("सर्व सुविधा",()->showModules()));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
 
     private void clearSiteVisitReminder(SiteVisitStore.Visit visit){
         if(visit!=null&&visit.reminderId>0){ReminderScheduler.cancel(this,visit.reminderId);reminders.delete(visit.reminderId);siteVisits.setReminderId(visit.id,0);}
