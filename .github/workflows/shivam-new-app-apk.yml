@@ -1,12 +1,6 @@
 name: Build SHIVAM New App APK
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'NEW_APP/**'
-      - '.github/workflows/shivam-new-app-apk.yml'
-    branches:
-      - shivam-new-independent-app
 permissions:
   contents: read
 jobs:
