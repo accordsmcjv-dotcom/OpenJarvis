@@ -269,3 +269,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added three Robolectric test methods covering request creation/listing, one-time decision transitions, invalid input/status, deletion and result limits.
 - [x] Added Email Drafts and Approval Manager databases to the encrypted backup database set.
 - [ ] Latest GitHub Java compilation/JVM test run and physical-device UI verification pending. No APK assembled.
+
+
+## Knowledge Graph — explicit local relationships (2026-12-06)
+- [x] Added a private SQLite graph-link store for user-authored source, relationship, target and optional notes.
+- [x] Added Marathi search/list/create/delete UI; no automatic relationship inference or cloud upload.
+- [x] Included the knowledge graph database in encrypted backup.
+- [x] Added two Robolectric test methods for link creation, search, delete, required fields, field limits and result caps.
+- [ ] Latest GitHub source compilation/JVM tests and physical-device UI verification pending. No APK assembled.
