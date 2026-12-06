@@ -5,9 +5,15 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 /** Executes only fixed, read-only local tools explicitly enabled by the user. */
 public final class AgentToolExecutor {
+    private static final Pattern EMAIL=Pattern.compile("(?i)[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]{1,190}\\.[A-Z]{2,}");
+    private static final Pattern PHONE=Pattern.compile("(?:\\+91[\\s-]?)?[6-9]\\d{9}");
+    private static final Pattern AADHAAR=Pattern.compile("\\b\\d{4}[\\s-]?\\d{4}[\\s-]?\\d{4}\\b");
+    private static final Pattern PAN=Pattern.compile("(?i)\\b[A-Z]{5}\\d{4}[A-Z]\\b");
+    private static final Pattern SECRET=Pattern.compile("(?i)(?:AIza[0-9A-Za-z_-]{25,}|sk-[0-9A-Za-z_-]{20,}|(?:api[_-]?key|password|secret|token|otp)\\s*[:=]\\s*['\"]?[A-Za-z0-9_./+=-]{6,})");
     private AgentToolExecutor(){}
     public static String buildContext(Context context,AgentStore agents,String prompt){
         StringBuilder out=new StringBuilder("सुरक्षित स्थानिक Tool संदर्भ:\n");
@@ -40,6 +46,9 @@ public final class AgentToolExecutor {
         if(value==null)return false;String lower=value.toLowerCase(Locale.ROOT);
         for(String word:new String[]{"password","passcode","api key","secret","token","otp","cvv","aadhaar","pan card","bank account","credit card"})
             if(lower.contains(word))return true;
+        Pattern[] patterns={EMAIL,PHONE,AADHAAR,PAN,SECRET};
+        for(Pattern pattern:patterns)if(pattern.matcher(value).find())return true;
         return lower.matches("(?s).*\\b\\d{12}\\b.*")||lower.matches("(?s).*\\b\\d{16}\\b.*");
     }
+}
 }
