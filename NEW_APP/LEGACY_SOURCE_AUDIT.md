@@ -123,3 +123,31 @@ Fresh Android implementation in `NEW_APP/`:
 - `MainActivity`: Digital Twin screen exposes profile CRUD, consent controls, learned-entry deletion and category counts; Smart Recall has a dedicated screen and is linked from Digital Twin and the module list.
 
 Compatibility note: the new app deliberately keeps this data local rather than recreating the legacy JSON-file HTTP endpoints. No automatic inference or cloud synchronization is claimed. The feature's Java sources compile successfully and the automated JVM suite passes (10 tests: ranking plus Robolectric SQLite integration). The validation workflow runs `compileDebugJavaWithJavac` and `testDebugUnitTest` only; it does not assemble an APK. Static lint and real-device end-to-end verification on the user's POCO C55 / Android 14 remain pending.
+
+
+## Work Organizer — next feature audit (2026-12-06)
+
+Legacy source behavior confirmed in `api_server.py` for `GET /v1/work-organizer`:
+- Reads the legacy task list from `tasks.json`.
+- Skips malformed entries, completed tasks, and blank task titles.
+- Returns a read-only list; it does not mutate or save task data.
+- Truncates task titles to 500 characters.
+- Assigns a suggested priority from title wording:
+  - High: contains `आज`, `तातडी`, `लगेच`, `urgent`, or `deadline`.
+  - Medium: contains `उद्या`, `लवकर`, `परवा`, `tomorrow`, or `soon`.
+  - Normal: all other tasks.
+- Sorts high, medium, then normal; preserves original list order within each priority.
+- Supplies a reason and the generic next step `पुढची छोटी कृती ठरवा`.
+
+Fresh Android implementation already present:
+- `TasksStore` provides offline SQLite create, edit, complete/reopen, delete, and list operations.
+- `MainActivity.showTasks()` exposes a basic CRUD screen.
+
+Parity gap / planned scope before marking complete:
+- Add explicit user-editable priority rather than relying only on title-word inference.
+- Add due date and next-step fields, plus category/project grouping.
+- Add filters for all / pending / completed and priority sorting.
+- Show overdue and due-soon status without silently changing task state.
+- Keep all data local and offline; no automatic actions or external sync.
+- Add JVM/Robolectric tests for validation, migration, sorting/filtering, and CRUD.
+- Update the feature checklist only after implementation and automated verification. Real-device testing remains a separate gate.
