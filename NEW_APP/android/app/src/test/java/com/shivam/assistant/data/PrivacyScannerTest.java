@@ -90,7 +90,7 @@ public class PrivacyScannerTest {
         found.addAll(PrivacyScanner.scanEmailDrafts(Collections.singletonList(new EmailDraftStore.Draft(21,"user@example.com","","subject","body",1))));
         found.addAll(PrivacyScanner.scanFinance(Collections.singletonList(new FinanceStore.Entry(22,"expense",10,"category","PAN ABCDE1234F","2026-12-06",1))));
         found.addAll(PrivacyScanner.scanCalendar(Collections.singletonList(new CalendarStore.Event(23,"event","details","phone 9876543210",1,2,1))));
-        found.addAll(PrivacyScanner.scanFollowUps(Collections.singletonList(new FollowUpStore.FollowUp(24,"contact","org","topic","call",1,"open","user@example.com",1))));
+        found.addAll(PrivacyScanner.scanFollowUps(Collections.singletonList(new FollowUpStore.FollowUp(24,"9876543210","org","topic","call",1,"open","private note",1))));
         found.addAll(PrivacyScanner.scanDecisions(Collections.singletonList(new DecisionMemoryStore.Decision(25,"decision","context","options","chosen","rationale","outcome",0,1,1))));
         found.addAll(PrivacyScanner.scanGoals(Collections.singletonList(new GoalsStore.Goal(26,"goal","details",10,1,"active",1))));
         WorkflowStore.Step step=new WorkflowStore.Step("s1","step user@example.com",false);
