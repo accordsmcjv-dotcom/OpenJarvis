@@ -110,14 +110,16 @@ public final class LocalBackupManager {
                 File old=new File(target.getPath()+".restore-old");
                 File fresh=new File(target.getPath()+".restore-new");
                 old.delete();fresh.delete();
+                File oldCopy=null;
                 if(target.exists()){
                     copy(target,old);
-                    rollback.add(old);
-                }else rollback.add(null);
+                    oldCopy=old;
+                }
                 copy(incoming,fresh);
+                replaced.add(target);
+                rollback.add(oldCopy);
                 if(target.exists()&&!target.delete())throw new IOException("जुना डेटाबेस बदलता आला नाही.");
                 if(!fresh.renameTo(target))throw new IOException("नवीन डेटाबेस जागेवर ठेवता आला नाही.");
-                replaced.add(target);
             }
             for(File old:rollback)if(old!=null)old.delete();
         }catch(Exception e){
