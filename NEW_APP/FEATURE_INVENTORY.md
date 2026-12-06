@@ -318,3 +318,12 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Every action prompt is marked approval-required; the app only records the request and never executes it automatically.
 - [x] Added JVM tests for eligibility, closed-item filtering and the 20-item cap.
 - [x] Smart Actions eligibility/limit tests passed in run `47672803268`; integrated screen Java compilation and all JVM tests passed in run `47672836158`. [ ] Real-device UI verification pending. No APK assembled.
+
+
+## Smart Travel Planner — private offline trip plans (2026-12-06)
+- [x] Added a private SQLite trip store for origin, destination, date, transport mode, notes and up to 30 checklist items.
+- [x] Added a Marathi planning screen for car, bike, bus, train, flight and walking trips; saved plans can be opened in Google Maps using an explicit user tap or deleted.
+- [x] Included travel plans in encrypted local backup.
+- [x] Added Robolectric tests for create/list/delete, checklist persistence and validation.
+- [ ] Latest-source Java compilation/JVM tests and real-device navigation handoff verification pending. No APK assembled.
+- [ ] Live transit/train schedule and route estimates are not included in this local planner.
