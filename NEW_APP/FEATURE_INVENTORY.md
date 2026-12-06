@@ -260,3 +260,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] SHIVAM does not send email itself; sending remains an explicit action in the user's mail app. No Gmail access, mailbox reading or background sending is enabled.
 - [x] Added Robolectric store tests for create/list/update/delete, missing or blank required fields, oversized recipient/CC/subject/body values, and the 200-item listing cap.
 - [ ] GitHub Java compilation/JVM test run for this commit not yet visible; UI-level automated tests and real-device mail-app handoff remain pending. No APK assembled.
+
+
+## Approval Manager — local explicit approval queue (2026-12-06)
+- [x] Added a private SQLite queue for user-reviewed action requests with bounded title/details and pending/approved/rejected states.
+- [x] Added a Marathi screen to create requests, review their details, approve/reject pending items, filter pending/all and delete records.
+- [x] Approval is only a recorded decision; it does not execute the requested action or call external tools.
+- [x] Added three Robolectric test methods covering request creation/listing, one-time decision transitions, invalid input/status, deletion and result limits.
+- [ ] Latest GitHub Java compilation/JVM test run and physical-device UI verification pending. No APK assembled.
