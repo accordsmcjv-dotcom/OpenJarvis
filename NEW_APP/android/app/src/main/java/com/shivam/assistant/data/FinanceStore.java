@@ -44,7 +44,7 @@ public final class FinanceStore extends SQLiteOpenHelper {
     public synchronized List<Entry> list(String filter,int limit){
         String where=null;if("income".equals(filter)||"expense".equals(filter))where="type=?";
         ArrayList<Entry> out=new ArrayList<>();String[] args=where==null?null:new String[]{filter};
-        try(Cursor c=getReadableDatabase().query("finance_entries",new String[]{"id","type","amount","category","note","date","created_at"},where,args,null,null,null,"date DESC,id DESC",String.valueOf(Math.max(1,Math.min(2000,limit))))){
+        try(Cursor c=getReadableDatabase().query("finance_entries",new String[]{"id","type","amount","category","note","date","created_at"},where,args,null,null,"date DESC,id DESC",String.valueOf(Math.max(1,Math.min(2000,limit))))){
             while(c.moveToNext())out.add(new Entry(c.getLong(0),c.getString(1),c.getDouble(2),c.getString(3),c.getString(4),c.getString(5),c.getLong(6)));
         }return out;
     }
