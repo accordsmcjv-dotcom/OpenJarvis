@@ -48,6 +48,8 @@ public final class PrivacyScanner {
                 add(out,"Agent Learning Log",item.id,item.content);
             for(AgentStore.Trace trace:store.traces(agent.id,200))
                 add(out,"Agent Trace",trace.id,trace.event+" "+trace.detail);
+            for(AgentStore.Channel channel:store.channels(agent.id))
+                add(out,"Agent Channel",channel.id,channel.type+" "+channel.destination);
             if(out.size()>=100)break;
         }
         return out;
