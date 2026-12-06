@@ -1470,7 +1470,7 @@ public final class MainActivity extends Activity {
                 try{
                     WeatherClient.Weather w=WeatherClient.fetch(selected);
                     runOnUiThread(()->{output.setText("ठिकाण: "+w.place+"\nस्थिती: "+w.description+"\nतापमान: "+w.temperature+"\nजाणवणारे तापमान: "+w.feelsLike+"\nआर्द्रता: "+w.humidity+"\nपर्जन्य: "+w.precipitation+"\nवाऱ्याचा वेग: "+w.wind+"\n\nमाहितीची वेळ: "+w.time+"\nस्रोत: Open-Meteo");refreshRef[0].setEnabled(true);});
-                }catch(Exception e){runOnUiThread(()->{output.setText("हवामान मिळाले नाही: "+e.getMessage());refresh.setEnabled(true);});}
+                }catch(Exception e){runOnUiThread(()->{output.setText("हवामान मिळाले नाही: "+e.getMessage());refreshRef[0].setEnabled(true);});}
             },"SHIVAM-Weather").start();
         });
         root.addView(refreshRef[0]);root.addView(button("मुख्य स्क्रीन",()->buildHome()));
