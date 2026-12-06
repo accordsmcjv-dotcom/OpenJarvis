@@ -1578,15 +1578,51 @@ public final class MainActivity extends Activity {
 
     private void showTrainLiveData(){
         base("Train Live Data • रेल्वे");
-        root.addView(text("भारतीय रेल्वेच्या अधिकृत NTES सेवेतून जवळपास प्रत्यक्ष वेळेतील ट्रेन धावण्याची स्थिती, वेळापत्रक, Live Station आणि उपलब्ध प्लॅटफॉर्म माहिती तपासा. SHIVAM अधिकृत माहिती स्वतःहून काढत नाही; खालील बटण दाबल्यावर NTES उघडेल.",12,Color.LTGRAY,false));
-        root.addView(button("ट्रेन कुठे आहे? • Spot Your Train",()->openOfficialRailway("https://enquiry.indianrail.gov.in/ntes/")));
-        root.addView(button("स्थानकावरील गाड्या • Live Station",()->openOfficialRailway("https://enquiry.indianrail.gov.in/ntes/")));
-        root.addView(button("ट्रेनचे वेळापत्रक • Train Schedule",()->openOfficialRailway("https://enquiry.indianrail.gov.in/ntes/")));
-        root.addView(button("दोन स्थानकांदरम्यान गाड्या",()->openOfficialRailway("https://enquiry.indianrail.gov.in/ntes/")));
-        root.addView(button("NTES अधिकृत Android App",()->openOfficialRailway("https://play.google.com/store/apps/details?id=cris.icms.ntes")));
+        root.addView(text("RailRadar द्वारे ट्रेनची स्थिती, वेळापत्रक आणि स्थानकावरील आगमन/निर्गमन तपासा. API key सुरक्षितपणे या फोनमध्ये encrypted स्वरूपात साठवली जाईल; ती GitHub मध्ये ठेवली जाणार नाही.",12,Color.LTGRAY,false));
+        EditText key=editor("RailRadar API Key (rg_...)",1);
+        try{String saved=credentials.get("railradar_api_key");if(saved!=null&&!saved.isEmpty())key.setText(saved);}catch(Exception ignored){}
+        root.addView(key);
+        root.addView(button("API Key सुरक्षित जतन करा",()->{
+            String value=key.getText().toString().trim();
+            if(value.isEmpty()){Toast.makeText(this,"API Key द्या.",Toast.LENGTH_SHORT).show();return;}
+            try{credentials.put("railradar_api_key",value);Toast.makeText(this,"RailRadar API Key encrypted स्वरूपात जतन झाली.",Toast.LENGTH_LONG).show();}
+            catch(Exception e){Toast.makeText(this,"Key जतन झाली नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        }));
+        EditText train=editor("ट्रेन क्रमांक (उदा. 12109)",1);root.addView(train);
+        EditText station=editor("स्थानक कोड (उदा. PUNE)",1);root.addView(station);
+        EditText from=editor("सुरुवातीचे स्थानक कोड",1);root.addView(from);
+        EditText to=editor("गंतव्य स्थानक कोड",1);root.addView(to);
+        TextView output=text("माहिती पाहण्यासाठी वरीलपैकी योग्य चौकशी निवडा.",13,Color.WHITE,false);
+        output.setGravity(Gravity.START);output.setPadding(14,14,14,14);
+        output.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+        ScrollView resultScroll=new ScrollView(this);resultScroll.addView(output);
+        root.addView(resultScroll,new LinearLayout.LayoutParams(-1,0,1));
+        Runnable live=()->runRailQuery(output,"live",train.getText().toString().trim(),null,null);
+        Runnable schedule=()->runRailQuery(output,"schedule",train.getText().toString().trim(),null,null);
+        Runnable board=()->runRailQuery(output,"station",station.getText().toString().trim(),null,null);
+        Runnable between=()->runRailQuery(output,"between",null,from.getText().toString().trim(),to.getText().toString().trim());
+        root.addView(button("ट्रेनची चालू स्थिती",live));
+        root.addView(button("ट्रेनचे वेळापत्रक",schedule));
+        root.addView(button("स्थानकावरील Live Board",board));
+        root.addView(button("दोन स्थानकांदरम्यान ट्रेन",between));
+        root.addView(button("अधिकृत NTES उघडा",()->openOfficialRailway("https://enquiry.indianrail.gov.in/ntes/")));
+        root.addView(button("अधिकृत NTES Android App",()->openOfficialRailway("https://play.google.com/store/apps/details?id=cris.icms.ntes")));
         root.addView(button("रेल्वे चौकशी 139 ला कॉल",()->{try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:139")));}catch(Exception e){Toast.makeText(this,"Dialer उघडता आला नाही.",Toast.LENGTH_SHORT).show();}}));
-        root.addView(text("टीप: धावण्याची स्थिती, प्लॅटफॉर्म आणि अपेक्षित वेळ बदलू शकतात. प्रवासापूर्वी NTES वर पुन्हा तपासा.",12,Color.rgb(255,190,100),false));
+        root.addView(text("RailRadar हे स्वतंत्र तृतीय-पक्ष API आहे; ते भारतीय रेल्वे/CRIS चे अधिकृत अॅप नाही. महत्त्वाची माहिती NTES वर पडताळा. API key थेट फोनवर वापरल्यास ती पूर्णपणे server-side गुप्त राहत नाही.",11,Color.rgb(255,190,100),false));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private void runRailQuery(TextView output,String kind,String trainNumber,String fromCode,String toCode){
+        String key;
+        try{key=credentials.get("railradar_api_key");}catch(Exception e){key="";}
+        if(key==null||key.trim().isEmpty()){output.setText("आधी RailRadar API Key जतन करा.");return;}
+        output.setText("रेल्वे माहिती मिळवत आहे…");
+        new Thread(()->{
+            try{
+                org.json.JSONObject data=com.shivam.assistant.net.RailRadarClient.fetch(key,kind,trainNumber,fromCode,toCode);
+                String rendered=com.shivam.assistant.net.RailRadarClient.toMarathiSummary(kind,data);
+                runOnUiThread(()->output.setText(rendered));
+            }catch(Exception e){runOnUiThread(()->output.setText("माहिती मिळाली नाही: "+e.getMessage()+"\\nAPI Key, इंटरनेट आणि RailRadar quota तपासा."));}
+        },"SHIVAM-RailRadar").start();
     }
     private void openOfficialRailway(String url){
         try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}
