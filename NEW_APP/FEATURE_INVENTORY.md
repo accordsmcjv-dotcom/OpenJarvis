@@ -259,7 +259,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a Marathi screen to create/edit/delete drafts and hand them off to the user's chosen mail app through Android ACTION_SENDTO.
 - [x] SHIVAM does not send email itself; sending remains an explicit action in the user's mail app. No Gmail access, mailbox reading or background sending is enabled.
 - [x] Added Robolectric store tests for create/list/update/delete, missing or blank required fields, oversized recipient/CC/subject/body values, and the 200-item listing cap.
-- [ ] GitHub Java compilation/JVM test run for this commit not yet visible; UI-level automated tests and real-device mail-app handoff remain pending. No APK assembled.
+- [x] GitHub Java compilation and JVM tests passed in run `47671219565`. [ ] UI-level and real-device mail-app handoff verification remain pending. No APK assembled.
 
 
 ## Approval Manager — local explicit approval queue (2026-12-06)
@@ -268,7 +268,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Approval is only a recorded decision; it does not execute the requested action or call external tools.
 - [x] Added three Robolectric test methods covering request creation/listing, one-time decision transitions, invalid input/status, deletion and result limits.
 - [x] Added Email Drafts and Approval Manager databases to the encrypted backup database set.
-- [ ] Latest GitHub Java compilation/JVM test run and physical-device UI verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in run `47671309086`. [ ] Physical-device UI verification pending. No APK assembled.
 
 
 ## Knowledge Graph — explicit local relationships (2026-12-06)
@@ -276,7 +276,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added Marathi search/list/create/delete UI; no automatic relationship inference or cloud upload.
 - [x] Included the knowledge graph database in encrypted backup.
 - [x] Added two Robolectric test methods for link creation, search, delete, required fields, field limits and result caps.
-- [ ] Latest GitHub source compilation/JVM tests and physical-device UI verification pending. No APK assembled.
+- [x] Latest source validation passed Java compilation and JVM tests in run `47671473646`. [ ] Physical-device UI verification pending. No APK assembled.
 
 
 ## Risk Predictor — local read-only risk signals (2026-12-06)
@@ -284,7 +284,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a new local analyzer for overdue / near-due tasks, overdue / next-72-hour pending reminders, and past planned site visits needing status review.
 - [x] Added a dedicated Marathi screen, module navigation and refresh action. Results are capped at 50 and sorted by severity/time.
 - [x] Signals are heuristic review prompts, not guaranteed predictions; no data leaves the device and no action runs automatically.
-- [ ] GitHub Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
+- [x] Java compilation and all JVM tests passed in run `47672190637`. [ ] Real-device UI verification pending. No APK assembled.
 
 
 ## Proactive Suggestions — local next-step prompts (2026-12-06)
@@ -292,7 +292,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a local-only suggestion engine for incomplete tasks and pending reminders, bounded to 12 suggestions.
 - [x] Added a Marathi module screen. Users can create a request in Approval Manager; this only records the request and does not execute it.
 - [x] Added JVM tests for next-step text, completed/closed filtering and the 12-item cap.
-- [ ] Latest-source GitHub Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in run `47672403199`. [ ] Real-device UI verification pending. No APK assembled.
 
 
 ## Predictive Intelligence — local time-window signals (2026-12-06)
@@ -300,7 +300,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a dedicated Marathi module screen with local timestamp context and manual refresh.
 - [x] Added JVM tests for pending/completed filtering, 72-hour boundary behavior and the 20-result cap.
 - [x] Read-only and offline; no automatic actions or external data transmission.
-- [ ] Latest-source GitHub Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in run `47672558593`. [ ] Real-device UI verification pending. No APK assembled.
 
 
 ## Life Context — cross-feature local search (2026-12-06)
