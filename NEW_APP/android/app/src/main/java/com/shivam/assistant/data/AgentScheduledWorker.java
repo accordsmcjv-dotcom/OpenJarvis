@@ -33,7 +33,8 @@ public final class AgentScheduledWorker extends Worker {
             CountDownLatch latch=new CountDownLatch(1);
             AtomicReference<String> answer=new AtomicReference<>(),error=new AtomicReference<>();
             ArrayList<GeminiClient.Turn> turns=new ArrayList<>();
-            turns.add(new GeminiClient.Turn("user",schedule.prompt));
+            String toolContext=AgentToolExecutor.buildContext(getApplicationContext(),store,schedule.prompt);
+            turns.add(new GeminiClient.Turn("user",toolContext+"\n\nवेळापत्रकातील काम:\n"+schedule.prompt));
             GeminiClient.sendAgent(key,agent.instructions,turns,(a,e)->{answer.set(a);error.set(e);latch.countDown();});
             if(!latch.await(55,TimeUnit.SECONDS))throw new IllegalStateException("Agent उत्तरासाठी वेळ संपला.");
             if(error.get()!=null)throw new IllegalStateException(error.get());
