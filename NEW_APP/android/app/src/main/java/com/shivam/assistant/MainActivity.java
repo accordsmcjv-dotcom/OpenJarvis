@@ -238,14 +238,25 @@ public final class MainActivity extends Activity {
 
     private void showPrivacyScan() {
         base("Privacy Scan • खाजगी माहिती तपासणी");
-        root.addView(text("ही तपासणी Notes, Tasks, Digital Twin, संमती दिलेले Self Learning आणि Agent सूचना, संवाद, कामे, Run History, Learning Log, Trace History व Agent चॅनेल तपासते. बंद असलेले Self Learning वाचले जात नाही. माहिती इंटरनेटवर पाठवली जात नाही.",13,Color.LTGRAY,false));
+        root.addView(text("ही तपासणी Notes, Tasks, Digital Twin, संमती दिलेले Self Learning, Email Drafts, Finance, Calendar, Business Follow-ups, Decision Memory, Goals, Workflows, Travel Plans, Site Visits, Knowledge Graph, Approvals आणि Agent सूचना/संवाद/कामे/Run History/Learning Log/Trace History/चॅनेल तपासते. बंद असलेले Self Learning वाचले जात नाही. तपासणी फोनवरच होते; माहिती इंटरनेटवर पाठवली जात नाही.",13,Color.LTGRAY,false));
         List<PrivacyScanner.Finding> findings=new ArrayList<>(PrivacyScanner.scan(notes.search("",500),tasks.list(true,500),digitalTwin.list(500),selfLearning.isEnabled()?selfLearning.list(200):java.util.Collections.emptyList()));
         findings.addAll(PrivacyScanner.scanAgents(agents));
+        findings.addAll(PrivacyScanner.scanEmailDrafts(emailDrafts.list(200)));
+        findings.addAll(PrivacyScanner.scanFinance(finance.list("all",500)));
+        findings.addAll(PrivacyScanner.scanCalendar(calendar.list(0,Long.MAX_VALUE,500)));
+        findings.addAll(PrivacyScanner.scanFollowUps(followUps.list("all",300)));
+        findings.addAll(PrivacyScanner.scanDecisions(decisions.search("",500)));
+        findings.addAll(PrivacyScanner.scanGoals(goals.list("all",300)));
+        findings.addAll(PrivacyScanner.scanWorkflows(workflows.list(300)));
+        findings.addAll(PrivacyScanner.scanTravelPlans(travelPlans.list(300)));
+        findings.addAll(PrivacyScanner.scanSiteVisits(siteVisits.list("all",300)));
+        findings.addAll(PrivacyScanner.scanKnowledgeGraph(knowledgeGraph.search("",300)));
+        findings.addAll(PrivacyScanner.scanApprovals(approvals.list("all",200)));
         int emails=0,phones=0,ids=0,secrets=0;
         for(PrivacyScanner.Finding f:findings){
             if("ईमेल".equals(f.kind))emails++; else if("फोन क्रमांक".equals(f.kind))phones++; else if("ओळख क्रमांक".equals(f.kind))ids++; else secrets++;
         }
-        root.addView(text("तपासले: स्थानिक नोंदी, कामे आणि Agent डेटा\\nआढळले: "+findings.size()+" संभाव्य संवेदनशील नोंदी",15,Color.WHITE,true));
+        root.addView(text("तपासले: SHIVAM मधील स्थानिक डेटा विभाग\\nआढळले: "+findings.size()+" संभाव्य संवेदनशील नोंदी",15,Color.WHITE,true));
         root.addView(text("ईमेल: "+emails+"   फोन: "+phones+"\nओळख क्रमांक: "+ids+"   संभाव्य API/गुप्त कळ: "+secrets,13,Color.rgb(125,231,255),false));
         ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
         for(PrivacyScanner.Finding f:findings){
