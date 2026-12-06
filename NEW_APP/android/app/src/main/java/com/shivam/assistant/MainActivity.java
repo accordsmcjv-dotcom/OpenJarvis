@@ -42,6 +42,7 @@ import com.shivam.assistant.data.TravelPlanStore;
 import com.shivam.assistant.data.WorkflowStore;
 import com.shivam.assistant.data.OfflineStatus;
 import com.shivam.assistant.data.DocumentComposer;
+import com.shivam.assistant.data.MemoryDashboardSummary;
 import android.graphics.pdf.PdfDocument;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -122,7 +123,7 @@ public final class MainActivity extends Activity {
     private String pendingDocumentTitle="",pendingDocumentBody="",pendingDocumentFormat="txt";
     private String taskFilter="pending";
     private final String[] modules = {
-        "संवाद व Gemini","Offline Status / ऑफलाइन स्थिती","Document Studio / दस्तऐवज","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
+        "संवाद व Gemini","Memory Dashboard / स्मृती आढावा","Offline Status / ऑफलाइन स्थिती","Document Studio / दस्तऐवज","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Life Context / जीवन संदर्भ","Work Organizer","Deep Research","फोनवरील कामे",
         "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा","Time Optimizer / वेळ नियोजन","Night Review / दिवसाचा आढावा","Priority Manager / प्राधान्य","Risk Predictor / जोखीम तपासणी","Predictive Intelligence / पूर्वसूचना","Smart Actions / मंजुरीसह कृती","Proactive Suggestions / पुढील सूचना","Business Follow-ups / व्यावसायिक पाठपुरावा","Decision Memory / निर्णय नोंद","Attention Filter / सूचना नियंत्रण","Privacy Scan / गोपनीयता तपासणी",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
@@ -177,7 +178,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Offline Status"))showOfflineStatus(); else if(name.contains("Document Studio"))showDocumentStudio(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Life Context"))showLifeContext(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Smart Actions"))showSmartActions(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Travel Planner"))showTravelPlanner(); else if(name.contains("Workflow Automation"))showWorkflowAutomation(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Photo Editor"))showPhotoEditor(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Memory Dashboard"))showMemoryDashboard(); else if(name.contains("Offline Status"))showOfflineStatus(); else if(name.contains("Document Studio"))showDocumentStudio(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Life Context"))showLifeContext(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Smart Actions"))showSmartActions(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Travel Planner"))showTravelPlanner(); else if(name.contains("Workflow Automation"))showWorkflowAutomation(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Photo Editor"))showPhotoEditor(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -1454,6 +1455,28 @@ public final class MainActivity extends Activity {
                 answer.setText(java.text.NumberFormat.getNumberInstance(java.util.Locale.getDefault()).format(result));
             }catch(Exception ex){answer.setText("रूपांतर झाले नाही");Toast.makeText(this,"मूल्य किंवा एकक तपासा.",Toast.LENGTH_LONG).show();}
         }));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
+    private void showMemoryDashboard(){
+        base("Memory Dashboard • स्मृती आढावा");
+        root.addView(text("SHIVAM मध्ये सध्या स्थानिकरित्या किती नोंदी साठवल्या आहेत याचा एकत्रित आढावा. येथे नोंदींचा मजकूर किंवा वैयक्तिक तपशील दाखवले जात नाहीत.",12,Color.LTGRAY,false));
+        try{
+            int noteCount=notes.search("",500).size();
+            int taskCount=tasks.list(true,500).size();
+            int reminderCount=reminders.pendingAll(500).size();
+            int twinCount=digitalTwin.list(500).size();
+            int learningCount=selfLearning.isEnabled()?selfLearning.list(200).size():0;
+            List<AgentStore.Agent> agentList=agents.list();int messageCount=0;
+            for(AgentStore.Agent agent:agentList)messageCount+=agents.messages(agent.id,200).size();
+            int graphCount=knowledgeGraph.search("",500).size();
+            int workflowCount=workflows.list(300).size();
+            int approvalCount=approvals.list(ApprovalStore.PENDING,500).size();
+            MemoryDashboardSummary summary=new MemoryDashboardSummary(noteCount,taskCount,reminderCount,twinCount,learningCount,agentList.size(),messageCount,graphCount,workflowCount,approvalCount);
+            TextView details=text(summary.asMarathi(),15,Color.WHITE,true);details.setGravity(Gravity.START);details.setPadding(16,14,16,14);details.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(details,new LinearLayout.LayoutParams(-1,0,1));
+            root.addView(text("एकूण मोजणी ही प्रत्येक विभागातील कमाल वाचन मर्यादेपर्यंत आहे. पूर्ण डेटाबेस आकार किंवा जुना chat history यात समाविष्ट नाही. डेटा स्थानिक राहतो.",12,Color.LTGRAY,false));
+        }catch(Exception e){root.addView(text("स्मृती मोजणी करता आली नाही: "+e.getMessage(),13,Color.rgb(255,190,100),false));}
+        root.addView(button("पुन्हा मोजा",()->showMemoryDashboard()));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
 
