@@ -392,7 +392,14 @@ public final class MainActivity extends Activity {
                     else if(w==1)showAgentTasks(a.id);
                     else if(w==2)showAgentControlCenter(a.id);
                     else if(w==3)agentDialog(a);
-                    else if(w==4){agents.setEnabled(a.id,!a.enabled);showAgents();}
+                    else if(w==4){
+                        boolean enable=!a.enabled;agents.setEnabled(a.id,enable);
+                        for(AgentStore.Schedule schedule:agents.schedules(a.id)){
+                            if(enable&&schedule.enabled)AgentScheduleManager.enqueue(this,schedule.id,Math.max(schedule.dueAt,System.currentTimeMillis()+60000));
+                            else AgentScheduleManager.cancel(this,schedule.id);
+                        }
+                        showAgents();
+                    }
                     else if(w==5)new AlertDialog.Builder(this).setMessage("या Agent चा संवाद इतिहास पुसायचा?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{agents.clearMessages(a.id);showAgents();}).show();
                     else new AlertDialog.Builder(this).setMessage("हा Agent आणि त्याचा संवाद इतिहास कायमचा हटवायचा?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(x,y)->{agents.delete(a.id);showAgents();}).show();
                 }).show());
@@ -626,10 +633,10 @@ public final class MainActivity extends Activity {
         root.addView(text("स्थानिक चॅनेल चालू/बंद करा. बाह्य SendBlue संदेश पाठवण्याची जोडणी उपलब्ध सर्व्हर API करार नसल्यामुळे सध्या निष्क्रिय आहे.",12,Color.LTGRAY,false));
         boolean inApp=false,androidNotice=false;
         for(AgentStore.Channel c:agents.channels(agentId)){if("in_app".equals(c.type))inApp=c.enabled;if("android_notification".equals(c.type))androidNotice=c.enabled;}
-        CheckBox local=new CheckBox(this);local.setText("अॅपमधील Run History");local.setTextColor(Color.WHITE);local.setChecked(inApp);root.addView(local);
+        CheckBox local=new CheckBox(this);local.setText("अॅपमधील Run History (नेहमी जतन)");local.setTextColor(Color.WHITE);local.setChecked(true);local.setEnabled(false);root.addView(local);
         CheckBox notification=new CheckBox(this);notification.setText("Android सूचना (परवानगी आवश्यक)");notification.setTextColor(Color.WHITE);notification.setChecked(androidNotice);root.addView(notification);
         root.addView(button("चॅनेल जतन करा",()->{
-            try{agents.setChannel(agentId,"in_app","",local.isChecked());agents.setChannel(agentId,"android_notification","",notification.isChecked());Toast.makeText(this,"Channel सेटिंग्ज जतन झाल्या.",Toast.LENGTH_SHORT).show();}
+            try{agents.setChannel(agentId,"in_app","",true);agents.setChannel(agentId,"android_notification","",notification.isChecked());if(notification.isChecked()&&android.os.Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7301);Toast.makeText(this,"Channel सेटिंग्ज जतन झाल्या.",Toast.LENGTH_SHORT).show();}
             catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
         }));
         root.addView(text("SendBlue / बाह्य मेसेजिंग: सर्व्हरवरील verify, webhook, send आणि health API चे चालणारे करार मिळाल्यावरच जोडता येईल. बनावट जोडणी दाखवलेली नाही.",12,Color.LTGRAY,false));
