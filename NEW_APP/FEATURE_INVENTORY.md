@@ -427,3 +427,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Passes title, description, location and start/end times; the user confirms saving in the selected calendar app.
 - [ ] Latest-source Java compilation and physical-device Calendar app verification pending. No APK assembled.
 - [ ] This is one-way event handoff, not background Google Calendar OAuth sync.
+
+
+## Communication Tools — explicit phone/SMS/share handoffs (2026-12-06)
+- [x] Added Marathi screen to validate phone number and message text.
+- [x] Opens the system Dialer, SMS composer or Android share chooser only after a user tap; no call or message is sent automatically.
+- [x] Added JVM validation tests for phone formatting and message boundaries.
+- [ ] Latest-source Java compilation/JVM tests and device handoff verification pending. No APK assembled.
+- [ ] This is Android intent handoff, not SendBlue provider integration or background messaging.
