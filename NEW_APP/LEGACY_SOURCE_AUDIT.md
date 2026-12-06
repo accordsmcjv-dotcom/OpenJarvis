@@ -243,4 +243,4 @@ Parity boundary:
 - User can create task descriptions, mark tasks pending/active/completed/failed, delete tasks, and manually run a task with the configured Gemini-backed agent instructions.
 - Each run is recorded with status, task description, start/finish timestamps, generated output or error. History screen displays up to 100 recent runs.
 - Task execution is a single Gemini text-generation request. It does not execute tools, phone actions, connectors, channel delivery, autonomous schedules, or background tasks.
-- New Robolectric tests cover task CRUD/status, successful and failed run persistence, and v1-to-v2 migration. Latest source validation run `47605916651` has passed Java compilation; JVM tests are still running at time of this note.
+- New Robolectric tests cover task CRUD/status, successful and failed run persistence, and v1-to-v2 migration. GitHub Actions runs `47605895408` (Agent UI/source) and `47605916651` (task/run persistence and migration) both passed Java compilation and JVM unit tests. This is source/JVM validation only; no APK was assembled and no phone test was performed.
