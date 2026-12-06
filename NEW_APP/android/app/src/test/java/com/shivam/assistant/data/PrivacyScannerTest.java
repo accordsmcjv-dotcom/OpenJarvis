@@ -91,8 +91,8 @@ public class PrivacyScannerTest {
         found.addAll(PrivacyScanner.scanFinance(Collections.singletonList(new FinanceStore.Entry(22,"expense",10,"category","PAN ABCDE1234F","2026-12-06",1))));
         found.addAll(PrivacyScanner.scanCalendar(Collections.singletonList(new CalendarStore.Event(23,"event","details","phone 9876543210",1,2,1))));
         found.addAll(PrivacyScanner.scanFollowUps(Collections.singletonList(new FollowUpStore.FollowUp(24,"9876543210","org","topic","call",1,"open","private note",1))));
-        found.addAll(PrivacyScanner.scanDecisions(Collections.singletonList(new DecisionMemoryStore.Decision(25,"decision","context","options","chosen","rationale","outcome",0,1,1))));
-        found.addAll(PrivacyScanner.scanGoals(Collections.singletonList(new GoalsStore.Goal(26,"goal","details",10,1,"active",1))));
+        found.addAll(PrivacyScanner.scanDecisions(Collections.singletonList(new DecisionMemoryStore.Decision(25,"decision","context","options","chosen","api_key=abcdefghijklmnop","outcome",0,1,1))));
+        found.addAll(PrivacyScanner.scanGoals(Collections.singletonList(new GoalsStore.Goal(26,"goal","user@example.com",10,1,"active",1))));
         WorkflowStore.Step step=new WorkflowStore.Step("s1","step user@example.com",false);
         found.addAll(PrivacyScanner.scanWorkflows(Collections.singletonList(new WorkflowStore.Workflow(27,"workflow","template",Collections.singletonList(step),1,1))));
         found.addAll(PrivacyScanner.scanTravelPlans(Collections.singletonList(new TravelPlanStore.Plan(28,"origin","destination","date","train","phone 9876543210",Collections.singletonList("check"),1))));
