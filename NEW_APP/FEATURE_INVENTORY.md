@@ -344,3 +344,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] No AI face retouch, face reconstruction or identity-changing operation is used. The editor only applies global pixel transforms and the user's own text.
 - [ ] Latest-source Java compilation/JVM tests and real-device image import/export verification pending. No APK assembled.
 - [ ] Advanced crop tools, layers and selective edits are not included in this first safe offline version.
+
+
+## Offline Status — network and local-feature visibility (2026-12-06)
+- [x] Added Android validated-network status detection and a Marathi Offline Status screen.
+- [x] Clearly separates local offline features from Gemini/Tavily/external services that need internet.
+- [x] Added the narrow ACCESS_NETWORK_STATE permission and unit tests for status descriptions.
+- [ ] Latest-source Java compilation/JVM tests and device network-state verification pending. No APK assembled.
+- [ ] Remote server/cloud health is intentionally not inferred from network connectivity.
