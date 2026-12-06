@@ -21,6 +21,7 @@ import com.shivam.assistant.data.TasksStore;
 import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.SelfLearningStore;
 import com.shivam.assistant.data.SmartRecallStore;
+import com.shivam.assistant.data.AgentStore;
 import com.shivam.assistant.data.ReminderScheduler;
 import com.shivam.assistant.security.CredentialStore;
 import com.shivam.assistant.net.GeminiClient;
@@ -30,6 +31,8 @@ import org.json.JSONObject;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.List;
+import java.util.ArrayList;
 
 public final class MainActivity extends Activity {
     private LinearLayout root, content;
@@ -39,6 +42,7 @@ public final class MainActivity extends Activity {
     private DigitalTwinStore digitalTwin;
     private SelfLearningStore selfLearning;
     private SmartRecallStore smartRecall;
+    private AgentStore agents;
     private CredentialStore credentials;
     private String taskFilter="pending";
     private final String[] modules = {
@@ -52,7 +56,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); credentials=new CredentialStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -94,7 +98,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -366,6 +370,87 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,5);transcript.addView(line,p);
     }
 
+
+    private void showAgents() {
+        base("Agents • स्थानिक AI सहाय्यक");
+        TextView note=text("प्रत्येक Agent ची स्वतंत्र सूचना व संवाद या फोनमध्ये जतन होतात. उत्तरांसाठी Gemini API वापरली जाते. Agent ला फोनवरील कृती किंवा बाह्य सेवा वापरण्याची परवानगी सध्या दिलेली नाही.",13,Color.LTGRAY,false);
+        note.setPadding(8,8,8,8);root.addView(note,new LinearLayout.LayoutParams(-1,94));
+        root.addView(button("+ नवीन Agent तयार करा",()->agentDialog(null)));
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(AgentStore.Agent a:agents.list()){
+            TextView item=text(a.name+"  •  "+(a.enabled?"सक्रिय":"थांबवले")+
+                "\\n"+a.instructions,14,Color.WHITE,false);
+            item.setGravity(Gravity.START);item.setPadding(14,12,14,12);
+            item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,5);list.addView(item,p);
+            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(a.name)
+                .setItems(new String[]{"संवाद सुरू करा","Agent बदला",a.enabled?"Agent थांबवा":"Agent सुरू करा","संवाद इतिहास पुसा","Agent हटवा"},(d,w)->{
+                    if(w==0)showAgentChat(a.id);
+                    else if(w==1)agentDialog(a);
+                    else if(w==2){agents.setEnabled(a.id,!a.enabled);showAgents();}
+                    else if(w==3)new AlertDialog.Builder(this).setMessage("या Agent चा संवाद इतिहास पुसायचा?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{agents.clearMessages(a.id);showAgents();}).show();
+                    else new AlertDialog.Builder(this).setMessage("हा Agent आणि त्याचा संवाद इतिहास कायमचा हटवायचा?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(x,y)->{agents.delete(a.id);showAgents();}).show();
+                }).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("अजून Agent तयार केलेला नाही.",14,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("सुविधा सूची",()->showModules()));
+    }
+
+    private void agentDialog(AgentStore.Agent existing) {
+        LinearLayout form=new LinearLayout(this);form.setPadding(20,4,20,4);form.setOrientation(LinearLayout.VERTICAL);
+        EditText name=editor("Agent चे नाव (उदा. अभ्यास सहाय्यक)",1);
+        EditText instructions=editor("या Agent ने कोणती भूमिका पार पाडावी? स्पष्ट सूचना लिहा.",5);
+        if(existing!=null){name.setText(existing.name);instructions.setText(existing.instructions);}
+        form.addView(name);form.addView(instructions);
+        new AlertDialog.Builder(this).setTitle(existing==null?"नवीन Agent":"Agent मध्ये बदल").setView(form)
+            .setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
+                try {
+                    if(existing==null)agents.create(name.getText().toString(),instructions.getText().toString());
+                    else agents.update(existing.id,name.getText().toString(),instructions.getText().toString());
+                    showAgents();
+                }catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+            }).show();
+    }
+
+    private void showAgentChat(long agentId) {
+        AgentStore.Agent agent=agents.get(agentId);
+        if(agent==null){showAgents();return;}
+        if(!agent.enabled){Toast.makeText(this,"हा Agent थांबवलेला आहे. आधी सुरू करा.",Toast.LENGTH_LONG).show();showAgents();return;}
+        base("Agent • "+agent.name);
+        TextView status=text("Gemini द्वारे सुरक्षित HTTPS संवाद • इतिहास फोनमध्ये जतन",12,Color.LTGRAY,false);
+        root.addView(status,new LinearLayout.LayoutParams(-1,42));
+        ScrollView scroll=new ScrollView(this);LinearLayout transcript=new LinearLayout(this);transcript.setOrientation(LinearLayout.VERTICAL);
+        List<AgentStore.Message> saved=agents.messages(agentId,30);
+        for(AgentStore.Message m:saved)addChatLine(transcript,("user".equals(m.role)?"आपण: ":"Agent: ")+m.content,"model".equals(m.role));
+        scroll.addView(transcript);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        EditText prompt=editor("Agent ला संदेश लिहा…",2);root.addView(prompt);
+        Button send=new Button(this);send.setText("संदेश पाठवा");
+        send.setOnClickListener(v->{
+            String q=prompt.getText().toString().trim();if(q.isEmpty())return;
+            String key;try{key=credentials.get("gemini_api_key");}catch(Exception e){key="";}
+            if(key==null||key.trim().isEmpty()){Toast.makeText(this,"आधी सुरक्षित सेटिंग्जमध्ये Gemini API Key जतन करा.",Toast.LENGTH_LONG).show();return;}
+            try{
+                agents.addMessage(agentId,"user",q);prompt.setText("");addChatLine(transcript,"आपण: "+q,false);
+                List<AgentStore.Message> history=agents.messages(agentId,24);
+                ArrayList<GeminiClient.Turn> turns=new ArrayList<>();
+                for(AgentStore.Message m:history)turns.add(new GeminiClient.Turn(m.role,m.content));
+                status.setText("Agent विचार करत आहे…");send.setEnabled(false);
+                GeminiClient.sendAgent(key,agent.instructions,turns,(answer,error)->{
+                    send.setEnabled(true);
+                    if(error!=null){status.setText("उत्तर मिळाले नाही.");Toast.makeText(MainActivity.this,error,Toast.LENGTH_LONG).show();}
+                    else{
+                        try{agents.addMessage(agentId,"model",answer);addChatLine(transcript,"Agent: "+answer,true);status.setText("उत्तर मिळाले");}
+                        catch(Exception e){Toast.makeText(MainActivity.this,"उत्तर जतन करता आले नाही.",Toast.LENGTH_LONG).show();}
+                    }
+                    scroll.post(()->scroll.fullScroll(ScrollView.FOCUS_DOWN));
+                });
+            }catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+        });
+        root.addView(send,new LinearLayout.LayoutParams(-1,52));
+        root.addView(button("Agent सूची",()->showAgents()));
+    }
+
     private void showDeepResearch() {
         base("Deep Research • सखोल ऑनलाइन संशोधन");
         TextView privacy=text("हे वैशिष्ट्य Tavily द्वारे इंटरनेटवर शोध घेते. शोध सुरू करण्यापूर्वी प्रत्येक वेळी तुमची संमती घेतली जाईल. API Key सुरक्षित सेटिंग्जमधून HTTPS ने पाठवली जाईल.",13,Color.LTGRAY,false);
@@ -458,6 +543,6 @@ public final class MainActivity extends Activity {
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
     @Override protected void onDestroy() {
-        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); super.onDestroy();
+        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
     }
 }
