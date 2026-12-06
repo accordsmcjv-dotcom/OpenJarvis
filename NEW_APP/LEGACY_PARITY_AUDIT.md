@@ -134,3 +134,14 @@ The following previously listed items must therefore be removed from the open ba
 - New offline wake-word model, capture/recognition loop, foreground service, lock-screen behavior and device validation.
 
 This is a source-to-new-app gap list, not a promise that every legacy integration should be enabled by default. External accounts, credentials, permissions and user consent remain required.
+
+
+## Further implementation update — 2026-12-06
+
+Additional legacy intelligence endpoints now have independent local equivalents:
+- Predictive Intelligence — implemented and cumulative source validation passed in run 47672558593.
+- Life Context — local cross-feature search implemented and source validation passed in run 47672742624; it searches saved Agent messages, not the legacy global chat-history file.
+- Smart Actions — local approval-gated prompts implemented; unit tests passed in run 47672803268. Integrated-screen validation is still running.
+- Risk Predictor and Proactive Suggestions — prior source validation runs 47672190637 and 47672403199 passed.
+
+These five features are no longer missing at the code level. Real-device verification remains open. Keep global conversation-history indexing as a distinct parity gap.
