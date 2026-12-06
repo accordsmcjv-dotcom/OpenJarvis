@@ -107,7 +107,7 @@ public final class RailRadarClient {
                 if(train.has("distance"))b.append("\nअंतर: ").append(train.optDouble("distance",0)).append(" किमी");
                 if(train.has("duration"))b.append("\nप्रवास वेळ: ").append(train.optInt("duration",0)/60).append(" तास ").append(train.optInt("duration",0)%60).append(" मिनिटे");
                 if(train.has("totalHalts"))b.append("\nएकूण थांबे: ").append(train.optInt("totalHalts"));
-                JSONArray days=train.optJSONArray("runDays");if(days!=null)b.append("\nधावण्याचे दिवस: ").append(days.join(", "));
+                JSONArray days=train.optJSONArray("runDays");if(days!=null)b.append("\nधावण्याचे दिवस: ").append(joinArray(days));
             }
             b.append("\n\nवेळापत्रकातील थांबे:\n");
             JSONArray route=d.optJSONArray("route");
@@ -144,6 +144,12 @@ public final class RailRadarClient {
         if(!updated.isEmpty())b.append("\n\nमाहितीची वेळ: ").append(updated);
         b.append("\n\nस्रोत: RailRadar (स्वतंत्र तृतीय-पक्ष सेवा). महत्त्वाची माहिती NTES वर पडताळा.");
         return b.toString();
+    }
+
+    private static String joinArray(JSONArray values){
+        StringBuilder joined=new StringBuilder();
+        for(int i=0;i<values.length();i++){if(i>0)joined.append(", ");joined.append(values.optString(i,""));}
+        return joined.toString();
     }
 
     private static String stationCode(String value){
