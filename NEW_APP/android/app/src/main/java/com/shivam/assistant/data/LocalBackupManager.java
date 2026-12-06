@@ -104,11 +104,10 @@ public final class LocalBackupManager {
 
         closeStores(stores);
         ArrayList<File> replaced=new ArrayList<>(),rollback=new ArrayList<>();
+        ArrayList<File[]> sidecarBackups=new ArrayList<>();
         try{
             for(File incoming:staged){
                 File target=context.getDatabasePath(incoming.getName());
-                File wal=new File(target.getPath()+"-wal"),shm=new File(target.getPath()+"-shm");
-                wal.delete();shm.delete();
                 File old=new File(target.getPath()+".restore-old");
                 File fresh=new File(target.getPath()+".restore-new");
                 old.delete();fresh.delete();
@@ -120,14 +119,29 @@ public final class LocalBackupManager {
                 copy(incoming,fresh);
                 replaced.add(target);
                 rollback.add(oldCopy);
+                for(String suffix:new String[]{"-wal","-shm"}){
+                    File sidecar=new File(target.getPath()+suffix);
+                    File saved=new File(sidecar.getPath()+".restore-old");
+                    saved.delete();
+                    if(sidecar.exists()){
+                        moveFile(sidecar,saved);
+                        sidecarBackups.add(new File[]{sidecar,saved});
+                    }
+                }
                 if(target.exists()&&!target.delete())throw new IOException("जुना डेटाबेस बदलता आला नाही.");
                 if(!fresh.renameTo(target))throw new IOException("नवीन डेटाबेस जागेवर ठेवता आला नाही.");
             }
             for(File old:rollback)if(old!=null)old.delete();
+            for(File[] pair:sidecarBackups)pair[1].delete();
         }catch(Exception e){
             for(int i=replaced.size()-1;i>=0;i--){
                 File target=replaced.get(i);target.delete();
-                File old=rollback.get(i);if(old!=null)old.renameTo(target);
+                File old=rollback.get(i);if(old!=null&&!old.renameTo(target))copy(old,target);
+            }
+            for(int i=sidecarBackups.size()-1;i>=0;i--){
+                File[] pair=sidecarBackups.get(i);
+                pair[0].delete();
+                if(pair[1].exists()&&!pair[1].renameTo(pair[0]))copy(pair[1],pair[0]);
             }
             throw e;
         }finally{deleteTree(stage);}
@@ -153,6 +167,11 @@ public final class LocalBackupManager {
         try(Cursor c=db.rawQuery("PRAGMA integrity_check",null)){
             if(!c.moveToFirst()||!"ok".equalsIgnoreCase(c.getString(0)))throw new IOException("बॅकअपमधील डेटाबेसची तपासणी अयशस्वी.");
         }finally{db.close();}
+    }
+    private static void moveFile(File from,File to)throws IOException{
+        if(from.renameTo(to))return;
+        copy(from,to);
+        if(!from.delete()){to.delete();throw new IOException("डेटाबेसची तात्पुरती फाइल सुरक्षित हलवता आली नाही.");}
     }
     private static void copy(File from,File to)throws IOException{
         try(InputStream in=new FileInputStream(from);OutputStream out=new FileOutputStream(to)){
