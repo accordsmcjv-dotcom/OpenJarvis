@@ -194,3 +194,5 @@ These remain explicit gaps; the current local equivalents must not be described 
 - Memory conflict review and Cloud Status/Gemini test are newly added; their latest validation runs are still in progress.
 
 - Memory Conflict Scan now compares same-title local Notes, Digital Twin and consented learning entries; scanner tests passed in run 47674812402 and integrated screen passed in 47674827455. This is a bounded exact-title candidate detector, not semantic contradiction analysis.
+
+- Cloud Status now shows validated network and whether Gemini/Tavily/ElevenLabs keys are stored; a user-tap minimal Gemini connection test passed source validation in run 47674887512. Physical API verification still requires a configured key and device.
