@@ -8,7 +8,7 @@ import org.junit.Test;
 public class PrivacyScannerTest {
     @Test public void detectsAndMasksEmailAndPhone() {
         List<PrivacyScanner.Finding> found=PrivacyScanner.inspect("नोंद",7,"माझा email user@example.com आणि फोन 9876543210");
-        assertEquals(2,found.size());
+        assertEquals("Findings detected: "+found.size()+"; kinds: "+found.stream().map(f->f.kind).collect(java.util.stream.Collectors.joining(",")),2,found.size());
         for(PrivacyScanner.Finding f:found)assertFalse(f.maskedPreview.contains("user@example.com")||f.maskedPreview.contains("9876543210"));
     }
     @Test public void detectsIdentityAndLikelyApiSecrets() {
