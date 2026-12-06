@@ -2,7 +2,10 @@ package com.shivam.assistant.net;
 
 import static org.junit.Assert.*;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
 
+@RunWith(RobolectricTestRunner.class)
 public class GeminiClientValidationTest {
     @Test public void acceptsValidChatRequest() {
         GeminiClient.validateChatRequest("AIzaSyExampleKey123456789", "नमस्कार SHIVAM");
