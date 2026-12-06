@@ -1464,16 +1464,16 @@ public final class MainActivity extends Activity {
         root.addView(text("Badnera हे पूर्वनियोजित शहर आहे. Shrirampur निवडल्यास त्या शहराचे ताजे हवामान मिळेल. स्थान परवानगी लागत नाही; Open-Meteo सेवा आणि इंटरनेट आवश्यक आहे.",12,Color.LTGRAY,false));
         Spinner city=new Spinner(this);String[] cities={"Badnera, Maharashtra","Shrirampur, Maharashtra"};city.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,cities));root.addView(city);
         TextView output=text("हवामान मिळवण्यासाठी ‘आता तपासा’ दाबा.",15,Color.WHITE,true);output.setGravity(Gravity.START);output.setPadding(14,14,14,14);output.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(output,new LinearLayout.LayoutParams(-1,0,1));
-        Button refresh=button("आता तपासा",()->{
-            String selected=(String)city.getSelectedItem();refresh.setEnabled(false);output.setText("हवामान माहिती मिळवत आहे…");
+        Button[] refreshRef=new Button[1];refreshRef[0]=button("आता तपासा",()->{
+            String selected=(String)city.getSelectedItem();refreshRef[0].setEnabled(false);output.setText("हवामान माहिती मिळवत आहे…");
             new Thread(()->{
                 try{
                     WeatherClient.Weather w=WeatherClient.fetch(selected);
-                    runOnUiThread(()->{output.setText("ठिकाण: "+w.place+"\nस्थिती: "+w.description+"\nतापमान: "+w.temperature+"\nजाणवणारे तापमान: "+w.feelsLike+"\nआर्द्रता: "+w.humidity+"\nपर्जन्य: "+w.precipitation+"\nवाऱ्याचा वेग: "+w.wind+"\n\nमाहितीची वेळ: "+w.time+"\nस्रोत: Open-Meteo");refresh.setEnabled(true);});
+                    runOnUiThread(()->{output.setText("ठिकाण: "+w.place+"\nस्थिती: "+w.description+"\nतापमान: "+w.temperature+"\nजाणवणारे तापमान: "+w.feelsLike+"\nआर्द्रता: "+w.humidity+"\nपर्जन्य: "+w.precipitation+"\nवाऱ्याचा वेग: "+w.wind+"\n\nमाहितीची वेळ: "+w.time+"\nस्रोत: Open-Meteo");refreshRef[0].setEnabled(true);});
                 }catch(Exception e){runOnUiThread(()->{output.setText("हवामान मिळाले नाही: "+e.getMessage());refresh.setEnabled(true);});}
             },"SHIVAM-Weather").start();
         });
-        root.addView(refresh);root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+        root.addView(refreshRef[0]);root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
 
     private void showMemoryDashboard(){
