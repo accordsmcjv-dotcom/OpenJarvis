@@ -36,6 +36,6 @@ public final class GovernmentSchemeCatalog {
  public static boolean isOfficialHttps(String url){
   if(url==null||!url.startsWith("https://")||url.contains("@")||url.contains(".."))return false;
   String host=url.substring(8).split("[/:?#]",2)[0].toLowerCase(Locale.ROOT);
-  return host.equals("myscheme.gov.in")||host.equals("www.myscheme.gov.in")||host.equals("india.gov.in")||host.equals("www.india.gov.in")||host.equals("pmkisan.gov.in")||host.equals("pmjay.gov.in")||host.equals("pmayg.nic.in")||host.equals("pmay-urban.gov.in")||host.equals("pmuy.gov.in")||host.equals("scholarships.gov.in")||host.equals("pmjdy.gov.in")||host.equals("pmfby.gov.in")||host.equals("ncs.gov.in");
+  return host.equals("myscheme.gov.in")||host.equals("www.myscheme.gov.in")||host.equals("india.gov.in")||host.equals("www.india.gov.in")||host.equals("pmkisan.gov.in")||host.equals("pmjay.gov.in")||host.equals("pmayg.nic.in")||host.equals("pmay-urban.gov.in")||host.equals("pmuy.gov.in")||host.equals("www.pmuy.gov.in")||host.equals("scholarships.gov.in")||host.equals("pmjdy.gov.in")||host.equals("pmfby.gov.in")||host.equals("ncs.gov.in")||host.equals("www.ncs.gov.in");
  }
 }
