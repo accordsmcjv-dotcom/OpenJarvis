@@ -52,11 +52,13 @@ public final class LocalBackupManager {
         destination.write(MAGIC);destination.write(salt);destination.write(iv);destination.flush();
         Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE,derive(password,salt),new GCMParameterSpec(128,iv));
-        int count=0;
+        int count=0;long totalBytes=0;
         try(ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(new CipherOutputStream(destination,cipher)))){
             byte[] buffer=new byte[8192];
             for(File db:databases){
                 if(db.length()>MAX_ENTRY_BYTES)throw new IOException("डेटाबेस बॅकअप मर्यादेपेक्षा मोठा आहे.");
+                if(db.length()>MAX_TOTAL_BYTES-totalBytes)throw new IOException("एकूण बॅकअपचा आकार मर्यादेपेक्षा मोठा आहे.");
+                totalBytes+=db.length();
                 zip.putNextEntry(new ZipEntry(db.getName()));
                 try(InputStream in=new BufferedInputStream(new FileInputStream(db))){
                     int n;while((n=in.read(buffer))!=-1)zip.write(buffer,0,n);
