@@ -233,7 +233,7 @@ public final class MainActivity extends Activity {
             if(!selfLearning.isEnabled()){Toast.makeText(this,"आधी Self Learning सुरू करून संमती द्या.",Toast.LENGTH_LONG).show();return;}
             selfLearningDialog();
         }));
-        for(SelfLearningStore.Entry entry:selfLearning.list(200)){
+        if(enabled)for(SelfLearningStore.Entry entry:selfLearning.list(50)){
             TextView learned=text(entry.category+" • "+entry.title+"\n"+entry.value,14,Color.WHITE,false);
             learned.setGravity(Gravity.START); learned.setPadding(14,10,14,10);
             learned.setBackground(panel(Color.rgb(12,38,48),Color.rgb(35,105,112)));
