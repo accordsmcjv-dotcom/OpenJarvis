@@ -31,6 +31,40 @@ public final class PrivacyScanner {
         if(learning!=null)for(SelfLearningStore.Entry e:learning)add(out,"Self Learning",e.id,e.category+" "+e.title+" "+e.value);
         return out;
     }
+    public static List<Finding> scanEmailDrafts(List<EmailDraftStore.Draft> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(EmailDraftStore.Draft d:items)add(out,"Email Draft",d.id,d.recipient+" "+d.cc+" "+d.subject+" "+d.body);return out;
+    }
+    public static List<Finding> scanFinance(List<FinanceStore.Entry> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(FinanceStore.Entry e:items)add(out,"Finance",e.id,e.category+" "+e.note+" "+e.date);return out;
+    }
+    public static List<Finding> scanCalendar(List<CalendarStore.Event> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(CalendarStore.Event e:items)add(out,"Calendar",e.id,e.title+" "+e.details+" "+e.location);return out;
+    }
+    public static List<Finding> scanFollowUps(List<FollowUpStore.FollowUp> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(FollowUpStore.FollowUp f:items)add(out,"Business Follow-up",f.id,f.contact+" "+f.organization+" "+f.topic+" "+f.nextAction+" "+f.notes);return out;
+    }
+    public static List<Finding> scanDecisions(List<DecisionMemoryStore.Decision> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(DecisionMemoryStore.Decision d:items)add(out,"Decision Memory",d.id,d.title+" "+d.context+" "+d.options+" "+d.chosen+" "+d.rationale+" "+d.outcome);return out;
+    }
+    public static List<Finding> scanGoals(List<GoalsStore.Goal> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(GoalsStore.Goal g:items)add(out,"Goals",g.id,g.title+" "+g.details);return out;
+    }
+    public static List<Finding> scanWorkflows(List<WorkflowStore.Workflow> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(WorkflowStore.Workflow w:items){StringBuilder body=new StringBuilder(w.title).append(" ").append(w.template);for(WorkflowStore.Step step:w.steps)body.append(" ").append(step.title);add(out,"Workflow",w.id,body.toString());}return out;
+    }
+    public static List<Finding> scanTravelPlans(List<TravelPlanStore.Plan> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(TravelPlanStore.Plan p:items){StringBuilder body=new StringBuilder(p.origin).append(" ").append(p.destination).append(" ").append(p.date).append(" ").append(p.mode).append(" ").append(p.notes);for(String item:p.checklist)body.append(" ").append(item);add(out,"Travel Plan",p.id,body.toString());}return out;
+    }
+    public static List<Finding> scanSiteVisits(List<SiteVisitStore.Visit> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(SiteVisitStore.Visit v:items)add(out,"Site Visit",v.id,v.siteName+" "+v.url+" "+v.purpose+" "+v.notes);return out;
+    }
+    public static List<Finding> scanKnowledgeGraph(List<KnowledgeGraphStore.Link> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(KnowledgeGraphStore.Link l:items)add(out,"Knowledge Graph",l.id,l.source+" "+l.relation+" "+l.target+" "+l.notes);return out;
+    }
+    public static List<Finding> scanApprovals(List<ApprovalStore.Request> items){
+        ArrayList<Finding> out=new ArrayList<>();if(items!=null)for(ApprovalStore.Request a:items)add(out,"Approval",a.id,a.title+" "+a.details);return out;
+    }
+
     /** Includes local Agent prompts, conversations, tasks, run outputs, Learning Log and trace details. */
     public static List<Finding> scanAgents(AgentStore store){
         ArrayList<Finding> out=new ArrayList<>();
