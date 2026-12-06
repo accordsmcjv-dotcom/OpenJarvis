@@ -1214,7 +1214,7 @@ public final class MainActivity extends Activity {
             out.append("Gemini Key: ").append(credentialConfigured("gemini_api_key")?"जतन आहे":"नाही").append("\n");
             out.append("ElevenLabs Key: ").append(credentialConfigured("elevenlabs_api_key")?"जतन आहे":"नाही").append("\n");
             out.append("Tavily Key: ").append(credentialConfigured("tavily_api_key")?"जतन आहे":"नाही").append("\n");
-            out.append("HTTPS Server: ").append(credentialConfigured("server_url")?"जतन आहे":"नाही").append("\n");
+            out.append("Server URL: ").append(credentialConfigured("server_url")?"जतन आहे":"नाही").append("\n");
             out.append("\nसेवा स्थिती\n");
             out.append("स्थानीय नोंदी/डेटाबेस: ").append(notes!=null&&reminders!=null&&siteVisits!=null?"उघडलेले":"तपासणी आवश्यक").append("\n");
             out.append("Wake Word: मॉडेल उपलब्धतेची स्वतंत्र तपासणी बाकी\n");
@@ -1223,7 +1223,7 @@ public final class MainActivity extends Activity {
         };
         refresh.run();
         root.addView(button("माहिती पुन्हा तपासा",refresh));
-        root.addView(button("Agents Trace History",()->showAgents()));
+        root.addView(button("Agents व्यवस्थापन",()->showAgents()));
         root.addView(button("सर्व सुविधा",()->showModules()));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
