@@ -59,7 +59,7 @@ public final class MainActivity extends Activity {
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Work Organizer","Deep Research","फोनवरील कामे",
-        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा","Time Optimizer / वेळ नियोजन",
+        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा","Time Optimizer / वेळ नियोजन","Night Review / दिवसाचा आढावा",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
         "Photo Editor","File Manager व Backup","Business व Travel Planner",
         "Workflow Automation","Logs व Diagnostics","Self Health व Daily Briefing"
@@ -109,7 +109,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -804,7 +804,23 @@ public final class MainActivity extends Activity {
 
 
 
-    private void showTimeOptimizer(){
+
+    private void showNightReview(){
+        base("Night Review • दिवसाचा आढावा");
+        java.util.Calendar cal=java.util.Calendar.getInstance();cal.set(java.util.Calendar.HOUR_OF_DAY,0);cal.set(java.util.Calendar.MINUTE,0);cal.set(java.util.Calendar.SECOND,0);cal.set(java.util.Calendar.MILLISECOND,0);long midnight=cal.getTimeInMillis();
+        int finished=0,remaining=0;StringBuilder summary=new StringBuilder("आज पूर्ण केलेली कामे\\n");
+        for(TasksStore.Task t:tasks.list(true,500,"completed"))if(t.updatedAt>=midnight){finished++;summary.append("✓ ").append(t.title).append("\\n");}
+        if(finished==0)summary.append("आज पूर्ण झालेली कामे नोंदलेली नाहीत.\\n");
+        summary.append("\\nउद्या / पुढील कृतीसाठी बाकी कामे\\n");
+        for(TasksStore.Task t:tasks.list(true,500,"pending")){remaining++;summary.append("○ ").append(t.title).append(" • ").append(t.priority).append("\\n");}
+        if(remaining==0)summary.append("बाकी कामे नाहीत.\\n");
+        summary.append("\\nआज पूर्ण: ").append(finished).append(" • बाकी: ").append(remaining);
+        TextView stats=text(summary.toString(),14,Color.WHITE,false);stats.setGravity(Gravity.START);stats.setPadding(15,12,15,12);stats.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(stats,new LinearLayout.LayoutParams(-1,0,1));
+        EditText reflection=editor("आज काय चांगले झाले? उद्यासाठी एक सुधारणा किंवा महत्त्वाची आठवण…",4);root.addView(reflection,new LinearLayout.LayoutParams(-1,130));
+        root.addView(button("दिवसाचा विचार जतन करा",()->{try{String value=reflection.getText().toString().trim();if(value.isEmpty())throw new IllegalArgumentException("आढावा रिकामा आहे.");String date=new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());notes.create("Night Review • "+date,value);Toast.makeText(this,"दिवसाचा आढावा खाजगी नोंदीत जतन केला.",Toast.LENGTH_SHORT).show();reflection.setText("");}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}}));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+\n    private void showTimeOptimizer(){
         base("Time Optimizer • वेळ नियोजन");
         root.addView(text("स्थानिक कामांवर आधारित लक्ष केंद्रित आराखडा",13,Color.LTGRAY,false));
         List<TasksStore.Task> pending=tasks.list(true,200,"pending");long now=System.currentTimeMillis();int urgent=0,dueToday=0;
