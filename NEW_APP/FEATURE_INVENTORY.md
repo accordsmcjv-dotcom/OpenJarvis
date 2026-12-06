@@ -350,7 +350,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added Android validated-network status detection and a Marathi Offline Status screen.
 - [x] Clearly separates local offline features from Gemini/Tavily/external services that need internet.
 - [x] Added the narrow ACCESS_NETWORK_STATE permission and unit tests for status descriptions.
-- [ ] Latest-source Java compilation/JVM tests and device network-state verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in runs `47673756102` and `47673762489`, including the network-state permission. [ ] Device network-state verification pending. No APK assembled.
 - [ ] Remote server/cloud health is intentionally not inferred from network connectivity.
 
 
