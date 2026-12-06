@@ -29,6 +29,7 @@ import com.shivam.assistant.data.ProactiveSuggestions;
 import com.shivam.assistant.data.PredictiveIntelligence;
 import com.shivam.assistant.data.LifeContextMatcher;
 import com.shivam.assistant.data.SmartActions;
+import com.shivam.assistant.data.TravelPlanStore;
 import com.shivam.assistant.data.ApprovalStore;
 import com.shivam.assistant.data.KnowledgeGraphStore;
 import com.shivam.assistant.data.EmailDraftStore;
@@ -74,6 +75,7 @@ public final class MainActivity extends Activity {
     private NotesStore notes;
     private ReminderStore reminders;
     private SiteVisitStore siteVisits;
+    private TravelPlanStore travelPlans;
     private TasksStore tasks;
     private FinanceStore finance;
     private CalendarStore calendar;
@@ -98,13 +100,13 @@ public final class MainActivity extends Activity {
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Life Context / जीवन संदर्भ","Work Organizer","Deep Research","फोनवरील कामे",
         "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा","Time Optimizer / वेळ नियोजन","Night Review / दिवसाचा आढावा","Priority Manager / प्राधान्य","Risk Predictor / जोखीम तपासणी","Predictive Intelligence / पूर्वसूचना","Smart Actions / मंजुरीसह कृती","Proactive Suggestions / पुढील सूचना","Business Follow-ups / व्यावसायिक पाठपुरावा","Decision Memory / निर्णय नोंद","Attention Filter / सूचना नियंत्रण","Privacy Scan / गोपनीयता तपासणी",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
-        "Photo Editor","File Manager व Backup","Business व Travel Planner",
+        "Photo Editor","File Manager व Backup","Smart Travel Planner / प्रवास",
         "Email Drafts / ईमेल मसुदे","Approval Manager / कृती मंजुरी","Knowledge Graph / ज्ञान-जाळे","Workflow Automation","Logs व Diagnostics","Self Health व Daily Briefing"
     };
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); siteVisits=new SiteVisitStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); followUps=new FollowUpStore(this); decisions=new DecisionMemoryStore(this); emailDrafts=new EmailDraftStore(this); approvals=new ApprovalStore(this); knowledgeGraph=new KnowledgeGraphStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this); fileVault=new FileVaultStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); siteVisits=new SiteVisitStore(this); travelPlans=new TravelPlanStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); followUps=new FollowUpStore(this); decisions=new DecisionMemoryStore(this); emailDrafts=new EmailDraftStore(this); approvals=new ApprovalStore(this); knowledgeGraph=new KnowledgeGraphStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this); fileVault=new FileVaultStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -149,7 +151,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Life Context"))showLifeContext(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Smart Actions"))showSmartActions(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Life Context"))showLifeContext(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Smart Actions"))showSmartActions(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Travel Planner"))showTravelPlanner(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -265,7 +267,7 @@ public final class MainActivity extends Activity {
     }
 
     private List<SQLiteOpenHelper> backupStores(){
-        return Arrays.asList(notes,reminders,tasks,finance,calendar,goals,followUps,decisions,emailDrafts,approvals,knowledgeGraph,digitalTwin,selfLearning,agents);
+        return Arrays.asList(notes,reminders,tasks,finance,calendar,goals,followUps,decisions,emailDrafts,approvals,knowledgeGraph,digitalTwin,selfLearning,agents,travelPlans);
     }
     private void backupPasswordDialog(boolean restore){
         EditText password=editor("किमान ८ अक्षरांचा पासवर्ड",1);
@@ -1490,6 +1492,47 @@ public final class MainActivity extends Activity {
     private void clearSiteVisitReminder(SiteVisitStore.Visit visit){
         if(visit!=null&&visit.reminderId>0){ReminderScheduler.cancel(this,visit.reminderId);reminders.delete(visit.reminderId);siteVisits.setReminderId(visit.id,0);}
     }
+    private void showTravelPlanner(){
+        base("Smart Travel Planner • प्रवास नियोजन");
+        root.addView(text("प्रवासाचे ठिकाण, तारीख, वाहनप्रकार, टिपा आणि सामानाची यादी फोनमध्ये खाजगीपणे जतन करा. Navigation सुरू करणे स्वतंत्रपणे तुमच्या टॅपनेच होईल.",12,Color.LTGRAY,false));
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
+        EditText origin=editor("कोठून निघणार?",1),destination=editor("कोठे जाणार?",1),date=editor("तारीख YYYY-MM-DD",1),notesField=editor("प्रवासाच्या टिपा",2),packing=editor("सामानाची यादी — प्रत्येक वस्तू नवीन ओळीत",3);
+        Spinner mode=new Spinner(this);String[] labels={"कार","दुचाकी","बस","रेल्वे","विमान","पायी"};String[] values={"car","bike","bus","train","flight","walk"};
+        mode.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));
+        form.addView(origin);form.addView(destination);form.addView(date);form.addView(mode);form.addView(notesField);form.addView(packing);
+        root.addView(form);
+        root.addView(button("प्रवास जतन करा",()->{
+            try{
+                ArrayList<String> checklist=new ArrayList<>();
+                for(String item:packing.getText().toString().split("\\r?\\n"))if(!item.trim().isEmpty())checklist.add(item.trim());
+                travelPlans.create(origin.getText().toString(),destination.getText().toString(),date.getText().toString().trim(),values[mode.getSelectedItemPosition()],notesField.getText().toString(),checklist);
+                Toast.makeText(this,"प्रवास जतन झाला.",Toast.LENGTH_SHORT).show();showTravelPlanner();
+            }catch(Exception e){Toast.makeText(this,"प्रवास जतन झाला नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        }));
+        root.addView(text("जतन केलेले प्रवास",14,Color.rgb(93,220,255),true));
+        ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(TravelPlanStore.Plan plan:travelPlans.list(200)){
+            String modeLabel=plan.mode.equals("car")?"कार":plan.mode.equals("bike")?"दुचाकी":plan.mode.equals("bus")?"बस":plan.mode.equals("train")?"रेल्वे":plan.mode.equals("flight")?"विमान":"पायी";
+            String detail=plan.origin+" → "+plan.destination+"\n"+plan.date+" • "+modeLabel;
+            if(!plan.notes.isEmpty())detail+="\n"+plan.notes;
+            if(!plan.checklist.isEmpty())detail+="\nसामान: "+android.text.TextUtils.join(", ",plan.checklist);
+            TextView card=text(detail,13,Color.WHITE,false);card.setGravity(Gravity.START);card.setPadding(13,12,13,12);card.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,4,0,4);list.addView(card,lp);
+            card.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(plan.destination).setItems(new String[]{"Navigation सुरू करा","प्रवास हटवा"},(d,w)->{
+                if(w==0){
+                    try{
+                        String url="https://www.google.com/maps/dir/?api=1&origin="+Uri.encode(plan.origin)+"&destination="+Uri.encode(plan.destination);
+                        if(!"flight".equals(plan.mode)){String travelMode="car".equals(plan.mode)?"driving":"bike".equals(plan.mode)?"bicycling":"walk".equals(plan.mode)?"walking":"transit";url+="&travelmode="+travelMode;}
+                        startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
+                    }catch(Exception e){Toast.makeText(this,"नकाशा अॅप उघडता आले नाही.",Toast.LENGTH_LONG).show();}
+                }else new AlertDialog.Builder(this).setMessage("हा प्रवास हटवायचा?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{travelPlans.delete(plan.id);showTravelPlanner();}).show();
+            }).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("अजून प्रवास जतन केलेला नाही.",13,Color.LTGRAY,false));
+        sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
     private void showSiteManagement(){showSiteManagementFiltered("planned");}
     private void showSiteManagementFiltered(String filter){
         base("Site Management • साइट भेटी");
