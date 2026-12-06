@@ -40,7 +40,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] Memory, smart recall, tasks, time optimizer, daily briefing\n- [x] Offline notes: create, edit, delete and search storage layer; create/edit/delete screens are now connected\n- [x] Offline reminders: create, status, delete, upcoming list and inexact notification scheduling are now connected
 - [x] Digital Twin local parity layer: profile CRUD, explicit-consent Self Learning, enable/disable with clear, allowed categories, sensitive-data rejection, 200-entry cap, category counts
 - [x] Smart Recall local search: notes + Digital Twin profile + consented learning, relevance ordering and per-source limits
-- [ ] Digital Twin / Smart Recall automated tests and real-device end-to-end verification
+- [x] Digital Twin / Smart Recall JVM automated tests: 10 tests passed (5 ranking + 5 Robolectric database integration tests)\n- [ ] Digital Twin / Smart Recall real-device end-to-end verification
 - [ ] Work Organizer
 - [ ] Deep Research, web search, citations and research timeline
 - [ ] Agents, data sources/connectors, authentication and provider settings
@@ -67,7 +67,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] Full app UI and real navigation implemented (navigation shell and notes/reminders flows now exist)
 - [ ] All feature modules implemented (most modules still require fresh implementations; informational screens are placeholders)
 - [ ] Wake Word detector/model genuinely implemented; no old service/model/code
-- [ ] Unit/instrumentation tests and static checks pass for the latest commit
+- [x] Latest-source Java compilation and JVM unit tests pass in GitHub Actions; validation did not assemble an APK\n- [ ] Static analysis/lint checks pass
 - [ ] Install/startup/crash test on POCO C55 / Android 14
 - [ ] Wake Word real-device test: screen-off, idle silence, capture, answer, resume
 - [ ] Verify every screen, API, permission and failure path
