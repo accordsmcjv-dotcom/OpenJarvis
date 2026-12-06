@@ -47,6 +47,8 @@ public final class TravelPlanStore extends SQLiteOpenHelper {
         if(origin==null||origin.trim().isEmpty()||origin.trim().length()>160)throw new IllegalArgumentException("प्रवासाचे सुरुवातीचे ठिकाण आवश्यक आहे.");
         if(destination==null||destination.trim().isEmpty()||destination.trim().length()>160)throw new IllegalArgumentException("गंतव्य ठिकाण आवश्यक आहे.");
         if(date==null||!date.matches("\\d{4}-\\d{2}-\\d{2}"))throw new IllegalArgumentException("तारीख YYYY-MM-DD स्वरूपात द्या.");
+        try{java.text.SimpleDateFormat format=new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.ROOT);format.setLenient(false);java.util.Date parsed=format.parse(date);if(parsed==null||!format.format(parsed).equals(date))throw new IllegalArgumentException("तारीख वैध नाही.");}
+        catch(java.text.ParseException e){throw new IllegalArgumentException("तारीख वैध नाही.");}
         if(!("car".equals(mode)||"bike".equals(mode)||"bus".equals(mode)||"train".equals(mode)||"flight".equals(mode)||"walk".equals(mode)))throw new IllegalArgumentException("प्रवासाचा प्रकार अवैध आहे.");
         if(notes!=null&&notes.length()>3000)throw new IllegalArgumentException("प्रवासाच्या टिपा खूप मोठ्या आहेत.");
         if(checklist!=null){if(checklist.size()>30)throw new IllegalArgumentException("सामानाच्या यादीत जास्तीत जास्त ३० वस्तू असू शकतात.");for(String item:checklist)if(item==null||item.trim().isEmpty()||item.trim().length()>120)throw new IllegalArgumentException("प्रत्येक वस्तू १ ते १२० अक्षरांची असावी.");}
