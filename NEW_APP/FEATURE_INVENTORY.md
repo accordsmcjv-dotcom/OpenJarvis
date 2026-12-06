@@ -411,7 +411,7 @@ The previous frontend inventory identifies these screen-level modules:
 ## Cloud Status — local key status and opt-in Gemini check (2026-12-06)
 - [x] Added a Marathi Cloud Status screen for validated internet and whether Gemini, Tavily and ElevenLabs keys are saved (never reveals key values).
 - [x] Added an explicit user-tap Gemini API test using a minimal prompt; no background API request.
-- [ ] Latest-source Java compilation/JVM tests and real-device API verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in run `47674887512`. [ ] Real-device Gemini API verification pending. No APK assembled.
 - [ ] This does not test Tavily/ElevenLabs endpoints or any separate cloud server until their dedicated checks are added.
 
 
