@@ -1,6 +1,8 @@
 package com.shivam.assistant;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
@@ -22,6 +24,9 @@ import com.shivam.assistant.data.SmartRecallStore;
 import com.shivam.assistant.data.ReminderScheduler;
 import com.shivam.assistant.security.CredentialStore;
 import com.shivam.assistant.net.GeminiClient;
+import com.shivam.assistant.net.DeepResearchClient;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -89,7 +94,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -360,23 +365,91 @@ public final class MainActivity extends Activity {
         line.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,5);transcript.addView(line,p);
     }
+
+    private void showDeepResearch() {
+        base("Deep Research • सखोल ऑनलाइन संशोधन");
+        TextView privacy=text("हे वैशिष्ट्य Tavily द्वारे इंटरनेटवर शोध घेते. शोध सुरू करण्यापूर्वी प्रत्येक वेळी तुमची संमती घेतली जाईल. API Key सुरक्षित सेटिंग्जमधून HTTPS ने पाठवली जाईल.",13,Color.LTGRAY,false);
+        privacy.setPadding(8,8,8,8);
+        root.addView(privacy,new LinearLayout.LayoutParams(-1,92));
+        EditText query=editor("संशोधनाचा विषय (३ ते ५०० अक्षरे)",3);
+        root.addView(query);
+        TextView status=text("संशोधन सुरू केलेले नाही.",13,Color.rgb(135,225,255),false);
+        root.addView(status,new LinearLayout.LayoutParams(-1,42));
+        ScrollView scroll=new ScrollView(this);
+        LinearLayout results=new LinearLayout(this);results.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(results);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("संशोधन सुरू करा",()->{
+            String q=query.getText().toString().trim();
+            if(q.length()<3||q.length()>500){Toast.makeText(this,"विषय ३ ते ५०० अक्षरांचा असावा.",Toast.LENGTH_LONG).show();return;}
+            new AlertDialog.Builder(this).setTitle("ऑनलाइन संशोधनाची संमती")
+                .setMessage("SHIVAM हा विषय Tavily शोध सेवेकडे पाठवेल. शोधासाठी इंटरनेट आणि सर्व्हरवर जतन केलेली Tavily Key वापरली जाईल. पुढे जायचे?")
+                .setNegativeButton("रद्द",null).setPositiveButton("संमती देऊन शोधा",(dialog,which)->{
+                    String server,key,token;
+                    try{server=credentials.get("server_url");key=credentials.get("tavily_api_key");token=credentials.get("session_token");}
+                    catch(Exception e){server="";key="";token="";}
+                    if(server==null||!server.startsWith("https://")){
+                        Toast.makeText(this,"सेटिंग्जमध्ये सुरक्षित HTTPS सर्व्हर URL भरा.",Toast.LENGTH_LONG).show();return;
+                    }
+                    if(key==null||key.trim().isEmpty()){
+                        Toast.makeText(this,"सेटिंग्जमध्ये Tavily API Key जतन करा.",Toast.LENGTH_LONG).show();return;
+                    }
+                    results.removeAllViews();status.setText("संशोधन सुरू आहे… कृपया थांबा.");
+                    try{
+                        DeepResearchClient research=new DeepResearchClient(server,token);
+                        research.research(key,q,new DeepResearchClient.Callback(){
+                            @Override public void onSuccess(JSONObject report){
+                                status.setText("संशोधन पूर्ण • "+report.optString("generated_at",""));
+                                String summary=report.optString("summary","");
+                                TextView summaryView=text("सारांश\n"+summary,15,Color.WHITE,false);
+                                summaryView.setGravity(Gravity.START);summaryView.setPadding(14,14,14,14);
+                                summaryView.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+                                results.addView(summaryView);
+                                JSONArray findings=report.optJSONArray("findings");
+                                int count=findings==null?0:findings.length();
+                                results.addView(text("स्रोत व निष्कर्ष • "+count,14,Color.rgb(135,225,255),true));
+                                for(int i=0;i<count;i++){
+                                    JSONObject item=findings.optJSONObject(i);if(item==null)continue;
+                                    String title=item.optString("title","स्रोत");
+                                    String body=item.optString("summary","");
+                                    String url=item.optString("url","");
+                                    TextView card=text(title+"\n"+body+"\n"+url,13,Color.WHITE,false);
+                                    card.setGravity(Gravity.START);card.setPadding(12,12,12,12);
+                                    card.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+                                    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);results.addView(card,lp);
+                                    Uri uri=Uri.parse(url);
+                                    if("https".equalsIgnoreCase(uri.getScheme())&&uri.getHost()!=null){
+                                        card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(Exception e){Toast.makeText(this,"स्रोत उघडता आला नाही.",Toast.LENGTH_LONG).show();}});
+                                    }
+                                }
+                                String note=report.optString("note","");
+                                if(!note.isEmpty())results.addView(text(note,12,Color.LTGRAY,false));
+                            }
+                            @Override public void onError(String message){status.setText("संशोधन पूर्ण झाले नाही.");Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();}
+                        });
+                    }catch(Exception e){status.setText("संशोधन सुरू करता आले नाही.");Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+                }).show();
+        }));
+        root.addView(button("सुविधा सूची",()->showModules()));
+    }
+
     private void showSettings() {
         base("खाजगी जोडणी व सुरक्षितता");
         TextView warning=text("API Keys या फक्त या नवीन अॅपमध्ये तुम्ही स्वतः भरायच्या आहेत. त्या Android Keystore वापरून कूटबद्ध साठवल्या जातात. जुन्या अॅपमधील Keys आपोआप कॉपी होत नाहीत.",13,Color.LTGRAY,false);
         warning.setPadding(8,8,8,8); root.addView(warning);
         ScrollView scroll=new ScrollView(this);
         LinearLayout form=new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL);
-        EditText gemini=editor("Gemini API Key",1), eleven=editor("ElevenLabs API Key",1);
+        EditText gemini=editor("Gemini API Key",1), eleven=editor("ElevenLabs API Key",1), tavily=editor("Tavily API Key • Deep Research",1);
         EditText server=editor("SHIVAM HTTPS Server URL",1), token=editor("SHIVAM Session Token (ऐच्छिक)",1);
-        gemini.setInputType(129); eleven.setInputType(129); token.setInputType(129);
-        form.addView(gemini); form.addView(eleven); form.addView(server); form.addView(token);
+        gemini.setInputType(129); eleven.setInputType(129); tavily.setInputType(129); token.setInputType(129);
+        form.addView(gemini); form.addView(eleven); form.addView(tavily); form.addView(server); form.addView(token);
         try { gemini.setText(credentials.get("gemini_api_key")); eleven.setText(credentials.get("elevenlabs_api_key"));
-            server.setText(credentials.get("server_url")); token.setText(credentials.get("session_token")); }
+            tavily.setText(credentials.get("tavily_api_key")); server.setText(credentials.get("server_url")); token.setText(credentials.get("session_token")); }
         catch(Exception e){Toast.makeText(this,"सुरक्षित माहिती वाचता आली नाही.",Toast.LENGTH_LONG).show();}
         scroll.addView(form); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("कूटबद्ध करून जतन करा",()->{
             try { credentials.put("gemini_api_key",gemini.getText().toString());
                 credentials.put("elevenlabs_api_key",eleven.getText().toString());
+                credentials.put("tavily_api_key",tavily.getText().toString());
                 credentials.put("server_url",server.getText().toString());
                 credentials.put("session_token",token.getText().toString());
                 Toast.makeText(this,"माहिती या फोनमध्ये सुरक्षितपणे जतन केली.",Toast.LENGTH_LONG).show();
