@@ -27,6 +27,7 @@ import com.shivam.assistant.data.GoalsStore;
 import com.shivam.assistant.data.FollowUpStore;
 import com.shivam.assistant.data.DecisionMemoryStore;
 import com.shivam.assistant.data.AttentionFilter;
+import com.shivam.assistant.data.PrivacyScanner;
 import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.SelfLearningStore;
 import com.shivam.assistant.data.SmartRecallStore;
@@ -120,7 +121,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -167,6 +168,28 @@ public final class MainActivity extends Activity {
         });
         root.addView(agentsMute);
         root.addView(text("शांत केलेल्या सूचना स्थानिक नोंदीत राहतात; फक्त सूचना दाखवली जाणार नाही.",12,Color.LTGRAY,false));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
+
+    private void showPrivacyScan() {
+        base("Privacy Scan • खाजगी माहिती तपासणी");
+        root.addView(text("ही तपासणी फक्त SHIVAM च्या स्थानिक Notes आणि Tasks मधील मजकूर तपासते. कोणतीही माहिती इंटरनेटवर पाठवली जात नाही.",13,Color.LTGRAY,false));
+        List<PrivacyScanner.Finding> findings=PrivacyScanner.scan(notes.search("",500),tasks.list(true,500));
+        int emails=0,phones=0,ids=0,secrets=0;
+        for(PrivacyScanner.Finding f:findings){
+            if("ईमेल".equals(f.kind))emails++; else if("फोन क्रमांक".equals(f.kind))phones++; else if("ओळख क्रमांक".equals(f.kind))ids++; else secrets++;
+        }
+        root.addView(text("तपासले: "+notes.search("",500).size()+" नोंदी आणि "+tasks.list(true,500).size()+" कामे\nआढळले: "+findings.size()+" संभाव्य संवेदनशील नोंदी",15,Color.WHITE,true));
+        root.addView(text("ईमेल: "+emails+"   फोन: "+phones+"\nओळख क्रमांक: "+ids+"   संभाव्य API/गुप्त कळ: "+secrets,13,Color.rgb(125,231,255),false));
+        ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
+        for(PrivacyScanner.Finding f:findings){
+            TextView item=text(f.kind+" • "+f.source+"\n"+f.maskedPreview,13,Color.WHITE,false);item.setGravity(Gravity.START);item.setPadding(14,12,14,12);item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,4,0,4);list.addView(item,p);
+        }
+        if(findings.isEmpty())list.addView(text("तपासलेल्या स्थानिक मजकुरात ठरवलेल्या नमुन्यांशी जुळणारी माहिती आढळली नाही.",14,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("पुन्हा तपासा",()->showPrivacyScan()));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
 
