@@ -4,7 +4,12 @@ import static org.junit.Assert.*;
 import java.util.Collections;
 import java.util.List;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import android.content.Context;
 
+@RunWith(RobolectricTestRunner.class)
 public class PrivacyScannerTest {
     @Test public void detectsAndMasksEmailAndPhone() {
         List<PrivacyScanner.Finding> found=PrivacyScanner.inspect("नोंद",7,"माझा email user@example.com आणि फोन 9876543210");
@@ -48,6 +53,32 @@ public class PrivacyScannerTest {
             assertFalse(item.maskedPreview.contains("user@example.com"));
             assertFalse(item.maskedPreview.contains("9876543210"));
         }
+    }
+
+    @Test public void scansAgentPromptsMessagesRunsLearningAndTraces() {
+        Context context=RuntimeEnvironment.getApplication();
+        context.deleteDatabase("shivam_agents.db");
+        AgentStore store=new AgentStore(context);
+        long id=store.create("Agent test","Use user@example.com for contact.");
+        store.addMessage(id,"user","Phone 9876543210");
+        long task=store.createTask(id,"Review account details");
+        long run=store.startRun(id,task,"Review account details");
+        store.finishRun(run,"api_key=abcdefghijklmnop",null);
+        store.addLearning(id,"Contact at user@example.com","test",true);
+        store.addTrace(id,run,"note","PAN ABCDE1234F");
+        List<PrivacyScanner.Finding> found=PrivacyScanner.scanAgents(store);
+        assertTrue(found.stream().anyMatch(f->"Agent सूचना".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Agent संवाद".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Agent Run".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Agent Learning Log".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Agent Trace".equals(f.source)));
+        for(PrivacyScanner.Finding finding:found) {
+            assertFalse(finding.maskedPreview.contains("user@example.com"));
+            assertFalse(finding.maskedPreview.contains("9876543210"));
+            assertFalse(finding.maskedPreview.contains("api_key=abcdefghijklmnop"));
+            assertFalse(finding.maskedPreview.contains("ABCDE1234F"));
+        }
+        store.close();
     }
 
     @Test public void emptyInputReturnsNoFindings() {
