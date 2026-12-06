@@ -2,7 +2,7 @@ package com.shivam.assistant.net;
 
 import org.json.JSONObject;
 
-/** Consent-gated Deep Research client. Tavily credentials are submitted only over HTTPS. */
+/** Consent-gated Deep Research client. Tavily credentials are submitted only over HTTPS.\n * Input validation is shared by the UI flow and JVM tests. */
 public final class DeepResearchClient {
     public interface Callback {
         void onSuccess(JSONObject report);
