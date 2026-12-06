@@ -175,3 +175,16 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Three Robolectric tests added for successful restore, wrong-password rejection and short-password validation.
 - [ ] GitHub compile/unit-test verification pending; external Maven Central rate limiting affected an earlier run.
 - [ ] Real-device backup, restore, wrong-password and interrupted-restore verification pending.
+
+## Follow-up verification work (2026-12-06)
+- [x] Gemini chat input validation: API key and prompt length checks; tests passed in GitHub Actions.
+- [x] Gemini model updated from 2.5 Flash to 3.8 Flash. Java compilation and JVM tests passed in run `47631330086`; request format remains the supported `generateContent` REST shape.
+- [x] ElevenLabs Swapnil J: fixed voice ID/name are asserted; API key validation and speech text length tests passed in run `47630171607`. Live synthesis and playback still require a private key and device test.
+- [x] Tavily Deep Research: query/key validation tests and null-callback guard; Java compilation/JVM tests passed in run `47631259924`. Live research still requires a private key and configured HTTPS backend.
+- [x] SHIVAM API client: HTTPS-only host validation, no embedded credentials/query/fragment, restricted `/v1/` paths, and redirects disabled. Validation suite passed in run `47631259924`.
+- [x] Reminder scheduling: Robolectric tests for alarm scheduling, notification channel creation, invalid reminder rejection and safe cancellation passed in run `47631123380`.
+- [x] Android 13+ reminder flow now requests notification permission when a reminder is created. Source compilation passed; one unit-test run was blocked by Maven Central HTTP 429 while downloading a Robolectric dependency, not by a reported test assertion.
+- [x] Backup/Restore: added tampered-authentication-tag rejection and data-preservation test; passed in run `47629963214`. Backup creation now also enforces the same 64 MiB total-size ceiling used by restore.
+- [x] Privacy Scan: verifies that every sensitive value in a record is masked in each preview; tests passed in run `47629972350`.
+- [ ] Live Gemini/Tavily/ElevenLabs provider calls and real-device notification/audio verification remain pending private API keys, configured backend and explicit device testing.
+- [ ] Latest source validation after the total-backup-size guard is pending in GitHub Actions run `47631446840`. No APK was assembled.
