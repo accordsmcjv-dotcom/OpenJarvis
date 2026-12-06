@@ -25,20 +25,28 @@ public final class SmartRecallStore {
         if(query==null||query.trim().length()<2||query.trim().length()>100)throw new IllegalArgumentException("शोध २ ते १०० अक्षरांचा असावा.");
         String clean=query.trim();String q=clean.toLowerCase(Locale.ROOT);
         ArrayList<Match> out=new ArrayList<>();
-        int noteCount=0;for(NotesStore.Note n:notes.search("",500)){
+        for(NotesStore.Note n:notes.search("",5000)){
             int score=score(q,n.title,n.content);
-            if(score>0){out.add(new Match("नोंद","notes",n.title,n.content,score));if(++noteCount>=10)break;}
+            if(score>0)out.add(new Match("नोंद","notes",n.title,n.content,score));
         }
-        int twinCount=0;for(DigitalTwinStore.Entry e:twin.list(300)){if(twinCount>=10)break;
+        for(DigitalTwinStore.Entry e:twin.list(500)){
             int score=score(q,e.category+" "+e.title,e.details);
-            if(score>0){score+=categoryWeight(e.category);out.add(new Match("Digital Twin",e.category,e.title,e.details,score));twinCount++;}
+            if(score>0){score+=categoryWeight(e.category);out.add(new Match("Digital Twin",e.category,e.title,e.details,score));}
         }
-        int learningCount=0;if(learning.isEnabled())for(SelfLearningStore.Entry e:learning.list(200)){if(learningCount>=10)break;
+        if(learning.isEnabled())for(SelfLearningStore.Entry e:learning.list(200)){
             int score=score(q,e.category+" "+e.title,e.value);
-            if(score>0){score+=categoryWeight(e.category);out.add(new Match("Self Learning",e.category,e.title,e.value,score));learningCount++;}
+            if(score>0){score+=categoryWeight(e.category);out.add(new Match("Self Learning",e.category,e.title,e.value,score));}
         }
         Collections.sort(out,Comparator.comparingInt((Match m)->m.score).reversed());
-        return new ArrayList<>(out.subList(0,Math.min(Math.max(1,Math.min(30,limit)),out.size())));
+        ArrayList<Match> ranked=new ArrayList<>();int notesSeen=0,twinSeen=0,learningSeen=0;
+        for(Match match:out){
+            if("नोंद".equals(match.source)){if(notesSeen++>=10)continue;}
+            else if("Digital Twin".equals(match.source)){if(twinSeen++>=10)continue;}
+            else if("Self Learning".equals(match.source)){if(learningSeen++>=10)continue;}
+            ranked.add(match);
+            if(ranked.size()>=Math.max(1,Math.min(30,limit)))break;
+        }
+        return ranked;
     }
     private static int categoryWeight(String category){
         if("preference".equals(category))return 4;
@@ -46,7 +54,7 @@ public final class SmartRecallStore {
         if("personal_context".equals(category))return 2;
         return 1;
     }
-    private static int score(String q,String title,String body){
+    static int score(String q,String title,String body){
         String t=title==null?"":title.toLowerCase(Locale.ROOT), b=body==null?"":body.toLowerCase(Locale.ROOT);
         int score=t.equals(q)?120:t.contains(q)?80:0;
         if(b.contains(q))score+=30;
