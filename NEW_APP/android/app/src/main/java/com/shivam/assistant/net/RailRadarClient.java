@@ -100,7 +100,7 @@ public final class RailRadarClient {
             }
         }else{
             b.append("रेल्वे माहिती\n");
-            b.append(d.toString(2));
+            b.append(d.toString());
         }
         String updated=d.optString("_shivamUpdatedAt","");
         if(!updated.isEmpty())b.append("\n\nमाहितीची वेळ: ").append(updated);
