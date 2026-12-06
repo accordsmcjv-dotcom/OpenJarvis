@@ -15,6 +15,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
+import com.shivam.assistant.data.TasksStore;
 import com.shivam.assistant.data.ReminderScheduler;
 import com.shivam.assistant.security.CredentialStore;
 import com.shivam.assistant.net.GeminiClient;
@@ -26,6 +27,7 @@ public final class MainActivity extends Activity {
     private LinearLayout root, content;
     private NotesStore notes;
     private ReminderStore reminders;
+    private TasksStore tasks;
     private CredentialStore credentials;
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
@@ -38,7 +40,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); credentials=new CredentialStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); credentials=new CredentialStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -80,7 +82,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -158,6 +160,33 @@ public final class MainActivity extends Activity {
     }
 
 
+    private void showTasks() {
+        base("Work Organizer • कामांची यादी");
+        root.addView(button("+ नवीन काम",()->taskDialog()));
+        ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
+        for(TasksStore.Task t:tasks.list(false,400)) {
+            TextView item=text((t.done?"✓ ":"○ ")+t.title+"\\n"+t.details,14,Color.WHITE,false);
+            item.setGravity(Gravity.START); item.setPadding(14,12,14,12); item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.setMargins(0,5,0,5); list.addView(item,lp);
+            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(t.title).setItems(new String[]{t.done?"पुन्हा सुरू करा":"पूर्ण झाले","बदल करा","हटवा"},(d,w)->{
+                if(w==0){tasks.setDone(t.id,!t.done);showTasks();} else if(w==1)taskDialog(t.id,t.title,t.details);
+                else new AlertDialog.Builder(this).setMessage("हे काम हटवायचे?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{tasks.delete(t.id);showTasks();}).show();
+            }).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("कामांची यादी रिकामी आहे.",14,Color.LTGRAY,false));
+        scroll.addView(list); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1)); root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private void taskDialog(){taskDialog(null,null,null);}
+    private void taskDialog(Long id,String oldTitle,String oldDetails){
+        LinearLayout form=new LinearLayout(this); form.setPadding(20,4,20,4); form.setOrientation(LinearLayout.VERTICAL);
+        EditText title=editor("कामाचे नाव",1), details=editor("वर्णन / पुढील पाऊल",3);
+        if(oldTitle!=null)title.setText(oldTitle); if(oldDetails!=null)details.setText(oldDetails); form.addView(title); form.addView(details);
+        new AlertDialog.Builder(this).setTitle(id==null?"नवीन काम":"काम बदला").setView(form).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
+            try{if(id==null)tasks.create(title.getText().toString(),details.getText().toString());else tasks.update(id,title.getText().toString(),details.getText().toString());showTasks();}
+            catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+        }).show();
+    }
+
     private void showChat() {
         base("SHIVAM • AI संवाद");
         TextView status=text("Gemini सुरक्षित HTTPS जोडणी • API Key सेटिंग्जमध्ये जतन करा",12,Color.LTGRAY,false);
@@ -209,6 +238,6 @@ public final class MainActivity extends Activity {
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
     @Override protected void onDestroy() {
-        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); super.onDestroy();
+        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); super.onDestroy();
     }
 }
