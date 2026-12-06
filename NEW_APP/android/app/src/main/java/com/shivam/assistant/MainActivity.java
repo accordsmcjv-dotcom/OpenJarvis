@@ -16,6 +16,7 @@ import android.widget.Toast;
 import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
 import com.shivam.assistant.data.TasksStore;
+import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.ReminderScheduler;
 import com.shivam.assistant.security.CredentialStore;
 import com.shivam.assistant.net.GeminiClient;
@@ -28,6 +29,7 @@ public final class MainActivity extends Activity {
     private NotesStore notes;
     private ReminderStore reminders;
     private TasksStore tasks;
+    private DigitalTwinStore digitalTwin;
     private CredentialStore credentials;
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
@@ -40,7 +42,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); credentials=new CredentialStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); digitalTwin=new DigitalTwinStore(this); credentials=new CredentialStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -82,7 +84,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -187,6 +189,44 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
+    private void showDigitalTwin() {
+        base("Digital Twin • वैयक्तिक माहिती");
+        TextView privacy=text("तुम्ही स्वतः जोडलेली माहिती फक्त या फोनमध्ये ऑफलाइन साठवली जाते. कोणताही स्वयंचलित अंदाज किंवा क्लाउड पाठवणी नाही.",13,Color.LTGRAY,false);
+        privacy.setPadding(8,8,8,8); root.addView(privacy,new LinearLayout.LayoutParams(-1,76));
+        root.addView(text("जतन केलेल्या नोंदी: "+digitalTwin.count(),13,Color.rgb(135,225,255),true),new LinearLayout.LayoutParams(-1,36));
+        root.addView(button("+ नवीन माहिती जोडा",()->digitalTwinDialog(null,null,null,null)));
+        ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
+        for(DigitalTwinStore.Entry entry:digitalTwin.list(300)) {
+            TextView item=text(entry.category+" • "+entry.title+"\n"+entry.details,14,Color.WHITE,false);
+            item.setGravity(Gravity.START); item.setPadding(14,12,14,12); item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2); p.setMargins(0,5,0,5); list.addView(item,p);
+            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(entry.title)
+                .setItems(new String[]{"बदल करा","हटवा"},(d,w)->{
+                    if(w==0)digitalTwinDialog(entry.id,entry.category,entry.title,entry.details);
+                    else new AlertDialog.Builder(this).setMessage("ही माहिती हटवायची?").setNegativeButton("नाही",null)
+                        .setPositiveButton("हो",(x,y)->{digitalTwin.delete(entry.id);showDigitalTwin();}).show();
+                }).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("अद्याप वैयक्तिक माहिती जोडलेली नाही.",14,Color.LTGRAY,false));
+        scroll.addView(list); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private void digitalTwinDialog(Long id,String oldCategory,String oldTitle,String oldDetails) {
+        LinearLayout form=new LinearLayout(this); form.setPadding(20,4,20,4); form.setOrientation(LinearLayout.VERTICAL);
+        EditText category=editor("विभाग (उदा. आवडी, उद्दिष्टे, काम)",1);
+        EditText title=editor("माहितीचे शीर्षक",1), details=editor("तपशील",4);
+        if(oldCategory!=null)category.setText(oldCategory); if(oldTitle!=null)title.setText(oldTitle); if(oldDetails!=null)details.setText(oldDetails);
+        form.addView(category); form.addView(title); form.addView(details);
+        new AlertDialog.Builder(this).setTitle(id==null?"Digital Twin माहिती जोडा":"माहिती बदला").setView(form)
+            .setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
+                try {
+                    if(id==null)digitalTwin.add(category.getText().toString(),title.getText().toString(),details.getText().toString());
+                    else digitalTwin.update(id,category.getText().toString(),title.getText().toString(),details.getText().toString());
+                    showDigitalTwin();
+                } catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+            }).show();
+    }
+
     private void showChat() {
         base("SHIVAM • AI संवाद");
         TextView status=text("Gemini सुरक्षित HTTPS जोडणी • API Key सेटिंग्जमध्ये जतन करा",12,Color.LTGRAY,false);
@@ -238,6 +278,6 @@ public final class MainActivity extends Activity {
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
     @Override protected void onDestroy() {
-        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); super.onDestroy();
+        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(digitalTwin!=null)digitalTwin.close(); super.onDestroy();
     }
 }
