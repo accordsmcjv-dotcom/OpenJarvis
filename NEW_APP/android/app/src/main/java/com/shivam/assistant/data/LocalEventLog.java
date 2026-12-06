@@ -24,10 +24,12 @@ public final class LocalEventLog {
   JSONArray old;
   try{old=new JSONArray(p.getString(KEY,"[]"));}catch(Exception e){old=new JSONArray();}
   JSONArray next=new JSONArray();
-  next.put(new JSONObject().put("time",System.currentTimeMillis()).put("label",safe));
-  int start=Math.max(0,old.length()-MAX+1);
-  for(int i=start;i<old.length();i++)next.put(old.optJSONObject(i));
-  p.edit().putString(KEY,next.toString()).apply();
+  try{
+   next.put(new JSONObject().put("time",System.currentTimeMillis()).put("label",safe));
+   int start=Math.max(0,old.length()-MAX+1);
+   for(int i=start;i<old.length();i++){JSONObject item=old.optJSONObject(i);if(item!=null)next.put(item);}
+   p.edit().putString(KEY,next.toString()).apply();
+  }catch(Exception ignored){}
  }
  public static synchronized ArrayList<Entry> recent(Context context){
   ArrayList<Entry> out=new ArrayList<>();
