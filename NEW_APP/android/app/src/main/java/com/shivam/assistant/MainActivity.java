@@ -252,7 +252,7 @@ public final class MainActivity extends Activity {
         findings.addAll(PrivacyScanner.scanTravelPlans(travelPlans.list(300)));
         findings.addAll(PrivacyScanner.scanSiteVisits(siteVisits.list("all",300)));
         findings.addAll(PrivacyScanner.scanKnowledgeGraph(knowledgeGraph.search("",300)));
-        findings.addAll(PrivacyScanner.scanApprovals(approvals.list("all",200)));
+        findings.addAll(PrivacyScanner.scanApprovals(approvals.list("",200)));
         int emails=0,phones=0,ids=0,secrets=0;
         for(PrivacyScanner.Finding f:findings){
             if("ईमेल".equals(f.kind))emails++; else if("फोन क्रमांक".equals(f.kind))phones++; else if("ओळख क्रमांक".equals(f.kind))ids++; else secrets++;
