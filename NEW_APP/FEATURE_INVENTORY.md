@@ -413,3 +413,10 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added an explicit user-tap Gemini API test using a minimal prompt; no background API request.
 - [ ] Latest-source Java compilation/JVM tests and real-device API verification pending. No APK assembled.
 - [ ] This does not test Tavily/ElevenLabs endpoints or any separate cloud server until their dedicated checks are added.
+
+
+## Marathi Push-to-Talk — system speech recognition handoff (2026-12-06)
+- [x] Added an explicit microphone button in SHIVAM chat that requests one Marathi (mr-IN) speech-recognition result and places it in the message field.
+- [x] Uses Android's installed recognition activity; no continuous recording or background microphone use.
+- [ ] Latest-source Java compilation and real-device speech recognition verification pending. No APK assembled.
+- [ ] This is tap-to-speak only; it does not replace the new offline SHIVAM wake-word model or locked-screen listening.
