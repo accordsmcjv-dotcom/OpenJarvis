@@ -1844,6 +1844,7 @@ public final class MainActivity extends Activity {
             try{
                 android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);
                 out.append("DND परवानगी: ").append(nm!=null&&nm.isNotificationPolicyAccessGranted()?"मिळाली":"नाही").append("\n");
+                out.append("SHIVAM सक्रिय सूचना: ").append(nm==null?"माहिती नाही":nm.getActiveNotifications().length).append("\n");
             }catch(Exception ignored){out.append("DND: तपासता आले नाही\n");}
             out.append("\nखाजगी API सेटिंग्ज\n");
             out.append("Gemini Key: ").append(credentialConfigured("gemini_api_key")?"जतन आहे":"नाही").append("\n");
