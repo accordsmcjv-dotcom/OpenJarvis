@@ -22,23 +22,23 @@ public final class SmartRecallStore {
         this.notes=notes;this.twin=twin;this.learning=learning;
     }
     public List<Match> search(String query,int limit){
-        if(query==null||query.trim().length()<2)throw new IllegalArgumentException("किमान २ अक्षरांचा शोध द्या.");
-        String q=query.trim().toLowerCase(Locale.ROOT);
+        if(query==null||query.trim().length()<2||query.trim().length()>100)throw new IllegalArgumentException("शोध २ ते १०० अक्षरांचा असावा.");
+        String clean=query.trim();String q=clean.toLowerCase(Locale.ROOT);
         ArrayList<Match> out=new ArrayList<>();
-        for(NotesStore.Note n:notes.search(query,100)){
+        int noteCount=0;for(NotesStore.Note n:notes.search(clean,100)){if(noteCount++>=10)break;
             int score=score(q,n.title,n.content);
             out.add(new Match("नोंद","notes",n.title,n.content,score));
         }
-        for(DigitalTwinStore.Entry e:twin.list(300)){
+        int twinCount=0;for(DigitalTwinStore.Entry e:twin.list(300)){if(twinCount>=10)break;
             int score=score(q,e.category+" "+e.title,e.details);
-            if(score>0)out.add(new Match("Digital Twin",e.category,e.title,e.details,score));
+            if(score>0){out.add(new Match("Digital Twin",e.category,e.title,e.details,score));twinCount++;}
         }
-        if(learning.isEnabled())for(SelfLearningStore.Entry e:learning.list(200)){
+        int learningCount=0;if(learning.isEnabled())for(SelfLearningStore.Entry e:learning.list(200)){if(learningCount>=10)break;
             int score=score(q,e.category+" "+e.title,e.value);
-            if(score>0)out.add(new Match("Self Learning",e.category,e.title,e.value,score));
+            if(score>0){out.add(new Match("Self Learning",e.category,e.title,e.value,score));learningCount++;}
         }
         Collections.sort(out,Comparator.comparingInt((Match m)->m.score).reversed());
-        return new ArrayList<>(out.subList(0,Math.min(Math.max(1,limit),out.size())));
+        return new ArrayList<>(out.subList(0,Math.min(Math.max(1,Math.min(30,limit)),out.size())));
     }
     private static int score(String q,String title,String body){
         String t=title==null?"":title.toLowerCase(Locale.ROOT), b=body==null?"":body.toLowerCase(Locale.ROOT);
