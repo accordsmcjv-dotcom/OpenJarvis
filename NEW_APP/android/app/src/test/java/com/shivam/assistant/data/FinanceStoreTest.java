@@ -2,7 +2,7 @@ package com.shivam.assistant.data;
 
 import static org.junit.Assert.*;
 import android.content.Context;
-import androidx.test.core.app.ApplicationProvider;
+import org.robolectric.RuntimeEnvironment;
 import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
@@ -12,7 +12,7 @@ import org.robolectric.RobolectricTestRunner;
 @RunWith(RobolectricTestRunner.class)
 public class FinanceStoreTest {
     private FinanceStore store;
-    @Before public void setUp(){Context c=ApplicationProvider.getApplicationContext();store=new FinanceStore(c);store.getWritableDatabase().delete("finance_entries",null,null);}
+    @Before public void setUp(){Context c=RuntimeEnvironment.getApplication();store=new FinanceStore(c);store.getWritableDatabase().delete("finance_entries",null,null);}
     @Test public void recordsIncomeExpenseAndSummary(){
         store.create("income",50000,"पगार","मासिक पगार","2026-12-01");
         store.create("expense",1200.50,"अन्न","किराणा","2026-12-02");
