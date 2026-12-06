@@ -41,7 +41,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Digital Twin local parity layer: profile CRUD, explicit-consent Self Learning, enable/disable with clear, allowed categories, sensitive-data rejection, 200-entry cap, category counts
 - [x] Smart Recall local search: notes + Digital Twin profile + consented learning, relevance ordering and per-source limits
 - [x] Digital Twin / Smart Recall JVM automated tests: 10 tests passed (5 ranking + 5 Robolectric database integration tests)\n- [ ] Digital Twin / Smart Recall real-device end-to-end verification
-- [ ] Work Organizer
+- [~] Work Organizer: offline SQLite task CRUD, category, manual priority, due date, next step, pending/completed/all filters, overdue/due-soon labels, priority/date sorting, and v1-to-v2 additive migration implemented; Robolectric tests added but not yet executed.
 - [ ] Deep Research, web search, citations and research timeline
 - [ ] Agents, data sources/connectors, authentication and provider settings
 - [ ] Site management and site reminders
@@ -74,3 +74,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] Final APK artifact verified by content, size and install test
 
 **Important:** The current 12 KB APK is only a build-proof shell and is not a usable SHIVAM release. A checklist item is not complete merely because it is listed or a placeholder screen exists.
+
+## Work Organizer verification status (2026-12-06)
+- Legacy read-only endpoint behavior audited from the old backend.
+- New task schema upgraded additively from database version 1 to 2; existing rows retain their title/details/completion state and receive safe defaults for new fields.
+- UI now supports task title/details, category, priority, optional due date, next step, complete/reopen/delete, and pending/completed/all filters.
+- Lists are ordered by priority then due date; overdue and due-within-24-hours labels are informational only.
+- Robolectric tests added for CRUD, completion/reopen, sorting, filters, validation, and v1 database migration.
+- **Not yet verified:** test execution and Java/Gradle compile. No APK was built or dispatched. Real-device testing remains pending.
