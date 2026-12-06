@@ -21,7 +21,7 @@ public class DecisionMemoryStoreTest {
     }
     @Test public void validatesRequiredFieldsAndSearchLimit() {
         DecisionMemoryStore store=new DecisionMemoryStore(RuntimeEnvironment.getApplication());
-        try { store.create(" ","","","اختيار","","",0);fail("blank title must fail"); } catch(IllegalArgumentException expected) {}
+        try { store.create(" ","","","اختيار","",0);fail("blank title must fail"); } catch(IllegalArgumentException expected) {}
         store.create("قرار १","","","الخيار १","",0);
         store.create("قرار २","","","الخيار २","",0);
         assertEquals(1,store.search("",1).size());store.close();
