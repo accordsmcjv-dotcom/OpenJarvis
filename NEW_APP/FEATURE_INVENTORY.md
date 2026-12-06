@@ -74,7 +74,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] Full app UI and real navigation implemented (navigation shell and notes/reminders flows now exist)
 - [ ] All feature modules implemented (most modules still require fresh implementations; informational screens are placeholders)
 - [~] Fresh Wake Word architecture scaffold only: independent model-agnostic streaming coordinator, calibrated-threshold contract, audio-source boundary, diagnostics and Android microphone-FGS permission declarations. No legacy Sherpa/model/service code is copied. A trained SHIVAM keyword model adapter and end-to-end capture loop are NOT implemented yet; service intentionally reports MODEL_REQUIRED and exits rather than falsely claiming to listen. Screen-off/device validation remains pending.
-- [~] Java source compilation passed on commit 3464a611; JVM tests were blocked by Maven Central HTTP 429 while downloading a Robolectric dependency. A retry is running; no APK was assembled.
+- [~] Java source compilation passed on commit 3464a611. A completed JVM run executed 53 tests and exposed one Privacy Scan regression assertion; diagnostic detail was added and a fresh validation run is pending. No APK was assembled.
 - [ ] Static analysis/lint checks pass
 - [ ] Install/startup/crash test on POCO C55 / Android 14
 - [ ] Wake Word real-device test: screen-off, idle silence, capture, answer, resume
