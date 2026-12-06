@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteOpenHelper;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
@@ -31,6 +32,7 @@ import com.shivam.assistant.data.DecisionMemoryStore;
 import com.shivam.assistant.data.AttentionFilter;
 import com.shivam.assistant.data.PrivacyScanner;
 import com.shivam.assistant.data.FileVaultStore;
+import com.shivam.assistant.data.LocalBackupManager;
 import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.SelfLearningStore;
 import com.shivam.assistant.data.SmartRecallStore;
@@ -50,6 +52,9 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 public final class MainActivity extends Activity {
     private LinearLayout root, content;
@@ -68,6 +73,8 @@ public final class MainActivity extends Activity {
     private AgentStore agents;
     private CredentialStore credentials;
     private FileVaultStore fileVault;
+    private Uri pendingRestoreUri;
+    private String pendingBackupPassword;
     private String taskFilter="pending";
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
@@ -197,11 +204,16 @@ public final class MainActivity extends Activity {
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
 
-    private static final int REQUEST_PICK_FILE=8102;
+    private static final int REQUEST_PICK_FILE=8102, REQUEST_CREATE_BACKUP=8103, REQUEST_RESTORE_BACKUP=8104;
 
     private void showFileManager() {
         base("File Manager • सुरक्षित फाइल यादी");
         root.addView(text("फाइल्स Android च्या अधिकृत निवड विंडोद्वारे निवडा. SHIVAM फाइलची प्रत बनवत नाही; फक्त निवडलेल्या फाइलचा प्रवेश-पत्ता खाजगीरीत्या जतन करतो. बॅकअप व पुनर्स्थापना पुढील टप्प्यात जोडत आहोत.",13,Color.LTGRAY,false));
+        root.addView(button("🔐 सुरक्षित बॅकअप तयार करा",()->backupPasswordDialog(false)));
+        root.addView(button("♻️ बॅकअप पुनर्स्थापित करा",()->{
+            Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("*/*");pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try{startActivityForResult(pick,REQUEST_RESTORE_BACKUP);}catch(Exception e){Toast.makeText(this,"बॅकअप निवडता आला नाही.",Toast.LENGTH_LONG).show();}
+        }));
         root.addView(button("+ फोनमधून फाइल निवडा",()->{
             Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
             pick.addCategory(Intent.CATEGORY_OPENABLE);
@@ -235,6 +247,49 @@ public final class MainActivity extends Activity {
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
 
+    private List<SQLiteOpenHelper> backupStores(){
+        return Arrays.asList(notes,reminders,tasks,finance,calendar,goals,followUps,decisions,digitalTwin,selfLearning,agents);
+    }
+    private void backupPasswordDialog(boolean restore){
+        EditText password=editor("किमान ८ अक्षरांचा पासवर्ड",1);
+        password.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        new AlertDialog.Builder(this).setTitle(restore?"बॅकअप पासवर्ड":"नवीन बॅकअप पासवर्ड").setMessage("पासवर्ड फक्त या प्रक्रियेसाठी वापरला जाईल. SHIVAM तो जतन करणार नाही.")
+            .setView(password).setNegativeButton("रद्द",null).setPositiveButton("पुढे",(d,w)->{
+                String value=password.getText().toString();
+                if(value.length()<8||value.length()>128){Toast.makeText(this,"पासवर्ड ८ ते १२८ अक्षरांचा असावा.",Toast.LENGTH_LONG).show();return;}
+                if(restore){
+                    new AlertDialog.Builder(this).setTitle("डेटा पुनर्स्थापित करायचा?")
+                        .setMessage("बॅकअपमधील SHIVAM डेटाबेस सध्याच्या संबंधित डेटाबेसच्या जागी बसवले जातील. सध्याचा डेटा बदलू शकतो. API Keys आणि इतर सुरक्षित सेटिंग्ज बॅकअपमध्ये नसतात.")
+                        .setNegativeButton("रद्द",null).setPositiveButton("पुनर्स्थापित करा",(x,y)->restoreBackup(value)).show();
+                }else{
+                    pendingBackupPassword=value;
+                    Intent create=new Intent(Intent.ACTION_CREATE_DOCUMENT);create.addCategory(Intent.CATEGORY_OPENABLE);
+                    create.setType("application/octet-stream");
+                    create.putExtra(Intent.EXTRA_TITLE,"SHIVAM-backup-"+new SimpleDateFormat("yyyyMMdd-HHmm",Locale.US).format(new Date())+".shivambak");
+                    try{startActivityForResult(create,REQUEST_CREATE_BACKUP);}catch(Exception e){pendingBackupPassword=null;Toast.makeText(this,"बॅकअप फाइल तयार करता आली नाही.",Toast.LENGTH_LONG).show();}
+                }
+            }).show();
+    }
+    private void writeBackup(Uri destination){
+        String password=pendingBackupPassword;pendingBackupPassword=null;
+        try(OutputStream out=getContentResolver().openOutputStream(destination)){
+            if(out==null)throw new IllegalStateException("बॅकअप फाइल लिहिता आली नाही.");
+            int count=LocalBackupManager.createEncryptedBackup(this,backupStores(),password,out);
+            Toast.makeText(this,count+" डेटाबेसचा एन्क्रिप्टेड बॅकअप तयार झाला.",Toast.LENGTH_LONG).show();
+        }catch(Exception e){Toast.makeText(this,"बॅकअप अयशस्वी: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+    }
+    private void restoreBackup(String password){
+        Uri source=pendingRestoreUri;pendingRestoreUri=null;
+        if(source==null)return;
+        new Thread(()->{
+            try(InputStream in=getContentResolver().openInputStream(source)){
+                if(in==null)throw new IllegalStateException("बॅकअप फाइल वाचता आली नाही.");
+                int count=LocalBackupManager.restoreEncryptedBackup(this,backupStores(),password,in);
+                runOnUiThread(()->{Toast.makeText(this,count+" डेटाबेस पुनर्स्थापित झाले.",Toast.LENGTH_LONG).show();buildHome();});
+            }catch(Exception e){runOnUiThread(()->Toast.makeText(this,"पुनर्स्थापना अयशस्वी. पासवर्ड किंवा बॅकअप तपासा: "+e.getMessage(),Toast.LENGTH_LONG).show());}
+        }).start();
+    }
+
     private String displayFileName(Uri uri) {
         try(Cursor c=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
             if(c!=null&&c.moveToFirst()){int i=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(i>=0)return c.getString(i);}
@@ -266,6 +321,10 @@ public final class MainActivity extends Activity {
                 Toast.makeText(this,"फाइलची नोंद सुरक्षितपणे जतन झाली.",Toast.LENGTH_SHORT).show();
             }catch(Exception e){Toast.makeText(this,"फाइलची कायमची परवानगी मिळाली नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
             showFileManager();
+        } else if(requestCode==REQUEST_CREATE_BACKUP&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            writeBackup(data.getData());
+        } else if(requestCode==REQUEST_RESTORE_BACKUP&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            pendingRestoreUri=data.getData();backupPasswordDialog(true);
         }
     }
 
