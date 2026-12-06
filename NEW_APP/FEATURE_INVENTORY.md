@@ -267,4 +267,5 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a Marathi screen to create requests, review their details, approve/reject pending items, filter pending/all and delete records.
 - [x] Approval is only a recorded decision; it does not execute the requested action or call external tools.
 - [x] Added three Robolectric test methods covering request creation/listing, one-time decision transitions, invalid input/status, deletion and result limits.
+- [x] Added Email Drafts and Approval Manager databases to the encrypted backup database set.
 - [ ] Latest GitHub Java compilation/JVM test run and physical-device UI verification pending. No APK assembled.
