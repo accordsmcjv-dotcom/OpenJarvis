@@ -165,7 +165,7 @@ public final class MainActivity extends Activity {
         root.addView(button("+ नवीन काम",()->taskDialog()));
         ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
         for(TasksStore.Task t:tasks.list(false,400)) {
-            TextView item=text((t.done?"✓ ":"○ ")+t.title+"\\n"+t.details,14,Color.WHITE,false);
+            TextView item=text((t.done?"✓ ":"○ ")+t.title+"\n"+t.details,14,Color.WHITE,false);
             item.setGravity(Gravity.START); item.setPadding(14,12,14,12); item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2); lp.setMargins(0,5,0,5); list.addView(item,lp);
             item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(t.title).setItems(new String[]{t.done?"पुन्हा सुरू करा":"पूर्ण झाले","बदल करा","हटवा"},(d,w)->{
