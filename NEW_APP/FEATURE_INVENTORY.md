@@ -418,7 +418,7 @@ The previous frontend inventory identifies these screen-level modules:
 ## Marathi Push-to-Talk — system speech recognition handoff (2026-12-06)
 - [x] Added an explicit microphone button in SHIVAM chat that requests one Marathi (mr-IN) speech-recognition result and places it in the message field.
 - [x] Uses Android's installed recognition activity; no continuous recording or background microphone use.
-- [ ] Latest-source Java compilation and real-device speech recognition verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in run `47674949287`. [ ] Real-device speech recognition verification pending. No APK assembled.
 - [ ] This is tap-to-speak only; it does not replace the new offline SHIVAM wake-word model or locked-screen listening.
 
 
