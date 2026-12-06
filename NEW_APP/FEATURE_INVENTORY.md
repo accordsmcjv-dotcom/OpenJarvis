@@ -308,7 +308,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Extended results to user-authored Knowledge Graph links.
 - [x] Added a Marathi search screen with 2–100 character validation; all reads remain local and bounded by store result limits.
 - [x] Added JVM tests for case-insensitive matching, Marathi text and invalid query boundaries.
-- [ ] Latest-source Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in run `47672742624`. [ ] Real-device UI verification pending. No APK assembled.
 - [ ] Conversation coverage is limited to messages saved under SHIVAM Agents; this does not recreate legacy global chat-history indexing.
 
 
@@ -317,4 +317,4 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a Marathi module screen with explicit Approval Manager handoff.
 - [x] Every action prompt is marked approval-required; the app only records the request and never executes it automatically.
 - [x] Added JVM tests for eligibility, closed-item filtering and the 20-item cap.
-- [ ] Latest-source Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
+- [x] Smart Actions eligibility/limit tests passed in run `47672803268`. [ ] Integrated-screen Java compilation/JVM validation and real-device UI verification pending. No APK assembled.
