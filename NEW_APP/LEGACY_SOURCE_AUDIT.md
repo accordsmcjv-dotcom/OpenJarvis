@@ -105,3 +105,21 @@ This is a source inventory, not proof that these functions have been migrated or
 
 ## New app checkpoint
 The separate new-app branch now contains a first-pass expanded feature checklist and an Android Keystore AES-GCM utility for encrypting per-install provider secrets. The vault utility is not yet wired to a settings screen or API client, so credential setup is not yet a finished feature.
+
+
+## Digital Twin and Smart Recall — detailed legacy behavior mapped
+
+Inspected the legacy `api_server.py` handlers and helper functions on `feature/shivam-gemini-api`:
+
+- `GET /v1/self-learning`: returns enabled state and up to the latest 200 entries.
+- `POST /v1/self-learning`: requires `confirmed: true`; supports enable, disable (clears learned entries), add, and delete. Add requires enabled state, title length 2–80, value length 2–500, and category `preference`, `routine`, or `workflow`; the legacy `is_sensitive_memory` filter rejects password/passcode/API-key/secret/token/OTP and SHIVAM/JARVIS numbered secret-like values.
+- `GET /v1/digital-twin`: returns disabled with zero entries until Self Learning is enabled; when enabled it returns entry count, category counts, latest 50 entries and `inference: false`.
+- `GET /v1/smart-recall?q=...`: requires a query, searches notes and saved memory, and returns up to 10 notes and 10 memory matches.
+
+Fresh Android implementation in `NEW_APP/`:
+- `SelfLearningStore`: local SQLite equivalent for explicit consent, enable/disable-and-clear, add/delete, the same three allowed categories, title/value limits, and a 200-entry retention cap. It has no network path. Sensitive-data rejection is deliberately stricter than the legacy filter.
+- `DigitalTwinStore`: separate user-managed offline profile with create/edit/delete.
+- `SmartRecallStore`: local relevance-ranked search over notes, the manually maintained Digital Twin profile, and Self Learning entries only while enabled. It limits results to 10 per source and 30 total; search text is 2–100 characters.
+- `MainActivity`: Digital Twin screen exposes profile CRUD, consent controls, learned-entry deletion and category counts; Smart Recall has a dedicated screen and is linked from Digital Twin and the module list.
+
+Compatibility note: the new app deliberately keeps this data local rather than recreating the legacy JSON-file HTTP endpoints. No automatic inference or cloud synchronization is claimed. The feature is implemented at source level but is **not yet compile-verified, automated-test-verified, or tested on the user's phone**.
