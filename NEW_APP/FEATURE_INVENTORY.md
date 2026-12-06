@@ -227,3 +227,10 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added JVM tests for text/category search and allowed/blocked URL domains.
 - [ ] GitHub compilation and unit tests for this latest change pending; real-device browser handoff pending. No APK assembled.
 - [ ] This is a portal directory, not a live eligibility engine or application-status integration; official portals must be checked for current terms.
+
+## Logs — private local app event history (2026-12-06)
+- [x] Added a private on-device event log with a fixed 100-entry cap and newest-first view.
+- [x] Only static feature-open labels are recorded; prompt contents, API keys, personal notes and file names are not passed to the logger.
+- [x] Secret-like labels, control characters and oversized labels are rejected; users can clear the history.
+- [x] Added JVM/Robolectric tests for ordering, size cap, sensitive-label rejection and clearing.
+- [ ] GitHub compile/JVM test verification pending; physical-device verification pending. No APK assembled.
