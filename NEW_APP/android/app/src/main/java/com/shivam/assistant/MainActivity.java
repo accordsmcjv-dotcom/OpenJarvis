@@ -201,7 +201,7 @@ public final class MainActivity extends Activity {
 
     private void showFileManager() {
         base("File Manager • सुरक्षित फाइल यादी");
-        root.addView(text("फाइल्स Android च्या अधिकृत निवड विंडोद्वारे निवडा. SHIVAM फाइलची प्रत बनवत नाही; फक्त निवडलेल्या फाइलचा प्रवेश-पत्ता खाजगीरीत्या जतन करतो.",13,Color.LTGRAY,false));
+        root.addView(text("फाइल्स Android च्या अधिकृत निवड विंडोद्वारे निवडा. SHIVAM फाइलची प्रत बनवत नाही; फक्त निवडलेल्या फाइलचा प्रवेश-पत्ता खाजगीरीत्या जतन करतो. बॅकअप व पुनर्स्थापना पुढील टप्प्यात जोडत आहोत.",13,Color.LTGRAY,false));
         root.addView(button("+ फोनमधून फाइल निवडा",()->{
             Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
             pick.addCategory(Intent.CATEGORY_OPENABLE);
@@ -215,7 +215,7 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
         for(String raw:uris){
             Uri uri=Uri.parse(raw);String name=displayFileName(uri);String meta=fileMetadata(uri);
-            TextView item=text(name+"\\n"+meta+"\\n"+raw,13,Color.WHITE,false);
+            TextView item=text(name+"\\n"+meta,13,Color.WHITE,false);
             item.setGravity(Gravity.START);item.setPadding(14,12,14,12);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);list.addView(item,lp);
