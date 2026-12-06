@@ -49,7 +49,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Deep Research: dedicated screen, explicit per-search consent, encrypted local Tavily key setting, HTTPS credential submission, query validation, summary/source cards and HTTPS-only source opening; Java compilation and all 5 JVM validation tests pass in GitHub Actions.
 - [ ] Deep Research live Tavily integration (requires user-provided key and configured HTTPS server).
 - [ ] Deep Research real-device screen and source-link verification.
-- [~] Agent Manager: on-device agent profile CRUD, enable/pause, private conversation history, Gemini-backed agent-specific instructions, local task CRUD/status, manually triggered Gemini task runs, and persistent run history; latest compile passed, task/migration JVM tests pending; full legacy parity (tasks, channels, tool execution, live events, learning logs, traces, budget/scheduling) remains under implementation.
+- [~] Agent Manager: on-device agent profile CRUD, enable/pause, private conversation history, Gemini-backed agent-specific instructions, local task CRUD/status, manually triggered Gemini task runs, and persistent run history; Java compilation and all 7 AgentStore Robolectric test methods pass in Actions runs `47605895408` and `47605916651`; full legacy parity (tasks, channels, tool execution, live events, learning logs, traces, budget/scheduling) remains under implementation.
 - [ ] Data sources/connectors, authentication and provider settings
 - [ ] Site management and site reminders
 - [ ] Government schemes
@@ -111,3 +111,5 @@ The previous frontend inventory identifies these screen-level modules:
 - A manual Run invokes Gemini text generation with the Agent's instructions; output/error and timestamps are stored locally.
 - No autonomous scheduler, external tools, phone actions, channel delivery, or unattended execution is enabled.
 - Database schema v2 adds task/run tables with an additive migration from the prior v1 Agent database.
+
+- [ ] Agent Manager real-device verification (requires user-authorized APK build and phone test).
