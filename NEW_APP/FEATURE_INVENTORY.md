@@ -310,3 +310,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added JVM tests for case-insensitive matching, Marathi text and invalid query boundaries.
 - [ ] Latest-source Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
 - [ ] Conversation coverage is limited to messages saved under SHIVAM Agents; this does not recreate legacy global chat-history indexing.
+
+
+## Smart Actions — approval-gated local prompts (2026-12-06)
+- [x] Recreated the legacy behavior: pending task next steps and reminder preparation prompts due within 24 hours.
+- [x] Added a Marathi module screen with explicit Approval Manager handoff.
+- [x] Every action prompt is marked approval-required; the app only records the request and never executes it automatically.
+- [x] Added JVM tests for eligibility, closed-item filtering and the 20-item cap.
+- [ ] Latest-source Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
