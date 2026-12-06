@@ -60,7 +60,7 @@ public final class NotesStore extends SQLiteOpenHelper {
     }
 
     public synchronized List<Note> search(String query, int limit) {
-        int safeLimit = Math.max(1, Math.min(limit, 500));
+        int safeLimit = Math.max(1, Math.min(limit, 5000));
         String q = query == null ? "" : query.trim();
         String selection = q.isEmpty() ? null : "title LIKE ? OR content LIKE ?";
         String[] args = q.isEmpty() ? null : new String[]{"%" + q + "%", "%" + q + "%"};
