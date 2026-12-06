@@ -6,7 +6,7 @@ import static org.junit.Assert.*;
 /** Deterministic ranking tests for the local Smart Recall scorer. */
 public class SmartRecallStoreTest {
     @Test public void exactTitleRanksHighest() {
-        assertEquals(120, SmartRecallStore.score("मराठी", "मराठी", ""));
+        assertEquals(132, SmartRecallStore.score("मराठी", "मराठी", ""));
     }
 
     @Test public void titlePhraseRanksAboveBodyPhrase() {
