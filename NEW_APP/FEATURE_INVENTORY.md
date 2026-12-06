@@ -367,7 +367,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added aggregate counts for notes, tasks, pending reminders, Digital Twin, consented Self Learning, agents/messages, Knowledge Graph, workflows and pending approvals.
 - [x] Added a Marathi screen with manual refresh; no memory text or sensitive record contents are displayed.
 - [x] Added unit tests for aggregation and negative-count handling.
-- [ ] Latest-source Java compilation/JVM tests and real-device verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in run `47674410659`. [ ] Real-device verification pending. No APK assembled.
 - [ ] Counts are bounded by each store's list limit; global legacy chat-history and full database-size statistics are not included.
 
 
