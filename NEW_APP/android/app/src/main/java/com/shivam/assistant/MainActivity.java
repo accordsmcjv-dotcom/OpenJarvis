@@ -832,7 +832,8 @@ public final class MainActivity extends Activity {
         f.addView(contact);f.addView(org);f.addView(topic);f.addView(action);f.addView(date);f.addView(notesField);
         new AlertDialog.Builder(this).setTitle("नवीन पाठपुरावा").setView(f).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{try{long due=0;String ds=date.getText().toString().trim();if(!ds.isEmpty())due=new SimpleDateFormat("yyyy-MM-dd",Locale.US).parse(ds).getTime();followUps.create(contact.getText().toString(),org.getText().toString(),topic.getText().toString(),action.getText().toString(),due,notesField.getText().toString());showFollowUps();}catch(Exception ex){Toast.makeText(this,"पाठपुरावा जतन झाला नाही: "+ex.getMessage(),Toast.LENGTH_LONG).show();}}).show();
     }
-\n    private void showPriorityManager(){
+
+    private void showPriorityManager(){
         base("Priority Manager • प्राधान्य");
         root.addView(text("तातडीची व मुदत ओलांडलेली कामे प्रथम दाखवली आहेत.",12,Color.LTGRAY,false));
         long now=System.currentTimeMillis();ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);int shown=0;
