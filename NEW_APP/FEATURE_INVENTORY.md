@@ -359,5 +359,5 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Supports TXT/CSV import through Android's document picker (100 KB limit).
 - [x] Exports PDF, TXT and CSV to a new user-selected file; PDF output paginates long text.
 - [x] Added document validation, word-count and safe-filename tests.
-- [ ] Latest-source Java compilation/JVM tests and real-device import/export verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in runs `47673825991`, `47673830022` and `47673911249`. [ ] Real-device import/export verification pending. No APK assembled.
 - [ ] Legacy DOCX/XLSX generation and extraction, plus AI summarization, remain separate parity gaps.
