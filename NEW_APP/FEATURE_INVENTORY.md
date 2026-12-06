@@ -42,7 +42,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Smart Recall local search: notes + Digital Twin profile + consented learning, relevance ordering and per-source limits
 - [x] Digital Twin / Smart Recall JVM automated tests: 10 tests passed (5 ranking + 5 Robolectric database integration tests)\n- [ ] Digital Twin / Smart Recall real-device end-to-end verification
 - [x] Work Organizer: offline SQLite task CRUD, category, manual priority, due date, next step, pending/completed/all filters, overdue/due-soon labels, priority/date sorting, and v1-to-v2 additive migration; 4 Robolectric test methods pass and Java compilation passes in latest GitHub validation.\n- [ ] Work Organizer real-device end-to-end verification (pending APK permission and phone test).
-- [ ] Deep Research, web search, citations and research timeline
+- [~] Deep Research: dedicated screen, explicit per-search consent, encrypted local Tavily key setting, HTTPS credential submission, query validation, summary/source cards and HTTPS-only source opening implemented; latest compile/tests pending.
 - [ ] Agents, data sources/connectors, authentication and provider settings
 - [ ] Site management and site reminders
 - [ ] Government schemes
