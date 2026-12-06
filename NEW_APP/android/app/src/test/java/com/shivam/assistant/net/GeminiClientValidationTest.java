@@ -7,6 +7,9 @@ import org.robolectric.RobolectricTestRunner;
 
 @RunWith(RobolectricTestRunner.class)
 public class GeminiClientValidationTest {
+    @Test public void usesCurrentGeminiFlashModel() {
+        assertEquals("gemini-3.8-flash",GeminiClient.MODEL_ID);
+    }
     @Test public void acceptsValidChatRequest() {
         GeminiClient.validateChatRequest("AIzaSyExampleKey123456789", "नमस्कार SHIVAM");
     }
