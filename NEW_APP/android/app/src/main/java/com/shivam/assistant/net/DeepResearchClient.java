@@ -12,13 +12,17 @@ public final class DeepResearchClient {
     public DeepResearchClient(String serverUrl,String sessionToken) {
         api=new ShivamApiClient(serverUrl,sessionToken);
     }
-    public static void validate(String tavilyKey,String query) {\n        if(tavilyKey==null||tavilyKey.trim().isEmpty()||tavilyKey.trim().length()>500) throw new IllegalArgumentException("Tavily API Key अवैध आहे.");\n        if(query==null||query.trim().length()<3||query.trim().length()>500) throw new IllegalArgumentException("संशोधनाचा विषय ३ ते ५०० अक्षरांचा असावा.");\n    }\n    public void research(String tavilyKey,String query,Callback callback) {
-        if(tavilyKey==null||tavilyKey.trim().isEmpty()) {
-            callback.onError("आधी सुरक्षित सेटिंग्जमध्ये Tavily API Key जतन करा.");
-            return;
-        }
-        if(query==null||query.trim().length()<3||query.trim().length()>500) {
-            callback.onError("संशोधनाचा विषय ३ ते ५०० अक्षरांचा असावा.");
+    public static void validate(String tavilyKey,String query) {
+        if(tavilyKey==null||tavilyKey.trim().isEmpty()||tavilyKey.trim().length()>500)
+            throw new IllegalArgumentException("Tavily API Key अवैध आहे.");
+        if(query==null||query.trim().length()<3||query.trim().length()>500)
+            throw new IllegalArgumentException("संशोधनाचा विषय ३ ते ५०० अक्षरांचा असावा.");
+    }
+    public void research(String tavilyKey,String query,Callback callback) {
+        try {
+            validate(tavilyKey,query);
+        } catch(IllegalArgumentException invalid) {
+            callback.onError(invalid.getMessage());
             return;
         }
         try {
