@@ -193,3 +193,31 @@ New-app implementation scope to build next:
 - GitHub Actions validation run `47604348661` passed both `compileDebugJavaWithJavac` and `testDebugUnitTest`; the five Deep Research validator tests passed as part of the JVM suite.
 - Validation does not assemble an APK. No APK was built.
 - External Tavily request/response behavior has not been live-tested: that requires the user's private Tavily key and a correctly configured HTTPS SHIVAM server. The screen also still needs real-device verification.
+
+
+## Agent Manager — next feature audit (2026-12-06)
+
+Inspected the legacy `frontend/src/pages/AgentsPage.tsx`, its API client definitions in `frontend/src/lib/api.ts`, the WebSocket event hook, connector client, and schedule helper.
+
+Observed user-facing Agent Manager capabilities and API contract surface:
+- Agent list/detail, create from template, edit name/type/config, pause/resume, delete, run and recover.
+- Per-agent tasks, channels/bindings, message history and streamed/immediate agent messages.
+- Agent state/checkpoint, live progress events over `/v1/agents/events` WebSocket, execution traces and trace detail.
+- Learning log and explicit learning trigger.
+- Available tool/model discovery, recommended-model helper, tool credential save/status/delete.
+- SendBlue channel verification, webhook registration, test-message and health flows.
+- Connector listing and source connection are also imported by this screen; they are a separate connector feature and must not be silently counted as completed Agent Manager behavior.
+- Schedule normalization and execution-instruction helpers are used by the agent launch/edit flow.
+
+Legacy frontend API paths observed include:
+- `/v1/managed-agents` and `/v1/managed-agents/{id}` (GET/POST/PATCH/DELETE)
+- `/v1/managed-agents/{id}/pause`, `/resume`, `/run`, `/recover`, `/state`
+- `/v1/managed-agents/{id}/tasks`, `/channels`, `/messages`, `/learning`, `/learning/run`, `/traces`, `/traces/{trace_id}`
+- `/v1/agents/errors`, `/v1/agents/events` (WebSocket), `/v1/templates`, `/v1/tools`, `/v1/models`, `/v1/recommended-model`
+- `/v1/tools/{tool}/credentials` and credential status/delete routes
+- `/v1/channels/sendblue/{verify|register-webhook|test|health}`
+
+Important implementation blocker:
+- The inspected legacy frontend calls the above routes, but these managed-agent route handlers were not found in the inspected repository-level `api_server.py`, `jarvis.py`, or `tools_engine.py`. The frontend is therefore not sufficient evidence for server-side validation, persistence rules, task schemas, event payloads, or tool execution safety.
+- Do not implement a fake local Agent Manager or claim parity from UI labels alone. Before coding, locate the actual backend/runtime source or establish the supported remote API contract, then map each action and permission/error path.
+- No Agent Manager code has been changed in the new app yet. This audit is discovery only.
