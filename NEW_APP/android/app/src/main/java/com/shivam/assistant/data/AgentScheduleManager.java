@@ -14,11 +14,11 @@ public final class AgentScheduleManager {
         long delay=Math.max(0,dueAt-System.currentTimeMillis());
         Data input=new Data.Builder().putLong("schedule_id",scheduleId).build();
         OneTimeWorkRequest request=new OneTimeWorkRequest.Builder(AgentScheduledWorker.class)
-                .setInputData(input).setInitialDelay(delay,TimeUnit.MILLISECONDS).build();
+                .setInputData(input).setInitialDelay(delay,TimeUnit.MILLISECONDS).addTag("shivam_agent_schedule_tag_"+scheduleId).build();
         WorkManager.getInstance(context.getApplicationContext()).enqueueUniqueWork(
-                "shivam_agent_schedule_"+scheduleId,ExistingWorkPolicy.REPLACE,request);
+                "shivam_agent_schedule_"+scheduleId+"_"+dueAt,ExistingWorkPolicy.REPLACE,request);
     }
     public static void cancel(Context context,long scheduleId){
-        WorkManager.getInstance(context.getApplicationContext()).cancelUniqueWork("shivam_agent_schedule_"+scheduleId);
+        WorkManager.getInstance(context.getApplicationContext()).cancelAllWorkByTag("shivam_agent_schedule_tag_"+scheduleId);
     }
 }
