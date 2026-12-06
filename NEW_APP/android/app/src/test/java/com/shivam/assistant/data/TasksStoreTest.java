@@ -1,6 +1,7 @@
 package com.shivam.assistant.data;
 
 import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -62,9 +63,17 @@ public class TasksStoreTest {
         catch(IllegalArgumentException expected) { }
     }
 
-    @Test public void preservesOldRowsWhenDatabaseUpgrades() {
-        store.create("जुने काम","जुना तपशील");
-        assertEquals("सामान्य",store.list(true,10).get(0).category);
-        assertEquals("normal",store.list(true,10).get(0).priority);
+    @Test public void migratesExistingVersionOneTaskRowsWithoutLosingData() {
+        store.close();
+        SQLiteDatabase old=context.openOrCreateDatabase("shivam_tasks.db",Context.MODE_PRIVATE,null);
+        old.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,details TEXT NOT NULL DEFAULT '',done INTEGER NOT NULL DEFAULT 0,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL)");
+        old.execSQL("INSERT INTO tasks(title,details,done,created_at,updated_at) VALUES('जुने काम','जुना तपशील',0,1,1)");
+        old.setVersion(1);old.close();
+        store=new TasksStore(context);
+        TasksStore.Task migrated=store.list(true,10).get(0);
+        assertEquals("जुने काम",migrated.title);
+        assertEquals("जुना तपशील",migrated.details);
+        assertEquals("सामान्य",migrated.category);
+        assertEquals("normal",migrated.priority);
     }
 }
