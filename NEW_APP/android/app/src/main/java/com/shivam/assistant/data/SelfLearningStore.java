@@ -40,8 +40,11 @@ public final class SelfLearningStore extends SQLiteOpenHelper {
         if(title==null||title.trim().length()<2||title.length()>80||value==null||value.trim().length()<2||value.length()>500)
             throw new IllegalArgumentException("शीर्षक २–८० आणि माहिती २–५०० अक्षरांची असावी.");
         String all=(title+" "+value).toLowerCase(java.util.Locale.ROOT);
-        String[] blocked={"password","पासवर्ड","otp","one time password","api key","secret key","credit card","cvv","aadhaar","आधार क्रमांक","pan number","पॅन क्रमांक","bank account","बँक खाते","medical diagnosis","रोगनिदान"};
-        for(String word:blocked)if(all.contains(word))throw new IllegalArgumentException("पासवर्ड, आर्थिक, ओळखपत्र किंवा वैद्यकीय संवेदनशील माहिती जतन करू नका.");
+        String[] blocked={"password","passcode","api key","api-key","secret","token","otp","पासवर्ड","गुप्त कळ","credit card","cvv","aadhaar","आधार क्रमांक","pan number","पॅन क्रमांक","bank account","बँक खाते","medical diagnosis","रोगनिदान"};
+        if(title.trim().matches("\\d+"))throw new IllegalArgumentException("संवेदनशील ओळख क्रमांक जतन करू नका.");
+        for(String word:blocked)if(all.contains(word))throw new IllegalArgumentException("पासवर्ड, गुप्त कळ, टोकन किंवा संवेदनशील माहिती जतन करू नका.");
+        if(java.util.regex.Pattern.compile("(?:jarvis|shivam)[-_ ]?\\d{3,}",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(all).find())
+            throw new IllegalArgumentException("SHIVAM/JARVIS गुप्त प्रवेश संकेत जतन करू नका.");
         ContentValues v=new ContentValues();v.put("category",category);v.put("title",title.trim());v.put("value",value.trim());v.put("created_at",System.currentTimeMillis());
         return getWritableDatabase().insertOrThrow("learning_entries",null,v);
     }
