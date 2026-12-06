@@ -30,12 +30,12 @@ public final class SmartRecallStore {
             if(score>0){out.add(new Match("नोंद","notes",n.title,n.content,score));if(++noteCount>=10)break;}
         }
         int twinCount=0;for(DigitalTwinStore.Entry e:twin.list(300)){if(twinCount>=10)break;
-            int score=score(q,e.category+" "+e.title,e.details)+categoryWeight(e.category);
-            if(score>0){out.add(new Match("Digital Twin",e.category,e.title,e.details,score));twinCount++;}
+            int score=score(q,e.category+" "+e.title,e.details);
+            if(score>0){score+=categoryWeight(e.category);out.add(new Match("Digital Twin",e.category,e.title,e.details,score));twinCount++;}
         }
         int learningCount=0;if(learning.isEnabled())for(SelfLearningStore.Entry e:learning.list(200)){if(learningCount>=10)break;
-            int score=score(q,e.category+" "+e.title,e.value)+categoryWeight(e.category);
-            if(score>0){out.add(new Match("Self Learning",e.category,e.title,e.value,score));learningCount++;}
+            int score=score(q,e.category+" "+e.title,e.value);
+            if(score>0){score+=categoryWeight(e.category);out.add(new Match("Self Learning",e.category,e.title,e.value,score));learningCount++;}
         }
         Collections.sort(out,Comparator.comparingInt((Match m)->m.score).reversed());
         return new ArrayList<>(out.subList(0,Math.min(Math.max(1,Math.min(30,limit)),out.size())));
