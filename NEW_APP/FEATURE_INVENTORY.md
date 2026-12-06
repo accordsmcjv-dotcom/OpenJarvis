@@ -234,3 +234,9 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Secret-like labels, control characters and oversized labels are rejected; users can clear the history.
 - [x] Added JVM/Robolectric tests for ordering, size cap, sensitive-label rejection and clearing.
 - [ ] GitHub compile/JVM test verification pending; physical-device verification pending. No APK assembled.
+
+## Phone Actions / User-selected App Launcher (2026-12-06)
+- [x] Added Android launcher-intent visibility query, not broad `QUERY_ALL_PACKAGES` access.
+- [x] Added an app list with local name/package search; apps open only after the user taps the selected row.
+- [x] No automated interaction with other apps, no accessibility control, and no background app launching.
+- [ ] GitHub compile/JVM validation and physical-device app visibility/launch verification pending. No APK assembled.
