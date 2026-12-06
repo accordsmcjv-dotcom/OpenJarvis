@@ -25,9 +25,9 @@ public final class LocalEventLog {
   try{old=new JSONArray(p.getString(KEY,"[]"));}catch(Exception e){old=new JSONArray();}
   JSONArray next=new JSONArray();
   try{
-   next.put(new JSONObject().put("time",System.currentTimeMillis()).put("label",safe));
    int start=Math.max(0,old.length()-MAX+1);
    for(int i=start;i<old.length();i++){JSONObject item=old.optJSONObject(i);if(item!=null)next.put(item);}
+   next.put(new JSONObject().put("time",System.currentTimeMillis()).put("label",safe));
    p.edit().putString(KEY,next.toString()).apply();
   }catch(Exception ignored){}
  }
