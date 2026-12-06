@@ -37,12 +37,18 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] ElevenLabs Swapnil J voice integration (voice ID: sY45IbgHsqwL3lqU9fLk; API key must be entered privately, never committed)
 - [ ] Fresh offline SHIVAM Wake Word detector, fresh model/runtime, silent idle, Android 14+ microphone FGS lifecycle
 - [ ] Wake -> command capture -> response -> silent resume; diagnostic states and error reporting
-- [ ] Memory, smart recall, tasks, time optimizer, daily briefing\n- [x] Offline notes: create, edit, delete and search storage layer; create/edit/delete screens are now connected\n- [x] Offline reminders: create, status, delete, upcoming list and inexact notification scheduling are now connected
+- [ ] Memory, smart recall, tasks, time optimizer, daily briefing
+- [x] Offline notes: create, edit, delete and search storage layer; create/edit/delete screens are now connected
+- [x] Offline reminders: create, status, delete, upcoming list and inexact notification scheduling are now connected
 - [x] Digital Twin local parity layer: profile CRUD, explicit-consent Self Learning, enable/disable with clear, allowed categories, sensitive-data rejection, 200-entry cap, category counts
 - [x] Smart Recall local search: notes + Digital Twin profile + consented learning, relevance ordering and per-source limits
-- [x] Digital Twin / Smart Recall JVM automated tests: 10 tests passed (5 ranking + 5 Robolectric database integration tests)\n- [ ] Digital Twin / Smart Recall real-device end-to-end verification
-- [x] Work Organizer: offline SQLite task CRUD, category, manual priority, due date, next step, pending/completed/all filters, overdue/due-soon labels, priority/date sorting, and v1-to-v2 additive migration; 4 Robolectric test methods pass and Java compilation passes in latest GitHub validation.\n- [ ] Work Organizer real-device end-to-end verification (pending APK permission and phone test).
-- [~] Deep Research: dedicated screen, explicit per-search consent, encrypted local Tavily key setting, HTTPS credential submission, query validation, summary/source cards and HTTPS-only source opening implemented; latest compile/tests pending.
+- [x] Digital Twin / Smart Recall JVM automated tests: 10 tests passed (5 ranking + 5 Robolectric database integration tests)
+- [ ] Digital Twin / Smart Recall real-device end-to-end verification
+- [x] Work Organizer: offline SQLite task CRUD, category, manual priority, due date, next step, pending/completed/all filters, overdue/due-soon labels, priority/date sorting, and v1-to-v2 additive migration; 4 Robolectric test methods pass and Java compilation passes in latest GitHub validation.
+- [ ] Work Organizer real-device end-to-end verification (pending APK permission and phone test).
+- [x] Deep Research: dedicated screen, explicit per-search consent, encrypted local Tavily key setting, HTTPS credential submission, query validation, summary/source cards and HTTPS-only source opening; Java compilation and all 5 JVM validation tests pass in GitHub Actions.
+- [ ] Deep Research live Tavily integration (requires user-provided key and configured HTTPS server).
+- [ ] Deep Research real-device screen and source-link verification.
 - [ ] Agents, data sources/connectors, authentication and provider settings
 - [ ] Site management and site reminders
 - [ ] Government schemes
@@ -67,7 +73,8 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] Full app UI and real navigation implemented (navigation shell and notes/reminders flows now exist)
 - [ ] All feature modules implemented (most modules still require fresh implementations; informational screens are placeholders)
 - [ ] Wake Word detector/model genuinely implemented; no old service/model/code
-- [x] Latest-source Java compilation and JVM unit tests pass in GitHub Actions; validation did not assemble an APK\n- [ ] Static analysis/lint checks pass
+- [x] Latest-source Java compilation and JVM unit tests pass in GitHub Actions; validation did not assemble an APK
+- [ ] Static analysis/lint checks pass
 - [ ] Install/startup/crash test on POCO C55 / Android 14
 - [ ] Wake Word real-device test: screen-off, idle silence, capture, answer, resume
 - [ ] Verify every screen, API, permission and failure path
@@ -81,4 +88,11 @@ The previous frontend inventory identifies these screen-level modules:
 - UI now supports task title/details, category, priority, optional due date, next step, complete/reopen/delete, and pending/completed/all filters.
 - Lists are ordered by priority then due date; overdue and due-within-24-hours labels are informational only.
 - Robolectric tests added for CRUD, completion/reopen, sorting, filters, validation, and v1 database migration.
-- Latest-source GitHub Actions run `47603051077` completed successfully: `compileDebugJavaWithJavac` and `testDebugUnitTest` both passed. The four test methods cover CRUD/status transitions, priority/date sorting and filters, validation, and v1-to-v2 migration.\n- No APK was built. Real-device testing remains pending and is tracked separately.
+- Latest-source GitHub Actions run `47603051077` completed successfully: `compileDebugJavaWithJavac` and `testDebugUnitTest` both passed. The four test methods cover CRUD/status transitions, priority/date sorting and filters, validation, and v1-to-v2 migration.
+- No APK was built. Real-device testing remains pending and is tracked separately.
+
+
+## Deep Research verification status (2026-12-06)
+- Latest-source GitHub Actions run `47604348661` completed successfully: `compileDebugJavaWithJavac` and `testDebugUnitTest` both passed; all five Deep Research validation tests are included.
+- This validation compiles Java sources and runs JVM tests only. It does not assemble an APK.
+- Live Tavily integration and real-device verification remain pending because they require the user's configured HTTPS server, private Tavily credential, and permission to test/install an APK.
