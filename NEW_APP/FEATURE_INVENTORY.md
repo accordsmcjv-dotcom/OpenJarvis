@@ -187,4 +187,12 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Backup/Restore: added tampered-authentication-tag rejection and data-preservation test; passed in run `47629963214`. Backup creation now also enforces the same 64 MiB total-size ceiling used by restore.
 - [x] Privacy Scan: verifies that every sensitive value in a record is masked in each preview; tests passed in run `47629972350`.
 - [ ] Live Gemini/Tavily/ElevenLabs provider calls and real-device notification/audio verification remain pending private API keys, configured backend and explicit device testing.
-- [ ] Latest source validation after the total-backup-size guard is pending in GitHub Actions run `47631446840`. No APK was assembled.
+- [x] Latest source validation after the total-backup-size guard passed in GitHub Actions run `47631446840` (Java compilation and JVM tests). No APK was assembled.
+
+
+## Site Management / Site Visits — first data-layer step (2026-12-06)
+- [x] Added a new private offline SQLite store for planned site visits, site name, optional HTTP/HTTPS URL, purpose, notes, planned time, visited time and status.
+- [x] Added strict URL validation (rejects javascript/data schemes, missing hosts and embedded user credentials), bounded text fields and bounded listing.
+- [x] Added Robolectric tests for create/update/status/delete, unsafe URL rejection and result limits.
+- [ ] MainActivity screen/navigation integration and feature-level workflow remain pending.
+- [ ] GitHub source compile/JVM validation is pending. No APK assembled and no phone test performed.
