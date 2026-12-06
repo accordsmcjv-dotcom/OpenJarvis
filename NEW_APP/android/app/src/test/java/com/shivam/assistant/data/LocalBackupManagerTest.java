@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.util.Collections;
+import java.util.Arrays;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -27,12 +28,14 @@ public class LocalBackupManagerTest {
 
     @Test public void encryptedBackupRestoresDatabaseContents() throws Exception {
         Context c=context();TestStore store=new TestStore(c);store.put("private note");
+        SiteVisitStore visits=new SiteVisitStore(c);visits.create("Test site","https://example.com","backup test","private visit note",System.currentTimeMillis()+60000L);
         ByteArrayOutputStream output=new ByteArrayOutputStream();
-        assertTrue(LocalBackupManager.createEncryptedBackup(c,Collections.singletonList(store),"StrongPass123",output)>0);
-        c.deleteDatabase(DB);
-        int restored=LocalBackupManager.restoreEncryptedBackup(c,Collections.singletonList(new TestStore(c)),"StrongPass123",new ByteArrayInputStream(output.toByteArray()));
-        assertTrue(restored>0);
+        assertTrue(LocalBackupManager.createEncryptedBackup(c,Arrays.asList(store,visits),"StrongPass123",output)>0);
+        c.deleteDatabase(DB);c.deleteDatabase("shivam_site_visits.db");
+        int restored=LocalBackupManager.restoreEncryptedBackup(c,Arrays.asList(new TestStore(c),new SiteVisitStore(c)),"StrongPass123",new ByteArrayInputStream(output.toByteArray()));
+        assertTrue(restored>=2);
         TestStore reopened=new TestStore(c);assertEquals("private note",reopened.read());reopened.close();
+        SiteVisitStore restoredVisits=new SiteVisitStore(c);assertEquals("Test site",restoredVisits.list("all",10).get(0).siteName);restoredVisits.close();
     }
 
     @Test public void wrongPasswordCannotRestoreBackup() throws Exception {
