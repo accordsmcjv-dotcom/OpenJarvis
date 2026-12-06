@@ -177,3 +177,12 @@ New-app implementation scope to build next:
 - Add testable request/response parsing and validation; verify URL schemes before opening sources.
 - Inspect whether the new app already has a reusable HTTPS client/credential API before adding a new network stack.
 - No external search call can be validated without the user's private Tavily key; mock/unit tests should cover that path.
+
+
+## Deep Research — new implementation progress (2026-12-06)
+- Added `DeepResearchClient` using the existing HTTPS-only `ShivamApiClient` and the audited legacy routes.
+- Added a dedicated screen with query length checks, an explicit consent dialog for every search, progress/error feedback, report summary, source cards, and opening only URLs with an HTTPS scheme and host.
+- Added an encrypted local Tavily key field to private settings. After consent, the key is sent over HTTPS to the legacy credential endpoint, then the confirmed research request is sent. No key is hardcoded or logged.
+- Extended API read timeout to 45 seconds for slower research responses.
+- Added five JVM validation tests for valid input, missing/oversized keys, and query length boundaries.
+- **Pending:** latest-source Java compile and unit-test workflow, live Tavily integration (requires the user's own key and configured HTTPS server), and real-device screen verification. No APK built.
