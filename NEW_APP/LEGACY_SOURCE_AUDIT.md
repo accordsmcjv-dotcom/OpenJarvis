@@ -186,3 +186,10 @@ New-app implementation scope to build next:
 - Extended API read timeout to 45 seconds for slower research responses.
 - Added five JVM validation tests for valid input, missing/oversized keys, and query length boundaries.
 - **Pending:** latest-source Java compile and unit-test workflow, live Tavily integration (requires the user's own key and configured HTTPS server), and real-device screen verification. No APK built.
+
+
+## Deep Research — source/test verification update (2026-12-06)
+- `DeepResearchClient` and the dedicated MainActivity screen compile successfully on the latest branch head.
+- GitHub Actions validation run `47604348661` passed both `compileDebugJavaWithJavac` and `testDebugUnitTest`; the five Deep Research validator tests passed as part of the JVM suite.
+- Validation does not assemble an APK. No APK was built.
+- External Tavily request/response behavior has not been live-tested: that requires the user's private Tavily key and a correctly configured HTTPS SHIVAM server. The screen also still needs real-device verification.
