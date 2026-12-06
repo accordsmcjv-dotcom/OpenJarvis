@@ -192,3 +192,5 @@ These remain explicit gaps; the current local equivalents must not be described 
 - Memory Dashboard passed Java compilation/JVM tests in 47674410659.
 - Document Studio passed Java compilation/JVM tests in 47673911249.
 - Memory conflict review and Cloud Status/Gemini test are newly added; their latest validation runs are still in progress.
+
+- Memory Conflict Scan now compares same-title local Notes, Digital Twin and consented learning entries; scanner tests passed in run 47674812402 and integrated screen passed in 47674827455. This is a bounded exact-title candidate detector, not semantic contradiction analysis.
