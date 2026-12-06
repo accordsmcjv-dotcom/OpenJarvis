@@ -1,9 +1,12 @@
 package com.shivam.assistant.net;
 
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
 import org.json.JSONObject;
 import static org.junit.Assert.*;
 
+@RunWith(RobolectricTestRunner.class)
 public class RailRadarClientTest {
     @Test public void acceptsTrainLiveQuery(){RailRadarClient.validate("railradar-test-key","live","12109",null,null);}
     @Test public void acceptsScheduleQuery(){RailRadarClient.validate("railradar-test-key","schedule","12109",null,null);}
