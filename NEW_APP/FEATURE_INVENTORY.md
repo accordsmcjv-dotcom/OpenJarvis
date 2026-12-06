@@ -336,3 +336,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Included workflow storage in encrypted local backup; added Robolectric lifecycle and validation tests.
 - [ ] Latest-source Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
 - [ ] Legacy workflow triggers, timed automation and external integrations are not enabled; this is a local checklist workflow only.
+
+
+## Photo Editor — local non-generative editing (2026-12-06)
+- [x] Added SAF image selection and a preview with brightness, contrast, saturation, 90-degree rotation and horizontal flip.
+- [x] Added optional user-entered text overlay and export to a new JPEG through the Android document picker; original image is never overwritten.
+- [x] No AI face retouch, face reconstruction or identity-changing operation is used. The editor only applies global pixel transforms and the user's own text.
+- [ ] Latest-source Java compilation/JVM tests and real-device image import/export verification pending. No APK assembled.
+- [ ] Advanced crop tools, layers and selective edits are not included in this first safe offline version.
