@@ -201,6 +201,6 @@ These remain explicit gaps; the current local equivalents must not be described 
 ## Further Android handoff work — 2026-12-06
 
 - Marathi push-to-talk input is now integrated into SHIVAM chat through Android's installed speech-recognition activity; source validation passed in run 47674949287. It is not continuous/offline wake-word listening.
-- Calendar events can be handed to the phone's Calendar provider with title, description, location and start/end time. This remains one-way user-confirmed handoff, not Google OAuth sync.
+- Calendar events can be handed to the phone's Calendar provider with title, description, location and start/end time; cumulative source validation passed in run 47675167802. This remains one-way user-confirmed handoff, not Google OAuth sync.
 - Communication Tools now prepare a dialer call, SMS draft or Android share action after explicit user taps. This does not send messages automatically and is not SendBlue integration.
 - Database lifecycle cleanup closes the new Travel Planner and Workflow stores when the activity is destroyed; the attempted FileVault close was reverted because that store does not expose a close method.
