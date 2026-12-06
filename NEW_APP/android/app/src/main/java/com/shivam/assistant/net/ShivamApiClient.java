@@ -52,7 +52,7 @@ public final class ShivamApiClient {
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setRequestMethod(method);
                 connection.setConnectTimeout(12000);
-                connection.setReadTimeout(20000);
+                connection.setReadTimeout(45000);
                 connection.setRequestProperty("Accept", "application/json");
                 if (!sessionToken.isEmpty()) {
                     connection.setRequestProperty("Authorization", "Bearer " + sessionToken);
