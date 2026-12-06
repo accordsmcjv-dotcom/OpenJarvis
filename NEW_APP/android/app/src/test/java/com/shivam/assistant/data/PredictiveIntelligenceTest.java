@@ -24,7 +24,7 @@ public class PredictiveIntelligenceTest {
         for(int i=0;i<30;i++)tasks.add(new TasksStore.Task(i+1,"काम "+i,"","","normal","",0,false,1,1));
         List<PredictiveIntelligence.Prediction> result=PredictiveIntelligence.build(tasks,Arrays.asList(overdue),now);
         assertEquals(20,result.size());
-        assertEquals("काम",result.get(0).kind);
+        assertEquals("task",result.get(0).kind);
         assertFalse(result.get(0).title.isEmpty());
         assertEquals("जुनी आठवण",PredictiveIntelligence.build(null,Arrays.asList(overdue),now).get(0).title);
     }
