@@ -37,6 +37,7 @@ import com.shivam.assistant.data.ReminderScheduler;
 import com.shivam.assistant.security.CredentialStore;
 import com.shivam.assistant.net.GeminiClient;
 import com.shivam.assistant.net.DeepResearchClient;
+import com.shivam.assistant.net.ElevenLabsSpeechClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.text.SimpleDateFormat;
@@ -118,11 +119,30 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
+    private void speakSwapnil(String message){
+        String key;try{key=credentials.get("elevenlabs_api_key");}catch(Exception e){key="";}
+        ElevenLabsSpeechClient.speak(this,key,message,error->{if(error!=null)Toast.makeText(this,"Swapnil J आवाज: "+error,Toast.LENGTH_LONG).show();});
+    }
+    private void showSwapnilVoice(){
+        base("SHIVAM • Swapnil J मराठी आवाज");
+        root.addView(text("निवडलेला आवाज: "+ElevenLabsSpeechClient.VOICE_NAME+"\nपुरुष मराठी • ElevenLabs multilingual v2\nVoice ID: "+ElevenLabsSpeechClient.VOICE_ID,14,Color.WHITE,false));
+        root.addView(text("आवाज वापरण्यासाठी ElevenLabs API Key सुरक्षित सेटिंग्जमध्ये जतन करा. API Key शिवाय आवाज तयार होणार नाही.",13,Color.LTGRAY,false));
+        EditText sample=editor("SHIVAM काय बोलणार ते लिहा",3);sample.setText("नमस्कार! मी SHIVAM आहे. सांगा, मी आपली काय मदत करू?");root.addView(sample);
+        root.addView(button("Swapnil J आवाजाची चाचणी",()->{
+            String text=sample.getText().toString().trim();if(text.isEmpty())return;
+            String key;try{key=credentials.get("elevenlabs_api_key");}catch(Exception e){key="";}
+            if(key==null||key.trim().isEmpty()){Toast.makeText(this,"आधी सुरक्षित सेटिंग्जमध्ये ElevenLabs API Key जतन करा.",Toast.LENGTH_LONG).show();return;}
+            ElevenLabsSpeechClient.speak(this,key,text,error->{if(error!=null)Toast.makeText(this,"आवाज त्रुटी: "+error,Toast.LENGTH_LONG).show();});
+        }));
+        root.addView(button("आवाज थांबवा",ElevenLabsSpeechClient::stop));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
     private void showInfo(String module) {
         base(module);
         TextView info=text("या सुविधेची नव्याने अंमलबजावणी सुरू आहे.\n\nजुन्या अॅपमधील कार्यपद्धती तपासून स्वतंत्र कोड तयार केला जाईल. ही माहिती स्क्रीन अद्याप कार्यरत सुविधा नाही.",15,Color.WHITE,false);
@@ -377,7 +397,7 @@ public final class MainActivity extends Activity {
             addChatLine(transcript,"आपण: "+q,false); prompt.setText(""); status.setText("SHIVAM विचार करत आहे…");
             GeminiClient.send(key,q,(answer,error)->{
                 if(error!=null){addChatLine(transcript,"जोडणी त्रुटी: "+error,true);status.setText("जोडणी पूर्ण झाली नाही");}
-                else{addChatLine(transcript,"SHIVAM: "+answer,true);status.setText("उत्तर मिळाले");}
+                else{addChatLine(transcript,"SHIVAM: "+answer,true);status.setText("उत्तर मिळाले");speakSwapnil(answer);}
                 scroll.post(()->scroll.fullScroll(ScrollView.FOCUS_DOWN));
             });
         }));
@@ -968,7 +988,7 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
-    @Override protected void onDestroy() {
+    @Override protected void onDestroy() {\n        ElevenLabsSpeechClient.stop();
         if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(followUps!=null)followUps.close(); if(decisions!=null)decisions.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
     }
 }
