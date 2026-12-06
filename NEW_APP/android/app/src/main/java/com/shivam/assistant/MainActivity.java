@@ -489,7 +489,7 @@ public final class MainActivity extends Activity {
                     send.setEnabled(true);
                     if(error!=null){status.setText("उत्तर मिळाले नाही.");Toast.makeText(MainActivity.this,error,Toast.LENGTH_LONG).show();}
                     else{
-                        try{agents.addMessage(agentId,"model",answer);addChatLine(transcript,"Agent: "+answer,true);status.setText("उत्तर मिळाले");}
+                        try{agents.addMessage(agentId,"model",answer);addChatLine(transcript,"Agent: "+answer,true);status.setText("उत्तर मिळाले");speakSwapnil(answer);}
                         catch(Exception e){Toast.makeText(MainActivity.this,"उत्तर जतन करता आले नाही.",Toast.LENGTH_LONG).show();}
                     }
                     scroll.post(()->scroll.fullScroll(ScrollView.FOCUS_DOWN));
@@ -988,7 +988,8 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
-    @Override protected void onDestroy() {\n        ElevenLabsSpeechClient.stop();
+    @Override protected void onDestroy() {
+        ElevenLabsSpeechClient.stop();
         if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(followUps!=null)followUps.close(); if(decisions!=null)decisions.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
     }
 }
