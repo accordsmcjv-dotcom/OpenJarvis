@@ -206,9 +206,14 @@ public final class AgentStore extends SQLiteOpenHelper {
         if(get(agentId)==null)throw new IllegalArgumentException("Agent सापडला नाही.");
         if(content==null||content.trim().length()<3||content.trim().length()>4000)throw new IllegalArgumentException("Learning मजकूर ३ ते ४००० अक्षरांचा असावा.");
         String lower=content.toLowerCase(java.util.Locale.ROOT);
-        for(String secret:new String[]{"password","passcode","api key","secret","token","otp","cvv","aadhaar","pan card"})if(lower.contains(secret))throw new IllegalArgumentException("गुप्त किंवा संवेदनशील माहिती Learning मध्ये जतन करता येत नाही.");
+        for(String secret:new String[]{"password","passcode","api key","api_key","secret","token","bearer","private key","otp","cvv","aadhaar","pan card","bank account","credit card"})
+            if(lower.contains(secret))throw new IllegalArgumentException("गुप्त किंवा संवेदनशील माहिती Learning मध्ये जतन करता येत नाही.");
+        if(lower.matches("(?s).*\\b\\d{12}\\b.*")||lower.matches("(?s).*\\b\\d{16}\\b.*"))
+            throw new IllegalArgumentException("संख्या स्वरूपातील संवेदनशील माहिती Learning मध्ये जतन करता येत नाही.");
         ContentValues v=new ContentValues();v.put("agent_id",agentId);v.put("content",content.trim());v.put("source",source==null?"manual":source);v.put("created_at",System.currentTimeMillis());
-        return getWritableDatabase().insertOrThrow("agent_learning",null,v);
+        long id=getWritableDatabase().insertOrThrow("agent_learning",null,v);
+        getWritableDatabase().execSQL("DELETE FROM agent_learning WHERE agent_id=? AND id NOT IN (SELECT id FROM agent_learning WHERE agent_id=? ORDER BY created_at DESC,id DESC LIMIT 200)",new Object[]{agentId,agentId});
+        return id;
     }
     public synchronized List<Learning> learning(long agentId,int limit){
         ArrayList<Learning> out=new ArrayList<>();int n=Math.max(1,Math.min(100,limit));try(Cursor c=getReadableDatabase().query("agent_learning",null,"agent_id=?",new String[]{String.valueOf(agentId)},null,null,"created_at DESC,id DESC",String.valueOf(n))){
