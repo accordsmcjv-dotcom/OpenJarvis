@@ -7,11 +7,11 @@ import java.util.regex.Pattern;
 
 /** On-device pattern scan. It never uploads or persists matched text. */
 public final class PrivacyScanner {
-    private static final Pattern EMAIL=Pattern.compile("(?i)(?<![A-Z0-9._%+-])[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]{1,190}\\.[A-Z]{2,}(?![A-Z0-9.-])");
-    private static final Pattern PHONE=Pattern.compile("(?<!\\d)(?:\\+91[\\s-]?)?[6-9]\\d{9}(?!\\d)");
-    private static final Pattern AADHAAR=Pattern.compile("(?<!\\d)\\d{4}[\\s-]?\\d{4}[\\s-]?\\d{4}(?!\\d)");
-    private static final Pattern PAN=Pattern.compile("(?i)(?<![A-Z])([A-Z]{5}\\d{4}[A-Z])(?![A-Z])");
-    private static final Pattern SECRET=Pattern.compile("(?i)(?:AIza[0-9A-Za-z_-]{25,}|sk-[0-9A-Za-z_-]{20,}|(?:api[_-]?key|secret|token)\\s*[:=]\\s*['\"]?[A-Za-z0-9_./+=-]{12,})");
+    private static final Pattern EMAIL=Pattern.compile("(?i)[A-Z0-9._%+-]{1,64}@[A-Z0-9.-]{1,190}\\.[A-Z]{2,}");
+    private static final Pattern PHONE=Pattern.compile("(?:\\+91[\\s-]?)?[6-9]\\d{9}");
+    private static final Pattern AADHAAR=Pattern.compile("\\b\\d{4}[\\s-]?\\d{4}[\\s-]?\\d{4}\\b");
+    private static final Pattern PAN=Pattern.compile("(?i)\\b[A-Z]{5}\\d{4}[A-Z]\\b");
+    private static final Pattern SECRET=Pattern.compile("(?i)(?:AIza[0-9A-Za-z_-]{25,}|sk-[0-9A-Za-z_-]{20,}|(?:api[_-]?key|password|secret|token|otp)\\s*[:=]\\s*['\"]?[A-Za-z0-9_./+=-]{6,})");
 
     public static final class Finding {
         public final String kind,source,maskedPreview;
