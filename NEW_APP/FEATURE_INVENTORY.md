@@ -258,4 +258,5 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a private SQLite store for recipient, CC, subject and body; supports create, update, bounded listing and delete.
 - [x] Added a Marathi screen to create/edit/delete drafts and hand them off to the user's chosen mail app through Android ACTION_SENDTO.
 - [x] SHIVAM does not send email itself; sending remains an explicit action in the user's mail app. No Gmail access, mailbox reading or background sending is enabled.
-- [ ] Automated store/UI tests and GitHub source validation pending; real-device mail-app handoff pending. No APK assembled.
+- [x] Added Robolectric store tests for create/list/update/delete, missing or blank required fields, oversized recipient/CC/subject/body values, and the 200-item listing cap.
+- [ ] GitHub Java compilation/JVM test run for this commit not yet visible; UI-level automated tests and real-device mail-app handoff remain pending. No APK assembled.
