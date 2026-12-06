@@ -49,7 +49,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Deep Research: dedicated screen, explicit per-search consent, encrypted local Tavily key setting, HTTPS credential submission, query validation, summary/source cards and HTTPS-only source opening; Java compilation and all 5 JVM validation tests pass in GitHub Actions.
 - [ ] Deep Research live Tavily integration (requires user-provided key and configured HTTPS server).
 - [ ] Deep Research real-device screen and source-link verification.
-- [~] Agent Manager: on-device agent profile CRUD, enable/pause, private conversation history, Gemini-backed agent-specific instructions, and 4 Robolectric tests added; full legacy parity (tasks, channels, tool execution, live events, learning logs, traces, budget/scheduling) remains under implementation.
+- [~] Agent Manager: on-device agent profile CRUD, enable/pause, private conversation history, Gemini-backed agent-specific instructions; Java compilation and all 4 AgentStore Robolectric tests pass in Actions run `47605512643`; full legacy parity (tasks, channels, tool execution, live events, learning logs, traces, budget/scheduling) remains under implementation.
 - [ ] Data sources/connectors, authentication and provider settings
 - [ ] Site management and site reminders
 - [ ] Government schemes
@@ -101,6 +101,6 @@ The previous frontend inventory identifies these screen-level modules:
 
 ## Agent Manager verification note (2026-12-06)
 - Source implementation added in `AgentStore`, `GeminiClient.sendAgent`, and `MainActivity` Agent screens.
-- Validation run pending at latest commit; do not mark complete until compile and JVM tests pass.
+- Latest Android-source validation run `47605512643` passed both `compileDebugJavaWithJavac` and `testDebugUnitTest`.
 - Agent execution is text-only Gemini conversation. It does not run phone actions, arbitrary tools, channel integrations, background schedules, or autonomous learning.
 - API key remains in encrypted local `CredentialStore`; profile and chat history are stored in app-private SQLite.
