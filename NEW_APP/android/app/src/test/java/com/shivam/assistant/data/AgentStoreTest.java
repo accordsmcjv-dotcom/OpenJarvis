@@ -1,6 +1,8 @@
 package com.shivam.assistant.data;
 
 import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
+import android.content.ContentValues;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -61,4 +63,57 @@ public class AgentStoreTest {
         assertTrue(store.messages(first,10).isEmpty());
         assertEquals(1,store.list().size());
     }
+
+    @Test public void createsUpdatesAndDeletesTasksWithRunHistory() {
+        long agent=store.create("काम सहाय्यक","दिलेली कामे विचारपूर्वक पूर्ण करा.");
+        long task=store.createTask(agent,"या विषयावर संक्षिप्त अहवाल तयार करा.");
+        assertEquals(1,store.tasks(agent).size());
+        assertEquals("pending",store.tasks(agent).get(0).status);
+        assertTrue(store.setTaskStatus(task,"active"));
+        long run=store.startRun(agent,task,"या विषयावर संक्षिप्त अहवाल तयार करा.");
+        assertEquals("running",store.runs(agent,10).get(0).status);
+        assertTrue(store.finishRun(run,"अहवाल तयार झाला.",null));
+        assertTrue(store.setTaskStatus(task,"completed"));
+        AgentStore.Run saved=store.runs(agent,10).get(0);
+        assertEquals("completed",saved.status);
+        assertEquals("अहवाल तयार झाला.",saved.output);
+        assertEquals(task,saved.taskId);
+        assertTrue(store.deleteTask(task));
+        assertTrue(store.tasks(agent).isEmpty());
+        assertTrue(store.runs(agent,10).isEmpty());
+    }
+
+    @Test public void recordsFailedRunsAndValidatesTaskAndRunData() {
+        long agent=store.create("चाचणी सहाय्यक","दिलेल्या विनंतीचे सुरक्षित विश्लेषण करा.");
+        try{store.createTask(agent,"  ");fail();}catch(IllegalArgumentException expected){}
+        try{store.createTask(999,"अनोळखी Agent चे काम");fail();}catch(IllegalArgumentException expected){}
+        long task=store.createTask(agent,"उपलब्ध माहितीचा सारांश द्या.");
+        long run=store.startRun(agent,task,"उपलब्ध माहितीचा सारांश द्या.");
+        assertTrue(store.finishRun(run,null,"नेटवर्क त्रुटी"));
+        AgentStore.Run failed=store.runs(agent,10).get(0);
+        assertEquals("failed",failed.status);
+        assertEquals("नेटवर्क त्रुटी",failed.error);
+        try{store.setTaskStatus(task,"unknown");fail();}catch(IllegalArgumentException expected){}
+        try{store.startRun(999,0,"अवैध Agent");fail();}catch(IllegalArgumentException expected){}
+    }
+
+    @Test public void migratesVersionOneAgentDatabaseWithoutLosingExistingData() {
+        store.close();
+        Context context=RuntimeEnvironment.getApplication();
+        context.deleteDatabase("shivam_agents.db");
+        SQLiteDatabase old=context.openOrCreateDatabase("shivam_agents.db",0,null);
+        old.execSQL("CREATE TABLE agents(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,instructions TEXT NOT NULL,model TEXT NOT NULL DEFAULT 'gemini-2.5-flash',enabled INTEGER NOT NULL DEFAULT 1,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL)");
+        old.execSQL("CREATE TABLE messages(id INTEGER PRIMARY KEY AUTOINCREMENT,agent_id INTEGER NOT NULL,role TEXT NOT NULL CHECK(role IN ('user','model')),content TEXT NOT NULL,created_at INTEGER NOT NULL)");
+        ContentValues agent=new ContentValues();agent.put("id",41);agent.put("name","जुना Agent");agent.put("instructions","जुन्या Agent च्या सूचना कायम ठेवा.");agent.put("model","gemini-2.5-flash");agent.put("enabled",1);agent.put("created_at",100L);agent.put("updated_at",200L);
+        old.insertOrThrow("agents",null,agent);
+        ContentValues message=new ContentValues();message.put("agent_id",41);message.put("role","user");message.put("content","जुना संदेश");message.put("created_at",150L);
+        old.insertOrThrow("messages",null,message);old.setVersion(1);old.close();
+        store=new AgentStore(context);
+        assertEquals("जुना Agent",store.get(41).name);
+        assertEquals("जुना संदेश",store.messages(41,10).get(0).content);
+        long task=store.createTask(41,"मायग्रेशननंतर नवीन काम तयार करा.");
+        assertEquals(1,store.tasks(41).size());
+        assertTrue(task>0);
+    }
+
 }
