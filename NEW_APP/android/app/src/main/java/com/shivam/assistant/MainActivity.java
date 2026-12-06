@@ -30,6 +30,7 @@ import android.widget.CheckBox;
 import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.Toast;
+import android.speech.RecognizerIntent;
 import android.text.TextWatcher;
 import android.text.Editable;
 import com.shivam.assistant.data.GovernmentSchemeCatalog;
@@ -124,6 +125,8 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_IMPORT_DOCUMENT=2305, REQUEST_EXPORT_DOCUMENT=2306;
     private EditText documentTitleField,documentBodyField;
     private String pendingDocumentTitle="",pendingDocumentBody="",pendingDocumentFormat="txt";
+    private static final int REQUEST_VOICE_INPUT=2307;
+    private EditText pendingVoicePrompt;
     private String taskFilter="pending";
     private final String[] modules = {
         "संवाद व Gemini","Cloud Status / क्लाउड स्थिती","Memory Conflict Scan / विसंगती तपासणी","Cost Comparison / खर्च तुलना","Train Live Data / रेल्वे माहिती","Memory Dashboard / स्मृती आढावा","Offline Status / ऑफलाइन स्थिती","Document Studio / दस्तऐवज","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
@@ -361,7 +364,10 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
-        if(requestCode==REQUEST_IMPORT_DOCUMENT&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+        if(requestCode==REQUEST_VOICE_INPUT&&resultCode==RESULT_OK&&data!=null){
+            ArrayList<String> results=data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if(results!=null&&!results.isEmpty()&&pendingVoicePrompt!=null){pendingVoicePrompt.setText(results.get(0));pendingVoicePrompt.setSelection(pendingVoicePrompt.length());}
+        } else if(requestCode==REQUEST_IMPORT_DOCUMENT&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
             try{String imported=readImportedText(data.getData());if(documentBodyField!=null)documentBodyField.setText(imported);Toast.makeText(this,"मजकूर आयात झाला.",Toast.LENGTH_SHORT).show();}
             catch(Exception e){Toast.makeText(this,"फाइल आयात झाली नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
         } else if(requestCode==REQUEST_EXPORT_DOCUMENT&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
@@ -654,7 +660,11 @@ public final class MainActivity extends Activity {
         root.addView(status,new LinearLayout.LayoutParams(-1,42));
         ScrollView scroll=new ScrollView(this); LinearLayout transcript=new LinearLayout(this); transcript.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(transcript); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        EditText prompt=editor("तुमचा संदेश लिहा…",2); root.addView(prompt);
+        EditText prompt=editor("तुमचा संदेश लिहा…",2); pendingVoicePrompt=prompt; root.addView(prompt);
+        root.addView(button("मराठीत बोला",()->{
+            try{Intent voice=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);voice.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);voice.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"mr-IN");voice.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"mr-IN");voice.putExtra(RecognizerIntent.EXTRA_PROMPT,"मराठीत बोला");voice.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1);startActivityForResult(voice,REQUEST_VOICE_INPUT);}
+            catch(Exception e){Toast.makeText(this,"या फोनवर आवाज ओळखण्याची सुविधा उपलब्ध नाही.",Toast.LENGTH_LONG).show();}
+        }));
         root.addView(button("संदेश पाठवा",()->{
             String q=prompt.getText().toString().trim(); if(q.isEmpty())return;
             String key; try{key=credentials.get("gemini_api_key");}catch(Exception e){key="";}
