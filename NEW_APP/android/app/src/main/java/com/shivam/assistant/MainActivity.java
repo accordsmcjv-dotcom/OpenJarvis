@@ -2086,6 +2086,6 @@ public final class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         ElevenLabsSpeechClient.stop();
-        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(siteVisits!=null)siteVisits.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(followUps!=null)followUps.close(); if(decisions!=null)decisions.close(); if(emailDrafts!=null)emailDrafts.close(); if(approvals!=null)approvals.close(); if(knowledgeGraph!=null)knowledgeGraph.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
+        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(siteVisits!=null)siteVisits.close(); if(travelPlans!=null)travelPlans.close(); if(workflows!=null)workflows.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(followUps!=null)followUps.close(); if(decisions!=null)decisions.close(); if(emailDrafts!=null)emailDrafts.close(); if(approvals!=null)approvals.close(); if(knowledgeGraph!=null)knowledgeGraph.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
     }
 }
