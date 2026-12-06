@@ -38,6 +38,20 @@ public class LocalBackupManagerTest {
         SiteVisitStore restoredVisits=new SiteVisitStore(c);assertEquals("Test site",restoredVisits.list("all",10).get(0).siteName);restoredVisits.close();
     }
 
+    @Test public void restoreRemovesStaleWalAndShmSidecarsAfterSuccessfulSwap() throws Exception {
+        Context c=context();TestStore store=new TestStore(c);store.put("restored value");
+        ByteArrayOutputStream output=new ByteArrayOutputStream();
+        LocalBackupManager.createEncryptedBackup(c,Collections.singletonList(store),"StrongPass123",output);
+        java.io.File db=c.getDatabasePath(DB);
+        java.io.File wal=new java.io.File(db.getPath()+"-wal");
+        java.io.File shm=new java.io.File(db.getPath()+"-shm");
+        try(java.io.FileOutputStream out=new java.io.FileOutputStream(wal)){out.write(new byte[]{1,2,3});}
+        try(java.io.FileOutputStream out=new java.io.FileOutputStream(shm)){out.write(new byte[]{4,5,6});}
+        LocalBackupManager.restoreEncryptedBackup(c,Collections.singletonList(new TestStore(c)),"StrongPass123",new ByteArrayInputStream(output.toByteArray()));
+        assertFalse(wal.exists());assertFalse(shm.exists());
+        TestStore reopened=new TestStore(c);assertEquals("restored value",reopened.read());reopened.close();
+    }
+
     @Test public void wrongPasswordCannotRestoreBackup() throws Exception {
         Context c=context();TestStore store=new TestStore(c);store.put("protected");
         ByteArrayOutputStream output=new ByteArrayOutputStream();
