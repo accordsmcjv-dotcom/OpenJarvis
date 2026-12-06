@@ -1374,11 +1374,24 @@ public final class MainActivity extends Activity {
             String end=new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(e.endAt));
             TextView item=text(e.title+"\\n"+time+" – "+end+"\\n"+e.location+"\\n"+e.details,14,Color.WHITE,false);item.setGravity(Gravity.START);item.setPadding(14,12,14,12);item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);list.addView(item,lp);
-            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(e.title).setItems(new String[]{"बदल करा","हटवा"},(d,w)->{if(w==0)calendarDialog(e);else new AlertDialog.Builder(this).setMessage("कार्यक्रम हटवायचा?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{calendar.delete(e.id);showCalendar();}).show();}).show());
+            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(e.title).setItems(new String[]{"फोन Calendar मध्ये जोडा","बदल करा","हटवा"},(d,w)->{if(w==0)openCalendarEvent(e);else if(w==1)calendarDialog(e);else new AlertDialog.Builder(this).setMessage("कार्यक्रम हटवायचा?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{calendar.delete(e.id);showCalendar();}).show();}).show());
         }
         if(list.getChildCount()==0)list.addView(text("आगामी कार्यक्रम नोंदवलेले नाहीत.",14,Color.LTGRAY,false));
         scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
+    private void openCalendarEvent(CalendarStore.Event event){
+        try{
+            Intent insert=new Intent(Intent.ACTION_INSERT);
+            insert.setData(android.provider.CalendarContract.Events.CONTENT_URI);
+            insert.putExtra(android.provider.CalendarContract.Events.TITLE,event.title);
+            insert.putExtra(android.provider.CalendarContract.Events.DESCRIPTION,event.details);
+            insert.putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION,event.location);
+            insert.putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME,event.startAt);
+            insert.putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME,event.endAt);
+            startActivity(insert);
+        }catch(Exception e){Toast.makeText(this,"फोन Calendar उघडता आला नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+    }
+
     private void calendarDialog(CalendarStore.Event old){
         LinearLayout f=new LinearLayout(this);f.setPadding(18,4,18,4);f.setOrientation(LinearLayout.VERTICAL);
         EditText title=editor("कार्यक्रमाचे शीर्षक",1),location=editor("ठिकाण (ऐच्छिक)",1),details=editor("विवरण (ऐच्छिक)",3),start=editor("सुरुवात yyyy-MM-dd HH:mm",1),end=editor("समाप्ती yyyy-MM-dd HH:mm",1);
