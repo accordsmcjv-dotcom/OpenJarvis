@@ -22,7 +22,8 @@ import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
 import com.shivam.assistant.data.TasksStore;
 import com.shivam.assistant.data.FinanceStore;
-import com.shivam.assistant.data.CalendarStore;\nimport com.shivam.assistant.data.GoalsStore;
+import com.shivam.assistant.data.CalendarStore;
+import com.shivam.assistant.data.GoalsStore;
 import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.SelfLearningStore;
 import com.shivam.assistant.data.SmartRecallStore;
@@ -48,7 +49,8 @@ public final class MainActivity extends Activity {
     private ReminderStore reminders;
     private TasksStore tasks;
     private FinanceStore finance;
-    private CalendarStore calendar;\n    private GoalsStore goals;
+    private CalendarStore calendar;
+    private GoalsStore goals;
     private String financeFilter="all";
     private DigitalTwinStore digitalTwin;
     private SelfLearningStore selfLearning;
@@ -98,7 +100,10 @@ public final class MainActivity extends Activity {
             new LinearLayout.LayoutParams(-1,66));
         root.addView(button("SHIVAM शी संवाद",()->showChat()),new LinearLayout.LayoutParams(-1,52));
         root.addView(button("सर्व सुविधा",()->showModules()),new LinearLayout.LayoutParams(-1,52));
-        root.addView(button("वेळ नियोजन",()->showTimeOptimizer()),new LinearLayout.LayoutParams(-1,48));\n        root.addView(button("आजचा आढावा",()->showDailyBriefing()),new LinearLayout.LayoutParams(-1,48));\n        root.addView(button("झटपट नोंद",()->showQuickCapture()),new LinearLayout.LayoutParams(-1,48));\n        root.addView(button("नोंदी उघडा",()->showNotes()),new LinearLayout.LayoutParams(-1,48));
+        root.addView(button("वेळ नियोजन",()->showTimeOptimizer()),new LinearLayout.LayoutParams(-1,48));
+        root.addView(button("आजचा आढावा",()->showDailyBriefing()),new LinearLayout.LayoutParams(-1,48));
+        root.addView(button("झटपट नोंद",()->showQuickCapture()),new LinearLayout.LayoutParams(-1,48));
+        root.addView(button("नोंदी उघडा",()->showNotes()),new LinearLayout.LayoutParams(-1,48));
         root.addView(button("आठवणी उघडा",()->showReminders()),new LinearLayout.LayoutParams(-1,48));
         root.addView(button("खाजगी API सेटिंग्ज",()->showSettings()),new LinearLayout.LayoutParams(-1,48));
     }
@@ -820,7 +825,8 @@ public final class MainActivity extends Activity {
         root.addView(button("दिवसाचा विचार जतन करा",()->{try{String value=reflection.getText().toString().trim();if(value.isEmpty())throw new IllegalArgumentException("आढावा रिकामा आहे.");String date=new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());notes.create("Night Review • "+date,value);Toast.makeText(this,"दिवसाचा आढावा खाजगी नोंदीत जतन केला.",Toast.LENGTH_SHORT).show();reflection.setText("");}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}}));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
-\n    private void showTimeOptimizer(){
+
+    private void showTimeOptimizer(){
         base("Time Optimizer • वेळ नियोजन");
         root.addView(text("स्थानिक कामांवर आधारित लक्ष केंद्रित आराखडा",13,Color.LTGRAY,false));
         List<TasksStore.Task> pending=tasks.list(true,200,"pending");long now=System.currentTimeMillis();int urgent=0,dueToday=0;
@@ -834,7 +840,8 @@ public final class MainActivity extends Activity {
         TextView body=text(plan.toString(),14,Color.WHITE,false);body.setGravity(Gravity.START);body.setPadding(16,14,16,14);body.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("कामे उघडा",()->showTasks()));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
-\n    private void showDailyBriefing(){
+
+    private void showDailyBriefing(){
         base("Daily Briefing • आजचा आढावा");
         String today=new SimpleDateFormat("EEEE, dd MMMM yyyy",new Locale("mr","IN")).format(new Date());
         root.addView(text(today,16,Color.rgb(93,220,255),true));
@@ -851,7 +858,8 @@ public final class MainActivity extends Activity {
         TextView summary=text(out.toString(),14,Color.WHITE,false);summary.setGravity(Gravity.START);summary.setPadding(16,14,16,14);summary.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(summary,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("कामे उघडा",()->showTasks()));root.addView(button("आठवणी उघडा",()->showReminders()));root.addView(button("दिनदर्शिका उघडा",()->showCalendar()));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
-\n    private void showGoals(){
+
+    private void showGoals(){
         base("Missions & Goals • ध्येय");
         root.addView(button("+ नवीन ध्येय",()->goalDialog()));
         ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
@@ -865,7 +873,8 @@ public final class MainActivity extends Activity {
         LinearLayout f=new LinearLayout(this);f.setPadding(18,4,18,4);f.setOrientation(LinearLayout.VERTICAL);EditText title=editor("ध्येय / मिशनचे नाव",1),details=editor("विवरण व पुढील पाऊल",3),target=editor("मोजता येणारे लक्ष्य (उदा. 10)",1);target.setInputType(2);f.addView(title);f.addView(details);f.addView(target);
         new AlertDialog.Builder(this).setTitle("नवीन ध्येय").setView(f).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{try{goals.create(title.getText().toString(),details.getText().toString(),Long.parseLong(target.getText().toString().trim()));showGoals();}catch(Exception ex){Toast.makeText(this,"ध्येय जतन झाले नाही: "+ex.getMessage(),Toast.LENGTH_LONG).show();}}).show();
     }
-\n    private void showQuickCapture(){
+
+    private void showQuickCapture(){
         base("Quick Capture • झटपट नोंद");
         EditText capture=editor("विचार, काम किंवा आठवण लगेच लिहा…",5);capture.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(capture,new LinearLayout.LayoutParams(-1,150));
         root.addView(button("खाजगी नोंदीत त्वरित जतन",()->{try{String value=capture.getText().toString().trim();if(value.isEmpty())throw new IllegalArgumentException("नोंद रिकामी आहे.");String stamp=new SimpleDateFormat("dd-MM-yyyy HH:mm",Locale.getDefault()).format(new Date());notes.create("Quick Capture • "+stamp,value);capture.setText("");Toast.makeText(this,"झटपट नोंद जतन झाली.",Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}}));
@@ -874,7 +883,8 @@ public final class MainActivity extends Activity {
         for(NotesStore.Note n:notes.search("Quick Capture •",100)){TextView t=text(n.title+"\\n"+n.content,13,Color.WHITE,false);t.setGravity(Gravity.START);t.setPadding(12,10,12,10);t.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));list.addView(t,new LinearLayout.LayoutParams(-1,-2));}
         scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
-\n    private void showCalendar(){
+
+    private void showCalendar(){
         base("Calendar • कार्यक्रम व दिनदर्शिका");
         root.addView(button("+ कार्यक्रम नोंदवा",()->calendarDialog(null)));
         long now=System.currentTimeMillis();
@@ -901,7 +911,8 @@ public final class MainActivity extends Activity {
             catch(Exception ex){Toast.makeText(this,"कार्यक्रम जतन झाला नाही: "+ex.getMessage(),Toast.LENGTH_LONG).show();}
         }).show();
     }
-\n    @Override protected void onDestroy() {
+
+    @Override protected void onDestroy() {
         if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
     }
 }
