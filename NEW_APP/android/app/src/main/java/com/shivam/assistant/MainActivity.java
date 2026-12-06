@@ -418,7 +418,7 @@ public final class MainActivity extends Activity {
                                     LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);results.addView(card,lp);
                                     Uri uri=Uri.parse(url);
                                     if("https".equalsIgnoreCase(uri.getScheme())&&uri.getHost()!=null){
-                                        card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(Exception e){Toast.makeText(this,"स्रोत उघडता आला नाही.",Toast.LENGTH_LONG).show();}});
+                                        card.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(Exception e){Toast.makeText(MainActivity.this,"स्रोत उघडता आला नाही.",Toast.LENGTH_LONG).show();}});
                                     }
                                 }
                                 String note=report.optString("note","");
