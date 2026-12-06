@@ -22,6 +22,7 @@ public class TravelPlanStoreTest {
         TravelPlanStore store=new TravelPlanStore(RuntimeEnvironment.getApplication());
         assertThrows(IllegalArgumentException.class,()->store.create("","पुणे","2026-12-20","train","",Collections.emptyList()));
         assertThrows(IllegalArgumentException.class,()->store.create("लातूर","पुणे","20-12-2026","train","",Collections.emptyList()));
+        assertThrows(IllegalArgumentException.class,()->store.create("लातूर","पुणे","2026-99-99","train","",Collections.emptyList()));
         assertThrows(IllegalArgumentException.class,()->store.create("लातूर","पुणे","2026-12-20","teleport","",Collections.emptyList()));
         assertThrows(IllegalArgumentException.class,()->store.create("लातूर","पुणे","2026-12-20","train","",Collections.nCopies(31,"वस्तू")));
         store.close();
