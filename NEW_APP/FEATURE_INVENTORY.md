@@ -240,3 +240,14 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added an app list with local name/package search; apps open only after the user taps the selected row.
 - [x] No automated interaction with other apps, no accessibility control, and no background app launching.
 - [ ] GitHub compile/JVM validation and physical-device app visibility/launch verification pending. No APK assembled.
+
+
+## Wake Word — status transparency UI (2026-12-06)
+- [x] Connected the SHIVAM Wake Word feature tile to a dedicated status screen rather than a generic placeholder.
+- [x] Clearly reports `MODEL_REQUIRED`; no claim of active listening, lock-screen operation or successful detection until a new keyword model and end-to-end tests are integrated.
+- [x] Documented silent standby, no legacy code/model reuse, and real-device validation as requirements.
+- [ ] New offline keyword model, audio capture/recognition loop, foreground-service permissions, locked-screen behavior and device tests remain unfinished. No APK assembled.
+
+## Latest validation follow-up
+- [x] Fixed the official-domain allowlist to accept the exact `www.pmuy.gov.in` and `www.ncs.gov.in` catalog hosts.
+- [ ] CI for the current cumulative branch commits is running; the previous run failed only the government-portal URL allowlist test, while Java compilation succeeded. Recheck the newest run before marking these modules validated.
