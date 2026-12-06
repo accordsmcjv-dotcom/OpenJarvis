@@ -45,8 +45,13 @@ public final class SelfLearningStore extends SQLiteOpenHelper {
         for(String word:blocked)if(all.contains(word))throw new IllegalArgumentException("पासवर्ड, गुप्त कळ, टोकन किंवा संवेदनशील माहिती जतन करू नका.");
         if(java.util.regex.Pattern.compile("(?:jarvis|shivam)[-_ ]?\\d{3,}",java.util.regex.Pattern.CASE_INSENSITIVE).matcher(all).find())
             throw new IllegalArgumentException("SHIVAM/JARVIS गुप्त प्रवेश संकेत जतन करू नका.");
-        ContentValues v=new ContentValues();v.put("category",category);v.put("title",title.trim());v.put("value",value.trim());v.put("created_at",System.currentTimeMillis());
-        return getWritableDatabase().insertOrThrow("learning_entries",null,v);
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{
+            ContentValues v=new ContentValues();v.put("category",category);v.put("title",title.trim());v.put("value",value.trim());v.put("created_at",System.currentTimeMillis());
+            long id=db.insertOrThrow("learning_entries",null,v);
+            db.execSQL("DELETE FROM learning_entries WHERE id NOT IN (SELECT id FROM learning_entries ORDER BY created_at DESC,id DESC LIMIT 200)");
+            db.setTransactionSuccessful();return id;
+        }finally{db.endTransaction();}
     }
     public synchronized boolean delete(long id){return getWritableDatabase().delete("learning_entries","id=?",new String[]{String.valueOf(id)})==1;}
     public synchronized List<Entry> list(int limit){
