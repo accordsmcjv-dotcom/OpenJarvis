@@ -384,11 +384,12 @@ public final class MainActivity extends Activity {
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,5);list.addView(item,p);
             item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(a.name)
-                .setItems(new String[]{"संवाद सुरू करा","Agent बदला",a.enabled?"Agent थांबवा":"Agent सुरू करा","संवाद इतिहास पुसा","Agent हटवा"},(d,w)->{
+                .setItems(new String[]{"संवाद सुरू करा","कामे व Run History","Agent बदला",a.enabled?"Agent थांबवा":"Agent सुरू करा","संवाद इतिहास पुसा","Agent हटवा"},(d,w)->{
                     if(w==0)showAgentChat(a.id);
-                    else if(w==1)agentDialog(a);
-                    else if(w==2){agents.setEnabled(a.id,!a.enabled);showAgents();}
-                    else if(w==3)new AlertDialog.Builder(this).setMessage("या Agent चा संवाद इतिहास पुसायचा?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{agents.clearMessages(a.id);showAgents();}).show();
+                    else if(w==1)showAgentTasks(a.id);
+                    else if(w==2)agentDialog(a);
+                    else if(w==3){agents.setEnabled(a.id,!a.enabled);showAgents();}
+                    else if(w==4)new AlertDialog.Builder(this).setMessage("या Agent चा संवाद इतिहास पुसायचा?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{agents.clearMessages(a.id);showAgents();}).show();
                     else new AlertDialog.Builder(this).setMessage("हा Agent आणि त्याचा संवाद इतिहास कायमचा हटवायचा?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(x,y)->{agents.delete(a.id);showAgents();}).show();
                 }).show());
         }
@@ -449,6 +450,81 @@ public final class MainActivity extends Activity {
         });
         root.addView(send,new LinearLayout.LayoutParams(-1,52));
         root.addView(button("Agent सूची",()->showAgents()));
+    }
+
+    private void showAgentTasks(long agentId) {
+        AgentStore.Agent agent=agents.get(agentId);
+        if(agent==null){showAgents();return;}
+        base("Agent कामे • "+agent.name);
+        root.addView(text("कामे फोनमध्ये जतन होतात. Run केल्यावर Agent Gemini कडून मजकूर-आधारित उत्तर तयार करतो; कोणतेही फोन नियंत्रण किंवा बाह्य टूल चालत नाही.",12,Color.LTGRAY,false));
+        root.addView(button("+ नवीन काम",()->agentTaskDialog(agentId)));
+        root.addView(button("Run History पाहा",()->showAgentRuns(agentId)));
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(AgentStore.Task task:agents.tasks(agentId)){
+            TextView item=text(task.status.toUpperCase(Locale.ROOT)+"\n"+task.description,14,Color.WHITE,false);
+            item.setGravity(Gravity.START);item.setPadding(13,12,13,12);item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);list.addView(item,lp);
+            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("काम व्यवस्थापन")
+                .setItems(new String[]{"हे काम Run करा","पूर्ण झाले असे चिन्हांकित करा","पुन्हा प्रलंबित करा","काम हटवा"},(d,w)->{
+                    if(w==0)runAgentTask(agentId,task.id,task.description);
+                    else if(w==1){agents.setTaskStatus(task.id,"completed");showAgentTasks(agentId);}
+                    else if(w==2){agents.setTaskStatus(task.id,"pending");showAgentTasks(agentId);}
+                    else new AlertDialog.Builder(this).setMessage("हे काम आणि त्याचे Run records हटवायचे?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(x,y)->{agents.deleteTask(task.id);showAgentTasks(agentId);}).show();
+                }).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("या Agent साठी अजून कामे नाहीत.",14,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("Agent सूची",()->showAgents()));
+    }
+
+    private void agentTaskDialog(long agentId) {
+        EditText description=editor("कामाचे स्पष्ट वर्णन लिहा…",4);
+        new AlertDialog.Builder(this).setTitle("नवीन Agent काम").setView(description)
+            .setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
+                try{agents.createTask(agentId,description.getText().toString());showAgentTasks(agentId);}
+                catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+            }).show();
+    }
+
+    private void runAgentTask(long agentId,long taskId,String description) {
+        AgentStore.Agent agent=agents.get(agentId);
+        if(agent==null||!agent.enabled){Toast.makeText(this,"Agent उपलब्ध नाही किंवा थांबवलेला आहे.",Toast.LENGTH_LONG).show();return;}
+        String key;try{key=credentials.get("gemini_api_key");}catch(Exception e){key="";}
+        if(key==null||key.trim().isEmpty()){Toast.makeText(this,"आधी सुरक्षित सेटिंग्जमध्ये Gemini API Key जतन करा.",Toast.LENGTH_LONG).show();return;}
+        long runId;
+        try{agents.setTaskStatus(taskId,"active");runId=agents.startRun(agentId,taskId,description);}
+        catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();return;}
+        base("Agent काम सुरू • "+agent.name);
+        TextView state=text("काम Gemini कडे पाठवले आहे…\n"+description,14,Color.rgb(135,225,255),false);
+        root.addView(state,new LinearLayout.LayoutParams(-1,100));
+        root.addView(button("कामे आणि इतिहास",()->showAgentTasks(agentId)));
+        ArrayList<GeminiClient.Turn> turns=new ArrayList<>();
+        turns.add(new GeminiClient.Turn("user","खालील काम पूर्ण करण्यासाठी उपयुक्त, स्पष्ट आणि कृतीयोग्य उत्तर द्या. तुम्ही फक्त मजकूर उत्तर तयार करू शकता; फोनवरील कृती किंवा बाह्य टूल चालवू नका.\n\nकाम:\n"+description));
+        GeminiClient.sendAgent(key,agent.instructions,turns,(answer,error)->{
+            if(error==null){agents.finishRun(runId,answer,null);agents.setTaskStatus(taskId,"completed");state.setText("काम पूर्ण झाले.\n\n"+answer);}
+            else{agents.finishRun(runId,null,error);agents.setTaskStatus(taskId,"failed");state.setText("काम पूर्ण झाले नाही.\n"+error);}
+            root.addView(button("Run History पाहा",()->showAgentRuns(agentId)));
+        });
+    }
+
+    private void showAgentRuns(long agentId) {
+        AgentStore.Agent agent=agents.get(agentId);
+        if(agent==null){showAgents();return;}
+        base("Run History • "+agent.name);
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        List<AgentStore.Run> history=agents.runs(agentId,100);
+        for(AgentStore.Run run:history){
+            String when=new SimpleDateFormat("dd-MM-yyyy HH:mm",Locale.getDefault()).format(new Date(run.startedAt));
+            String detail=run.status.toUpperCase(Locale.ROOT)+" • "+when+"\n"+run.taskDescription;
+            String result=run.status.equals("completed")?run.output:run.error;
+            if(result!=null&&!result.isEmpty())detail+="\n\n"+result;
+            TextView card=text(detail,13,Color.WHITE,false);card.setGravity(Gravity.START);card.setPadding(13,12,13,12);
+            card.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);list.addView(card,lp);
+        }
+        if(history.isEmpty())list.addView(text("अजून Run History उपलब्ध नाही.",14,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("Agent कामे",()->showAgentTasks(agentId)));
     }
 
     private void showDeepResearch() {
