@@ -116,4 +116,51 @@ public class AgentStoreTest {
         assertTrue(task>0);
     }
 
+
+    @Test public void schedulesPersistAndAdvanceOrDisableCorrectly() {
+        long agent=store.create("वेळापत्रक सहाय्यक","ठरलेल्या वेळी दिलेले काम करा.");
+        long due=System.currentTimeMillis()+60*60*1000L;
+        long id=store.createSchedule(agent,"आजच्या कामांचा अहवाल तयार करा.",due,24*60*60*1000L);
+        assertEquals(1,store.schedules(agent).size());
+        assertEquals(id,store.schedule(id).id);
+        assertEquals(0,store.dueSchedules(System.currentTimeMillis()).size());
+        assertEquals(1,store.dueSchedules(due+1).size());
+        store.markScheduleRun(id,due+24*60*60*1000L,due);
+        assertTrue(store.schedule(id).lastRunAt>0);
+        assertTrue(store.setScheduleEnabled(id,false));
+        assertTrue(store.allEnabledSchedules().isEmpty());
+        try{store.createSchedule(agent,"अवैध पुनरावृत्ती",due+1,1000);fail();}catch(IllegalArgumentException expected){}
+        long once=store.createSchedule(agent,"एकदाच चालणारे काम",due+1000,0);
+        store.markScheduleRun(once,0,due+1000);
+        assertFalse(store.schedule(once).enabled);
+    }
+
+    @Test public void learningRequiresConsentAndRejectsSecrets() {
+        long agent=store.create("Learning सहाय्यक","फक्त संमती दिलेली सुरक्षित माहिती लक्षात ठेवा.");
+        try{store.addLearning(agent,"माझी आवड मराठी पुस्तके आहेत.","manual",false);fail();}catch(SecurityException expected){}
+        try{store.addLearning(agent,"माझा password 123456 आहे.","manual",true);fail();}catch(IllegalArgumentException expected){}
+        long id=store.addLearning(agent,"मला सोपी मराठी उत्तरे आवडतात.","manual",true);
+        assertEquals(1,store.learning(agent,10).size());
+        assertEquals("मला सोपी मराठी उत्तरे आवडतात.",store.learning(agent,10).get(0).content);
+        assertTrue(store.deleteLearning(id));
+        assertTrue(store.learning(agent,10).isEmpty());
+    }
+
+    @Test public void tracesChannelsAndToolAllowlistAreStoredSafely() {
+        long agent=store.create("सुरक्षा सहाय्यक","सुरक्षित स्थानिक साधनांपुरतेच काम करा.");
+        long run=store.startRun(agent,0,"वेळ तपासा.");
+        store.addTrace(agent,run,"started","काम सुरू झाले.");
+        store.addTrace(agent,run,"completed","काम पूर्ण झाले.");
+        assertEquals(2,store.traces(agent,10).size());
+        store.setChannel(agent,"in_app","",true);
+        store.setChannel(agent,"android_notification","",true);
+        assertEquals(2,store.channels(agent).size());
+        assertTrue(store.channels(agent).get(0).enabled);
+        assertTrue(store.tools().size()>=3);
+        assertTrue(store.setToolEnabled("clock",true));
+        assertTrue(store.tools().stream().anyMatch(t->"clock".equals(t.key)&&t.enabled));
+        try{store.setToolEnabled("delete_files",true);fail();}catch(IllegalArgumentException expected){}
+        try{store.setChannel(agent,"sendblue","12345",true);fail();}catch(IllegalArgumentException expected){}
+    }
+
 }
