@@ -325,7 +325,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a Marathi planning screen for car, bike, bus, train, flight and walking trips; saved plans can be opened in Google Maps using an explicit user tap or deleted.
 - [x] Included travel plans in encrypted local backup.
 - [x] Added Robolectric tests for create/list/delete, checklist persistence and validation.
-- [ ] Latest-source Java compilation/JVM tests and real-device navigation handoff verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in runs `47673181579` and `47673228606`, including strict date validation. [ ] Real-device navigation handoff verification pending. No APK assembled.
 - [ ] Live transit/train schedule and route estimates are not included in this local planner.
 
 
@@ -334,7 +334,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added Site Visit, Client Follow-up and Daily Routine templates plus custom workflows.
 - [x] Added a Marathi screen to create workflows, mark steps complete/incomplete and delete workflows.
 - [x] Included workflow storage in encrypted local backup; added Robolectric lifecycle and validation tests.
-- [ ] Latest-source Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in run `47673338903`. [ ] Real-device UI verification pending. No APK assembled.
 - [ ] Legacy workflow triggers, timed automation and external integrations are not enabled; this is a local checklist workflow only.
 
 
