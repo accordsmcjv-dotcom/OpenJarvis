@@ -425,7 +425,7 @@ The previous frontend inventory identifies these screen-level modules:
 ## Calendar provider handoff (2026-12-06)
 - [x] Added a user-selected handoff from a saved SHIVAM event to the phone's Calendar app using ACTION_INSERT.
 - [x] Passes title, description, location and start/end times; the user confirms saving in the selected calendar app.
-- [ ] Latest-source Java compilation and physical-device Calendar app verification pending. No APK assembled.
+- [x] Cumulative Java compilation/JVM tests passed in run `47675167802` with this Calendar handoff included. [ ] Physical-device Calendar app verification pending. No APK assembled.
 - [ ] This is one-way event handoff, not background Google Calendar OAuth sync.
 
 
