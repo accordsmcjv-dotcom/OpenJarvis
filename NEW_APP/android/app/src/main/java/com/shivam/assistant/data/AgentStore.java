@@ -58,7 +58,7 @@ public final class AgentStore extends SQLiteOpenHelper {
     }
     public synchronized List<Agent> list() {
         ArrayList<Agent> out=new ArrayList<>();
-        try(Cursor c=getReadableDatabase().query("agents",null,null,null,null,null,"updated_at DESC")){while(c.moveToNext())out.add(readAgent(c));}
+        try(Cursor c=getReadableDatabase().query("agents",null,null,null,null,null,"updated_at DESC,id DESC")){while(c.moveToNext())out.add(readAgent(c));}
         return out;
     }
     public synchronized long addMessage(long agentId,String role,String content) {
