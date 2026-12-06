@@ -23,6 +23,7 @@ import android.widget.CheckBox;
 import android.widget.Toast;
 import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
+import com.shivam.assistant.data.SiteVisitStore;
 import com.shivam.assistant.data.TasksStore;
 import com.shivam.assistant.data.FinanceStore;
 import com.shivam.assistant.data.CalendarStore;
@@ -60,6 +61,7 @@ public final class MainActivity extends Activity {
     private LinearLayout root, content;
     private NotesStore notes;
     private ReminderStore reminders;
+    private SiteVisitStore siteVisits;
     private TasksStore tasks;
     private FinanceStore finance;
     private CalendarStore calendar;
@@ -87,7 +89,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); followUps=new FollowUpStore(this); decisions=new DecisionMemoryStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this); fileVault=new FileVaultStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); siteVisits=new SiteVisitStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); followUps=new FollowUpStore(this); decisions=new DecisionMemoryStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this); fileVault=new FileVaultStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -132,7 +134,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -1182,8 +1184,73 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
+
+    private void showSiteManagement(){
+        base("Site Management • साइट भेटी");
+        root.addView(text("साइट / वेबसाइट भेटींचे नियोजन फोनमध्ये ऑफलाइन जतन होते. वेबसाइट उघडणे ऐच्छिक आहे; कोणताही डेटा आपोआप बाहेर पाठवला जात नाही.",12,Color.LTGRAY,false));
+        root.addView(button("+ नवीन साइट भेट",()->siteVisitDialog(null)));
+        LinearLayout filters=new LinearLayout(this);filters.setOrientation(LinearLayout.HORIZONTAL);
+        filters.addView(button("नियोजित",()->showSiteList("planned")),new LinearLayout.LayoutParams(0,48,1));
+        filters.addView(button("भेट दिलेली",()->showSiteList("visited")),new LinearLayout.LayoutParams(0,48,1));
+        filters.addView(button("रद्द",()->showSiteList("cancelled")),new LinearLayout.LayoutParams(0,48,1));
+        filters.addView(button("सर्व",()->showSiteList("all")),new LinearLayout.LayoutParams(0,48,1));
+        root.addView(filters);
+        showSiteList("planned");
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private void showSiteList(String filter){
+        if(root==null)return;
+        TextView heading=text("यादी: "+("all".equals(filter)?"सर्व":("planned".equals(filter)?"नियोजित":("visited".equals(filter)?"भेट दिलेली":"रद्द"))),13,Color.rgb(93,220,255),true);
+        root.addView(heading);
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(SiteVisitStore.Visit visit:siteVisits.list(filter,300)){
+            String when=new SimpleDateFormat("dd-MM-yyyy HH:mm",Locale.getDefault()).format(new Date(visit.plannedAt));
+            String status="planned".equals(visit.status)?"नियोजित":("visited".equals(visit.status)?"भेट दिली":"रद्द");
+            String detail=visit.siteName+"\n"+when+" • "+status;
+            if(!visit.url.isEmpty())detail+="\n"+visit.url;
+            if(!visit.purpose.isEmpty())detail+="\nउद्देश: "+visit.purpose;
+            if(!visit.notes.isEmpty())detail+="\nनोंद: "+visit.notes;
+            TextView card=text(detail,13,Color.WHITE,false);card.setGravity(Gravity.START);card.setPadding(13,12,13,12);card.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,4,0,4);list.addView(card,lp);
+            card.setOnClickListener(v->{
+                ArrayList<String> actions=new ArrayList<>();actions.add("बदल करा");
+                if("planned".equals(visit.status))actions.add("भेट दिली असे चिन्हांकित करा");
+                if(!"planned".equals(visit.status))actions.add("पुन्हा नियोजित करा");
+                if(!"cancelled".equals(visit.status))actions.add("भेट रद्द करा");
+                if(!visit.url.isEmpty())actions.add("वेबसाइट उघडा");
+                actions.add("हटवा");
+                new AlertDialog.Builder(this).setTitle(visit.siteName).setItems(actions.toArray(new String[0]),(d,w)->{
+                    String action=actions.get(w);
+                    if("बदल करा".equals(action)){siteVisitDialog(visit);return;}
+                    if("भेट दिली असे चिन्हांकित करा".equals(action)){siteVisits.setStatus(visit.id,"visited");showSiteManagement();return;}
+                    if("पुन्हा नियोजित करा".equals(action)){siteVisits.setStatus(visit.id,"planned");showSiteManagement();return;}
+                    if("भेट रद्द करा".equals(action)){siteVisits.setStatus(visit.id,"cancelled");showSiteManagement();return;}
+                    if("वेबसाइट उघडा".equals(action)){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(visit.url)));}catch(Exception ex){Toast.makeText(this,"वेबसाइट उघडता आली नाही.",Toast.LENGTH_LONG).show();}return;}
+                    new AlertDialog.Builder(this).setMessage("ही साइट भेट नोंद कायमची हटवायची?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(x,y)->{siteVisits.delete(visit.id);showSiteManagement();}).show();
+                }).show();
+            });
+        }
+        if(list.getChildCount()==0)list.addView(text("या प्रकारच्या साइट भेटी नोंदवलेल्या नाहीत.",13,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+    }
+    private void siteVisitDialog(SiteVisitStore.Visit old){
+        LinearLayout form=new LinearLayout(this);form.setPadding(16,4,16,4);form.setOrientation(LinearLayout.VERTICAL);
+        EditText name=editor("साइट / वेबसाइटचे नाव",1),url=editor("वेबसाइट पत्ता https://...",1),purpose=editor("भेटीचा उद्देश",2),notesField=editor("खाजगी नोंदी",3),when=editor("नियोजित वेळ yyyy-MM-dd HH:mm",1);
+        SimpleDateFormat fmt=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US);
+        if(old!=null){name.setText(old.siteName);url.setText(old.url);purpose.setText(old.purpose);notesField.setText(old.notes);when.setText(fmt.format(new Date(old.plannedAt)));}
+        else when.setText(fmt.format(new Date(System.currentTimeMillis()+3600000L)));
+        form.addView(name);form.addView(url);form.addView(purpose);form.addView(notesField);form.addView(when);
+        new AlertDialog.Builder(this).setTitle(old==null?"नवीन साइट भेट":"साइट भेट बदला").setView(form).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
+            try{String siteUrl=url.getText().toString().trim();long at=fmt.parse(when.getText().toString().trim()).getTime();
+                if(old==null)siteVisits.create(name.getText().toString(),siteUrl,purpose.getText().toString(),notesField.getText().toString(),at);
+                else siteVisits.update(old.id,name.getText().toString(),siteUrl,purpose.getText().toString(),notesField.getText().toString(),at);
+                showSiteManagement();
+            }catch(Exception ex){Toast.makeText(this,"साइट भेट जतन झाली नाही: "+(ex.getMessage()==null?"तारीख तपासा.":ex.getMessage()),Toast.LENGTH_LONG).show();}
+        }).show();
+    }
+
     @Override protected void onDestroy() {
         ElevenLabsSpeechClient.stop();
-        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(followUps!=null)followUps.close(); if(decisions!=null)decisions.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
+        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(siteVisits!=null)siteVisits.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(followUps!=null)followUps.close(); if(decisions!=null)decisions.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
     }
 }
