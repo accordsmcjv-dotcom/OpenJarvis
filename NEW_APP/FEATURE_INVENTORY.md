@@ -49,7 +49,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Deep Research: dedicated screen, explicit per-search consent, encrypted local Tavily key setting, HTTPS credential submission, query validation, summary/source cards and HTTPS-only source opening; Java compilation and all 5 JVM validation tests pass in GitHub Actions.
 - [ ] Deep Research live Tavily integration (requires user-provided key and configured HTTPS server).
 - [ ] Deep Research real-device screen and source-link verification.
-- [~] Agent Manager legacy UI/API surface audited; backend route implementation still needs locating before safe parity work.
+- [~] Agent Manager: on-device agent profile CRUD, enable/pause, private conversation history, Gemini-backed agent-specific instructions, and 4 Robolectric tests added; full legacy parity (tasks, channels, tool execution, live events, learning logs, traces, budget/scheduling) remains under implementation.
 - [ ] Data sources/connectors, authentication and provider settings
 - [ ] Site management and site reminders
 - [ ] Government schemes
@@ -97,3 +97,10 @@ The previous frontend inventory identifies these screen-level modules:
 - Latest-source GitHub Actions run `47604348661` completed successfully: `compileDebugJavaWithJavac` and `testDebugUnitTest` both passed; all five Deep Research validation tests are included.
 - This validation compiles Java sources and runs JVM tests only. It does not assemble an APK.
 - Live Tavily integration and real-device verification remain pending because they require the user's configured HTTPS server, private Tavily credential, and permission to test/install an APK.
+
+
+## Agent Manager verification note (2026-12-06)
+- Source implementation added in `AgentStore`, `GeminiClient.sendAgent`, and `MainActivity` Agent screens.
+- Validation run pending at latest commit; do not mark complete until compile and JVM tests pass.
+- Agent execution is text-only Gemini conversation. It does not run phone actions, arbitrary tools, channel integrations, background schedules, or autonomous learning.
+- API key remains in encrypted local `CredentialStore`; profile and chat history are stored in app-private SQLite.
