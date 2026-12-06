@@ -31,6 +31,28 @@ public final class PrivacyScanner {
         if(learning!=null)for(SelfLearningStore.Entry e:learning)add(out,"Self Learning",e.id,e.category+" "+e.title+" "+e.value);
         return out;
     }
+    /** Includes local Agent prompts, conversations, tasks, run outputs, Learning Log and trace details. */
+    public static List<Finding> scanAgents(AgentStore store){
+        ArrayList<Finding> out=new ArrayList<>();
+        if(store==null)return out;
+        for(AgentStore.Agent agent:store.list()){
+            add(out,"Agent सूचना",agent.id,agent.name+" "+agent.instructions);
+            for(AgentStore.Message message:store.messages(agent.id,100))
+                add(out,"Agent संवाद",message.id,message.content);
+            for(AgentStore.Task task:store.tasks(agent.id))
+                add(out,"Agent काम",task.id,task.description);
+            for(AgentStore.Run run:store.runs(agent.id,100)){
+                add(out,"Agent Run",run.id,run.taskDescription+" "+run.output+" "+run.error);
+            }
+            for(AgentStore.Learning item:store.learning(agent.id,100))
+                add(out,"Agent Learning Log",item.id,item.content);
+            for(AgentStore.Trace trace:store.traces(agent.id,200))
+                add(out,"Agent Trace",trace.id,trace.event+" "+trace.detail);
+            if(out.size()>=100)break;
+        }
+        return out;
+    }
+
     public static List<Finding> inspect(String source,long id,String text){
         ArrayList<Finding> out=new ArrayList<>();add(out,source,id,text);return out;
     }
