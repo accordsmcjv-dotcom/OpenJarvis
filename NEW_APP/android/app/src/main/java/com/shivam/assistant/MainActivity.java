@@ -22,7 +22,7 @@ import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
 import com.shivam.assistant.data.TasksStore;
 import com.shivam.assistant.data.FinanceStore;
-import com.shivam.assistant.data.CalendarStore;
+import com.shivam.assistant.data.CalendarStore;\nimport com.shivam.assistant.data.GoalsStore;
 import com.shivam.assistant.data.DigitalTwinStore;
 import com.shivam.assistant.data.SelfLearningStore;
 import com.shivam.assistant.data.SmartRecallStore;
@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
     private ReminderStore reminders;
     private TasksStore tasks;
     private FinanceStore finance;
-    private CalendarStore calendar;
+    private CalendarStore calendar;\n    private GoalsStore goals;
     private String financeFilter="all";
     private DigitalTwinStore digitalTwin;
     private SelfLearningStore selfLearning;
@@ -59,7 +59,7 @@ public final class MainActivity extends Activity {
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Work Organizer","Deep Research","फोनवरील कामे",
-        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद",
+        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
         "Photo Editor","File Manager व Backup","Business व Travel Planner",
         "Workflow Automation","Logs व Diagnostics","Self Health व Daily Briefing"
@@ -67,7 +67,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -109,7 +109,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -801,7 +801,22 @@ public final class MainActivity extends Activity {
     }
 
 
-    private void showQuickCapture(){
+
+    private void showGoals(){
+        base("Missions & Goals • ध्येय");
+        root.addView(button("+ नवीन ध्येय",()->goalDialog()));
+        ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(GoalsStore.Goal g:goals.list("all",200)){
+            int pct=(int)Math.min(100,(g.current*100L)/g.target);TextView item=text(g.title+"\\n"+g.details+"\\nप्रगती: "+g.current+" / "+g.target+" ("+pct+"%) • "+g.status,14,Color.WHITE,false);item.setGravity(Gravity.START);item.setPadding(14,12,14,12);item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));list.addView(item,new LinearLayout.LayoutParams(-1,-2));
+            item.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(g.title).setItems(new String[]{"प्रगती बदला","थांबवा / पुन्हा सुरू","हटवा"},(d,w)->{if(w==0){EditText p=editor("सध्याची प्रगती (संख्या)",1);p.setText(""+g.current);new AlertDialog.Builder(this).setTitle("प्रगती").setView(p).setNegativeButton("रद्द",null).setPositiveButton("जतन",(x,y)->{try{goals.updateProgress(g.id,Long.parseLong(p.getText().toString().trim()));showGoals();}catch(Exception ex){Toast.makeText(this,"प्रगती जतन झाली नाही: "+ex.getMessage(),Toast.LENGTH_LONG).show();}}).show();}else if(w==1){goals.setStatus(g.id,"paused".equals(g.status)?"active":"paused");showGoals();}else new AlertDialog.Builder(this).setMessage("ध्येय हटवायचे?").setNegativeButton("नाही",null).setPositiveButton("हो",(x,y)->{goals.delete(g.id);showGoals();}).show();}).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("अजून ध्येय नाहीत.",14,Color.LTGRAY,false));sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private void goalDialog(){
+        LinearLayout f=new LinearLayout(this);f.setPadding(18,4,18,4);f.setOrientation(LinearLayout.VERTICAL);EditText title=editor("ध्येय / मिशनचे नाव",1),details=editor("विवरण व पुढील पाऊल",3),target=editor("मोजता येणारे लक्ष्य (उदा. 10)",1);target.setInputType(2);f.addView(title);f.addView(details);f.addView(target);
+        new AlertDialog.Builder(this).setTitle("नवीन ध्येय").setView(f).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{try{goals.create(title.getText().toString(),details.getText().toString(),Long.parseLong(target.getText().toString().trim()));showGoals();}catch(Exception ex){Toast.makeText(this,"ध्येय जतन झाले नाही: "+ex.getMessage(),Toast.LENGTH_LONG).show();}}).show();
+    }
+\n    private void showQuickCapture(){
         base("Quick Capture • झटपट नोंद");
         EditText capture=editor("विचार, काम किंवा आठवण लगेच लिहा…",5);capture.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(capture,new LinearLayout.LayoutParams(-1,150));
         root.addView(button("खाजगी नोंदीत त्वरित जतन",()->{try{String value=capture.getText().toString().trim();if(value.isEmpty())throw new IllegalArgumentException("नोंद रिकामी आहे.");String stamp=new SimpleDateFormat("dd-MM-yyyy HH:mm",Locale.getDefault()).format(new Date());notes.create("Quick Capture • "+stamp,value);capture.setText("");Toast.makeText(this,"झटपट नोंद जतन झाली.",Toast.LENGTH_SHORT).show();}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}}));
@@ -838,6 +853,6 @@ public final class MainActivity extends Activity {
         }).show();
     }
 \n    @Override protected void onDestroy() {
-        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
+        if(notes!=null)notes.close(); if(reminders!=null)reminders.close(); if(tasks!=null)tasks.close(); if(finance!=null)finance.close(); if(calendar!=null)calendar.close(); if(goals!=null)goals.close(); if(digitalTwin!=null)digitalTwin.close(); if(selfLearning!=null)selfLearning.close(); if(agents!=null)agents.close(); super.onDestroy();
     }
 }
