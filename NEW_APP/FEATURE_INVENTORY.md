@@ -398,3 +398,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Self Health diagnostics now reports current time, network transport, ringer mode, wired/Bluetooth/USB headset presence, screen interactive state, keyguard lock state, Android thermal status (API 29+) and DND policy access.
 - [x] All readings are local Android system APIs; no additional broad device permission or network upload was added.
 - [ ] Latest-source Java compilation and physical-device verification pending. No APK assembled.
+
+
+## Memory Conflict Scan — local potential-duplicate review (2026-12-06)
+- [x] Compares same-title Notes, Digital Twin and consented Self Learning records for different text.
+- [x] Shows bounded candidate pairs in Marathi; no record is edited, merged or deleted automatically.
+- [x] Clearly labels matches as potential conflicts, not semantic proof; added JVM tests for normalization, limits and empty input.
+- [ ] Latest-source Java compilation/JVM tests and physical-device verification pending. No APK assembled.
+- [ ] Does not yet compare global chat history, vector-index entries or external connectors.
