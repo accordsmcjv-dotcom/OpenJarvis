@@ -15,7 +15,7 @@ public final class RailRadarClient {
     private RailRadarClient(){}
 
     public static void validate(String key,String kind,String train,String from,String to){
-        if(key==null||!key.trim().matches("rg_[A-Za-z0-9_-]{8,}"))
+        if(key==null||(key.trim().length()<8||key.trim().length()>500))
             throw new IllegalArgumentException("RailRadar API Key अवैध दिसते.");
         if("live".equals(kind)||"schedule".equals(kind)){
             if(train==null||!train.trim().matches("[0-9A-Za-z _/-]{1,20}"))
