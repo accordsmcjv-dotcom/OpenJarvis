@@ -1185,6 +1185,9 @@ public final class MainActivity extends Activity {
     }
 
 
+    private void clearSiteVisitReminder(SiteVisitStore.Visit visit){
+        if(visit!=null&&visit.reminderId>0){ReminderScheduler.cancel(this,visit.reminderId);reminders.delete(visit.reminderId);siteVisits.setReminderId(visit.id,0);}
+    }
     private void showSiteManagement(){showSiteManagementFiltered("planned");}
     private void showSiteManagementFiltered(String filter){
         base("Site Management • साइट भेटी");
@@ -1223,11 +1226,11 @@ public final class MainActivity extends Activity {
                 new AlertDialog.Builder(this).setTitle(visit.siteName).setItems(actions.toArray(new String[0]),(d,w)->{
                     String action=actions.get(w);
                     if("बदल करा".equals(action)){siteVisitDialog(visit);return;}
-                    if("भेट दिली असे चिन्हांकित करा".equals(action)){siteVisits.setStatus(visit.id,"visited");showSiteManagementFiltered(filter);return;}
+                    if("भेट दिली असे चिन्हांकित करा".equals(action)){clearSiteVisitReminder(visit);siteVisits.setStatus(visit.id,"visited");showSiteManagementFiltered(filter);return;}
                     if("पुन्हा नियोजित करा".equals(action)){siteVisits.setStatus(visit.id,"planned");showSiteManagement();return;}
                     if("भेट रद्द करा".equals(action)){siteVisits.setStatus(visit.id,"cancelled");showSiteManagement();return;}
                     if("वेबसाइट उघडा".equals(action)){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(visit.url)));}catch(Exception ex){Toast.makeText(this,"वेबसाइट उघडता आली नाही.",Toast.LENGTH_LONG).show();}return;}
-                    new AlertDialog.Builder(this).setMessage("ही साइट भेट नोंद कायमची हटवायची?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(x,y)->{siteVisits.delete(visit.id);showSiteManagementFiltered(filter);}).show();
+                    new AlertDialog.Builder(this).setMessage("ही साइट भेट नोंद कायमची हटवायची?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(x,y)->{clearSiteVisitReminder(visit);siteVisits.delete(visit.id);showSiteManagementFiltered(filter);}).show();
                 }).show();
             });
         }
@@ -1236,16 +1239,21 @@ public final class MainActivity extends Activity {
     }
     private void siteVisitDialog(SiteVisitStore.Visit old){
         LinearLayout form=new LinearLayout(this);form.setPadding(16,4,16,4);form.setOrientation(LinearLayout.VERTICAL);
-        EditText name=editor("साइट / वेबसाइटचे नाव",1),url=editor("वेबसाइट पत्ता https://...",1),purpose=editor("भेटीचा उद्देश",2),notesField=editor("खाजगी नोंदी",3),when=editor("नियोजित वेळ yyyy-MM-dd HH:mm",1);
+        EditText name=editor("साइट / वेबसाइटचे नाव",1),url=editor("वेबसाइट पत्ता https://...",1),purpose=editor("भेटीचा उद्देश",2),notesField=editor("खाजगी नोंदी",3),when=editor("नियोजित वेळ yyyy-MM-dd HH:mm",1);\n        CheckBox reminderCheck=new CheckBox(this);reminderCheck.setText("भेटीच्या वेळी Android सूचना द्या");reminderCheck.setTextColor(Color.WHITE);reminderCheck.setChecked(old==null||old.reminderId>0);
         SimpleDateFormat fmt=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US);
         if(old!=null){name.setText(old.siteName);url.setText(old.url);purpose.setText(old.purpose);notesField.setText(old.notes);when.setText(fmt.format(new Date(old.plannedAt)));}
         else when.setText(fmt.format(new Date(System.currentTimeMillis()+3600000L)));
-        form.addView(name);form.addView(url);form.addView(purpose);form.addView(notesField);form.addView(when);
+        form.addView(name);form.addView(url);form.addView(purpose);form.addView(notesField);form.addView(when);form.addView(reminderCheck);
         new AlertDialog.Builder(this).setTitle(old==null?"नवीन साइट भेट":"साइट भेट बदला").setView(form).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
-            try{String siteUrl=url.getText().toString().trim();long at=fmt.parse(when.getText().toString().trim()).getTime();
-                if(old==null)siteVisits.create(name.getText().toString(),siteUrl,purpose.getText().toString(),notesField.getText().toString(),at);
-                else siteVisits.update(old.id,name.getText().toString(),siteUrl,purpose.getText().toString(),notesField.getText().toString(),at);
-                showSiteManagement();
+            try{String siteName=name.getText().toString().trim(),siteUrl=url.getText().toString().trim(),sitePurpose=purpose.getText().toString().trim(),siteNotes=notesField.getText().toString();long at=fmt.parse(when.getText().toString().trim()).getTime();
+                long siteId;if(old==null)siteId=siteVisits.create(siteName,siteUrl,sitePurpose,siteNotes,at);
+                else{siteId=old.id;siteVisits.update(siteId,siteName,siteUrl,sitePurpose,siteNotes,at);clearSiteVisitReminder(old);}
+                if(reminderCheck.isChecked()&&at>System.currentTimeMillis()){
+                    String reminderTitle="साइट भेट: "+siteName;long reminderId=reminders.create(reminderTitle,sitePurpose,at);
+                    try{ReminderScheduler.schedule(this,reminderId,reminderTitle,sitePurpose,at);siteVisits.setReminderId(siteId,reminderId);}
+                    catch(Exception scheduleError){reminders.delete(reminderId);throw scheduleError;}
+                }
+                showSiteManagementFiltered("planned");
             }catch(Exception ex){Toast.makeText(this,"साइट भेट जतन झाली नाही: "+(ex.getMessage()==null?"तारीख तपासा.":ex.getMessage()),Toast.LENGTH_LONG).show();}
         }).show();
     }
