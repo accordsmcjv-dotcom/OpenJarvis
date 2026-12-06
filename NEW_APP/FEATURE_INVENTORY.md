@@ -435,3 +435,8 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added JVM validation tests for phone formatting and message boundaries.
 - [ ] Latest-source Java compilation/JVM tests and device handoff verification pending. No APK assembled.
 - [ ] This is Android intent handoff, not SendBlue provider integration or background messaging.
+
+
+## Explicit clipboard handoff (2026-12-06)
+- [x] Added a user-tap clipboard paste action in SHIVAM chat; clipboard contents are not read automatically in the background.
+- [ ] Latest-source Java compilation and physical-device verification pending. No APK assembled.
