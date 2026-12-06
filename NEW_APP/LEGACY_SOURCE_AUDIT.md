@@ -235,4 +235,4 @@ Parity boundary:
 - This is a real, locally stored, Gemini-backed conversational agent, not a simulation of the missing legacy orchestrator.
 - Legacy scheduled autonomous runs, budget/token accounting, tasks/findings/checkpoints, channels, SendBlue, tool credential management and execution, WebSocket progress events, learning triggers/logs, and trace detail are not implemented yet.
 - No automatic tool execution or background work has been added. These require explicit safe execution contracts and permissions rather than silently inferring them from the legacy frontend.
-- Latest source validation is being checked; do not mark this feature complete until the latest compile and JVM tests pass.
+- Latest-source GitHub Actions run `47605512643` passed `compileDebugJavaWithJavac` and `testDebugUnitTest`; all four AgentStore Robolectric test methods passed. This is source/JVM validation only, not a phone test or APK build.
