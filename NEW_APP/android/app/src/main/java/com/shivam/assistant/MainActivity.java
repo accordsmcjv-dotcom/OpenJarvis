@@ -1728,6 +1728,31 @@ public final class MainActivity extends Activity {
             out.append("\nबॅटरी\n");
             android.content.Intent battery=registerReceiver(null,new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
             if(battery!=null){int level=battery.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL,-1),scale=battery.getIntExtra(android.os.BatteryManager.EXTRA_SCALE,100),status=battery.getIntExtra(android.os.BatteryManager.EXTRA_STATUS,-1);out.append("चार्ज: ").append(level>=0&&scale>0?(level*100/scale)+"%":"माहिती नाही").append("\n");out.append("स्थिती: ").append(status==android.os.BatteryManager.BATTERY_STATUS_CHARGING?"चार्ज होत आहे":status==android.os.BatteryManager.BATTERY_STATUS_FULL?"पूर्ण": "बॅटरीवर").append("\n");}
+            out.append("\nउपकरण स्थिती\n");
+            out.append("वेळ: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.getDefault()).format(new Date())).append("\n");
+            try{
+                android.net.ConnectivityManager cm=(android.net.ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+                android.net.Network nw=cm==null?null:cm.getActiveNetwork();android.net.NetworkCapabilities caps=cm==null||nw==null?null:cm.getNetworkCapabilities(nw);
+                out.append("नेटवर्क: ").append(caps==null?"ऑफलाइन":caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)?"Wi-Fi":caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)?"मोबाइल डेटा":caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)?"Ethernet":"जोडलेले").append("\n");
+            }catch(Exception ignored){out.append("नेटवर्क: तपासता आले नाही\n");}
+            try{
+                android.media.AudioManager audio=(android.media.AudioManager)getSystemService(AUDIO_SERVICE);
+                int mode=audio==null?-1:audio.getRingerMode();
+                out.append("रिंगर: ").append(mode==android.media.AudioManager.RINGER_MODE_NORMAL?"आवाज":mode==android.media.AudioManager.RINGER_MODE_VIBRATE?"कंपन":mode==android.media.AudioManager.RINGER_MODE_SILENT?"सायलेंट":"माहिती नाही").append("\n");
+                boolean headset=false;if(audio!=null)for(android.media.AudioDeviceInfo device:audio.getDevices(android.media.AudioManager.GET_DEVICES_OUTPUTS)){int type=device.getType();if(type==android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES||type==android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET||type==android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP||type==android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO||type==android.media.AudioDeviceInfo.TYPE_USB_HEADSET)headset=true;}
+                out.append("हेडफोन: ").append(headset?"जोडलेले":"जोडलेले नाहीत").append("\n");
+            }catch(Exception ignored){out.append("ऑडिओ स्थिती: तपासता आली नाही\n");}
+            try{
+                android.os.PowerManager power=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+                out.append("स्क्रीन: ").append(power!=null&&power.isInteractive()?"चालू":"बंद/निष्क्रिय").append("\n");
+                android.app.KeyguardManager lock=(android.app.KeyguardManager)getSystemService(KEYGUARD_SERVICE);
+                out.append("लॉक स्क्रीन: ").append(lock!=null&&lock.isKeyguardLocked()?"लॉक":"अनलॉक").append("\n");
+                if(android.os.Build.VERSION.SDK_INT>=29&&power!=null){int thermal=power.getCurrentThermalStatus();String[] levels={"सामान्य","हलका उष्ण","मध्यम उष्ण","गंभीर उष्ण","अतिगंभीर","आपत्कालीन","बंद"};out.append("Thermal: ").append(thermal>=0&&thermal<levels.length?levels[thermal]:"माहिती नाही").append("\n");}
+            }catch(Exception ignored){out.append("Power स्थिती: तपासता आली नाही\n");}
+            try{
+                android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+                out.append("DND परवानगी: ").append(nm!=null&&nm.isNotificationPolicyAccessGranted()?"मिळाली":"नाही").append("\n");
+            }catch(Exception ignored){out.append("DND: तपासता आले नाही\n");}
             out.append("\nखाजगी API सेटिंग्ज\n");
             out.append("Gemini Key: ").append(credentialConfigured("gemini_api_key")?"जतन आहे":"नाही").append("\n");
             out.append("ElevenLabs Key: ").append(credentialConfigured("elevenlabs_api_key")?"जतन आहे":"नाही").append("\n");
