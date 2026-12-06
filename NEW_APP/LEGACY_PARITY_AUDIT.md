@@ -72,3 +72,34 @@ Audit source: legacy branch `feature/shivam-gemini-api`, primarily `api_server.p
 - Inspect each legacy frontend page and component for behavior not represented by the route list.
 - Map each callable tool to a fresh local implementation or explicitly consented HTTPS provider.
 - Add feature-level tests before marking any item complete.
+
+
+## Legacy frontend page and dashboard inventory (second pass)
+Pages found on the read-only branch:
+- `AgentsPage.tsx`
+- `AppDrawerPage.tsx`
+- `ChatPage.tsx`
+- `DashboardPage.tsx`
+- `DataSourcesPage.tsx`
+- `GetStartedPage.tsx`
+- `GovernmentSchemesPage.tsx`
+- `LogsPage.tsx`
+- `NotesPage.tsx`
+- `PhotoEditorPage.tsx`
+- `SettingsPage.tsx`
+- `SiteManagementPage.tsx`
+- `SiteRemindersPage.tsx`
+- `SmartCalculatorPage.tsx`
+- `SmartConverterPage.tsx`
+
+Dashboard component group:
+- `CostComparison.tsx`
+- `EnergyDashboard.tsx`
+- `SmartBusinessAssistant.tsx`
+- `SmartFileManager.tsx`
+- `SmartPersonalTools.tsx`
+- `SmartTravelPlanner.tsx`
+- `SmartWorkflowAutomation.tsx`
+- `TraceDebugger.tsx`
+
+Additional audit note: the frontend API client exposes further behavior beyond the server route list, including managed-agent lifecycle, agent tasks/channels/messages/templates, SendBlue verification/webhooks/health, savings, memory stats/config/indexing, approval actions, proactive suggestions, smart actions, risk predictor, self-health, attention filter, knowledge graph, email drafts, travel plans and workflow-step lifecycle. Each needs schema-level review before declaring parity.
