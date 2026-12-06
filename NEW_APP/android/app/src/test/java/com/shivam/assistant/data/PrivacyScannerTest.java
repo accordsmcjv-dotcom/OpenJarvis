@@ -84,6 +84,39 @@ public class PrivacyScannerTest {
         store.close();
     }
 
+    @Test public void scansAdditionalLocalStoresBeyondNotesAndAgents() {
+        List<PrivacyScanner.Finding> found=new java.util.ArrayList<>();
+        found.addAll(PrivacyScanner.scanEmailDrafts(Collections.singletonList(new EmailDraftStore.Draft(21,"user@example.com","","subject","body",1))));
+        found.addAll(PrivacyScanner.scanFinance(Collections.singletonList(new FinanceStore.Entry(22,"expense",10,"category","PAN ABCDE1234F","2026-12-06",1))));
+        found.addAll(PrivacyScanner.scanCalendar(Collections.singletonList(new CalendarStore.Event(23,"event","details","phone 9876543210",1,2,1))));
+        found.addAll(PrivacyScanner.scanFollowUps(Collections.singletonList(new FollowUpStore.FollowUp(24,"contact","org","topic","call",1,"open","user@example.com",1))));
+        found.addAll(PrivacyScanner.scanDecisions(Collections.singletonList(new DecisionMemoryStore.Decision(25,"decision","context","options","chosen","rationale","outcome",0,1,1))));
+        found.addAll(PrivacyScanner.scanGoals(Collections.singletonList(new GoalsStore.Goal(26,"goal","details",10,1,"active",1))));
+        WorkflowStore.Step step=new WorkflowStore.Step("s1","step user@example.com",false);
+        found.addAll(PrivacyScanner.scanWorkflows(Collections.singletonList(new WorkflowStore.Workflow(27,"workflow","template",Collections.singletonList(step),1,1))));
+        found.addAll(PrivacyScanner.scanTravelPlans(Collections.singletonList(new TravelPlanStore.Plan(28,"origin","destination","date","train","phone 9876543210",Collections.singletonList("check"),1))));
+        found.addAll(PrivacyScanner.scanSiteVisits(Collections.singletonList(new SiteVisitStore.Visit(29,"site","https://example.com","purpose","email user@example.com",1,0,"planned",1,0))));
+        found.addAll(PrivacyScanner.scanKnowledgeGraph(Collections.singletonList(new KnowledgeGraphStore.Link(30,"source","relation","target","api_key=abcdefghijklmnop",1))));
+        found.addAll(PrivacyScanner.scanApprovals(Collections.singletonList(new ApprovalStore.Request(31,"approval","details 9876543210","pending",1,1))));
+        assertTrue(found.stream().anyMatch(f->"Email Draft".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Finance".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Calendar".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Business Follow-up".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Decision Memory".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Goals".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Workflow".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Travel Plan".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Site Visit".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Knowledge Graph".equals(f.source)));
+        assertTrue(found.stream().anyMatch(f->"Approval".equals(f.source)));
+        for(PrivacyScanner.Finding item:found){
+            assertFalse(item.maskedPreview.contains("user@example.com"));
+            assertFalse(item.maskedPreview.contains("9876543210"));
+            assertFalse(item.maskedPreview.contains("ABCDE1234F"));
+            assertFalse(item.maskedPreview.contains("api_key=abcdefghijklmnop"));
+        }
+    }
+
     @Test public void emptyInputReturnsNoFindings() {
         assertTrue(PrivacyScanner.scan(null,null).isEmpty());
         assertTrue(PrivacyScanner.inspect("नोंद",1,"सामान्य मजकूर").isEmpty());
