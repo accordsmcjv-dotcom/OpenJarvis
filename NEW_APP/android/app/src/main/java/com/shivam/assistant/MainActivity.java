@@ -536,6 +536,133 @@ public final class MainActivity extends Activity {
         root.addView(button("Agent कामे",()->showAgentTasks(agentId)));
     }
 
+    private void showAgentControlCenter(long agentId) {
+        AgentStore.Agent agent=agents.get(agentId);if(agent==null){showAgents();return;}
+        base("Agent नियंत्रण • "+agent.name);
+        root.addView(button("स्वयंचलित वेळापत्रक",()->showAgentSchedules(agentId)));
+        root.addView(button("Learning Log",()->showAgentLearning(agentId)));
+        root.addView(button("Trace History",()->showAgentTraces(agentId)));
+        root.addView(button("Channels / सूचना",()->showAgentChannels(agentId)));
+        root.addView(button("सुरक्षित Tools",()->showAgentTools(agentId)));
+        root.addView(button("Agent कामे व Run History",()->showAgentTasks(agentId)));
+        root.addView(button("Agent सूची",()->showAgents()));
+    }
+
+    private void showAgentSchedules(long agentId) {
+        AgentStore.Agent agent=agents.get(agentId);if(agent==null){showAgents();return;}
+        base("स्वयंचलित वेळापत्रक • "+agent.name);
+        root.addView(text("ठरलेल्या वेळी Gemini काम चालेल. इंटरनेट, Gemini Key आणि Agent सक्रिय असणे आवश्यक. पुनरावृत्ती किमान १५ मिनिटांची.",12,Color.LTGRAY,false));
+        root.addView(button("+ वेळापत्रक तयार करा",()->agentScheduleDialog(agentId)));
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(AgentStore.Schedule item:agents.schedules(agentId)){
+            String date=new SimpleDateFormat("dd-MM-yyyy HH:mm",Locale.getDefault()).format(new Date(item.dueAt));
+            TextView card=text((item.enabled?"सक्रिय":"बंद")+" • "+date+"\n"+item.prompt+"\nपुनरावृत्ती: "+(item.intervalMs==0?"एकदाच":(item.intervalMs/60000)+" मिनिटांनी"),13,Color.WHITE,false);
+            card.setGravity(Gravity.START);card.setPadding(12,10,12,10);card.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,5);list.addView(card,lp);
+            card.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("वेळापत्रक")
+                .setItems(new String[]{item.enabled?"बंद करा":"पुन्हा सुरू करा","हटवा"},(d,w)->{
+                    if(w==0){boolean enabled=!item.enabled;agents.setScheduleEnabled(item.id,enabled);if(enabled)AgentScheduleManager.enqueue(this,item.id,Math.max(item.dueAt,System.currentTimeMillis()+60000));else AgentScheduleManager.cancel(this,item.id);}
+                    else{agents.deleteSchedule(item.id);AgentScheduleManager.cancel(this,item.id);}
+                    showAgentSchedules(agentId);
+                }).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("वेळापत्रक तयार केलेले नाही.",14,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("Agent नियंत्रण",()->showAgentControlCenter(agentId)));
+    }
+
+    private void agentScheduleDialog(long agentId) {
+        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);
+        EditText prompt=editor("वेळ आल्यावर Agent ने कोणते काम करावे?",3);
+        EditText when=editor("वेळ: yyyy-MM-dd HH:mm",1);
+        Spinner repeat=new Spinner(this);repeat.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"एकदाच","दर १५ मिनिटांनी","दर तासाला","दररोज","दर आठवड्याला"}));
+        form.addView(prompt);form.addView(when);form.addView(repeat);
+        new AlertDialog.Builder(this).setTitle("नवीन वेळापत्रक").setView(form).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
+            try{
+                Date due=new SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.getDefault()).parse(when.getText().toString().trim());
+                if(due==null)throw new IllegalArgumentException("तारीख व वेळ योग्य लिहा.");
+                long[] intervals={0,15*60000L,60*60000L,24*60*60000L,7*24*60*60000L};
+                long id=agents.createSchedule(agentId,prompt.getText().toString(),due.getTime(),intervals[repeat.getSelectedItemPosition()]);
+                AgentScheduleManager.enqueue(this,id,due.getTime());showAgentSchedules(agentId);
+            }catch(Exception e){Toast.makeText(this,e.getMessage()==null?"तारीख व वेळ तपासा.":e.getMessage(),Toast.LENGTH_LONG).show();}
+        }).show();
+    }
+
+    private void showAgentLearning(long agentId) {
+        base("Learning Log");
+        root.addView(text("फक्त तुम्ही संमती देऊन जतन केलेली माहिती. गुपिते किंवा संवेदनशील माहिती साठवली जात नाही.",12,Color.LTGRAY,false));
+        root.addView(button("+ स्वतः Learning जोडा",()->{
+            EditText entry=editor("जतन करायची माहिती लिहा…",4);
+            new AlertDialog.Builder(this).setTitle("Learning जतन").setView(entry).setNegativeButton("रद्द",null).setPositiveButton("संमती देऊन जतन",(d,w)->{
+                try{agents.addLearning(agentId,entry.getText().toString(),"manual",true);showAgentLearning(agentId);}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+            }).show();
+        }));
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(AgentStore.Learning item:agents.learning(agentId,100)){
+            TextView card=text(item.content+"\nस्रोत: "+item.source,13,Color.WHITE,false);card.setGravity(Gravity.START);card.setPadding(12,10,12,10);
+            card.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));list.addView(card);
+            card.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("ही Learning नोंद हटवायची?").setNegativeButton("नाही",null).setPositiveButton("हटवा",(d,w)->{agents.deleteLearning(item.id);showAgentLearning(agentId);}).show());
+        }
+        if(list.getChildCount()==0)list.addView(text("Learning Log रिकामी आहे.",14,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("Agent नियंत्रण",()->showAgentControlCenter(agentId)));
+    }
+
+    private void showAgentTraces(long agentId) {
+        base("Trace History");
+        ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(AgentStore.Trace trace:agents.traces(agentId,200)){
+            String when=new SimpleDateFormat("dd-MM-yyyy HH:mm:ss",Locale.getDefault()).format(new Date(trace.createdAt));
+            TextView card=text(trace.event+" • "+when+"\nRun #"+trace.runId+"\n"+trace.detail,13,Color.WHITE,false);
+            card.setGravity(Gravity.START);card.setPadding(12,10,12,10);card.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));list.addView(card);
+        }
+        if(list.getChildCount()==0)list.addView(text("अजून Trace नोंदी नाहीत.",14,Color.LTGRAY,false));
+        scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("Agent नियंत्रण",()->showAgentControlCenter(agentId)));
+    }
+
+    private void showAgentChannels(long agentId) {
+        base("Agent Channels");
+        root.addView(text("स्थानिक चॅनेल चालू/बंद करा. बाह्य SendBlue संदेश पाठवण्याची जोडणी उपलब्ध सर्व्हर API करार नसल्यामुळे सध्या निष्क्रिय आहे.",12,Color.LTGRAY,false));
+        boolean inApp=false,androidNotice=false;
+        for(AgentStore.Channel c:agents.channels(agentId)){if("in_app".equals(c.type))inApp=c.enabled;if("android_notification".equals(c.type))androidNotice=c.enabled;}
+        CheckBox local=new CheckBox(this);local.setText("अॅपमधील Run History");local.setTextColor(Color.WHITE);local.setChecked(inApp);root.addView(local);
+        CheckBox notification=new CheckBox(this);notification.setText("Android सूचना (परवानगी आवश्यक)");notification.setTextColor(Color.WHITE);notification.setChecked(androidNotice);root.addView(notification);
+        root.addView(button("चॅनेल जतन करा",()->{
+            try{agents.setChannel(agentId,"in_app","",local.isChecked());agents.setChannel(agentId,"android_notification","",notification.isChecked());Toast.makeText(this,"Channel सेटिंग्ज जतन झाल्या.",Toast.LENGTH_SHORT).show();}
+            catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+        }));
+        root.addView(text("SendBlue / बाह्य मेसेजिंग: सर्व्हरवरील verify, webhook, send आणि health API चे चालणारे करार मिळाल्यावरच जोडता येईल. बनावट जोडणी दाखवलेली नाही.",12,Color.LTGRAY,false));
+        root.addView(button("Agent नियंत्रण",()->showAgentControlCenter(agentId)));
+    }
+
+    private void showAgentTools(long agentId) {
+        base("सुरक्षित Agent Tools");
+        root.addView(text("फक्त परवानगी दिलेली, वाचनापुरती स्थानिक साधने. ही साधने वापरकर्त्याने Run दाबल्यावरच चालतात; बाह्य API किंवा फोनवरील बदल नाहीत.",12,Color.LTGRAY,false));
+        for(AgentStore.Tool tool:agents.tools()){
+            CheckBox check=new CheckBox(this);check.setText(tool.label+"\n"+tool.description);check.setTextColor(Color.WHITE);check.setChecked(tool.enabled);root.addView(check);
+            check.setOnCheckedChangeListener((button,checked)->{try{agents.setToolEnabled(tool.key,checked);}catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}});
+        }
+        root.addView(button("Agent नियंत्रण",()->showAgentControlCenter(agentId)));
+    }
+
+    private String buildAgentToolContext(String prompt) {
+        StringBuilder out=new StringBuilder("सुरक्षित स्थानिक Tool संदर्भ:\n");
+        for(AgentStore.Tool tool:agents.tools()){
+            if(!tool.enabled)continue;
+            if("clock".equals(tool.key))out.append("- स्थानिक वेळ: ").append(new SimpleDateFormat("dd-MM-yyyy HH:mm",Locale.getDefault()).format(new Date())).append("\n");
+            else if("notes_search".equals(tool.key)){
+                List<NotesStore.Note> found=notes.search(prompt,5);out.append("- जुळलेल्या नोंदी: ");
+                if(found.isEmpty())out.append("काही सापडले नाही.\n");
+                else{out.append("\n");for(NotesStore.Note n:found)out.append("  • ").append(n.title).append(": ").append(n.content.substring(0,Math.min(350,n.content.length()))).append("\n");}
+            }else if("tasks_list".equals(tool.key)){
+                List<TasksStore.Task> found=tasks.list(false,10,"pending");out.append("- प्रलंबित कामे:\n");
+                for(TasksStore.Task t:found)out.append("  • ").append(t.title).append(" (").append(t.priority).append(")\n");
+            }
+        }
+        return out.toString();
+    }
+
     private void showDeepResearch() {
         base("Deep Research • सखोल ऑनलाइन संशोधन");
         TextView privacy=text("हे वैशिष्ट्य Tavily द्वारे इंटरनेटवर शोध घेते. शोध सुरू करण्यापूर्वी प्रत्येक वेळी तुमची संमती घेतली जाईल. API Key सुरक्षित सेटिंग्जमधून HTTPS ने पाठवली जाईल.",13,Color.LTGRAY,false);
