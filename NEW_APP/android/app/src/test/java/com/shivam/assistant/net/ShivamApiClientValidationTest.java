@@ -2,7 +2,10 @@ package com.shivam.assistant.net;
 
 import static org.junit.Assert.*;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
 
+@RunWith(RobolectricTestRunner.class)
 public class ShivamApiClientValidationTest {
     @Test public void acceptsHttpsHostAndNormalizesTrailingSlash() {
         assertEquals("https://api.example.com/v1",ShivamApiClient.validateBaseUrl("https://api.example.com/v1/"));
