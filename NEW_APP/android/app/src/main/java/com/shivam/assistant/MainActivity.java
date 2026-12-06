@@ -30,6 +30,7 @@ import com.shivam.assistant.data.PredictiveIntelligence;
 import com.shivam.assistant.data.LifeContextMatcher;
 import com.shivam.assistant.data.SmartActions;
 import com.shivam.assistant.data.TravelPlanStore;
+import com.shivam.assistant.data.WorkflowStore;
 import com.shivam.assistant.data.ApprovalStore;
 import com.shivam.assistant.data.KnowledgeGraphStore;
 import com.shivam.assistant.data.EmailDraftStore;
@@ -76,6 +77,7 @@ public final class MainActivity extends Activity {
     private ReminderStore reminders;
     private SiteVisitStore siteVisits;
     private TravelPlanStore travelPlans;
+    private WorkflowStore workflows;
     private TasksStore tasks;
     private FinanceStore finance;
     private CalendarStore calendar;
@@ -106,7 +108,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        notes=new NotesStore(this); reminders=new ReminderStore(this); siteVisits=new SiteVisitStore(this); travelPlans=new TravelPlanStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); followUps=new FollowUpStore(this); decisions=new DecisionMemoryStore(this); emailDrafts=new EmailDraftStore(this); approvals=new ApprovalStore(this); knowledgeGraph=new KnowledgeGraphStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this); fileVault=new FileVaultStore(this);
+        notes=new NotesStore(this); reminders=new ReminderStore(this); siteVisits=new SiteVisitStore(this); travelPlans=new TravelPlanStore(this); workflows=new WorkflowStore(this); tasks=new TasksStore(this); finance=new FinanceStore(this); calendar=new CalendarStore(this); goals=new GoalsStore(this); followUps=new FollowUpStore(this); decisions=new DecisionMemoryStore(this); emailDrafts=new EmailDraftStore(this); approvals=new ApprovalStore(this); knowledgeGraph=new KnowledgeGraphStore(this); digitalTwin=new DigitalTwinStore(this); selfLearning=new SelfLearningStore(this); smartRecall=new SmartRecallStore(notes,digitalTwin,selfLearning); agents=new AgentStore(this); credentials=new CredentialStore(this); fileVault=new FileVaultStore(this);
         getWindow().setStatusBarColor(Color.rgb(3,13,28));
         getWindow().setNavigationBarColor(Color.rgb(3,13,28));
         buildHome();
@@ -151,7 +153,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Life Context"))showLifeContext(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Smart Actions"))showSmartActions(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Travel Planner"))showTravelPlanner(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
+            item.setOnClickListener(v->{ LocalEventLog.record(this,"module_opened: "+name); if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Life Context"))showLifeContext(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Email Drafts"))showEmailDrafts(); else if(name.contains("Approval Manager"))showApprovals(ApprovalStore.PENDING); else if(name.contains("Knowledge Graph"))showKnowledgeGraph(""); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else if(name.contains("Time Optimizer"))showTimeOptimizer(); else if(name.contains("Night Review"))showNightReview(); else if(name.contains("Priority Manager"))showPriorityManager(); else if(name.contains("Risk Predictor"))showRiskPredictor(); else if(name.contains("Predictive Intelligence"))showPredictiveIntelligence(); else if(name.contains("Smart Actions"))showSmartActions(); else if(name.contains("Proactive Suggestions"))showProactiveSuggestions(); else if(name.contains("Business Follow-ups"))showFollowUps(); else if(name.contains("Decision Memory"))showDecisions(); else if(name.contains("Attention Filter"))showAttentionFilter(); else if(name.contains("Privacy Scan"))showPrivacyScan(); else if(name.contains("Site Management"))showSiteManagement(); else if(name.contains("Travel Planner"))showTravelPlanner(); else if(name.contains("Workflow Automation"))showWorkflowAutomation(); else if(name.contains("फोनवरील कामे"))showPhoneApps(); else if(name.contains("Wake Word"))showWakeWordStatus(); else if(name.contains("Government Schemes"))showGovernmentSchemes(); else if(name.contains("Smart Calculator"))showSmartCalculator(); else if(name.contains("Smart Converter"))showSmartConverter(); else if(name.contains("Logs"))showLocalLogs(); else if(name.contains("Self Health"))showDiagnostics(); else if(name.contains("File Manager"))showFileManager(); else if(name.contains("Swapnil J"))showSwapnilVoice(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -267,7 +269,7 @@ public final class MainActivity extends Activity {
     }
 
     private List<SQLiteOpenHelper> backupStores(){
-        return Arrays.asList(notes,reminders,tasks,finance,calendar,goals,followUps,decisions,emailDrafts,approvals,knowledgeGraph,digitalTwin,selfLearning,agents,travelPlans);
+        return Arrays.asList(notes,reminders,tasks,finance,calendar,goals,followUps,decisions,emailDrafts,approvals,knowledgeGraph,digitalTwin,selfLearning,agents,travelPlans,workflows);
     }
     private void backupPasswordDialog(boolean restore){
         EditText password=editor("किमान ८ अक्षरांचा पासवर्ड",1);
@@ -1531,6 +1533,43 @@ public final class MainActivity extends Activity {
         if(list.getChildCount()==0)list.addView(text("अजून प्रवास जतन केलेला नाही.",13,Color.LTGRAY,false));
         sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+
+    private void showWorkflowAutomation(){
+        base("Smart Workflow • कामांचे टप्पे");
+        root.addView(text("तयार नमुन्यांमधून किंवा स्वतःच्या यादीतून Workflow तयार करा. टप्पे पूर्ण/अपूर्ण करता येतात. हे स्थानिक Checklist आहे; कोणतीही पार्श्वभूमीतील कृती किंवा स्वयंचलित trigger चालत नाही.",12,Color.LTGRAY,false));
+        Spinner template=new Spinner(this);String[] labels={"साइट भेट","क्लायंट पाठपुरावा","दैनंदिन दिनक्रम","स्वतःचा Workflow"};template.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,labels));
+        EditText customTitle=editor("स्वतःच्या Workflow चे नाव",1),customSteps=editor("प्रत्येक टप्पा नवीन ओळीत",4);
+        root.addView(template);root.addView(customTitle);root.addView(customSteps);
+        template.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(android.widget.AdapterView<?> p,android.view.View v,int pos,long id){boolean custom=pos==3;customTitle.setVisibility(custom?android.view.View.VISIBLE:android.view.View.GONE);customSteps.setVisibility(custom?android.view.View.VISIBLE:android.view.View.GONE);}
+            public void onNothingSelected(android.widget.AdapterView<?> p){}
+        });
+        root.addView(button("＋ Workflow तयार करा",()->{
+            try{
+                int selected=template.getSelectedItemPosition();String title,templateId;ArrayList<String> steps=new ArrayList<>();
+                if(selected==0){title="Site Visit";templateId="site_visit";steps.addAll(Arrays.asList("साइटवर पोहोचणे","कामाची सद्यस्थिती तपासणे","निरीक्षण आणि मोजमाप नोंदवणे","फोटो आणि आवश्यक नोंदी घेणे","पुढील काम निश्चित करणे"));}
+                else if(selected==1){title="Client Follow-up";templateId="client_followup";steps.addAll(Arrays.asList("क्लायंटशी संपर्क साधणे","चर्चेतील मुद्दे नोंदवणे","आवश्यक माहिती किंवा कागदपत्रे पाठवणे","पुढील Follow-up तारीख ठरवणे"));}
+                else if(selected==2){title="Daily Routine";templateId="daily_routine";steps.addAll(Arrays.asList("आजच्या कामांचे नियोजन","महत्त्वाची कामे पूर्ण करणे","प्रलंबित कामांचा आढावा","उद्याच्या कामांची तयारी"));}
+                else{title=customTitle.getText().toString();templateId="custom";for(String line:customSteps.getText().toString().split("\\r?\\n"))if(!line.trim().isEmpty())steps.add(line.trim());}
+                workflows.create(title,templateId,steps);Toast.makeText(this,"Workflow तयार झाला.",Toast.LENGTH_SHORT).show();showWorkflowAutomation();
+            }catch(Exception e){Toast.makeText(this,"Workflow तयार झाला नाही: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+        }));
+        root.addView(text("माझे Workflows",14,Color.rgb(93,220,255),true));
+        ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
+        for(WorkflowStore.Workflow w:workflows.list(200)){
+            LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(12,10,12,10);card.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+            int done=0;for(WorkflowStore.Step step:w.steps)if(step.done)done++;
+            TextView heading=text(w.title+" • "+done+"/"+w.steps.size()+" टप्पे पूर्ण",14,Color.WHITE,true);card.addView(heading);
+            for(WorkflowStore.Step step:w.steps){
+                CheckBox check=new CheckBox(this);check.setText(step.title);check.setTextColor(Color.WHITE);check.setButtonTintList(android.content.res.ColorStateList.valueOf(Color.rgb(93,220,255)));check.setChecked(step.done);
+                check.setOnCheckedChangeListener((b,checked)->{workflows.setStepDone(w.id,step.id,checked);showWorkflowAutomation();});card.addView(check);
+            }
+            card.addView(button("Workflow हटवा",()->new AlertDialog.Builder(this).setMessage("हा Workflow हटवायचा?").setNegativeButton("नाही",null).setPositiveButton("हो",(d,x)->{workflows.delete(w.id);showWorkflowAutomation();}).show()));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,4,0,4);list.addView(card,lp);
+        }
+        if(list.getChildCount()==0)list.addView(text("अजून Workflow नाही. वरून नमुना निवडा.",13,Color.LTGRAY,false));
+        sc.addView(list);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
 
     private void showSiteManagement(){showSiteManagementFiltered("planned");}
