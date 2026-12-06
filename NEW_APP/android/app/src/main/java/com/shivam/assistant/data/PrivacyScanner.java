@@ -20,9 +20,15 @@ public final class PrivacyScanner {
     }
     private PrivacyScanner(){}
     public static List<Finding> scan(List<NotesStore.Note> notes,List<TasksStore.Task> tasks){
+        return scan(notes,tasks,null,null);
+    }
+    public static List<Finding> scan(List<NotesStore.Note> notes,List<TasksStore.Task> tasks,
+                                     List<DigitalTwinStore.Entry> twin,List<SelfLearningStore.Entry> learning){
         ArrayList<Finding> out=new ArrayList<>();
-        if(notes!=null)for(NotesStore.Note n:notes){add(out,"नोंद",n.id,n.title+" "+n.content);}
-        if(tasks!=null)for(TasksStore.Task t:tasks){add(out,"काम",t.id,t.title+" "+t.details+" "+t.nextStep);}
+        if(notes!=null)for(NotesStore.Note n:notes)add(out,"नोंद",n.id,n.title+" "+n.content);
+        if(tasks!=null)for(TasksStore.Task t:tasks)add(out,"काम",t.id,t.title+" "+t.details+" "+t.nextStep);
+        if(twin!=null)for(DigitalTwinStore.Entry e:twin)add(out,"Digital Twin",e.id,e.category+" "+e.title+" "+e.details);
+        if(learning!=null)for(SelfLearningStore.Entry e:learning)add(out,"Self Learning",e.id,e.category+" "+e.title+" "+e.value);
         return out;
     }
     public static List<Finding> inspect(String source,long id,String text){
