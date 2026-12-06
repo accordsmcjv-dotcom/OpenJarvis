@@ -193,6 +193,27 @@ public final class MainActivity extends Activity {
         }).show();
     }
 
+    private void digitalTwinDialog(Long id,String oldCategory,String oldTitle,String oldDetails) {
+        LinearLayout form=new LinearLayout(this);
+        form.setPadding(20,4,20,4);
+        form.setOrientation(LinearLayout.VERTICAL);
+        EditText category=editor("विभाग (उदा. वैयक्तिक, काम, आवड)",1);
+        EditText title=editor("माहितीचे शीर्षक",1);
+        EditText details=editor("तपशील",4);
+        if(oldCategory!=null)category.setText(oldCategory);
+        if(oldTitle!=null)title.setText(oldTitle);
+        if(oldDetails!=null)details.setText(oldDetails);
+        form.addView(category);form.addView(title);form.addView(details);
+        new AlertDialog.Builder(this).setTitle(id==null?"Digital Twin माहिती जोडा":"Digital Twin माहिती बदला")
+            .setView(form).setNegativeButton("रद्द",null).setPositiveButton("जतन",(d,w)->{
+                try {
+                    if(id==null)digitalTwin.add(category.getText().toString(),title.getText().toString(),details.getText().toString());
+                    else digitalTwin.update(id,category.getText().toString(),title.getText().toString(),details.getText().toString());
+                    showDigitalTwin();
+                } catch(Exception e){Toast.makeText(this,e.getMessage(),Toast.LENGTH_LONG).show();}
+            }).show();
+    }
+
     private void showDigitalTwin() {
         base("Digital Twin • वैयक्तिक माहिती");
         TextView privacy=text("प्रोफाइल माहिती या फोनमध्ये ऑफलाइन साठवली जाते. Self Learning स्वतंत्रपणे, तुमच्या स्पष्ट संमतीनंतरच सुरू होते.",13,Color.LTGRAY,false);
