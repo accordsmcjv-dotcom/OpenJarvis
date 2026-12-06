@@ -30,15 +30,21 @@ public final class SmartRecallStore {
             if(score>0){out.add(new Match("नोंद","notes",n.title,n.content,score));if(++noteCount>=10)break;}
         }
         int twinCount=0;for(DigitalTwinStore.Entry e:twin.list(300)){if(twinCount>=10)break;
-            int score=score(q,e.category+" "+e.title,e.details);
+            int score=score(q,e.category+" "+e.title,e.details)+categoryWeight(e.category);
             if(score>0){out.add(new Match("Digital Twin",e.category,e.title,e.details,score));twinCount++;}
         }
         int learningCount=0;if(learning.isEnabled())for(SelfLearningStore.Entry e:learning.list(200)){if(learningCount>=10)break;
-            int score=score(q,e.category+" "+e.title,e.value);
+            int score=score(q,e.category+" "+e.title,e.value)+categoryWeight(e.category);
             if(score>0){out.add(new Match("Self Learning",e.category,e.title,e.value,score));learningCount++;}
         }
         Collections.sort(out,Comparator.comparingInt((Match m)->m.score).reversed());
         return new ArrayList<>(out.subList(0,Math.min(Math.max(1,Math.min(30,limit)),out.size())));
+    }
+    private static int categoryWeight(String category){
+        if("preference".equals(category))return 4;
+        if("project".equals(category)||"routine".equals(category)||"workflow".equals(category))return 3;
+        if("personal_context".equals(category))return 2;
+        return 1;
     }
     private static int score(String q,String title,String body){
         String t=title==null?"":title.toLowerCase(Locale.ROOT), b=body==null?"":body.toLowerCase(Locale.ROOT);
