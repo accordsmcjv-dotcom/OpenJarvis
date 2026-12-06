@@ -41,7 +41,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Digital Twin local parity layer: profile CRUD, explicit-consent Self Learning, enable/disable with clear, allowed categories, sensitive-data rejection, 200-entry cap, category counts
 - [x] Smart Recall local search: notes + Digital Twin profile + consented learning, relevance ordering and per-source limits
 - [x] Digital Twin / Smart Recall JVM automated tests: 10 tests passed (5 ranking + 5 Robolectric database integration tests)\n- [ ] Digital Twin / Smart Recall real-device end-to-end verification
-- [~] Work Organizer: offline SQLite task CRUD, category, manual priority, due date, next step, pending/completed/all filters, overdue/due-soon labels, priority/date sorting, and v1-to-v2 additive migration implemented; Robolectric tests added but not yet executed.
+- [x] Work Organizer: offline SQLite task CRUD, category, manual priority, due date, next step, pending/completed/all filters, overdue/due-soon labels, priority/date sorting, and v1-to-v2 additive migration; 4 Robolectric test methods pass and Java compilation passes in latest GitHub validation.\n- [ ] Work Organizer real-device end-to-end verification (pending APK permission and phone test).
 - [ ] Deep Research, web search, citations and research timeline
 - [ ] Agents, data sources/connectors, authentication and provider settings
 - [ ] Site management and site reminders
@@ -81,4 +81,4 @@ The previous frontend inventory identifies these screen-level modules:
 - UI now supports task title/details, category, priority, optional due date, next step, complete/reopen/delete, and pending/completed/all filters.
 - Lists are ordered by priority then due date; overdue and due-within-24-hours labels are informational only.
 - Robolectric tests added for CRUD, completion/reopen, sorting, filters, validation, and v1 database migration.
-- **Not yet verified:** test execution and Java/Gradle compile. No APK was built or dispatched. Real-device testing remains pending.
+- Latest-source GitHub Actions run `47603051077` completed successfully: `compileDebugJavaWithJavac` and `testDebugUnitTest` both passed. The four test methods cover CRUD/status transitions, priority/date sorting and filters, validation, and v1-to-v2 migration.\n- No APK was built. Real-device testing remains pending and is tracked separately.
