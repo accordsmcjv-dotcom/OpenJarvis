@@ -238,13 +238,14 @@ public final class MainActivity extends Activity {
 
     private void showPrivacyScan() {
         base("Privacy Scan • खाजगी माहिती तपासणी");
-        root.addView(text("ही तपासणी SHIVAM च्या स्थानिक Notes, Tasks, Digital Twin आणि संमती दिलेल्या Self Learning मधील मजकूर तपासते. बंद असलेले Self Learning वाचले जात नाही. कोणतीही माहिती इंटरनेटवर पाठवली जात नाही.",13,Color.LTGRAY,false));
-        List<PrivacyScanner.Finding> findings=PrivacyScanner.scan(notes.search("",500),tasks.list(true,500),digitalTwin.list(500),selfLearning.isEnabled()?selfLearning.list(200):java.util.Collections.emptyList());
+        root.addView(text("ही तपासणी Notes, Tasks, Digital Twin, संमती दिलेले Self Learning आणि Agent सूचना, संवाद, कामे, Run History, Learning Log व Trace History तपासते. बंद असलेले Self Learning वाचले जात नाही. माहिती इंटरनेटवर पाठवली जात नाही.",13,Color.LTGRAY,false));
+        List<PrivacyScanner.Finding> findings=new ArrayList<>(PrivacyScanner.scan(notes.search("",500),tasks.list(true,500),digitalTwin.list(500),selfLearning.isEnabled()?selfLearning.list(200):java.util.Collections.emptyList()));
+        findings.addAll(PrivacyScanner.scanAgents(agents));
         int emails=0,phones=0,ids=0,secrets=0;
         for(PrivacyScanner.Finding f:findings){
             if("ईमेल".equals(f.kind))emails++; else if("फोन क्रमांक".equals(f.kind))phones++; else if("ओळख क्रमांक".equals(f.kind))ids++; else secrets++;
         }
-        root.addView(text("तपासले: "+notes.search("",500).size()+" नोंदी आणि "+tasks.list(true,500).size()+" कामे\nआढळले: "+findings.size()+" संभाव्य संवेदनशील नोंदी",15,Color.WHITE,true));
+        root.addView(text("तपासले: स्थानिक नोंदी, कामे आणि Agent डेटा\\nआढळले: "+findings.size()+" संभाव्य संवेदनशील नोंदी",15,Color.WHITE,true));
         root.addView(text("ईमेल: "+emails+"   फोन: "+phones+"\nओळख क्रमांक: "+ids+"   संभाव्य API/गुप्त कळ: "+secrets,13,Color.rgb(125,231,255),false));
         ScrollView scroll=new ScrollView(this); LinearLayout list=new LinearLayout(this); list.setOrientation(LinearLayout.VERTICAL);
         for(PrivacyScanner.Finding f:findings){
