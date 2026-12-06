@@ -293,3 +293,11 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a Marathi module screen. Users can create a request in Approval Manager; this only records the request and does not execute it.
 - [x] Added JVM tests for next-step text, completed/closed filtering and the 12-item cap.
 - [ ] Latest-source GitHub Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
+
+
+## Predictive Intelligence — local time-window signals (2026-12-06)
+- [x] Recreated the legacy route's core behavior: list incomplete tasks and reminders whose due time is within the next 72 hours (including overdue reminders).
+- [x] Added a dedicated Marathi module screen with local timestamp context and manual refresh.
+- [x] Added JVM tests for pending/completed filtering, 72-hour boundary behavior and the 20-result cap.
+- [x] Read-only and offline; no automatic actions or external data transmission.
+- [ ] Latest-source GitHub Java compilation/JVM tests and real-device UI verification pending. No APK assembled.
