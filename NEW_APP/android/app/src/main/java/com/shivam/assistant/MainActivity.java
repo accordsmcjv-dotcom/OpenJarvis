@@ -59,7 +59,7 @@ public final class MainActivity extends Activity {
     private final String[] modules = {
         "संवाद व Gemini","SHIVAM Wake Word","Swapnil J आवाज","स्मरणशक्ती व नोंदी",
         "आठवणी व नियोजन","Digital Twin","Smart Recall","Work Organizer","Deep Research","फोनवरील कामे",
-        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय",
+        "हवामान व उपकरण माहिती","सेटिंग्ज व सुरक्षितता","Agents व Data Sources","Finance / आर्थिक नोंदी","Calendar / कार्यक्रम","Quick Capture / झटपट नोंद","Missions & Goals / ध्येय","Daily Briefing / आजचा आढावा",
         "Site Management","Government Schemes","Smart Calculator","Smart Converter",
         "Photo Editor","File Manager व Backup","Business व Travel Planner",
         "Workflow Automation","Logs व Diagnostics","Self Health व Daily Briefing"
@@ -98,7 +98,7 @@ public final class MainActivity extends Activity {
             new LinearLayout.LayoutParams(-1,66));
         root.addView(button("SHIVAM शी संवाद",()->showChat()),new LinearLayout.LayoutParams(-1,52));
         root.addView(button("सर्व सुविधा",()->showModules()),new LinearLayout.LayoutParams(-1,52));
-        root.addView(button("झटपट नोंद",()->showQuickCapture()),new LinearLayout.LayoutParams(-1,48));\n        root.addView(button("नोंदी उघडा",()->showNotes()),new LinearLayout.LayoutParams(-1,48));
+        root.addView(button("आजचा आढावा",()->showDailyBriefing()),new LinearLayout.LayoutParams(-1,48));\n        root.addView(button("झटपट नोंद",()->showQuickCapture()),new LinearLayout.LayoutParams(-1,48));\n        root.addView(button("नोंदी उघडा",()->showNotes()),new LinearLayout.LayoutParams(-1,48));
         root.addView(button("आठवणी उघडा",()->showReminders()),new LinearLayout.LayoutParams(-1,48));
         root.addView(button("खाजगी API सेटिंग्ज",()->showSettings()),new LinearLayout.LayoutParams(-1,48));
     }
@@ -109,7 +109,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else if(name.contains("Work Organizer")||name.contains("नियोजन"))showTasks(); else if(name.contains("Digital Twin"))showDigitalTwin(); else if(name.contains("Smart Recall"))showSmartRecall(); else if(name.contains("Deep Research"))showDeepResearch(); else if(name.contains("Agents"))showAgents(); else if(name.contains("Finance"))showFinance(); else if(name.contains("Calendar"))showCalendar(); else if(name.contains("Quick Capture"))showQuickCapture(); else if(name.contains("Missions"))showGoals(); else if(name.contains("Daily Briefing"))showDailyBriefing(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -802,7 +802,25 @@ public final class MainActivity extends Activity {
 
 
 
-    private void showGoals(){
+
+    private void showDailyBriefing(){
+        base("Daily Briefing • आजचा आढावा");
+        String today=new SimpleDateFormat("EEEE, dd MMMM yyyy",new Locale("mr","IN")).format(new Date());
+        root.addView(text(today,16,Color.rgb(93,220,255),true));
+        long now=System.currentTimeMillis(),dayEnd=now+86400000L;
+        int tasksDue=0;StringBuilder out=new StringBuilder("कामे • पुढील कृती\\n");
+        for(TasksStore.Task t:tasks.list(true,300,"pending")){if(t.dueAt>0&&t.dueAt<=dayEnd){tasksDue++;out.append("• ").append(t.title).append(t.dueAt<now?" (मुदत संपली)":" (आज)").append("\\n");}}
+        if(tasksDue==0)out.append("आज अंतिम तारीख असलेली बाकी कामे नाहीत.\\n");
+        out.append("\\nआठवणी • पुढील २४ तास\\n");int remindersCount=0;
+        for(ReminderStore.Reminder r:reminders.upcoming(now,100)){if(r.dueAt<=dayEnd){remindersCount++;out.append("• ").append(r.title).append(" — ").append(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(r.dueAt))).append("\\n");}}
+        if(remindersCount==0)out.append("आजच्या आठवणी नाहीत.\\n");
+        out.append("\\nकार्यक्रम • पुढील २४ तास\\n");int eventCount=0;
+        for(CalendarStore.Event e:calendar.list(now,dayEnd,100)){eventCount++;out.append("• ").append(e.title).append(" — ").append(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(e.startAt))).append("\\n");}
+        if(eventCount==0)out.append("आजचे कार्यक्रम नाहीत.\\n");
+        TextView summary=text(out.toString(),14,Color.WHITE,false);summary.setGravity(Gravity.START);summary.setPadding(16,14,16,14);summary.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(summary,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(button("कामे उघडा",()->showTasks()));root.addView(button("आठवणी उघडा",()->showReminders()));root.addView(button("दिनदर्शिका उघडा",()->showCalendar()));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+\n    private void showGoals(){
         base("Missions & Goals • ध्येय");
         root.addView(button("+ नवीन ध्येय",()->goalDialog()));
         ScrollView sc=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
