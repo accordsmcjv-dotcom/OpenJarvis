@@ -158,4 +158,22 @@ Parity gap / planned scope before marking complete:
 - Added additive SQLite migration from v1; old task title/details/completion/timestamps remain intact and new fields receive defaults.
 - Updated task UI for create/edit, complete/reopen, delete, pending/completed/all filters, priority + due-date ordering, overdue and due-within-24-hours labels.
 - Added Robolectric test source covering CRUD, status transitions, filtering, priority/date ordering, input validation, and v1-to-v2 migration.
-- Tests have been authored but have **not** been run in this environment. Compile status is also unverified. No APK has been built.
+- Latest-source GitHub Actions validation run `47603051077` completed successfully: Java compilation and `testDebugUnitTest` passed, including the four Work Organizer Robolectric test methods. No APK has been built. Real-device verification remains pending.
+
+
+## Deep Research — next feature audit (2026-12-06)
+Legacy `POST /v1/deep-research` behavior inspected in `api_server.py`:
+- Requires explicit `confirmed: true` consent before any online search.
+- Accepts a query of 3–500 characters; rejects empty/oversized requests and request bodies above 8 KB.
+- Uses the stored Tavily web-search credential; missing credential is returned as a clear settings error. The secret is not expected in request content.
+- Calls Tavily with basic search and up to 8 results, with an answer summary.
+- Returns query, summary, findings/sources (title, content summary, URL), UTC generation time, and a note asking users to verify important findings in original sources.
+- Maps invalid input/configuration to a client error, upstream HTTP failures to 502, and unexpected errors to a generic 500 response without exposing internals.
+
+New-app implementation scope to build next:
+- A dedicated Deep Research screen with explicit online-consent action, query validation, progress/error states, summary and source cards with open-source links.
+- Use the app's secure credential settings for Tavily; never hardcode or log the key.
+- Keep search optional and online-only; do not silently run it from chat or while idle.
+- Add testable request/response parsing and validation; verify URL schemes before opening sources.
+- Inspect whether the new app already has a reusable HTTPS client/credential API before adding a new network stack.
+- No external search call can be validated without the user's private Tavily key; mock/unit tests should cover that path.
