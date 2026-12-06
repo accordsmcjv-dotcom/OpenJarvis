@@ -150,3 +150,12 @@ The previous frontend inventory identifies these screen-level modules:
 - Result set is capped at 100 findings; this is a heuristic scan and can produce false positives or miss formats it does not recognize.
 - Added four JVM unit tests for detection, masking, local-source scope and empty input.
 - Source compilation/unit test validation is running; no APK built and no phone test performed.
+
+
+## File Manager implementation (2026-12-06)
+- [x] Added a private file-reference index using app-private preferences; it stores selected SAF content URIs, not copies of the user's files.
+- [x] Added Android system document picker integration, persisted read permission, file name/MIME/size metadata, open action, and remove-from-index action.
+- [x] Removing an entry releases SHIVAM's URI permission but does not delete the original file.
+- [x] Added four Robolectric tests for add/list, duplicate prevention, isolated removal, blank-input validation and clear.
+- [ ] Backup/restore of SHIVAM data is a separate next step; not implemented by this file index.
+- [ ] Real-device SAF permission persistence and file-opening verification pending.
