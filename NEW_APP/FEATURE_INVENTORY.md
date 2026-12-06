@@ -376,7 +376,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Badnera, Maharashtra is the default city; Shrirampur, Maharashtra is selectable.
 - [x] Shows temperature, feels-like temperature, humidity, precipitation, wind and Marathi weather description.
 - [x] Network calls run off the UI thread; added weather-code translation tests.
-- [ ] Latest-source Java compilation/JVM tests and real-device network verification pending. No APK assembled.
+- [x] Weather-code JVM tests passed in run `47674544550`; integrated UI Java compilation/JVM tests passed in run `47674616812`. [ ] Real-device network verification pending. No APK assembled.
 - [ ] This is current conditions only; hourly/daily forecast, alerts and offline caching are not yet included.
 
 
@@ -384,20 +384,20 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added a Marathi Train Live Data screen with Spot Your Train, Live Station, Train Schedule and Trains Between Stations entry points.
 - [x] Added official NTES website and CRIS NTES Android app links plus a user-tap 139 dialer action.
 - [x] No train status or platform data is fabricated or scraped; live details are shown by the official NTES service.
-- [ ] Direct in-app live-data API integration remains pending; device handoff verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in run `47674664196`. [ ] Direct in-app live-data API integration and device handoff verification remain pending. No APK assembled.
 
 
 ## Cost Comparison — local expense category analysis (2026-12-06)
 - [x] Added category aggregation from locally saved Finance expenses, sorted highest spending first.
 - [x] Added Marathi comparison screen with totals, record counts and manual refresh.
 - [x] Excludes income and does not connect to bank accounts; added Robolectric aggregation test.
-- [ ] Latest-source Java compilation/JVM tests and device UI verification pending. No APK assembled.
+- [x] Category aggregation tests passed in run `47674697510`; integrated screen Java compilation/JVM tests passed in run `47674712167`. [ ] Device UI verification pending. No APK assembled.
 
 
 ## Expanded device telemetry (2026-12-06)
 - [x] Self Health diagnostics now reports current time, network transport, ringer mode, wired/Bluetooth/USB headset presence, screen interactive state, keyguard lock state, Android thermal status (API 29+) and DND policy access.
 - [x] All readings are local Android system APIs; no additional broad device permission or network upload was added.
-- [ ] Latest-source Java compilation and physical-device verification pending. No APK assembled.
+- [x] Java compilation and JVM tests passed in run `47674759654`. [ ] Physical-device verification pending. No APK assembled.
 
 
 ## Memory Conflict Scan — local potential-duplicate review (2026-12-06)
