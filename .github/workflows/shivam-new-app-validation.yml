@@ -1,0 +1,32 @@
+name: SHIVAM Source Validation (No APK)
+on:
+  push:
+    branches:
+      - shivam-new-independent-app
+    paths:
+      - 'NEW_APP/android/**'
+      - '.github/workflows/shivam-new-app-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Compile Java sources (does not assemble APK)
+        working-directory: NEW_APP/android
+        run: gradle --no-daemon :app:compileDebugJavaWithJavac
+      - name: Run JVM unit tests (does not assemble APK)
+        working-directory: NEW_APP/android
+        run: gradle --no-daemon :app:testDebugUnitTest
