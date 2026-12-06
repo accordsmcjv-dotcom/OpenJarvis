@@ -154,3 +154,30 @@ These five features are no longer missing at the code level. Real-device verific
 - Photo Editor now has local image selection, global brightness/contrast/saturation, rotation, flip, optional text overlay and export to a new JPEG. It does not regenerate or retouch faces and never overwrites the source image. Source validation is pending; advanced crop/layers/selective edits remain gaps.
 
 The basic local implementations are no longer absent, but the listed advanced/provider/device capabilities remain open and must not be represented as full parity.
+
+
+## Additional parity work — 2026-12-06
+
+- Document Studio: local TXT/CSV import and PDF/TXT/CSV export added. Source validation passed in run 47673911249. DOCX/XLSX and AI summarization remain open.
+- Memory Dashboard: bounded counts across local stores added; source validation passed in run 47674410659. This is not the legacy global vector-memory index or full conversation history.
+- Weather: Open-Meteo current conditions screen added with Badnera default and Shrirampur option; current weather code tests passed in run 47674544550. Integrated UI compile/device validation pending; forecast and alert parity remain open.
+- Train Live Data: official NTES handoff added for Spot Your Train, Live Station, Train Schedule and station-pair enquiries. Official CRIS/Indian Railways pages provide near-real-time train status and station display information; SHIVAM does not scrape or fabricate this data. Direct in-app NTES API integration remains open.
+- Cost Comparison: local Finance expenses grouped by category and sorted by amount; tests and integrated screen validation pending.
+- Device telemetry: added network, ringer, headset, screen/lock, thermal and DND state to local diagnostics; latest-source validation pending.
+
+## Still genuinely open or requiring provider/device work
+
+- New offline SHIVAM wake-word model, capture loop, microphone foreground service, lock-screen behavior and phone testing.
+- Full Marathi voice input/transcription and complete conversation streaming lifecycle.
+- Direct in-app live train status/platform/schedule API; current NTES handoff opens the official service.
+- Gmail, Google Drive, Google Calendar and Slack OAuth/API connectors, including account consent and sync.
+- SendBlue account verification, webhooks, health and channel delivery.
+- Full legacy file ingestion/indexing, PDF/DOCX/XLSX extraction and AI document summarization.
+- Full photo editor crop, layers and selective editing.
+- Global legacy conversation-history indexing, vector memory index, memory conflict detection and backend memory stats/configuration.
+- Background workflow triggers and timed external actions.
+- Full energy telemetry/usage reporting, server model token/energy stats and trace dashboard parity.
+- Local model catalogue, download/preload/delete and inference-source management; not yet supported by this app's runtime.
+- Real-device verification of all Android permissions, services, imports/exports, external handoffs and screen states.
+
+These remain explicit gaps; the current local equivalents must not be described as complete legacy parity.
