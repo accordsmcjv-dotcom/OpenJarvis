@@ -1,0 +1,54 @@
+package com.shivam.assistant.data;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+/** Local Smart Recall over notes, the Digital Twin profile and consented learning entries. */
+public final class SmartRecallStore {
+    public static final class Match {
+        public final String source,category,title,body;
+        public final int score;
+        Match(String source,String category,String title,String body,int score){
+            this.source=source;this.category=category;this.title=title;this.body=body;this.score=score;
+        }
+    }
+    private final NotesStore notes;
+    private final DigitalTwinStore twin;
+    private final SelfLearningStore learning;
+    public SmartRecallStore(NotesStore notes,DigitalTwinStore twin,SelfLearningStore learning){
+        this.notes=notes;this.twin=twin;this.learning=learning;
+    }
+    public List<Match> search(String query,int limit){
+        if(query==null||query.trim().length()<2)throw new IllegalArgumentException("किमान २ अक्षरांचा शोध द्या.");
+        String q=query.trim().toLowerCase(Locale.ROOT);
+        ArrayList<Match> out=new ArrayList<>();
+        for(NotesStore.Note n:notes.search(query,100)){
+            int score=score(q,n.title,n.content);
+            out.add(new Match("नोंद","notes",n.title,n.content,score));
+        }
+        for(DigitalTwinStore.Entry e:twin.list(300)){
+            int score=score(q,e.category+" "+e.title,e.details);
+            if(score>0)out.add(new Match("Digital Twin",e.category,e.title,e.details,score));
+        }
+        if(learning.isEnabled())for(SelfLearningStore.Entry e:learning.list(200)){
+            int score=score(q,e.category+" "+e.title,e.value);
+            if(score>0)out.add(new Match("Self Learning",e.category,e.title,e.value,score));
+        }
+        Collections.sort(out,Comparator.comparingInt((Match m)->m.score).reversed());
+        return new ArrayList<>(out.subList(0,Math.min(Math.max(1,limit),out.size())));
+    }
+    private static int score(String q,String title,String body){
+        String t=title==null?"":title.toLowerCase(Locale.ROOT), b=body==null?"":body.toLowerCase(Locale.ROOT);
+        if(!t.contains(q)&&!b.contains(q))return 0;
+        int score=t.equals(q)?100:t.contains(q)?60:0;
+        if(b.contains(q))score+=20;
+        for(String token:q.split("\\s+"))if(token.length()>1){
+            if(t.contains(token))score+=8;
+            if(b.contains(token))score+=2;
+        }
+        return score;
+    }
+}
