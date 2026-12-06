@@ -2,7 +2,10 @@ package com.shivam.assistant.net;
 
 import static org.junit.Assert.*;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
 
+@RunWith(RobolectricTestRunner.class)
 public class ElevenLabsSpeechClientTest {
     @Test public void usesConfiguredSwapnilJMarathiVoice() {
         assertEquals("sY45IbgHsqwL3lqU9fLk",ElevenLabsSpeechClient.VOICE_ID);
