@@ -25,7 +25,7 @@ public final class SmartRecallStore {
         if(query==null||query.trim().length()<2||query.trim().length()>100)throw new IllegalArgumentException("शोध २ ते १०० अक्षरांचा असावा.");
         String clean=query.trim();String q=clean.toLowerCase(Locale.ROOT);
         ArrayList<Match> out=new ArrayList<>();
-        int noteCount=0;for(NotesStore.Note n:notes.search(clean,100)){
+        int noteCount=0;for(NotesStore.Note n:notes.search("",500)){
             int score=score(q,n.title,n.content);
             if(score>0){out.add(new Match("नोंद","notes",n.title,n.content,score));if(++noteCount>=10)break;}
         }
@@ -42,13 +42,13 @@ public final class SmartRecallStore {
     }
     private static int score(String q,String title,String body){
         String t=title==null?"":title.toLowerCase(Locale.ROOT), b=body==null?"":body.toLowerCase(Locale.ROOT);
-        if(!t.contains(q)&&!b.contains(q))return 0;
-        int score=t.equals(q)?100:t.contains(q)?60:0;
-        if(b.contains(q))score+=20;
+        int score=t.equals(q)?120:t.contains(q)?80:0;
+        if(b.contains(q))score+=30;
+        boolean matched=t.contains(q)||b.contains(q);
         for(String token:q.split("\\s+"))if(token.length()>1){
-            if(t.contains(token))score+=8;
-            if(b.contains(token))score+=2;
+            if(t.contains(token)){score+=12;matched=true;}
+            if(b.contains(token)){score+=3;matched=true;}
         }
-        return score;
+        return matched?score:0;
     }
 }
