@@ -19,6 +19,7 @@ public final class DeepResearchClient {
             throw new IllegalArgumentException("संशोधनाचा विषय ३ ते ५०० अक्षरांचा असावा.");
     }
     public void research(String tavilyKey,String query,Callback callback) {
+        if(callback==null)return;
         try {
             validate(tavilyKey,query);
         } catch(IllegalArgumentException invalid) {
