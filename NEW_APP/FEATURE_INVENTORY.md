@@ -406,3 +406,10 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Clearly labels matches as potential conflicts, not semantic proof; added JVM tests for normalization, limits and empty input.
 - [ ] Latest-source Java compilation/JVM tests and physical-device verification pending. No APK assembled.
 - [ ] Does not yet compare global chat history, vector-index entries or external connectors.
+
+
+## Cloud Status — local key status and opt-in Gemini check (2026-12-06)
+- [x] Added a Marathi Cloud Status screen for validated internet and whether Gemini, Tavily and ElevenLabs keys are saved (never reveals key values).
+- [x] Added an explicit user-tap Gemini API test using a minimal prompt; no background API request.
+- [ ] Latest-source Java compilation/JVM tests and real-device API verification pending. No APK assembled.
+- [ ] This does not test Tavily/ElevenLabs endpoints or any separate cloud server until their dedicated checks are added.
