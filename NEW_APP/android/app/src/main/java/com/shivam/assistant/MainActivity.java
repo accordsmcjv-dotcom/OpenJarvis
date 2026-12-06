@@ -17,6 +17,7 @@ import com.shivam.assistant.data.NotesStore;
 import com.shivam.assistant.data.ReminderStore;
 import com.shivam.assistant.data.ReminderScheduler;
 import com.shivam.assistant.security.CredentialStore;
+import com.shivam.assistant.net.GeminiClient;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -66,6 +67,7 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,0,1); rp.setMargins(0,14,0,14); root.addView(reactor,rp);
         root.addView(text("नोंदी व आठवणी ऑफलाइन उपलब्ध\nWake Word मॉडेल आणि AI जोडणीचे काम सुरू आहे",12,Color.rgb(177,207,227),false),
             new LinearLayout.LayoutParams(-1,66));
+        root.addView(button("SHIVAM शी संवाद",()->showChat()),new LinearLayout.LayoutParams(-1,52));
         root.addView(button("सर्व सुविधा",()->showModules()),new LinearLayout.LayoutParams(-1,52));
         root.addView(button("नोंदी उघडा",()->showNotes()),new LinearLayout.LayoutParams(-1,48));
         root.addView(button("आठवणी उघडा",()->showReminders()),new LinearLayout.LayoutParams(-1,48));
@@ -78,7 +80,7 @@ public final class MainActivity extends Activity {
             TextView item=text(name+"   ›",15,Color.WHITE,true); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(16,0,12,0);
             item.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56); p.setMargins(0,4,0,4); content.addView(item,p);
-            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else showInfo(name); });
+            item.setOnClickListener(v->{ if(name.contains("नोंदी"))showNotes(); else if(name.contains("आठवणी"))showReminders(); else if(name.contains("सेटिंग्ज"))showSettings(); else if(name.contains("Gemini")||name.contains("संवाद"))showChat(); else showInfo(name); });
         }
         scroll.addView(content); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -155,6 +157,33 @@ public final class MainActivity extends Activity {
             }).show();
     }
 
+
+    private void showChat() {
+        base("SHIVAM • AI संवाद");
+        TextView status=text("Gemini सुरक्षित HTTPS जोडणी • API Key सेटिंग्जमध्ये जतन करा",12,Color.LTGRAY,false);
+        root.addView(status,new LinearLayout.LayoutParams(-1,42));
+        ScrollView scroll=new ScrollView(this); LinearLayout transcript=new LinearLayout(this); transcript.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(transcript); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        EditText prompt=editor("तुमचा संदेश लिहा…",2); root.addView(prompt);
+        root.addView(button("संदेश पाठवा",()->{
+            String q=prompt.getText().toString().trim(); if(q.isEmpty())return;
+            String key; try{key=credentials.get("gemini_api_key");}catch(Exception e){key="";}
+            if(key.isEmpty()){Toast.makeText(this,"आधी सुरक्षित सेटिंग्जमध्ये Gemini API Key जतन करा.",Toast.LENGTH_LONG).show();return;}
+            addChatLine(transcript,"आपण: "+q,false); prompt.setText(""); status.setText("SHIVAM विचार करत आहे…");
+            GeminiClient.send(key,q,(answer,error)->{
+                if(error!=null){addChatLine(transcript,"जोडणी त्रुटी: "+error,true);status.setText("जोडणी पूर्ण झाली नाही");}
+                else{addChatLine(transcript,"SHIVAM: "+answer,true);status.setText("उत्तर मिळाले");}
+                scroll.post(()->scroll.fullScroll(ScrollView.FOCUS_DOWN));
+            });
+        }));
+        root.addView(button("मुख्य स्क्रीन",()->buildHome()));
+    }
+    private void addChatLine(LinearLayout transcript,String message,boolean assistant) {
+        TextView line=text(message,15,assistant?Color.rgb(135,225,255):Color.WHITE,false);
+        line.setGravity(Gravity.START);line.setPadding(12,12,12,12);
+        line.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,5);transcript.addView(line,p);
+    }
     private void showSettings() {
         base("खाजगी जोडणी व सुरक्षितता");
         TextView warning=text("API Keys या फक्त या नवीन अॅपमध्ये तुम्ही स्वतः भरायच्या आहेत. त्या Android Keystore वापरून कूटबद्ध साठवल्या जातात. जुन्या अॅपमधील Keys आपोआप कॉपी होत नाहीत.",13,Color.LTGRAY,false);
