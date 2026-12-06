@@ -157,10 +157,21 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Added Android system document picker integration, persisted read permission, file name/MIME/size metadata, open action, and remove-from-index action.
 - [x] Removing an entry releases SHIVAM's URI permission but does not delete the original file.
 - [x] Added four Robolectric tests for add/list, duplicate prevention, isolated removal, blank-input validation and clear.
-- [ ] Backup/restore of SHIVAM data is a separate next step; not implemented by this file index.
+- [~] Password-encrypted local SQLite backup/restore is now implemented in source; CI and real-device validation are pending. API keys and preferences are intentionally excluded.
 - [ ] Real-device SAF permission persistence and file-opening verification pending.
 
 
 ## Legacy source audit reference
 - [x] Initial read-only map of legacy HTTP routes and Android callable tools recorded in `NEW_APP/LEGACY_PARITY_AUDIT.md`.
 - [ ] Full handler schemas, frontend behaviors, approval gates and parity mapping remain under audit; source discovery is not implementation completion.
+
+
+## Encrypted Backup / Restore implementation (2026-12-06)
+- [x] Password-based AES-256-GCM encryption with PBKDF2-HMAC-SHA256 key derivation; password is never stored.
+- [x] Backup covers SHIVAM private SQLite databases after closing store handles so SQLite can checkpoint data.
+- [x] Restore validates archive names, size limits, database integrity and authentication before replacing data; staged restore keeps rollback copies.
+- [x] Restore is user-confirmed and imports through Android's system document picker.
+- [x] API keys, encrypted credential preferences and file-reference preferences are intentionally not included in the backup.
+- [x] Three Robolectric tests added for successful restore, wrong-password rejection and short-password validation.
+- [ ] GitHub compile/unit-test verification pending; external Maven Central rate limiting affected an earlier run.
+- [ ] Real-device backup, restore, wrong-password and interrupted-restore verification pending.
