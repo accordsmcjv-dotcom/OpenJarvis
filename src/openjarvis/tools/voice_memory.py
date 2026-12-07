@@ -18,6 +18,10 @@ _MAX_TRANSCRIPT_CHARS = 20_000
 _MAX_TAGS = 20
 
 
+def _has_invalid_tags(tags: list[str]) -> bool:
+    return any(not isinstance(tag, str) or not tag.strip() for tag in tags)
+
+
 class VoiceMemoryStore:
     """Persist transcript text and metadata locally; never stores audio bytes."""
 
