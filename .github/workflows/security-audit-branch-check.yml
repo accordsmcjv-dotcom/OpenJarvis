@@ -1,0 +1,13 @@
+name: Security audit branch verification
+
+on:
+  push:
+    branches:
+      - fix/security-audit-dependency-updates
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    uses: ./.github/workflows/security-sast.yml
