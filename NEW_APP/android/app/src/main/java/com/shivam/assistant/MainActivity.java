@@ -167,8 +167,20 @@ public final class MainActivity extends Activity {
         TextView reactor=text("◉\n\nSHIVAM\n\nREACTOR • HUD\n\nनवीन स्वतंत्र प्रणाली",24,Color.rgb(125,231,255),true);
         reactor.setBackground(panel(Color.rgb(7,28,51),Color.rgb(25,118,164)));
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,0,1); rp.setMargins(0,14,0,14); root.addView(reactor,rp);
-        root.addView(text("नोंदी व आठवणी ऑफलाइन उपलब्ध\nWake Word मॉडेल आणि AI जोडणीचे काम सुरू आहे",12,Color.rgb(177,207,227),false),
-            new LinearLayout.LayoutParams(-1,66));
+        TextView liveStatus=text("",12,Color.rgb(177,207,227),false);
+        liveStatus.setBackground(panel(Color.rgb(5,21,39),Color.rgb(25,118,164)));
+        liveStatus.setPadding(10,8,10,8);
+        root.addView(liveStatus,new LinearLayout.LayoutParams(-1,78));
+        Runnable refreshHomeStatus=()->{
+            String now=new SimpleDateFormat("EEE, dd MMM • HH:mm",Locale.getDefault()).format(new Date());
+            android.content.Intent bi=registerReceiver(null,new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            String battery="बॅटरी माहिती उपलब्ध नाही";
+            if(bi!=null){int lv=bi.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL,-1),sc=bi.getIntExtra(android.os.BatteryManager.EXTRA_SCALE,100);
+                if(lv>=0&&sc>0)battery="बॅटरी "+(lv*100/sc)+"%";}
+            liveStatus.setText(now+"\n"+battery+"  •  "+(hasValidatedInternet()?"इंटरनेट जोडलेले":"ऑफलाइन")+"\nनोंदी/आठवणी स्थानिक • Wake Word मॉडेल प्रशिक्षण बाकी");
+        };
+        refreshHomeStatus.run();
+        root.addView(button("स्थिती Refresh",refreshHomeStatus),new LinearLayout.LayoutParams(-1,42));
         root.addView(button("SHIVAM शी संवाद",()->showChat()),new LinearLayout.LayoutParams(-1,52));
         root.addView(button("सर्व सुविधा",()->showModules()),new LinearLayout.LayoutParams(-1,52));
         root.addView(button("वेळ नियोजन",()->showTimeOptimizer()),new LinearLayout.LayoutParams(-1,48));
