@@ -72,7 +72,8 @@ public final class ShivamWakeForegroundService extends Service {
     }
 
     @Override public void onDestroy() {
-        if(diagnostics!=null) diagnostics.state(WakeState.OFF);
+        // Keep terminal diagnostics (PERMISSION_REQUIRED / MODEL_REQUIRED / ERROR)
+        // intact. Explicit ACTION_STOP already records OFF before destruction.
         super.onDestroy();
     }
 
