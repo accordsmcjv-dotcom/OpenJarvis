@@ -701,7 +701,7 @@ public final class MainActivity extends Activity {
             String key; try{key=credentials.get("gemini_api_key");}catch(Exception e){key="";}
             if(key.isEmpty()){Toast.makeText(this,"आधी सुरक्षित सेटिंग्जमध्ये Gemini API Key जतन करा.",Toast.LENGTH_LONG).show();return;}
             addChatLine(transcript,"आपण: "+q,false); persistChatLine("user",q); prompt.setText(""); status.setText("SHIVAM विचार करत आहे…");
-            GeminiClient.send(key,q,(answer,error)->{
+            GeminiClient.sendWithHistory(key,loadChatHistoryForGemini(),(answer,error)->{
                 if(error!=null){addChatLine(transcript,"जोडणी त्रुटी: "+error,true);status.setText("जोडणी पूर्ण झाली नाही");}
                 else{addChatLine(transcript,"SHIVAM: "+answer,true);persistChatLine("model",answer);status.setText("उत्तर मिळाले");speakSwapnil(answer);}
                 scroll.post(()->scroll.fullScroll(ScrollView.FOCUS_DOWN));
@@ -722,6 +722,22 @@ public final class MainActivity extends Activity {
             }
         } catch(Exception ignored) { }
     }
+    private List<GeminiClient.Turn> loadChatHistoryForGemini() {
+        ArrayList<GeminiClient.Turn> history=new ArrayList<>();
+        try {
+            JSONArray turns=new JSONArray(getSharedPreferences("shivam_chat_history",MODE_PRIVATE).getString("turns","[]"));
+            int start=Math.max(0,turns.length()-16);
+            for(int i=start;i<turns.length();i++){
+                JSONObject turn=turns.optJSONObject(i);if(turn==null)continue;
+                String role=turn.optString("role","");
+                String body=turn.optString("text","");
+                if(("user".equals(role)||"model".equals(role))&&!body.trim().isEmpty())
+                    history.add(new GeminiClient.Turn(role,body));
+            }
+        } catch(Exception ignored) { }
+        return history;
+    }
+
     private void persistChatLine(String role,String body) {
         try {
             android.content.SharedPreferences prefs=getSharedPreferences("shivam_chat_history",MODE_PRIVATE);
