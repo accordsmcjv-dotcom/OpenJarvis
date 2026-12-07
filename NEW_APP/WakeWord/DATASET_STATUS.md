@@ -12,12 +12,19 @@ Updated: 2026-12-07
 |---|---:|---|
 | Positive unique candidates | 4 | Transcript-screened only; acoustic quality and exact boundaries not approved |
 | Duplicate positive upload | 1 | Same byte size and same recording name as candidate 1; excluded pending hash/audio confirmation |
-| Negative candidates | 3 | Uploaded to private ElevenLabs workspace; ASR screening completed; no transcript contained the exact target phrase |
+| Negative candidates | 3 | Earlier private samples; ASR screening completed; no transcript contained the exact target phrase |
+| Additional negative candidates | 4 | Newly supplied private M4A files; duration/level reviewed locally; exact speech labels not yet acoustically verified |
 | Additional held-out negatives | 0 verified | Needed before model acceptance |
 
 Five positive asset entries were transcript-screened, but two have the same filename and byte size (175,865 bytes), suggesting the second is a duplicate upload. It is excluded from the unique count until a local hash or direct audio comparison confirms otherwise. The remaining four are only transcript-screened candidates; ASR is not acoustic approval.
 
 The three negative candidates were transcribed successfully. Their ASR outputs were ordinary Marathi/Hindi speech and did not include “शिवम”. This is only a preliminary transcript-based screen: ASR can miss words, so the recordings still require direct listening/acoustic inspection before their negative labels are approved. The private recordings and full transcripts are intentionally not copied into this public repository.
+
+## Additional private audio review (7 Dec 2026)
+
+Four more recordings supplied as negative/background candidates were inspected locally without uploading them to GitHub or a third-party service. Durations were approximately 1.32 s, 6.40 s, 8.49 s and 3.39 s. Three had usable overall levels for review; the 3.39 s clip was notably quiet (about 0.015 RMS) and should be re-recorded or excluded unless listening confirms it is still useful. These are signal-quality observations only: no transcript or target-word absence is claimed for these four clips yet.
+
+The four files remain in private local working storage. Only aggregate metadata is recorded here; no audio, full transcript, or personal file path is committed. The current negative pool is therefore seven preliminary candidates (three transcript-screened earlier plus four newly supplied, not yet transcript/acoustically verified). This is still insufficient by itself to certify a low-false-trigger wake model.
 
 ## Privacy
 - Do not commit user audio, clips, full transcripts containing private speech, or expiring preview URLs to this repository.
