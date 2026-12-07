@@ -58,6 +58,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] File manager, document handling, file summaries and backup/restore
 - [ ] Smart business, travel, personal tools and workflow automation
 - [ ] Cost/energy dashboards, trace debugger, learning curve and savings analytics
+- [x] Live Device Telemetry screen: battery level/charging/temperature, RAM, internal storage, validated internet, network type, device model/Android version, current time and interactive-screen state; manual refresh; local-only readout. Source added; CI/device verification pending.
 - [ ] Logs, self-diagnostics, update checks and security/privacy controls
 - [ ] Phone actions/app launching only where Android permissions allow
 - [ ] Offline-status and limited-offline capabilities
