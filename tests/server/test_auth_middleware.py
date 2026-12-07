@@ -109,19 +109,19 @@ class TestAuthMiddleware:
         assert resp.status_code == 401
 
 
-class TestApiDocsAreGated:
-    """The OpenAPI schema and its viewers must not be readable unauthenticated.
+class TestSwaggerDocsArePublic:
+    """Swagger UI and its schema must load before users can authorize in the UI."""
 
-    On an exposed deployment they hand an attacker a complete map of every
-    route and payload shape, which is useful reconnaissance even though the
-    endpoints themselves are protected.
-    """
-
-    @pytest.mark.parametrize("path", ["/openapi.json", "/docs", "/redoc"])
-    def test_docs_require_auth(self, path):
+    @pytest.mark.parametrize("path", ["/openapi.json", "/docs"])
+    def test_swagger_docs_are_public(self, path):
         app = _make_app("oj_sk_test123")
         with TestClient(app) as c:
-            assert c.get(path).status_code == 401
+            assert c.get(path).status_code == 200
+
+    def test_redoc_still_requires_auth(self):
+        app = _make_app("oj_sk_test123")
+        with TestClient(app) as c:
+            assert c.get("/redoc").status_code == 401
 
     @pytest.mark.parametrize("path", ["/openapi.json", "/docs"])
     def test_docs_reachable_with_key(self, path):
