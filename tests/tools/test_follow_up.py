@@ -23,7 +23,12 @@ def store(tmp_path):
 
 def test_follow_up_persists_and_normalizes_timezone(store):
     due = datetime(2026, 12, 8, 10, 0, tzinfo=timezone(timedelta(hours=5, minutes=30)))
-    item = store.create("Call the supplier", due.isoformat(), context="Waiting for quote", source="Supplier")
+    item = store.create(
+        "Call the supplier",
+        due.isoformat(),
+        context="Waiting for quote",
+        source="Supplier",
+    )
     assert item["status"] == "active"
     assert item["due_at"] == "2026-12-08T04:30:00+00:00"
     assert store.list()[0]["id"] == item["id"]
@@ -40,7 +45,8 @@ def test_due_filter_and_status_filter(store):
     now = datetime.now(timezone.utc)
     due = store.create("Due now", now.isoformat())
     store.create("Later", (now + timedelta(days=1)).isoformat())
-    assert [item["id"] for item in store.list(due_before=now.isoformat())] == [due["id"]]
+    due_items = store.list(due_before=now.isoformat())
+    assert [item["id"] for item in due_items] == [due["id"]]
     assert store.list(status="completed") == []
     assert len(store.list(status="all")) == 2
 
