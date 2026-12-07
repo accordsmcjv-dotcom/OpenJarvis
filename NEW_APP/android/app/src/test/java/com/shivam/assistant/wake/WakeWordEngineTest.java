@@ -8,13 +8,17 @@ public class WakeWordEngineTest {
         boolean ready;
         float confidence;
         boolean fail;
+        boolean closed;
+        int scoreCalls;
         FakeModel(boolean ready,float confidence){this.ready=ready;this.confidence=confidence;}
         @Override public float score(short[] pcm,int validSamples){
+            scoreCalls++;
+            if(closed)throw new IllegalStateException("model already closed");
             if(fail)throw new IllegalStateException("model failure");
             return confidence;
         }
-        @Override public boolean isReady(){return ready;}
-        @Override public void close(){}
+        @Override public boolean isReady(){return ready && !closed;}
+        @Override public void close(){closed=true;}
     }
     private static final class Events implements WakeWordEngine.Listener {
         int wakes,errors;
@@ -101,4 +105,19 @@ public class WakeWordEngineTest {
         engine.close();
     }
 
+    @Test public void closeIsIdempotentAndPreventsRestartOrInference(){
+        FakeModel model=new FakeModel(true,0.99f);Events events=new Events();
+        WakeWordEngine engine=new WakeWordEngine(model,events,0.5f,0);
+        assertTrue(engine.start());
+        engine.close();
+        int callsAtClose=model.scoreCalls;
+        engine.close();
+        assertFalse(engine.start());
+        engine.accept(new short[]{1,2},2);
+        assertTrue(model.closed);
+        assertEquals(callsAtClose,model.scoreCalls);
+        assertEquals(0,events.wakes);
+        assertEquals(1,events.errors);
+        assertEquals(WakeState.ERROR,events.state);
+    }
 }
