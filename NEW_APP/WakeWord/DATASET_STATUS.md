@@ -80,3 +80,22 @@ Each entry should contain a local file path, stable local sample ID, source/sess
 6. Integrate only after feature-pipeline parity and device/resource checks.
 
 **Current result:** target distinction is locked to exact “शिवम” only; “शिव” / “Shiva” is a hard negative. Four unique positive candidates and three preliminary negative candidates are identified by metadata/transcript screening only. Original audio bytes are not in the local training workspace. No training set has been assembled and no model has been trained.
+
+
+## Remaining seven workspace recordings transcription screen (7 Dec 2026)
+
+The seven remaining audio assets in the private workspace were transcribed in the existing private ElevenLabs flow. All seven transcription jobs completed. Results are recorded here only as aggregate screening metadata; no full speech transcript, audio bytes, preview URL, or asset identifier is copied into this repository.
+
+- Four recordings returned a transcription matching the requested target spelling “शिवम/SHIVAM” (one clip repeats the word; two entries appear to be the same 8.38 am recording uploaded twice).
+- Three recordings returned unrelated ordinary Marathi/Hindi speech and did not return the target phrase.
+- The repeated 8.38 am upload is treated as a likely duplicate, not a separate positive sample.
+- These are ASR-only screening outcomes. They are not direct listening, acoustic boundary verification, or approved training labels. The unrelated-speech recordings remain provisional negatives until the original audio is listened to and checked for missed target words.
+- This batch does not increase the approved-positive count. The existing four unique positive candidates remain transcript-screened only; no training-ready dataset is certified.
+
+## Current gate after all 18 asset entries were screened
+
+- 18 asset entries are present in the private workspace; one is a likely duplicate upload.
+- All 18 now have transcription screening results across the earlier 11-sample and latest 7-sample batches.
+- Transcript screening found additional exact-target candidates and ordinary speech, but no acoustic approval has been performed.
+- No new wake-word model has been trained or exported. No audio or transcript has been copied to GitHub.
+- The next valid step is direct listening and phrase-boundary review of the private originals, followed by a training manifest prepared only from approved unique clips.
