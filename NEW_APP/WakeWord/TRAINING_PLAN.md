@@ -14,9 +14,17 @@ The user explicitly requires the wake phrase to be **“शिवम”**, not �
 
 All other reviewed recordings are excluded from this positive candidate set, including every clip transcribed as “Shiva”, empty output, unrelated speech, or an unrelated/misrecognized word. This is a transcript-only screening decision; it is not proof that each recording is acoustically clean or suitable for training.
 
+## Negative/background samples received
+
+- Three additional audio recordings were supplied by the user on 7 Dec 2026 specifically as negative samples.
+- They are designated as negative/background candidates and must not be labeled as positive “शिवम” examples.
+- Their audio content and suitability have not yet been acoustically reviewed. Do not infer that they contain no “शिवम” utterance until reviewed.
+- Keep these files private and out of Git, issues, CI logs, and public model hosting.
+- No transcription or paid processing has been run on these three files.
+
 ## Audio and transcription inventory
 
-- The first two recordings are 5.44 s and 3.84 s. Their ASR outputs were “शिवम शिवम” (Hindi tag; 93.4%) and “शिवम” (Hindi tag; 83.46%).
+- The first two positive recordings are 5.44 s and 3.84 s. Their ASR outputs were “शिवम शिवम” (Hindi tag; 93.4%) and “शिवम” (Hindi tag; 83.46%).
 - Fourteen additional recordings were transcribed. Of those, only candidates 3–5 above passed the user's exact-name transcript rule.
 - Some ASR results were empty or unrelated/misrecognized. Clips transcribed as “Shiva” were explicitly rejected.
 - ASR confidence and text do not establish acoustic quality, exact wake-word boundaries, or detector performance.
@@ -32,9 +40,9 @@ All other reviewed recordings are excluded from this positive candidate set, inc
 
 ## Dataset needed
 
-The five transcript-screened recordings are a starting candidate set, not a robust production dataset. Before claiming a trained model:
-1. Review each candidate audio clip and identify exact SHIVAM utterance boundaries.
-2. Reject clips with clipping, heavy noise, unclear pronunciation, or unrelated speech.
+The five transcript-screened recordings are a starting candidate set, not a robust production dataset. The three newly supplied negative recordings are initial background candidates, pending review. Before claiming a trained model:
+1. Review each positive candidate and negative recording; identify exact boundaries and confirm labels.
+2. Reject clips with clipping, heavy noise, unclear pronunciation, or unintended target-word occurrences.
 3. Obtain additional consented positive utterances across natural pronunciation, volume, distance, and quiet/noisy conditions.
 4. Prepare representative negative/background audio (ordinary Marathi conversation and environmental sounds) to measure false activations.
 5. Split by recording session/speaker condition into train, validation, and held-out test sets; do not place near-identical augmented copies across splits.
@@ -50,7 +58,8 @@ The five transcript-screened recordings are a starting candidate set, not a robu
 
 ## Acceptance checklist
 
-- [ ] Five transcript-screened candidate recordings reviewed acoustically
+- [ ] Five transcript-screened positive candidates reviewed acoustically
+- [ ] Three newly supplied negative candidates reviewed acoustically
 - [ ] Exact wake-word boundaries clipped and labels checked privately
 - [ ] Dataset labels and split manifest reviewed
 - [ ] Dataset expanded with sufficient positive and negative examples
@@ -63,4 +72,4 @@ The five transcript-screened recordings are a starting candidate set, not a robu
 - [ ] Listening resumes after assistant response
 - [ ] APK build only after explicit user permission
 
-**Status:** The five recordings above are finalized as transcript-screened candidates for the exact keyword “शिवम”. Audio quality review, segmentation, dataset expansion, model training, Android integration, and device testing remain incomplete. No model artifact is produced by this document.
+**Status:** Five positive candidates are finalized by transcript screening for “शिवम”. Three negative/background audio recordings have been received and designated for review. Audio quality review, segmentation, dataset validation/expansion, model training, Android integration, and device testing remain incomplete. No model artifact is produced by this document.
