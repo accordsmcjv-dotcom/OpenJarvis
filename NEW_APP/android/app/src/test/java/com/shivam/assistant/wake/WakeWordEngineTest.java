@@ -79,4 +79,26 @@ public class WakeWordEngineTest {
         try{new WakeWordEngine(model,events,0.5f,-1);fail();}catch(IllegalArgumentException expected){}
         try{new WakeWordEngine(model,events,Float.NaN,0);fail();}catch(IllegalArgumentException expected){}
     }
+
+    @Test public void canStartAfterModelBecomesReady(){
+        FakeModel model=new FakeModel(false,0.9f);Events events=new Events();
+        WakeWordEngine engine=new WakeWordEngine(model,events,0.5f,0);
+        assertFalse(engine.start());
+        model.ready=true;
+        assertTrue(engine.start());
+        assertEquals(WakeState.LISTENING,events.state);
+        engine.close();
+    }
+
+    @Test public void stoppedEngineIgnoresFurtherFrames(){
+        FakeModel model=new FakeModel(true,0.99f);Events events=new Events();
+        WakeWordEngine engine=new WakeWordEngine(model,events,0.5f,0);
+        assertTrue(engine.start());
+        engine.stop();
+        engine.accept(new short[]{1,2},2);
+        assertEquals(0,events.wakes);
+        assertEquals(WakeState.OFF,events.state);
+        engine.close();
+    }
+
 }
