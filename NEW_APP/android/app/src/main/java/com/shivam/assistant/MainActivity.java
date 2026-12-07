@@ -1904,6 +1904,19 @@ public final class MainActivity extends Activity {
             out.append("नेटवर्क प्रकार: ").append(network).append("\n");
             android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
             out.append("स्क्रीन सक्रिय: ").append(pm!=null&&pm.isInteractive()?"होय":"नाही").append("\n");
+            android.app.KeyguardManager km=(android.app.KeyguardManager)getSystemService(KEYGUARD_SERVICE);
+            out.append("स्क्रीन लॉक: ").append(km!=null&&km.isKeyguardLocked()?"लॉक":"अनलॉक").append("\\n");
+            android.media.AudioManager audio=(android.media.AudioManager)getSystemService(AUDIO_SERVICE);
+            if(audio!=null){
+                int ring=audio.getRingerMode();
+                out.append("रिंगर: ").append(ring==android.media.AudioManager.RINGER_MODE_SILENT?"Silent":ring==android.media.AudioManager.RINGER_MODE_VIBRATE?"Vibrate":"Normal").append("\\n");
+                boolean wired=audio.isWiredHeadsetOn();
+                boolean bluetooth=audio.isBluetoothA2dpOn();
+                out.append("हेडफोन: ").append(wired||bluetooth?"जोडलेले":"जोडलेले नाहीत").append("\\n");
+            }
+            android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+            out.append("DND प्रवेश: ").append(nm!=null&&nm.isNotificationPolicyAccessGranted()?"परवानगी आहे":"परवानगी नाही").append("\\n");
+            out.append("सूचना वाचन: Android Notification Listener परवानगी आवश्यक; सध्या वाचल्या जात नाहीत.\\n");
             report.setText(out.toString());
         };
         refresh.run();
