@@ -10,18 +10,19 @@ Updated: 2026-12-07
 ## Current inventory
 | Class | Count | Status |
 |---|---:|---|
-| Positive candidates | 5 | ASR-screened only; acoustic quality and exact boundaries not yet approved |
-| Negative candidates | 3 | Uploaded to the private ElevenLabs workspace; ASR screening completed; no transcript contained the exact target phrase |
+| Positive unique candidates | 4 | Transcript-screened only; acoustic quality and exact boundaries not approved |
+| Duplicate positive upload | 1 | Same byte size and same recording name as candidate 1; excluded pending hash/audio confirmation |
+| Negative candidates | 3 | Uploaded to private ElevenLabs workspace; ASR screening completed; no transcript contained the exact target phrase |
 | Additional held-out negatives | 0 verified | Needed before model acceptance |
 
-The three new negative candidates were transcribed successfully. Their ASR outputs were ordinary Marathi/Hindi speech and did not include “शिवम”. This is only a preliminary transcript-based screen: ASR can miss words, so the recordings still require direct listening/acoustic inspection before their negative labels are approved. The private recordings and full transcripts are intentionally not copied into this public repository.
+Five positive asset entries were transcript-screened, but two have the same filename and byte size (175,865 bytes), suggesting the second is a duplicate upload. It is excluded from the unique count until a local hash or direct audio comparison confirms otherwise. The remaining four are only transcript-screened candidates; ASR is not acoustic approval.
 
-The five positive candidates were selected from existing transcript metadata. Transcription is not proof that the audio is clean or that a wake-word model can detect it.
+The three negative candidates were transcribed successfully. Their ASR outputs were ordinary Marathi/Hindi speech and did not include “शिवम”. This is only a preliminary transcript-based screen: ASR can miss words, so the recordings still require direct listening/acoustic inspection before their negative labels are approved. The private recordings and full transcripts are intentionally not copied into this public repository.
 
 ## Privacy
 - Do not commit user audio, clips, full transcripts containing private speech, or expiring preview URLs to this repository.
 - Keep raw recordings in private storage and reference them locally using a private manifest.
-- Do not start paid transcription or generation without the user's explicit approval.
+- Do not start additional paid transcription or generation without the user's explicit approval.
 
 ## Local manifest template
 Create a private local manifest when the original recordings are available. Keep it outside Git:
@@ -36,14 +37,14 @@ Create a private local manifest when the original recordings are available. Keep
 }
 ```
 
-Each entry should contain a local file path, a stable local sample ID, source/session ID, verified label, phrase start/end times where applicable, and reviewer status. Do not put absolute personal paths or audio data in this public repository.
+Each entry should contain a local file path, stable local sample ID, source/session ID, verified label, phrase start/end times where applicable, and reviewer status. Do not put absolute personal paths or audio data in this public repository.
 
 ## Next gates
-1. Export or retrieve the three private negative recordings into a local training workspace without publishing them.
+1. Retrieve the private recordings as original files into a local training workspace without publishing them.
 2. Listen/inspect all positive and negative recordings; reject clipped, noisy, or mislabeled samples.
 3. Mark exact positive phrase boundaries and confirm negative samples contain no target phrase.
 4. Collect more varied positive voices/conditions and realistic negatives; split by recording session before augmentation.
 5. Train and evaluate a fresh model. Report false accepts per hour, recall, missed wakes, and latency on held-out audio.
 6. Integrate only after feature-pipeline parity and device/resource checks.
 
-**Current result:** the three negative recordings have passed preliminary ASR screening, but no training set has been assembled and no model has been trained.
+**Current result:** four unique positive candidates and three preliminary negative candidates are identified by metadata/transcript screening only. Original audio bytes are not in the local training workspace. No training set has been assembled and no model has been trained.
