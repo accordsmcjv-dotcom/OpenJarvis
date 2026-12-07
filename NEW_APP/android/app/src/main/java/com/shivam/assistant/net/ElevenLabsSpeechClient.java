@@ -23,6 +23,7 @@ public final class ElevenLabsSpeechClient {
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static MediaPlayer player;
+    private static File currentAudio;
     private ElevenLabsSpeechClient(){}
     public static void validateApiKey(String apiKey) {
         if(apiKey==null||apiKey.trim().isEmpty()||apiKey.trim().length()>512)
@@ -55,6 +56,8 @@ public final class ElevenLabsSpeechClient {
                     if(err!=null)try(InputStream in=err){byte[] b=new byte[2048];int n=in.read(b);if(n>0)message=new String(b,0,n,StandardCharsets.UTF_8);}
                     throw new Exception(message);
                 }
+                String contentType=connection.getContentType();
+                if(!isAudioContentType(contentType))throw new Exception("ElevenLabs कडून ऑडिओऐवजी अवैध प्रतिसाद मिळाला.");
                 audio=File.createTempFile("shivam-swapnil-", ".mp3",app.getCacheDir());
                 try(InputStream in=connection.getInputStream();FileOutputStream out=new FileOutputStream(audio)){
                     byte[] buffer=new byte[8192];int n;while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
@@ -65,19 +68,24 @@ public final class ElevenLabsSpeechClient {
                     try {
                         stop();
                         player=new MediaPlayer();
+                        currentAudio=ready;
                         player.setDataSource(ready.getAbsolutePath());
-                        player.setOnCompletionListener(mp->{mp.release();if(player==mp)player=null;ready.delete();});
-                        player.setOnErrorListener((mp,what,extra)->{mp.release();if(player==mp)player=null;ready.delete();if(callback!=null)callback.done("ऑडिओ प्ले करता आला नाही.");return true;});
+                        player.setOnCompletionListener(mp->{mp.release();if(player==mp)player=null;if(currentAudio==ready)currentAudio=null;ready.delete();});
+                        player.setOnErrorListener((mp,what,extra)->{mp.release();if(player==mp)player=null;if(currentAudio==ready)currentAudio=null;ready.delete();if(callback!=null)callback.done("ऑडिओ प्ले करता आला नाही.");return true;});
                         player.setOnPreparedListener(mp->{mp.start();if(callback!=null)callback.done(null);});
                         player.prepareAsync();
-                    }catch(Exception e){ready.delete();if(callback!=null)callback.done(e.getMessage());}
+                    }catch(Exception e){if(currentAudio==ready)currentAudio=null;ready.delete();if(callback!=null)callback.done(e.getMessage());}
                 });
                 audio=null;
             }catch(Exception e){String error=e.getMessage()==null?"आवाज तयार करता आला नाही.":e.getMessage();MAIN.post(()->{if(callback!=null)callback.done(error);});}
             finally{if(connection!=null)connection.disconnect();if(audio!=null)audio.delete();}
         });
     }
+    public static boolean isAudioContentType(String contentType) {
+        return contentType!=null&&contentType.toLowerCase(java.util.Locale.ROOT).startsWith("audio/");
+    }
     public static void stop(){
         if(player!=null){try{if(player.isPlaying())player.stop();}catch(Exception ignored){}player.release();player=null;}
+        File old=currentAudio;currentAudio=null;if(old!=null)old.delete();
     }
 }
