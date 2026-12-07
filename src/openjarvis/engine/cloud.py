@@ -447,13 +447,29 @@ class CloudEngine(InferenceEngine):
         gemini_key = os.environ.get("GEMINI_API_KEY") or os.environ.get(
             "GOOGLE_API_KEY"
         )
-        if gemini_key:
+        if not gemini_key:
+            logger.warning(
+                "Gemini cloud client not initialized: GEMINI_API_KEY or "
+                "GOOGLE_API_KEY is not set"
+            )
+        else:
             try:
                 from google import genai
 
                 self._google_client = genai.Client(api_key=gemini_key)
+                logger.info("Gemini cloud client initialized successfully")
             except ImportError:
-                pass
+                logger.error(
+                    "Gemini cloud client unavailable: google-genai SDK could not "
+                    "be imported; install the inference-google extra"
+                )
+            except Exception as exc:
+                # Do not log the exception text: SDK errors may contain request
+                # details. The exception type is enough to guide deployment checks.
+                logger.error(
+                    "Gemini cloud client initialization failed (%s)",
+                    type(exc).__name__,
+                )
         openrouter_key = os.environ.get("OPENROUTER_API_KEY")
         if openrouter_key:
             try:
