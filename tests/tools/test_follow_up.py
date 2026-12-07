@@ -22,7 +22,14 @@ def store(tmp_path):
 
 
 def test_follow_up_persists_and_normalizes_timezone(store):
-    due = datetime(2026, 12, 8, 10, 0, tzinfo=timezone(timedelta(hours=5, minutes=30)))
+    due = datetime(
+        2026,
+        12,
+        8,
+        10,
+        0,
+        tzinfo=timezone(timedelta(hours=5, minutes=30)),
+    )
     item = store.create(
         "Call the supplier",
         due.isoformat(),
@@ -62,7 +69,9 @@ def test_complete_is_idempotent_and_only_completes_active(store):
 
 def test_create_tool_returns_persistent_follow_up(store):
     tool = CreateFollowUpTool(store)
-    result = tool.execute(title="Reply to customer", due_at="2026-12-08T10:00:00+05:30")
+    result = tool.execute(
+        title="Reply to customer", due_at="2026-12-08T10:00:00+05:30"
+    )
     assert result.success is True
     assert json.loads(result.content)["title"] == "Reply to customer"
 
@@ -73,7 +82,10 @@ def test_list_and_complete_tools(store):
     assert json.loads(listed.content)[0]["id"] == item["id"]
     completed = CompleteFollowUpTool(store).execute(follow_up_id=item["id"])
     assert completed.success is True
-    assert CompleteFollowUpTool(store).execute(follow_up_id=item["id"]).success is False
+    assert (
+        CompleteFollowUpTool(store).execute(follow_up_id=item["id"]).success
+        is False
+    )
 
 
 def test_tools_reject_invalid_input(store):
