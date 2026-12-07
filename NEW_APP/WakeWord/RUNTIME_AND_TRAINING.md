@@ -1,37 +1,41 @@
 # SHIVAM Wake Word — Runtime and training implementation decision
 
 ## Target
-Build a fresh, speaker-independent offline detector for the spoken phrase SHIVAM. Do not reuse the prior Sherpa/KWS model, its keyword grammar, its threshold, or its detector implementation.
+Build a fresh, speaker-independent offline detector for the exact spoken phrase **“शिवम”**. Do not reuse the previous Sherpa/KWS model, keyword grammar, threshold, or detector implementation. The user explicitly rejects “शिवा” as a positive label.
 
-## Current recording set
-The user consented to use two uploaded samples for this wake-word task. Their audio duration metadata is 5.44 s and 3.84 s. The clips have not yet been listened to, segmented, or scored. Treat them as private local inputs; do not upload to public training sites or commit audio to Git.
+## Current private recording inventory
+- Five positive candidates have passed transcript-only screening for “शिवम”: asset IDs `sRcxbs3PQ08nKubg9i9F` (“शिवम शिवम”), `32EPyWDQGysntG7vI8Ns` (“शिवम”), `8hlc7z0jToqePeVZz8dG` (“शिवम्”), `2j3JcLzDiFAtykBeCFsH` (“શિવમ. શિવમ”), and `kEo6HRnpl8lPAJXoFGgz` (“Shivam”). This is only ASR screening, not acoustic approval.
+- The user also supplied three recordings specifically as negative/background samples on 7 Dec 2026. They must remain negative candidates, not positive “शिवम” examples.
+- The three negative recordings are not present in the currently inspected ElevenLabs flow or current mounted files. Their contents, exact durations, and labels have not been acoustically verified. Do not run paid transcription or other paid processing without asking first.
+- Keep all recordings private. Do not commit audio, derived clips, or private preview URLs to GitHub.
 
 ## Candidate implementation
-Use a small streaming keyword-spotting network (DS-CNN / comparable compact classifier) with a documented feature pipeline and a portable on-device inference format such as TensorFlow Lite. This is an engineering candidate, not a final model selection: verify dependency compatibility, feature parity, license, APK size, and device performance before integrating.
+Use a small streaming keyword-spotting network (DS-CNN or a comparable compact classifier) with a documented feature pipeline and a portable on-device inference format such as TensorFlow Lite. This remains an engineering candidate, not a final model selection: verify dependency compatibility, feature parity, license, APK size, and device performance before integrating.
 
 ## Training recipe
-- Generate broad positive coverage for the exact phrase using licensed Hindi/Marathi-capable synthetic speech; inspect pronunciations because SHIVAM is commonly spoken as a Hindi/Marathi name and transliteration alone can vary.
-- Privately include the user's consented real recordings as real-speaker positives after manually checking exact phrase boundaries.
-- Include near-miss words, ordinary Marathi/Hindi speech, household/device noise, and silence as negatives.
+- Use the user's consented real recordings as positives only after manually checking exact phrase boundaries and acoustic quality.
+- Include the three user-supplied negative/background candidates only after confirming they do not contain the target phrase; also add near-miss words, ordinary Marathi/Hindi speech, household/device noise, and silence as negatives.
+- Generate broader positive coverage only from sources with appropriate usage rights and inspect pronunciations carefully.
 - Split validation/test by source/session before augmentation. Do not leak augmented versions of a sample across splits.
 - Train, quantize, and export. Keep preprocessing, sample rate, normalization, frame/window size, quantization, output index, and model checksum in a versioned manifest.
-- Evaluate false accepts per hour, wake recall, missed wakes, and latency using held-out audio. Two short positives alone are insufficient to certify robust always-on detection.
+- Evaluate false accepts per hour, wake recall, missed wakes, and latency using held-out audio. Five transcript-screened positives and three unverified negative candidates are not enough to certify robust always-on detection.
 
 ## Integration contract
 - Audio source: 16 kHz mono PCM (current WakeAudioSource contract).
-- Model adapter: load model + manifest from app-private asset/storage; expose isReady() and frame/window score.
-- Streaming detector: temporal smoothing/consecutive-frame gate, calibrated threshold, and cooldown based on validation; no guessed values.
-- Foreground service: microphone permission + Android foreground-service restrictions handled explicitly; preserve service rather than disabling as a workaround.
+- Model adapter: load model + manifest from app-private assets/storage; expose isReady() and frame/window score.
+- Streaming detector: temporal smoothing/consecutive-frame gate, calibrated threshold, and cooldown based on validation; do not guess values.
+- Foreground service: microphone permission and Android foreground-service restrictions handled explicitly; preserve service rather than disabling it as a workaround.
 - No recording is persisted during idle inference; no audio network traffic.
 - Do not report screen-off/keyguard support until verified on the target phone.
 
 ## Completion gates
-1. Local audio inspection and phrase segmentation.
-2. Dataset sufficiency check; request more samples if needed.
-3. Training/export artifact and manifest.
-4. Android adapter plus unit tests and build CI.
-5. Held-out metrics and false-trigger review.
-6. Target-device battery, RAM, thermal, latency, lock-screen, and silent-idle test.
-7. APK only after explicit user permission.
+1. Inspect all available positive and negative recordings and confirm exact phrase boundaries.
+2. Verify the three negative samples do not contain “शिवम”.
+3. Check dataset sufficiency; request more consented samples if required.
+4. Train/export a new model and manifest.
+5. Implement the Android adapter plus unit tests and build CI.
+6. Record held-out false-trigger / missed-wake metrics.
+7. Measure target-device battery, RAM, thermal load, latency, lock-screen behavior, and silent idle.
+8. Build an APK only after the user's explicit permission.
 
-Status: architecture decision recorded; model training and runtime implementation remain pending.
+**Status:** the five positive candidates are transcript-screened and three negative recordings are recorded as received. Audio inspection, negative-label verification, segmentation, dataset validation/expansion, model training, Android model integration, and device testing remain incomplete. No model artifact has been produced.
