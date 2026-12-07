@@ -1,7 +1,11 @@
 # SHIVAM Wake Word — Model Training Gate
 
 ## Current input samples
-Two user-provided recordings are present in the conversation upload area (5.44 s and 3.84 s). They are **not** checked into this repository. Audio inspection / segmentation has not yet been completed.
+Two user-provided recordings are present in the private ElevenLabs workspace; neither audio file is checked into this repository.
+- Sample 1: 5.44 s. Speech-to-text result: “शिवम शिवम” (Hindi language tag; confidence 93.4%).
+- Sample 2: 3.84 s. Speech-to-text result: “शिवम” (Hindi language tag; confidence 83.46%).
+- These are ASR results only. They do not establish acoustic quality, exact wake-word boundaries, or detector performance.
+- Audio inspection / segmentation has not yet been completed.
 
 ## Privacy and handling
 - Keep the source recordings and derived training clips in a private local workspace; never commit them to Git, issues, CI logs, or public model hosting.
@@ -10,7 +14,7 @@ Two user-provided recordings are present in the conversation upload area (5.44 s
 - Remove silence and unrelated speech from labeled wake-word clips before training.
 
 ## Dataset needed
-The two short clips are seed examples, not a robust production dataset. Before claiming a trained model:
+The two short clips contain three recognized positive utterances in total. They are seed examples, not a robust production dataset. Before claiming a trained model:
 1. Review each clip and identify exact SHIVAM utterance boundaries.
 2. Obtain additional consented positive utterances across natural pronunciation, volume, distance, and quiet/noisy conditions.
 3. Prepare representative negative/background audio (ordinary Marathi conversation and environmental sounds) to measure false activations.
@@ -27,6 +31,7 @@ The two short clips are seed examples, not a robust production dataset. Before c
 ## Acceptance checklist
 - [ ] Source audio inspected and clipped privately
 - [ ] Dataset labels and split manifest reviewed
+- [ ] Dataset expanded with sufficient positive and negative examples
 - [ ] New model trained and exported
 - [ ] Model adapter implemented and unit-tested
 - [ ] False-trigger / missed-wake metrics recorded
@@ -36,4 +41,4 @@ The two short clips are seed examples, not a robust production dataset. Before c
 - [ ] Listening resumes after assistant response
 - [ ] APK build only after explicit user permission
 
-**Status:** Training is blocked pending audio inspection and a sufficient consented dataset. No model artifact is currently produced by this document.
+**Status:** Transcription is complete for both seed recordings. Training is blocked pending audio inspection and a sufficient consented dataset. No model artifact is currently produced by this document.
