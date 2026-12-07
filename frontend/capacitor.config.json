@@ -1,5 +1,5 @@
 {
   "appId": "com.openjarvis.app",
   "appName": "SHIVAM",
-  "webDir": "dist"
+  "webDir": "../src/openjarvis/server/static"
 }
