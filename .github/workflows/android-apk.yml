@@ -38,13 +38,13 @@ jobs:
         working-directory: frontend
         run: |
           npm ci --include=dev
-          npm install @capacitor/android@8.6.0 --no-save --include=dev
+          npm install @capacitor/core@8.6.0 @capacitor/android@8.6.0 --no-save --include=dev
 
       - name: Verify Capacitor Android
         working-directory: frontend
         run: |
           npm ls @capacitor/android
-          test -d node_modules/@capacitor/android
+          test -d node_modules/@capacitor/core\n          test -d node_modules/@capacitor/android
 
       - name: Build frontend
         working-directory: frontend
