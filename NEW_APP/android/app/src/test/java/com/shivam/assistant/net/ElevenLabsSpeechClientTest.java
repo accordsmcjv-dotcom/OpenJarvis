@@ -16,6 +16,12 @@ public class ElevenLabsSpeechClientTest {
         String longText=new String(new char[5000]).replace('\0','अ');
         assertEquals(4500,ElevenLabsSpeechClient.normalizeText(longText).length());
     }
+    @Test public void acceptsAudioContentTypesOnly() {
+        assertTrue(ElevenLabsSpeechClient.isAudioContentType("audio/mpeg"));
+        assertTrue(ElevenLabsSpeechClient.isAudioContentType("audio/mp3; charset=binary"));
+        assertFalse(ElevenLabsSpeechClient.isAudioContentType("application/json"));
+        assertFalse(ElevenLabsSpeechClient.isAudioContentType(null));
+    }
     @Test public void rejectsMissingSpeechTextAndApiKey() {
         try{ElevenLabsSpeechClient.validateApiKey(" ");fail("empty key accepted");}
         catch(IllegalArgumentException expected){}
