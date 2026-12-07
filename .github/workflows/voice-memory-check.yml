@@ -1,4 +1,4 @@
-name: Voice memory focused tests
+name: Voice memory focused tests and formatting checks
 
 on:
   push:
