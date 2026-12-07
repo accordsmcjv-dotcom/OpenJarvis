@@ -21,7 +21,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - name: Update Python filelock
         run: uv lock --upgrade-package filelock
-      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.97.0
       - name: Update backend Rust advisories
         working-directory: rust
         run: |
