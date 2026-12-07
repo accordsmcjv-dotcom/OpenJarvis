@@ -14,13 +14,13 @@ The user explicitly requires the wake phrase to be **“शिवम”**, not �
 
 All other reviewed recordings are excluded from this positive candidate set, including every clip transcribed as “Shiva”, empty output, unrelated speech, or an unrelated/misrecognized word. This is a transcript-only screening decision; it is not proof that each recording is acoustically clean or suitable for training.
 
-## Negative/background samples received
+## Negative/background samples received and screened
 
 - Three additional audio recordings were supplied by the user on 7 Dec 2026 specifically as negative samples.
-- They are designated as negative/background candidates and must not be labeled as positive “शिवम” examples.
-- Their audio content and suitability have not yet been acoustically reviewed. Do not infer that they contain no “शिवम” utterance until reviewed.
-- Keep these files private and out of Git, issues, CI logs, and public model hosting.
-- No transcription or paid processing has been run on these three files.
+- All three were transcribed after the user asked to proceed. The ASR outputs were ordinary Marathi/Hindi speech and none contained the exact target phrase “शिवम”.
+- They are designated as **preliminary negative/background candidates** only. ASR may omit or misrecognize words; direct listening and acoustic review are still required before final label approval.
+- Keep these files and their full transcripts private and out of Git, issues, CI logs, and public model hosting.
+- The three recordings are present as private ElevenLabs assets; their original bytes have not yet been imported into the local training workspace.
 
 ## Audio and transcription inventory
 
