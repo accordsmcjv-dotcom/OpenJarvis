@@ -20,7 +20,6 @@ public final class DeepResearchClient {
         void onError(String message);
     }
     private static final ExecutorService IO=Executors.newSingleThreadExecutor();
-    private static final Handler MAIN=new Handler(Looper.getMainLooper());
 
     public static void validate(String tavilyKey,String query) {
         if(tavilyKey==null||tavilyKey.trim().isEmpty()||tavilyKey.trim().length()>500)
@@ -94,10 +93,10 @@ public final class DeepResearchClient {
                 if(status<200||status>=300)throw new Exception("Tavily सेवा त्रुटी (HTTP "+status+").");
                 JSONObject raw=new JSONObject(bytes.toString("UTF-8"));
                 JSONObject report=normalizeResponse(raw);
-                MAIN.post(()->callback.onSuccess(report));
+                new Handler(Looper.getMainLooper()).post(()->callback.onSuccess(report));
             }catch(Exception e){
                 String message=e.getMessage()==null?"Tavily शोध अयशस्वी झाला.":e.getMessage();
-                MAIN.post(()->callback.onError(message));
+                new Handler(Looper.getMainLooper()).post(()->callback.onError(message));
             }finally{if(connection!=null)connection.disconnect();}
         });
     }
