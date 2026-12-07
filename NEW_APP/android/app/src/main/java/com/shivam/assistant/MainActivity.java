@@ -685,6 +685,7 @@ public final class MainActivity extends Activity {
         TextView status=text("Gemini सुरक्षित HTTPS जोडणी • API Key सेटिंग्जमध्ये जतन करा",12,Color.LTGRAY,false);
         root.addView(status,new LinearLayout.LayoutParams(-1,42));
         ScrollView scroll=new ScrollView(this); LinearLayout transcript=new LinearLayout(this); transcript.setOrientation(LinearLayout.VERTICAL);
+        restoreChatHistory(transcript);
         scroll.addView(transcript); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         EditText prompt=editor("तुमचा संदेश लिहा…",2); pendingVoicePrompt=prompt; root.addView(prompt);
         root.addView(button("मराठीत बोला",()->{
@@ -699,15 +700,39 @@ public final class MainActivity extends Activity {
             String q=prompt.getText().toString().trim(); if(q.isEmpty())return;
             String key; try{key=credentials.get("gemini_api_key");}catch(Exception e){key="";}
             if(key.isEmpty()){Toast.makeText(this,"आधी सुरक्षित सेटिंग्जमध्ये Gemini API Key जतन करा.",Toast.LENGTH_LONG).show();return;}
-            addChatLine(transcript,"आपण: "+q,false); prompt.setText(""); status.setText("SHIVAM विचार करत आहे…");
+            addChatLine(transcript,"आपण: "+q,false); persistChatLine("user",q); prompt.setText(""); status.setText("SHIVAM विचार करत आहे…");
             GeminiClient.send(key,q,(answer,error)->{
                 if(error!=null){addChatLine(transcript,"जोडणी त्रुटी: "+error,true);status.setText("जोडणी पूर्ण झाली नाही");}
-                else{addChatLine(transcript,"SHIVAM: "+answer,true);status.setText("उत्तर मिळाले");speakSwapnil(answer);}
+                else{addChatLine(transcript,"SHIVAM: "+answer,true);persistChatLine("model",answer);status.setText("उत्तर मिळाले");speakSwapnil(answer);}
                 scroll.post(()->scroll.fullScroll(ScrollView.FOCUS_DOWN));
             });
         }));
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
+    private void restoreChatHistory(LinearLayout transcript) {
+        try {
+            String raw=getSharedPreferences("shivam_chat_history",MODE_PRIVATE).getString("turns","[]");
+            JSONArray turns=new JSONArray(raw);
+            int start=Math.max(0,turns.length()-40);
+            for(int i=start;i<turns.length();i++){
+                JSONObject turn=turns.optJSONObject(i); if(turn==null)continue;
+                String role=turn.optString("role",""); String body=turn.optString("text","");
+                if(body.trim().isEmpty())continue;
+                addChatLine(transcript,("model".equals(role)?"SHIVAM: ":"आपण: ")+body,"model".equals(role));
+            }
+        } catch(Exception ignored) { }
+    }
+    private void persistChatLine(String role,String body) {
+        try {
+            android.content.SharedPreferences prefs=getSharedPreferences("shivam_chat_history",MODE_PRIVATE);
+            JSONArray turns=new JSONArray(prefs.getString("turns","[]"));
+            turns.put(new JSONObject().put("role",role).put("text",body));
+            JSONArray recent=new JSONArray();
+            for(int i=Math.max(0,turns.length()-40);i<turns.length();i++)recent.put(turns.getJSONObject(i));
+            prefs.edit().putString("turns",recent.toString()).apply();
+        } catch(Exception ignored) { }
+    }
+
     private void addChatLine(LinearLayout transcript,String message,boolean assistant) {
         TextView line=text(message,15,assistant?Color.rgb(135,225,255):Color.WHITE,false);
         line.setGravity(Gravity.START);line.setPadding(12,12,12,12);
