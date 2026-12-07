@@ -25,4 +25,5 @@ jobs:
       - run: uv sync --extra dev
       - run: uv run pytest tests/tools/test_follow_up.py -q
       - run: uv run ruff check src/openjarvis/tools/follow_up.py src/openjarvis/tools/__init__.py tests/tools/test_follow_up.py
+      - run: uv run ruff format --diff src/openjarvis/tools/follow_up.py src/openjarvis/tools/__init__.py tests/tools/test_follow_up.py || true
       - run: uv run ruff format --check src/openjarvis/tools/follow_up.py src/openjarvis/tools/__init__.py tests/tools/test_follow_up.py
