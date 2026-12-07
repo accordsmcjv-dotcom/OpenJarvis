@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from pathlib import Path
 from typing import Any, List, Optional
 
@@ -59,10 +60,17 @@ class MorningDigestAgent(ToolUsingAgent):
         self._honorific = kwargs.pop("honorific", "sir")
         super().__init__(*args, **kwargs)
 
+    def _now(self) -> datetime:
+        """Return the current time in the configured digest timezone."""
+        try:
+            return datetime.now(ZoneInfo(self._timezone))
+        except (ZoneInfoNotFoundError, ValueError):
+            return datetime.now().astimezone()
+
     def _build_system_prompt(self) -> str:
         """Assemble the system prompt from persona + briefing structure."""
         persona_text = _load_persona(self._persona)
-        now = datetime.now()
+        now = self._now()
         honorific = getattr(self, "_honorific", "sir")
         sections = dict.fromkeys(
             str(section).strip().casefold()
@@ -220,7 +228,7 @@ class MorningDigestAgent(ToolUsingAgent):
             audio_path=Path(audio_path) if audio_path else Path(""),
             sections={},
             sources_used=sources,
-            generated_at=datetime.now(),
+            generated_at=self._now(),
             model_used=self._model,
             voice_used=self._voice_id,
             quality_score=quality_score,
