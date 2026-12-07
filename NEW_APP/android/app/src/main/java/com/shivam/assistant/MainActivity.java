@@ -1039,7 +1039,7 @@ public final class MainActivity extends Activity {
 
     private void showDeepResearch() {
         base("Deep Research • सखोल ऑनलाइन संशोधन");
-        TextView privacy=text("हे वैशिष्ट्य Tavily द्वारे इंटरनेटवर शोध घेते. शोध सुरू करण्यापूर्वी प्रत्येक वेळी तुमची संमती घेतली जाईल. API Key सुरक्षित सेटिंग्जमधून HTTPS ने पाठवली जाईल.",13,Color.LTGRAY,false);
+        TextView privacy=text("हे वैशिष्ट्य Tavily शोध सेवेकडे विषय पाठवते. प्रत्येक शोधापूर्वी तुमची संमती घेतली जाईल. API Key फोनच्या सुरक्षित सेटिंग्जमधून थेट HTTPS ने वापरली जाईल.",13,Color.LTGRAY,false);
         privacy.setPadding(8,8,8,8);
         root.addView(privacy,new LinearLayout.LayoutParams(-1,92));
         EditText query=editor("संशोधनाचा विषय (३ ते ५०० अक्षरे)",3);
@@ -1053,20 +1053,17 @@ public final class MainActivity extends Activity {
             String q=query.getText().toString().trim();
             if(q.length()<3||q.length()>500){Toast.makeText(this,"विषय ३ ते ५०० अक्षरांचा असावा.",Toast.LENGTH_LONG).show();return;}
             new AlertDialog.Builder(this).setTitle("ऑनलाइन संशोधनाची संमती")
-                .setMessage("SHIVAM हा विषय Tavily शोध सेवेकडे पाठवेल. शोधासाठी इंटरनेट आणि सर्व्हरवर जतन केलेली Tavily Key वापरली जाईल. पुढे जायचे?")
+                .setMessage("SHIVAM हा विषय Tavily शोध सेवेकडे पाठवेल. शोधासाठी इंटरनेट आणि फोनमध्ये सुरक्षित जतन केलेली Tavily Key वापरली जाईल. पुढे जायचे?")
                 .setNegativeButton("रद्द",null).setPositiveButton("संमती देऊन शोधा",(dialog,which)->{
-                    String server,key,token;
-                    try{server=credentials.get("server_url");key=credentials.get("tavily_api_key");token=credentials.get("session_token");}
-                    catch(Exception e){server="";key="";token="";}
-                    if(server==null||!server.startsWith("https://")){
-                        Toast.makeText(this,"सेटिंग्जमध्ये सुरक्षित HTTPS सर्व्हर URL भरा.",Toast.LENGTH_LONG).show();return;
-                    }
+                    String key;
+                    try{key=credentials.get("tavily_api_key");}
+                    catch(Exception e){key="";}
                     if(key==null||key.trim().isEmpty()){
                         Toast.makeText(this,"सेटिंग्जमध्ये Tavily API Key जतन करा.",Toast.LENGTH_LONG).show();return;
                     }
                     results.removeAllViews();status.setText("संशोधन सुरू आहे… कृपया थांबा.");
                     try{
-                        DeepResearchClient research=new DeepResearchClient(server,token);
+                        DeepResearchClient research=new DeepResearchClient();
                         research.research(key,q,new DeepResearchClient.Callback(){
                             @Override public void onSuccess(JSONObject report){
                                 status.setText("संशोधन पूर्ण • "+report.optString("generated_at",""));
