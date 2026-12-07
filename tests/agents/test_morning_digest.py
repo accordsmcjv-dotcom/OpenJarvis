@@ -81,3 +81,19 @@ def test_load_persona():
     # Nonexistent persona returns empty string
     result = _load_persona("nonexistent_persona_xyz")
     assert result == ""
+
+
+def test_morning_digest_uses_configured_timezone(tmp_path):
+    from openjarvis.agents.morning_digest import MorningDigestAgent
+
+    agent = MorningDigestAgent(
+        MagicMock(),
+        "test-model",
+        tools=[],
+        timezone="Asia/Kolkata",
+        digest_store_path=str(tmp_path / "digest.db"),
+    )
+
+    now = agent._now()
+    assert now.tzinfo is not None
+    assert now.tzinfo.key == "Asia/Kolkata"
