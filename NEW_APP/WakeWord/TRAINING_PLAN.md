@@ -1,35 +1,57 @@
 # SHIVAM Wake Word — Model Training Gate
 
-## Current input samples
-Two user-provided recordings are present in the private ElevenLabs workspace; neither audio file is checked into this repository.
-- Sample 1: 5.44 s. Speech-to-text result: “शिवम शिवम” (Hindi language tag; confidence 93.4%).
-- Sample 2: 3.84 s. Speech-to-text result: “शिवम” (Hindi language tag; confidence 83.46%).
-- These are ASR results only. They do not establish acoustic quality, exact wake-word boundaries, or detector performance.
-- Audio inspection / segmentation has not yet been completed.
+## Final transcript-based positive candidate set
+
+The user explicitly requires the wake phrase to be **“शिवम”**, not “शिवा”. The following five private ElevenLabs recordings are the final *transcript-screened candidate set* for the SHIVAM keyword dataset:
+
+| Candidate | Asset ID | ASR transcript | Screening note |
+|---|---|---|---|
+| 1 | `sRcxbs3PQ08nKubg9i9F` | “शिवम शिवम” | Exact requested name, repeated |
+| 2 | `32EPyWDQGysntG7vI8Ns` | “शिवम” | Exact requested name |
+| 3 | `8hlc7z0jToqePeVZz8dG` | “शिवम्” | Orthographic variant of requested name |
+| 4 | `2j3JcLzDiFAtykBeCFsH` | “શિવમ. શિવમ” | Gujarati-script rendering of requested name, repeated |
+| 5 | `kEo6HRnpl8lPAJXoFGgz` | “Shivam” | Exact requested name in Latin script |
+
+All other reviewed recordings are excluded from this positive candidate set, including every clip transcribed as “Shiva”, empty output, unrelated speech, or an unrelated/misrecognized word. This is a transcript-only screening decision; it is not proof that each recording is acoustically clean or suitable for training.
+
+## Audio and transcription inventory
+
+- The first two recordings are 5.44 s and 3.84 s. Their ASR outputs were “शिवम शिवम” (Hindi tag; 93.4%) and “शिवम” (Hindi tag; 83.46%).
+- Fourteen additional recordings were transcribed. Of those, only candidates 3–5 above passed the user's exact-name transcript rule.
+- Some ASR results were empty or unrelated/misrecognized. Clips transcribed as “Shiva” were explicitly rejected.
+- ASR confidence and text do not establish acoustic quality, exact wake-word boundaries, or detector performance.
+- Audio inspection, clipping, segmentation, and acoustic quality review have not yet been completed.
 
 ## Privacy and handling
-- Keep the source recordings and derived training clips in a private local workspace; never commit them to Git, issues, CI logs, or public model hosting.
-- Use the recordings only for the user's explicit SHIVAM wake-word training consent.
+
+- Keep source recordings and derived training clips in a private local workspace; never commit audio, derived clips, or private asset links to Git, issues, CI logs, or public model hosting.
+- Use recordings only for the user's explicit SHIVAM wake-word training consent.
 - Do not retain unrelated speech or use the clips for voice cloning / TTS.
 - Remove silence and unrelated speech from labeled wake-word clips before training.
+- Do not start additional paid transcription or other paid processing without asking the user first.
 
 ## Dataset needed
-The two short clips contain three recognized positive utterances in total. They are seed examples, not a robust production dataset. Before claiming a trained model:
-1. Review each clip and identify exact SHIVAM utterance boundaries.
-2. Obtain additional consented positive utterances across natural pronunciation, volume, distance, and quiet/noisy conditions.
-3. Prepare representative negative/background audio (ordinary Marathi conversation and environmental sounds) to measure false activations.
-4. Split by recording session/speaker condition into train, validation, and held-out test sets; do not place near-identical augmented copies across splits.
-5. Apply augmentation only to training data (gain, modest noise/reverb, speed perturbation); preserve validation/test integrity.
+
+The five transcript-screened recordings are a starting candidate set, not a robust production dataset. Before claiming a trained model:
+1. Review each candidate audio clip and identify exact SHIVAM utterance boundaries.
+2. Reject clips with clipping, heavy noise, unclear pronunciation, or unrelated speech.
+3. Obtain additional consented positive utterances across natural pronunciation, volume, distance, and quiet/noisy conditions.
+4. Prepare representative negative/background audio (ordinary Marathi conversation and environmental sounds) to measure false activations.
+5. Split by recording session/speaker condition into train, validation, and held-out test sets; do not place near-identical augmented copies across splits.
+6. Apply augmentation only to training data (gain, modest noise/reverb, speed perturbation); preserve validation/test integrity.
 
 ## Model and Android integration
+
 - Implement a new, independently trained keyword detector and Android inference adapter; do not reuse the previous Sherpa/KWS model, keyword file, or old detector code.
 - Input contract remains 16 kHz, mono, PCM. Model output must be calibrated against held-out positive and negative clips.
 - Add model/runtime assets only after license, size, CPU/RAM use, and offline operation are verified.
-- Do not set a detection threshold based only on the two positive clips. Select it from false-accept / false-reject measurements.
+- Do not set a detection threshold based only on these five candidates. Select it from false-accept / false-reject measurements.
 - Wake service must remain permission-gated and foreground-compliant; do not claim lock-screen operation until tested on the target Android device.
 
 ## Acceptance checklist
-- [ ] Source audio inspected and clipped privately
+
+- [ ] Five transcript-screened candidate recordings reviewed acoustically
+- [ ] Exact wake-word boundaries clipped and labels checked privately
 - [ ] Dataset labels and split manifest reviewed
 - [ ] Dataset expanded with sufficient positive and negative examples
 - [ ] New model trained and exported
@@ -41,4 +63,4 @@ The two short clips contain three recognized positive utterances in total. They 
 - [ ] Listening resumes after assistant response
 - [ ] APK build only after explicit user permission
 
-**Status:** Transcription is complete for both seed recordings. Training is blocked pending audio inspection and a sufficient consented dataset. No model artifact is currently produced by this document.
+**Status:** The five recordings above are finalized as transcript-screened candidates for the exact keyword “शिवम”. Audio quality review, segmentation, dataset expansion, model training, Android integration, and device testing remain incomplete. No model artifact is produced by this document.
