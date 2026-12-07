@@ -37,6 +37,14 @@ public final class CalendarStore extends SQLiteOpenHelper {
         validate(title,details,location,start,end);ContentValues v=new ContentValues();v.put("title",title.trim());v.put("details",details==null?"":details);v.put("location",location==null?"":location);v.put("start_at",start);v.put("end_at",end);return getWritableDatabase().update("events",v,"id=?",new String[]{String.valueOf(id)})==1;
     }
     public synchronized boolean delete(long id){return getWritableDatabase().delete("events","id=?",new String[]{String.valueOf(id)})==1;}
+    public synchronized boolean existsSimilar(String title,long start,long end,String location){
+        try(Cursor c=getReadableDatabase().query("events",new String[]{"id"},
+                "title=? AND start_at=? AND end_at=? AND location=?",
+                new String[]{title==null?"":title.trim(),String.valueOf(start),String.valueOf(end),location==null?"":location},
+                null,null,null,"1")){
+            return c.moveToFirst();
+        }
+    }
     public synchronized List<Event> list(long from,long to,int limit){
         int n=Math.max(1,Math.min(limit,500));List<Event> out=new ArrayList<>();
         try(Cursor c=getReadableDatabase().query("events",new String[]{"id","title","details","location","start_at","end_at","created_at"},"start_at>=? AND start_at<=?",new String[]{String.valueOf(from),String.valueOf(to)},null,null,"start_at ASC",String.valueOf(n))){
