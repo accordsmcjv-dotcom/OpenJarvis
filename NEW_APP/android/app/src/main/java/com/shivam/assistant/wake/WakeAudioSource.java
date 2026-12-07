@@ -51,8 +51,9 @@ public final class WakeAudioSource implements AutoCloseable {
             return;
         }
         int bufferBytes = Math.max(minBuffer, FRAME_SAMPLES * 2 * 4);
+        AudioRecord candidate = null;
         try {
-            AudioRecord candidate = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            candidate = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
                     SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, bufferBytes);
             if (candidate.getState() != AudioRecord.STATE_INITIALIZED) {
@@ -73,12 +74,12 @@ public final class WakeAudioSource implements AutoCloseable {
         } catch (SecurityException error) {
             running = false;
             worker = null;
-            releaseRecorder();
+            releaseCandidate(candidate);
             listener.onFailure("permission", "Android ने मायक्रोफोन प्रवेश नाकारला.");
         } catch (Exception error) {
             running = false;
             worker = null;
-            releaseRecorder();
+            releaseCandidate(candidate);
             listener.onFailure("audio_init", "ऑडिओ प्रणाली सुरू करता आली नाही.");
         }
     }
@@ -134,6 +135,16 @@ public final class WakeAudioSource implements AutoCloseable {
         synchronized (this) {
             if (worker == old && (old == null || !old.isAlive())) worker = null;
         }
+    }
+
+    private static void releaseCandidate(AudioRecord candidate) {
+        if (candidate == null) return;
+        try {
+            if (candidate.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) {
+                candidate.stop();
+            }
+        } catch (Exception ignored) {}
+        try { candidate.release(); } catch (Exception ignored) {}
     }
 
     private synchronized void releaseRecorder() {
