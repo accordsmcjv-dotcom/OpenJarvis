@@ -71,9 +71,13 @@ public final class WakeAudioSource implements AutoCloseable {
             worker = new Thread(this::readLoop, "shivam-new-wake-audio");
             worker.start();
         } catch (SecurityException error) {
+            running = false;
+            worker = null;
             releaseRecorder();
             listener.onFailure("permission", "Android ने मायक्रोफोन प्रवेश नाकारला.");
         } catch (Exception error) {
+            running = false;
+            worker = null;
             releaseRecorder();
             listener.onFailure("audio_init", "ऑडिओ प्रणाली सुरू करता आली नाही.");
         }
