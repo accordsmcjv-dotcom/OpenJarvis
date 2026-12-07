@@ -70,7 +70,7 @@ class VoiceMemoryStore:
         if (
             not isinstance(normalized_tags, list)
             or len(normalized_tags) > _MAX_TAGS
-            or any(not isinstance(tag, str) or not tag.strip() for tag in normalized_tags)
+            or _has_invalid_tags(normalized_tags)
         ):
             raise ValueError(
                 f"tags must be a list of up to {_MAX_TAGS} non-empty strings"
