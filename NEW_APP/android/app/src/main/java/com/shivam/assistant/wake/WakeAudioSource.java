@@ -112,15 +112,23 @@ public final class WakeAudioSource implements AutoCloseable {
         }
     }
 
-    public synchronized void stop() {
-        running = false;
-        releaseRecorder();
-        Thread old = worker;
+    public void stop() {
+        final Thread old;
+        synchronized (this) {
+            running = false;
+            releaseRecorder();
+            old = worker;
+        }
+        // Never hold this object's monitor while joining: readLoop's finally
+        // block also needs it to clear the worker reference.
         if (old != null && old != Thread.currentThread()) {
             old.interrupt();
-            try { old.join(500); } catch (InterruptedException e) {
+            try { old.join(1000); } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
+        }
+        synchronized (this) {
+            if (worker == old && (old == null || !old.isAlive())) worker = null;
         }
     }
 
