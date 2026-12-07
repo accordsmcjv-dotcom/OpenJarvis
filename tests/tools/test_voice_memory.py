@@ -16,7 +16,9 @@ def store(tmp_path):
     instance.close()
 
 
-def test_save_and_persist_transcript(store, tmp_path):
+def test_save_and_persist_transcript(tmp_path):
+    db_path = str(tmp_path / "voice.db")
+    store = VoiceMemoryStore(db_path)
     item = store.save(
         "उद्या सकाळी बैठक आहे",
         title="बैठक",
@@ -24,9 +26,13 @@ def test_save_and_persist_transcript(store, tmp_path):
         source="voice_capture",
         tags=["काम"],
     )
+    store.close()
+
+    reopened = VoiceMemoryStore(db_path)
     assert item["title"] == "बैठक"
     assert item["tags"] == ["काम"]
-    assert store.search("बैठक")[0]["id"] == item["id"]
+    assert reopened.search("बैठक")[0]["id"] == item["id"]
+    reopened.close()
 
 
 def test_default_title_uses_transcript(store):
