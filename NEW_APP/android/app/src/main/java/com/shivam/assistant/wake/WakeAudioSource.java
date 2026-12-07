@@ -35,6 +35,10 @@ public final class WakeAudioSource implements AutoCloseable {
 
     public synchronized void start() {
         if (running) return;
+        if (worker != null && worker.isAlive()) {
+            listener.onFailure("audio_busy", "मागील ऑडिओ प्रक्रिया अजून बंद होत आहे.");
+            return;
+        }
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) {
             listener.onFailure("permission", "मायक्रोफोनची परवानगी उपलब्ध नाही.");
@@ -77,33 +81,41 @@ public final class WakeAudioSource implements AutoCloseable {
 
     private void readLoop() {
         short[] frame = new short[FRAME_SAMPLES];
-        while (running) {
-            AudioRecord active = recorder;
-            if (active == null) break;
-            int count;
-            try {
-                count = active.read(frame, 0, frame.length, AudioRecord.READ_BLOCKING);
-            } catch (Exception error) {
-                if (running) listener.onFailure("audio_read", "मायक्रोफोनमधून आवाज वाचता आला नाही.");
-                break;
+        try {
+            while (running) {
+                AudioRecord active = recorder;
+                if (active == null) break;
+                int count;
+                try {
+                    count = active.read(frame, 0, frame.length, AudioRecord.READ_BLOCKING);
+                } catch (Exception error) {
+                    if (running) listener.onFailure("audio_read", "मायक्रोफोनमधून आवाज वाचता आला नाही.");
+                    break;
+                }
+                if (count > 0 && running) {
+                    short[] copy = new short[count];
+                    System.arraycopy(frame, 0, copy, 0, count);
+                    listener.onFrame(copy, count);
+                } else if (count < 0) {
+                    if (running) listener.onFailure("audio_read", "ऑडिओ वाचन त्रुटी: " + count);
+                    break;
+                }
             }
-            if (count > 0 && running) {
-                short[] copy = new short[count];
-                System.arraycopy(frame, 0, copy, 0, count);
-                listener.onFrame(copy, count);
-            } else if (count < 0) {
-                if (running) listener.onFailure("audio_read", "ऑडिओ वाचन त्रुटी: " + count);
-                break;
+        } catch (RuntimeException error) {
+            if (running) listener.onFailure("audio_callback", "ऑडिओ प्रक्रिया करताना त्रुटी आली.");
+        } finally {
+            running = false;
+            releaseRecorder();
+            synchronized (this) {
+                if (worker == Thread.currentThread()) worker = null;
             }
         }
-        running = false;
     }
 
     public synchronized void stop() {
         running = false;
         releaseRecorder();
         Thread old = worker;
-        worker = null;
         if (old != null && old != Thread.currentThread()) {
             old.interrupt();
             try { old.join(500); } catch (InterruptedException e) {
