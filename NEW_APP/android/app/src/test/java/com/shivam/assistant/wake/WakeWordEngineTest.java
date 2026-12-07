@@ -52,6 +52,16 @@ public class WakeWordEngineTest {
         assertEquals(WakeState.OFF,events.state);
     }
 
+    @Test public void cooldownSuppressesRepeatedWakeEvents(){
+        FakeModel model=new FakeModel(true,0.99f);Events events=new Events();
+        WakeWordEngine engine=new WakeWordEngine(model,events,0.5f,60_000);
+        assertTrue(engine.start());
+        engine.accept(new short[]{1,2},2);
+        engine.accept(new short[]{1,2},2);
+        assertEquals(1,events.wakes);
+        engine.close();
+    }
+
     @Test public void ignoresInvalidFramesAndNonFiniteModelScores(){
         FakeModel model=new FakeModel(true,Float.NaN);Events events=new Events();
         WakeWordEngine engine=new WakeWordEngine(model,events,0.5f,0);
