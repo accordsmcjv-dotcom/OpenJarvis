@@ -17,6 +17,7 @@ public final class WakeWordEngine implements AutoCloseable {
     private final float calibratedThreshold;
     private final long cooldownMs;
     private volatile boolean running;
+    private boolean closed;
     private long lastDetectionAt;
 
     public WakeWordEngine(KeywordModel model, Listener listener,
@@ -33,6 +34,11 @@ public final class WakeWordEngine implements AutoCloseable {
     }
 
     public synchronized boolean start() {
+        if (closed) {
+            listener.onStateChanged(WakeState.ERROR);
+            listener.onError("बंद केलेली शब्द-ओळख प्रक्रिया पुन्हा सुरू करता येत नाही.");
+            return false;
+        }
         if (running) return true;
         if (!model.isReady()) {
             listener.onStateChanged(WakeState.MODEL_REQUIRED);
@@ -45,8 +51,8 @@ public final class WakeWordEngine implements AutoCloseable {
     }
 
     /** Called with successive 16 kHz mono PCM frames from WakeAudioSource. */
-    public void accept(short[] pcm, int validSamples) {
-        if (!running || pcm == null || validSamples <= 0 || validSamples > pcm.length) return;
+    public synchronized void accept(short[] pcm, int validSamples) {
+        if (!running || closed || pcm == null || validSamples <= 0 || validSamples > pcm.length) return;
         try {
             float confidence = model.score(pcm, validSamples);
             if (!Float.isFinite(confidence)) return;
@@ -69,8 +75,10 @@ public final class WakeWordEngine implements AutoCloseable {
 
     public boolean isRunning() { return running; }
 
-    @Override public void close() {
+    @Override public synchronized void close() {
+        if (closed) return;
         stop();
+        closed = true;
         try { model.close(); } catch (Exception ignored) {}
     }
 }
