@@ -30,11 +30,14 @@ jobs:
           cargo update -p url --precise 2.5.9
           cargo update -p serde_json --precise 1.0.157
           cargo update -p curve25519-dalek --precise 5.1.0
+          cargo update -p pin-project-lite
       - name: Update desktop Rust advisories
         working-directory: frontend/src-tauri
         run: |
           cargo update -p url --precise 2.5.9
           cargo update -p serde_json --precise 1.0.157
+          cargo update -p cookie --precise 0.18.3
+          cargo update -p pin-project-lite
       - name: Commit refreshed lockfiles
         env:
           GH_TOKEN: ${{ github.token }}
