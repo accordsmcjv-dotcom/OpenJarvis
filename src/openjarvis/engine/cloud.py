@@ -464,11 +464,13 @@ class CloudEngine(InferenceEngine):
                     "be imported; install the inference-google extra"
                 )
             except Exception as exc:
-                # Do not log the exception text: SDK errors may contain request
-                # details. The exception type is enough to guide deployment checks.
+                # Include a short diagnostic while ensuring the configured key
+                # can never appear in deployment logs.
+                error_detail = str(exc).replace(gemini_key, "[REDACTED]")[:300]
                 logger.error(
-                    "Gemini cloud client initialization failed (%s)",
+                    "Gemini cloud client initialization failed (%s): %s",
                     type(exc).__name__,
+                    error_detail or "no additional error detail",
                 )
         openrouter_key = os.environ.get("OPENROUTER_API_KEY")
         if openrouter_key:
