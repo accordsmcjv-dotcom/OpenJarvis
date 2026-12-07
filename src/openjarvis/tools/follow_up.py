@@ -80,7 +80,8 @@ class FollowUpStore:
         self._conn.execute(
             """INSERT INTO follow_ups
             (id,title,due_at,context,source,status,created_at,completed_at)
-            VALUES (:id,:title,:due_at,:context,:source,:status,:created_at,:completed_at)""",
+            VALUES (:id,:title,:due_at,:context,:source,:status,"
+            " :created_at,:completed_at)""",
             item,
         )
         self._conn.commit()
