@@ -80,7 +80,8 @@ class FollowUpStore:
         self._conn.execute(
             "INSERT INTO follow_ups "
             "(id,title,due_at,context,source,status,created_at,completed_at) "
-            "VALUES (:id,:title,:due_at,:context,:source,:status,:created_at,:completed_at)",
+            "VALUES (:id,:title,:due_at,:context,:source,:status,"
+            ":created_at,:completed_at)",
             item,
         )
         self._conn.commit()
@@ -147,7 +148,10 @@ class CreateFollowUpTool(BaseTool):
                     "title": {"type": "string", "description": "What needs follow-up."},
                     "due_at": {
                         "type": "string",
-                        "description": "ISO-8601 due datetime including timezone, e.g. 2026-12-08T10:00:00+05:30.",
+                        "description": (
+                            "ISO-8601 due datetime including timezone, "
+                            "e.g. 2026-12-08T10:00:00+05:30."
+                        ),
                     },
                     "context": {
                         "type": "string",
@@ -155,7 +159,9 @@ class CreateFollowUpTool(BaseTool):
                     },
                     "source": {
                         "type": "string",
-                        "description": "Optional source such as a contact, email, or project.",
+                        "description": (
+                            "Optional source such as a contact, email, or project."
+                        ),
                     },
                 },
                 "required": ["title", "due_at"],
