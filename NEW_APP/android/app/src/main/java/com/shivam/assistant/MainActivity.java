@@ -1312,10 +1312,10 @@ public final class MainActivity extends Activity {
         base("Night Review • दिवसाचा आढावा");
         java.util.Calendar cal=java.util.Calendar.getInstance();cal.set(java.util.Calendar.HOUR_OF_DAY,0);cal.set(java.util.Calendar.MINUTE,0);cal.set(java.util.Calendar.SECOND,0);cal.set(java.util.Calendar.MILLISECOND,0);long midnight=cal.getTimeInMillis();
         int finished=0,remaining=0;StringBuilder summary=new StringBuilder("आज पूर्ण केलेली कामे\\n");
-        for(TasksStore.Task t:tasks.list(true,500,"completed"))if(t.updatedAt>=midnight){finished++;summary.append("✓ ").append(t.title).append("\\n");}
+        for(TasksStore.Task t:tasks.list(true,500,"completed"))if(t.updatedAt>=midnight){finished++;summary.append("✓ ").append(t.title).append("\n");}
         if(finished==0)summary.append("आज पूर्ण झालेली कामे नोंदलेली नाहीत.\\n");
         summary.append("\\nउद्या / पुढील कृतीसाठी बाकी कामे\\n");
-        for(TasksStore.Task t:tasks.list(true,500,"pending")){remaining++;summary.append("○ ").append(t.title).append(" • ").append(t.priority).append("\\n");}
+        for(TasksStore.Task t:tasks.list(true,500,"pending")){remaining++;summary.append("○ ").append(t.title).append(" • ").append(t.priority).append("\n");}
         if(remaining==0)summary.append("बाकी कामे नाहीत.\\n");
         summary.append("\\nआज पूर्ण: ").append(finished).append(" • बाकी: ").append(remaining);
         TextView stats=text(summary.toString(),14,Color.WHITE,false);stats.setGravity(Gravity.START);stats.setPadding(15,12,15,12);stats.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(stats,new LinearLayout.LayoutParams(-1,0,1));
@@ -1329,10 +1329,10 @@ public final class MainActivity extends Activity {
         root.addView(text("स्थानिक कामांवर आधारित लक्ष केंद्रित आराखडा",13,Color.LTGRAY,false));
         List<TasksStore.Task> pending=tasks.list(true,200,"pending");long now=System.currentTimeMillis();int urgent=0,dueToday=0;
         StringBuilder plan=new StringBuilder("१. सर्वप्रथम तातडीची कामे\\n");
-        for(TasksStore.Task t:pending)if("high".equals(t.priority)){urgent++;plan.append("• ").append(t.title).append("\\n");}
+        for(TasksStore.Task t:pending)if("high".equals(t.priority)){urgent++;plan.append("• ").append(t.title).append("\n");}
         if(urgent==0)plan.append("तातडीचे काम नाही.\\n");
         plan.append("\\n२. आज / मुदत जवळची कामे\\n");
-        for(TasksStore.Task t:pending)if(t.dueAt>0&&t.dueAt-now<86400000L){dueToday++;plan.append("• ").append(t.title).append("\\n");}
+        for(TasksStore.Task t:pending)if(t.dueAt>0&&t.dueAt-now<86400000L){dueToday++;plan.append("• ").append(t.title).append("\n");}
         if(dueToday==0)plan.append("आजची जवळची अंतिम तारीख नाही.\\n");
         plan.append("\\n३. काम करण्याची पद्धत\\n• एकावेळी एक काम निवडा.\\n• २५ मिनिटे लक्ष केंद्रित करा, नंतर ५ मिनिटे विश्रांती.\\n• समान विभागातील कामे एकत्र करा.\\n• पूर्ण झाल्यावर Work Organizer मध्ये स्थिती बदला.\\n\\nबाकी कामे: ").append(pending.size()).append(" • तातडीची: ").append(urgent);
         TextView body=text(plan.toString(),14,Color.WHITE,false);body.setGravity(Gravity.START);body.setPadding(16,14,16,14);body.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
@@ -1345,13 +1345,13 @@ public final class MainActivity extends Activity {
         root.addView(text(today,16,Color.rgb(93,220,255),true));
         long now=System.currentTimeMillis(),dayEnd=now+86400000L;
         int tasksDue=0;StringBuilder out=new StringBuilder("कामे • पुढील कृती\\n");
-        for(TasksStore.Task t:tasks.list(true,300,"pending")){if(t.dueAt>0&&t.dueAt<=dayEnd){tasksDue++;out.append("• ").append(t.title).append(t.dueAt<now?" (मुदत संपली)":" (आज)").append("\\n");}}
+        for(TasksStore.Task t:tasks.list(true,300,"pending")){if(t.dueAt>0&&t.dueAt<=dayEnd){tasksDue++;out.append("• ").append(t.title).append(t.dueAt<now?" (मुदत संपली)":" (आज)").append("\n");}}
         if(tasksDue==0)out.append("आज अंतिम तारीख असलेली बाकी कामे नाहीत.\\n");
         out.append("\\nआठवणी • पुढील २४ तास\\n");int remindersCount=0;
-        for(ReminderStore.Reminder r:reminders.upcoming(now,100)){if(r.dueAt<=dayEnd){remindersCount++;out.append("• ").append(r.title).append(" — ").append(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(r.dueAt))).append("\\n");}}
+        for(ReminderStore.Reminder r:reminders.upcoming(now,100)){if(r.dueAt<=dayEnd){remindersCount++;out.append("• ").append(r.title).append(" — ").append(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(r.dueAt))).append("\n");}}
         if(remindersCount==0)out.append("आजच्या आठवणी नाहीत.\\n");
         out.append("\\nकार्यक्रम • पुढील २४ तास\\n");int eventCount=0;
-        for(CalendarStore.Event e:calendar.list(now,dayEnd,100)){eventCount++;out.append("• ").append(e.title).append(" — ").append(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(e.startAt))).append("\\n");}
+        for(CalendarStore.Event e:calendar.list(now,dayEnd,100)){eventCount++;out.append("• ").append(e.title).append(" — ").append(new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date(e.startAt))).append("\n");}
         if(eventCount==0)out.append("आजचे कार्यक्रम नाहीत.\\n");
         TextView summary=text(out.toString(),14,Color.WHITE,false);summary.setGravity(Gravity.START);summary.setPadding(16,14,16,14);summary.setBackground(panel(Color.rgb(9,29,49),Color.rgb(27,83,116)));root.addView(summary,new LinearLayout.LayoutParams(-1,0,1));
         root.addView(button("कामे उघडा",()->showTasks()));root.addView(button("आठवणी उघडा",()->showReminders()));root.addView(button("दिनदर्शिका उघडा",()->showCalendar()));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
@@ -1905,17 +1905,17 @@ public final class MainActivity extends Activity {
             android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
             out.append("स्क्रीन सक्रिय: ").append(pm!=null&&pm.isInteractive()?"होय":"नाही").append("\n");
             android.app.KeyguardManager km=(android.app.KeyguardManager)getSystemService(KEYGUARD_SERVICE);
-            out.append("स्क्रीन लॉक: ").append(km!=null&&km.isKeyguardLocked()?"लॉक":"अनलॉक").append("\\n");
+            out.append("स्क्रीन लॉक: ").append(km!=null&&km.isKeyguardLocked()?"लॉक":"अनलॉक").append("\n");
             android.media.AudioManager audio=(android.media.AudioManager)getSystemService(AUDIO_SERVICE);
             if(audio!=null){
                 int ring=audio.getRingerMode();
-                out.append("रिंगर: ").append(ring==android.media.AudioManager.RINGER_MODE_SILENT?"Silent":ring==android.media.AudioManager.RINGER_MODE_VIBRATE?"Vibrate":"Normal").append("\\n");
+                out.append("रिंगर: ").append(ring==android.media.AudioManager.RINGER_MODE_SILENT?"Silent":ring==android.media.AudioManager.RINGER_MODE_VIBRATE?"Vibrate":"Normal").append("\n");
                 boolean wired=audio.isWiredHeadsetOn();
                 boolean bluetooth=audio.isBluetoothA2dpOn();
-                out.append("हेडफोन: ").append(wired||bluetooth?"जोडलेले":"जोडलेले नाहीत").append("\\n");
+                out.append("हेडफोन: ").append(wired||bluetooth?"जोडलेले":"जोडलेले नाहीत").append("\n");
             }
             android.app.NotificationManager nm=(android.app.NotificationManager)getSystemService(NOTIFICATION_SERVICE);
-            out.append("DND प्रवेश: ").append(nm!=null&&nm.isNotificationPolicyAccessGranted()?"परवानगी आहे":"परवानगी नाही").append("\\n");
+            out.append("DND प्रवेश: ").append(nm!=null&&nm.isNotificationPolicyAccessGranted()?"परवानगी आहे":"परवानगी नाही").append("\n");
             out.append("सूचना वाचन: Android Notification Listener परवानगी आवश्यक; सध्या वाचल्या जात नाहीत.\\n");
             report.setText(out.toString());
         };
