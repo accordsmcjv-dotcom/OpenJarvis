@@ -266,9 +266,7 @@ class CompleteFollowUpTool(BaseTool):
         return ToolResult(
             tool_name=self.spec.name,
             content=(
-                "Follow-up completed."
-                if completed
-                else "Active follow-up not found."
+                "Follow-up completed." if completed else "Active follow-up not found."
             ),
             success=completed,
             metadata={"follow_up_id": follow_up_id, "completed": completed},
