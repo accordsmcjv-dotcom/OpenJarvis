@@ -40,6 +40,17 @@ The four files remain in private local working storage. Only aggregate metadata 
 - Created a local manifest with neutral sample IDs, duration, format, SHA-256, and pending phrase-boundary/listening-review status.
 - The six WAV files and manifest remain outside GitHub, CI, and public storage. No training or model export has been performed.
 
+## Eleven-sample transcription screening batch (7 Dec 2026)
+
+A separate batch of 11 existing workspace recordings was transcribed. Results are screening hints only and are not yet merged into the approved training manifest:
+
+- 3 transcripts recognized **“Shiva”**: classify as hard-negative candidates for the exact “शिवम” trigger; confirm by listening.
+- 1 transcript recognized Gujarati-script **“શિવમ”**: likely positive candidate for “शिवम”, pending direct acoustic confirmation and phrase-boundary review.
+- 2 transcripts contained unrelated speech/words (Marathi “चांगले आहे” and Chinese “希望”): exclude from positive examples; review before using as background negatives.
+- 5 transcripts were empty: unlabelled/held out until direct listening; an empty transcript is not a negative label.
+
+These 11 results are a separate screening batch and must not be added to the earlier four-positive/three-negative inventory counts without matching the original asset IDs and checking for duplicates. No additional transcription should be started without the user's approval.
+
 ## Privacy
 - Do not commit user audio, clips, full transcripts containing private speech, or expiring preview URLs to this repository.
 - Keep raw recordings in private storage and reference them locally using a private manifest.
