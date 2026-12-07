@@ -40,6 +40,14 @@ class SpeechSynthesizeRequest(BaseModel):
     speed: Optional[float] = None
 
 
+class VoiceMemorySaveRequest(BaseModel):
+    transcript: str
+    consent: bool = False
+    title: str = ""
+    language: str = ""
+    source: str = "voice_capture"
+
+
 class MemoryStoreRequest(BaseModel):
     content: str
     metadata: Optional[Dict[str, Any]] = None
@@ -988,6 +996,27 @@ async def learning_policy(request: Request):
 # ---- Speech routes ----
 
 speech_router = APIRouter(prefix="/v1/speech", tags=["speech"])
+
+
+@speech_router.post("/memory")
+async def save_voice_memory(body: VoiceMemorySaveRequest):
+    """Save transcript text only after the user explicitly confirms consent."""
+    if body.consent is not True:
+        raise HTTPException(status_code=403, detail="Explicit consent is required")
+    if not body.transcript.strip():
+        raise HTTPException(status_code=400, detail="Transcript is required")
+    try:
+        from openjarvis.tools.voice_memory import get_voice_memory_store
+
+        item = get_voice_memory_store().save(
+            body.transcript,
+            title=body.title,
+            language=body.language,
+            source=body.source,
+        )
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"status": "saved", "memory": item}
 
 
 @speech_router.post("/transcribe")
