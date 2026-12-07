@@ -28,8 +28,9 @@ The four files remain in private local working storage. Only aggregate metadata 
 
 ## Private local preparation (7 Dec 2026)
 
-- Converted two user-supplied positive seed recordings and three usable-level negative candidates to 16 kHz, mono, PCM WAV in a private local workspace.
+- Converted three user-supplied positive candidates and two usable-level negative candidates to 16 kHz, mono, PCM WAV in a private local workspace.
 - Staged one additional low-level negative candidate separately for review; it is not yet approved for training.
+- Reclassified the short 1.32 s recording as a positive candidate after matching it to the previously transcript-screened “शिवम्” sample record; exact phrase boundaries still need listening review.
 - Created a local manifest with neutral sample IDs, duration, format, SHA-256, and pending phrase-boundary/listening-review status.
 - The six WAV files and manifest remain outside GitHub, CI, and public storage. No training or model export has been performed.
 
