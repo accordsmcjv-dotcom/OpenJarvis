@@ -282,7 +282,7 @@ public final class MainActivity extends Activity {
         root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
 
-    private static final int REQUEST_PICK_FILE=8102, REQUEST_CREATE_BACKUP=8103, REQUEST_RESTORE_BACKUP=8104;
+    private static final int REQUEST_PICK_FILE=8102, REQUEST_CREATE_BACKUP=8103, REQUEST_RESTORE_BACKUP=8104, REQUEST_READ_CALENDAR=8105;
 
     private void showFileManager() {
         base("File Manager • सुरक्षित फाइल यादी");
@@ -1435,6 +1435,7 @@ public final class MainActivity extends Activity {
     private void showCalendar(){
         base("Calendar • कार्यक्रम व दिनदर्शिका");
         root.addView(button("+ कार्यक्रम नोंदवा",()->calendarDialog(null)));
+        root.addView(button("फोन Calendar मधून कार्यक्रम आणा",()->requestPhoneCalendarImport()));
         long now=System.currentTimeMillis();
         ScrollView scroll=new ScrollView(this);LinearLayout list=new LinearLayout(this);list.setOrientation(LinearLayout.VERTICAL);
         for(CalendarStore.Event e:calendar.list(now-86400000L,now+365L*86400000L,300)){
@@ -1447,6 +1448,55 @@ public final class MainActivity extends Activity {
         if(list.getChildCount()==0)list.addView(text("आगामी कार्यक्रम नोंदवलेले नाहीत.",14,Color.LTGRAY,false));
         scroll.addView(list);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));root.addView(button("मुख्य स्क्रीन",()->buildHome()));
     }
+    private void requestPhoneCalendarImport(){
+        if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR},REQUEST_READ_CALENDAR);
+            return;
+        }
+        importPhoneCalendarEvents();
+    }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==REQUEST_READ_CALENDAR){
+            if(grantResults.length>0&&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED)importPhoneCalendarEvents();
+            else Toast.makeText(this,"फोन Calendar वाचण्याची परवानगी दिलेली नाही.",Toast.LENGTH_LONG).show();
+        }
+    }
+    private void importPhoneCalendarEvents(){
+        long now=System.currentTimeMillis(),from=now-30L*86400000L,to=now+365L*86400000L;
+        String[] projection={android.provider.CalendarContract.Events._ID,
+            android.provider.CalendarContract.Events.TITLE,
+            android.provider.CalendarContract.Events.DESCRIPTION,
+            android.provider.CalendarContract.Events.EVENT_LOCATION,
+            android.provider.CalendarContract.Events.DTSTART,
+            android.provider.CalendarContract.Events.DTEND};
+        String selection=android.provider.CalendarContract.Events.DTSTART+">=? AND "+
+            android.provider.CalendarContract.Events.DTSTART+"<=? AND "+
+            android.provider.CalendarContract.Events.DELETED+"=0";
+        int added=0,skipped=0;
+        try(Cursor cursor=getContentResolver().query(android.provider.CalendarContract.Events.CONTENT_URI,
+                projection,selection,new String[]{String.valueOf(from),String.valueOf(to)},
+                android.provider.CalendarContract.Events.DTSTART+" ASC")){
+            if(cursor!=null){
+                while(cursor.moveToNext()&&added+skipped<500){
+                    String title=cursor.getString(1);if(title==null||title.trim().isEmpty()){skipped++;continue;}
+                    String details=cursor.isNull(2)?"":cursor.getString(2);
+                    String location=cursor.isNull(3)?"":cursor.getString(3);
+                    long start=cursor.getLong(4),end=cursor.isNull(5)?0:cursor.getLong(5);
+                    if(start<=0||end<start){skipped++;continue;}
+                    if(calendar.existsSimilar(title,start,end,location)){skipped++;continue;}
+                    calendar.create(title,details,location,start,end);added++;
+                }
+            }
+            Toast.makeText(this,"फोन Calendar मधून "+added+" कार्यक्रम आणले. आधीचे/अवैध: "+skipped,Toast.LENGTH_LONG).show();
+            showCalendar();
+        }catch(SecurityException e){
+            Toast.makeText(this,"Calendar परवानगी मिळाली नाही.",Toast.LENGTH_LONG).show();
+        }catch(Exception e){
+            Toast.makeText(this,"Calendar आयात अयशस्वी: "+e.getMessage(),Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void openCalendarEvent(CalendarStore.Event event){
         try{
             Intent insert=new Intent(Intent.ACTION_INSERT);
