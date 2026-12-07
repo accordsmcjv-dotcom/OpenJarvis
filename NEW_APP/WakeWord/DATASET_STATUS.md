@@ -4,8 +4,14 @@ Updated: 2026-12-07
 
 ## Target phrase and labels
 - Positive class: exact spoken phrase **“शिवम”** only.
-- Do not label **“शिवा”** as positive.
+- Do not label **“शिव” / “शिव” / “Shiva”** as positive.
 - Negative class: speech/noise that does not contain the exact target phrase.
+
+## Strict target distinction
+
+- Positive: exact spoken **“शिवम” / “SHIVAM”** only.
+- Hard negative: **“शिव” / “Shiva”**; this must never activate the detector.
+- Similar-sounding or uncertain samples remain unlabelled until direct acoustic review. Empty ASR output is not proof of a negative label.
 
 ## Current inventory
 | Class | Count | Status |
@@ -62,4 +68,4 @@ Each entry should contain a local file path, stable local sample ID, source/sess
 5. Train and evaluate a fresh model. Report false accepts per hour, recall, missed wakes, and latency on held-out audio.
 6. Integrate only after feature-pipeline parity and device/resource checks.
 
-**Current result:** four unique positive candidates and three preliminary negative candidates are identified by metadata/transcript screening only. Original audio bytes are not in the local training workspace. No training set has been assembled and no model has been trained.
+**Current result:** target distinction is locked to exact “शिवम” only; “शिव” / “Shiva” is a hard negative. Four unique positive candidates and three preliminary negative candidates are identified by metadata/transcript screening only. Original audio bytes are not in the local training workspace. No training set has been assembled and no model has been trained.
