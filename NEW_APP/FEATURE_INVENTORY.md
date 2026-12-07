@@ -55,13 +55,13 @@ The previous frontend inventory identifies these screen-level modules:
 - [x] Government Schemes: searchable offline catalog, Marathi summaries/categories, strict official HTTPS-domain allowlist, explicit browser handoff; catalog validation tests exist. Current catalog is informational, not a live eligibility/benefit API.
 - [x] Smart Calculator and Smart Converter: offline calculation/conversion screens and validation/unit tests; advanced graphing/financial calculator parity remains to be audited.
 - [ ] Photo editor (preserve original face/identity on edits)
-- [ ] File manager, document handling, file summaries and backup/restore
+- [~] File Manager: source screen is wired; full filesystem browsing, document operations, summaries and backup/restore are not yet parity-complete.
 - [ ] Smart business, travel, personal tools and workflow automation
 - [ ] Cost/energy dashboards, trace debugger, learning curve and savings analytics
 - [x] Live Device Telemetry screen: battery level/charging/temperature, RAM, internal storage, validated internet, network type, device model/Android version, current time, interactive-screen and keyguard-lock state, ringer mode, wired/Bluetooth headset state, DND-access state; manual refresh; local-only readout. Notification contents are not read because Notification Listener access is not implemented. Source added; telemetry Java compilation and JVM tests passed in source-validation runs `47770755038` and `47770883876`; physical-device verification pending.
 - [x] Reactor Home live status panel: local time, battery percentage and validated internet status with manual refresh; wake-word training state shown honestly. Source added in commit `715486e`; Java compilation passed in run `47804907295`; JVM tests are currently running; physical-device verification pending.
-- [ ] Logs, self-diagnostics, update checks and security/privacy controls
-- [ ] Phone actions/app launching only where Android permissions allow
+- [x] Logs and Self Diagnostics: privacy-limited local event history, clear-log confirmation, device/app version, RAM/storage/battery/network report and refresh; UI source present. Crash reporting/export, update checker and broader security controls remain incomplete; physical-device verification pending.
+- [~] Phone actions/app launching: app-launcher source screen exists; full permission-safe action coverage and device verification remain.
 - [ ] Offline-status and limited-offline capabilities
 
 ## 4. Backend/API audit still required
