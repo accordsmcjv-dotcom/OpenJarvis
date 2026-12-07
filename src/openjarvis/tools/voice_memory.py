@@ -66,9 +66,14 @@ class VoiceMemoryStore:
         if (
             not isinstance(normalized_tags, list)
             or len(normalized_tags) > _MAX_TAGS
-            or any(not isinstance(tag, str) or not tag.strip() for tag in normalized_tags)
+            or any(
+                not isinstance(tag, str) or not tag.strip()
+                for tag in normalized_tags
+            )
         ):
-            raise ValueError(f"tags must be a list of up to {_MAX_TAGS} non-empty strings")
+            raise ValueError(
+                f"tags must be a list of up to {_MAX_TAGS} non-empty strings"
+            )
         clean_title = title.strip() or transcript[:80]
         item = {
             "id": uuid.uuid4().hex[:12],
@@ -101,7 +106,11 @@ class VoiceMemoryStore:
     def search(self, query: str = "", *, limit: int = 20) -> list[dict[str, Any]]:
         if not isinstance(query, str):
             raise ValueError("query must be a string")
-        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+        if (
+            not isinstance(limit, int)
+            or isinstance(limit, bool)
+            or not 1 <= limit <= 100
+        ):
             raise ValueError("limit must be between 1 and 100")
         if query.strip():
             pattern = f"%{query.strip()}%"
@@ -226,7 +235,11 @@ class VoiceMemoryTool(BaseTool):
                 deleted = store.delete(memory_id)
                 return ToolResult(
                     tool_name=self.spec.name,
-                    content="Voice memory deleted." if deleted else "Voice memory not found.",
+                    content=(
+                        "Voice memory deleted."
+                        if deleted
+                        else "Voice memory not found."
+                    ),
                     success=deleted,
                     metadata={"memory_id": memory_id, "deleted": deleted},
                 )
