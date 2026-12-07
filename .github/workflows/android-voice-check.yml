@@ -9,6 +9,7 @@ on:
       - "frontend/scripts/ensure-android-audio-permissions.mjs"
       - "frontend/src/hooks/useSpeech.ts"
       - "frontend/src/lib/api.ts"
+      - "frontend/src/components/Chat/InputArea.tsx"
       - ".github/workflows/android-voice-check.yml"
   workflow_dispatch:
 
