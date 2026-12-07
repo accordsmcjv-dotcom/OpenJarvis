@@ -58,8 +58,8 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] File manager, document handling, file summaries and backup/restore
 - [ ] Smart business, travel, personal tools and workflow automation
 - [ ] Cost/energy dashboards, trace debugger, learning curve and savings analytics
-- [x] Live Device Telemetry screen: battery level/charging/temperature, RAM, internal storage, validated internet, network type, device model/Android version, current time, interactive-screen and keyguard-lock state, ringer mode, wired/Bluetooth headset state, DND-access state; manual refresh; local-only readout. Notification contents are not read because Notification Listener access is not implemented. Source added; CI/device verification pending.
-- [x] Reactor Home live status panel: local time, battery percentage and validated internet status with manual refresh; wake-word training state shown honestly. Source added; latest CI/device verification pending.
+- [x] Live Device Telemetry screen: battery level/charging/temperature, RAM, internal storage, validated internet, network type, device model/Android version, current time, interactive-screen and keyguard-lock state, ringer mode, wired/Bluetooth headset state, DND-access state; manual refresh; local-only readout. Notification contents are not read because Notification Listener access is not implemented. Source added; telemetry Java compilation and JVM tests passed in source-validation runs `47770755038` and `47770883876`; physical-device verification pending.
+- [x] Reactor Home live status panel: local time, battery percentage and validated internet status with manual refresh; wake-word training state shown honestly. Source added in commit `715486e`; Java compilation passed in run `47804907295`; JVM tests are currently running; physical-device verification pending.
 - [ ] Logs, self-diagnostics, update checks and security/privacy controls
 - [ ] Phone actions/app launching only where Android permissions allow
 - [ ] Offline-status and limited-offline capabilities
@@ -76,7 +76,7 @@ The previous frontend inventory identifies these screen-level modules:
 - [ ] Full app UI and real navigation implemented (navigation shell and notes/reminders flows now exist)
 - [ ] All feature modules implemented (most modules still require fresh implementations; informational screens are placeholders)
 - [~] Fresh Wake Word architecture scaffold only: independent model-agnostic streaming coordinator, calibrated-threshold contract, audio-source boundary, diagnostics and Android microphone-FGS permission declarations. No legacy Sherpa/model/service code is copied. A trained SHIVAM keyword model adapter and end-to-end capture loop are NOT implemented yet; service intentionally reports MODEL_REQUIRED and exits rather than falsely claiming to listen. Screen-off/device validation remains pending.
-- [~] Java source compilation passed on recent runs. A Privacy Scan preview-masking regression was identified and fixed in commit 107a92a; latest-source JVM validation is still running. No APK was assembled.
+- [~] Java source compilation passed on recent runs. A Privacy Scan preview-masking regression was identified and fixed in commit 107a92a; latest-source Java compilation passed in run `47804907295`; JVM tests are still running. No APK was assembled.
 - [ ] Static analysis/lint checks pass
 - [ ] Install/startup/crash test on POCO C55 / Android 14
 - [ ] Wake Word real-device test: screen-off, idle silence, capture, answer, resume
