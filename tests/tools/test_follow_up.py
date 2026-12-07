@@ -1,4 +1,5 @@
 """Tests for persistent Smart Follow-up reminders and tools."""
+
 from __future__ import annotations
 
 import json
@@ -69,9 +70,7 @@ def test_complete_is_idempotent_and_only_completes_active(store):
 
 def test_create_tool_returns_persistent_follow_up(store):
     tool = CreateFollowUpTool(store)
-    result = tool.execute(
-        title="Reply to customer", due_at="2026-12-08T10:00:00+05:30"
-    )
+    result = tool.execute(title="Reply to customer", due_at="2026-12-08T10:00:00+05:30")
     assert result.success is True
     assert json.loads(result.content)["title"] == "Reply to customer"
 
@@ -82,10 +81,7 @@ def test_list_and_complete_tools(store):
     assert json.loads(listed.content)[0]["id"] == item["id"]
     completed = CompleteFollowUpTool(store).execute(follow_up_id=item["id"])
     assert completed.success is True
-    assert (
-        CompleteFollowUpTool(store).execute(follow_up_id=item["id"]).success
-        is False
-    )
+    assert CompleteFollowUpTool(store).execute(follow_up_id=item["id"]).success is False
 
 
 def test_tools_reject_invalid_input(store):
