@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.12"
       - uses: astral-sh/setup-uv@v6
-      - run: uv sync --extra dev
+      - run: uv sync --extra dev --extra server
       - run: uv run pytest tests/tools/test_voice_memory.py tests/server/test_voice_memory_api.py -q
       - run: uv run ruff check src/openjarvis/tools/voice_memory.py src/openjarvis/tools/__init__.py tests/tools/test_voice_memory.py tests/server/test_voice_memory_api.py
       - run: uv run ruff format --check src/openjarvis/tools/voice_memory.py src/openjarvis/tools/__init__.py tests/tools/test_voice_memory.py tests/server/test_voice_memory_api.py
