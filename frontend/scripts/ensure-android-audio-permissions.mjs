@@ -3,8 +3,9 @@ import { resolve } from 'node:path';
 
 const manifestPath = resolve('android/app/src/main/AndroidManifest.xml');
 let manifest = readFileSync(manifestPath, 'utf8');
+const appStart = manifest.indexOf('<application');
 
-if (!/<manifest\\b/.test(manifest) || !/<application\\b/.test(manifest)) {
+if (manifest.indexOf('<manifest') === -1 || appStart === -1) {
   throw new Error('AndroidManifest.xml has an unexpected structure');
 }
 
@@ -17,10 +18,16 @@ const missing = permissions.filter(
 );
 
 if (missing.length > 0) {
+  const newline = String.fromCharCode(10);
   const declarations = missing
     .map((permission) => '    <uses-permission android:name="' + permission + '" />')
-    .join('\\n');
-  manifest = manifest.replace(/\\s*<application\\b/, '\\n' + declarations + '\\n\\n    <application');
+    .join(newline);
+  manifest =
+    manifest.slice(0, appStart) +
+    declarations +
+    newline +
+    newline +
+    manifest.slice(appStart);
   writeFileSync(manifestPath, manifest);
 }
 
