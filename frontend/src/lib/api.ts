@@ -395,6 +395,34 @@ export async function transcribeAudio(audioBlob: Blob, filename = 'recording.web
   return res.json();
 }
 
+export async function saveVoiceMemory(
+  transcript: string,
+  opts: { title?: string; language?: string; source?: string } = {},
+): Promise<{ status: string; memory: { id: string; title: string } }> {
+  const res = await apiFetch('/v1/speech/memory', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      transcript,
+      consent: true,
+      title: opts.title ?? '',
+      language: opts.language ?? '',
+      source: opts.source ?? 'voice_capture',
+    }),
+  });
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const body = await res.json();
+      detail = typeof body.detail === 'string' ? body.detail : '';
+    } catch {
+      // Keep the status-only message below when the body is not JSON.
+    }
+    throw new Error(detail || `Voice memory save failed: ${res.status}`);
+  }
+  return res.json();
+}
+
 export interface TtsHealth {
   available: boolean;
   backend?: string;
