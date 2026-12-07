@@ -42,7 +42,8 @@ class FollowUpStore:
             """
         )
         self._conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_follow_ups_due ON follow_ups(status, due_at)"
+            "CREATE INDEX IF NOT EXISTS idx_follow_ups_due "
+            "ON follow_ups(status, due_at)"
         )
         self._conn.commit()
 
@@ -85,7 +86,9 @@ class FollowUpStore:
         self._conn.commit()
         return item
 
-    def list(self, *, status: str = "active", due_before: Optional[str] = None) -> list[dict[str, Any]]:
+    def list(
+        self, *, status: str = "active", due_before: Optional[str] = None
+    ) -> list[dict[str, Any]]:
         if status not in {"active", "completed", "all"}:
             raise ValueError("status must be active, completed, or all")
         sql = "SELECT * FROM follow_ups WHERE 1=1"
@@ -134,14 +137,26 @@ class CreateFollowUpTool(BaseTool):
     def spec(self) -> ToolSpec:
         return ToolSpec(
             name="create_follow_up",
-            description="Create a persistent reminder to follow up with a person or on a task. Does not send messages.",
+            description=(
+                "Create a persistent reminder to follow up with a person or on a task. "
+                "Does not send messages."
+            ),
             parameters={
                 "type": "object",
                 "properties": {
                     "title": {"type": "string", "description": "What needs follow-up."},
-                    "due_at": {"type": "string", "description": "ISO-8601 due datetime including timezone, e.g. 2026-12-08T10:00:00+05:30."},
-                    "context": {"type": "string", "description": "Optional reason or conversation context."},
-                    "source": {"type": "string", "description": "Optional source such as a contact, email, or project."},
+                    "due_at": {
+                        "type": "string",
+                        "description": "ISO-8601 due datetime including timezone, e.g. 2026-12-08T10:00:00+05:30.",
+                    },
+                    "context": {
+                        "type": "string",
+                        "description": "Optional reason or conversation context.",
+                    },
+                    "source": {
+                        "type": "string",
+                        "description": "Optional source such as a contact, email, or project.",
+                    },
                 },
                 "required": ["title", "due_at"],
             },
@@ -156,7 +171,12 @@ class CreateFollowUpTool(BaseTool):
                 context=params.get("context", ""),
                 source=params.get("source", ""),
             )
-            return ToolResult(tool_name=self.spec.name, content=json.dumps(item), success=True, metadata={"follow_up_id": item["id"]})
+            return ToolResult(
+                tool_name=self.spec.name,
+                content=json.dumps(item),
+                success=True,
+                metadata={"follow_up_id": item["id"]},
+            )
         except (ValueError, TypeError) as exc:
             return ToolResult(tool_name=self.spec.name, content=str(exc), success=False)
 
@@ -172,12 +192,21 @@ class ListFollowUpsTool(BaseTool):
     def spec(self) -> ToolSpec:
         return ToolSpec(
             name="list_follow_ups",
-            description="List active or completed follow-up reminders, optionally only those due by an ISO-8601 datetime.",
+            description=(
+                "List active or completed follow-up reminders, optionally only "
+                "those due by an ISO-8601 datetime."
+            ),
             parameters={
                 "type": "object",
                 "properties": {
-                    "status": {"type": "string", "enum": ["active", "completed", "all"]},
-                    "due_before": {"type": "string", "description": "Optional ISO-8601 datetime including timezone."},
+                    "status": {
+                        "type": "string",
+                        "enum": ["active", "completed", "all"],
+                    },
+                    "due_before": {
+                        "type": "string",
+                        "description": "Optional ISO-8601 datetime including timezone.",
+                    },
                 },
             },
             category="proactive",
@@ -189,7 +218,12 @@ class ListFollowUpsTool(BaseTool):
                 status=params.get("status", "active"),
                 due_before=params.get("due_before"),
             )
-            return ToolResult(tool_name=self.spec.name, content=json.dumps(items), success=True, metadata={"count": len(items)})
+            return ToolResult(
+                tool_name=self.spec.name,
+                content=json.dumps(items),
+                success=True,
+                metadata={"count": len(items)},
+            )
         except (ValueError, TypeError) as exc:
             return ToolResult(tool_name=self.spec.name, content=str(exc), success=False)
 
@@ -206,18 +240,30 @@ class CompleteFollowUpTool(BaseTool):
         return ToolSpec(
             name="complete_follow_up",
             description="Mark an active follow-up reminder as completed.",
-            parameters={"type": "object", "properties": {"follow_up_id": {"type": "string"}}, "required": ["follow_up_id"]},
+            parameters={
+                "type": "object",
+                "properties": {"follow_up_id": {"type": "string"}},
+                "required": ["follow_up_id"],
+            },
             category="proactive",
         )
 
     def execute(self, **params: Any) -> ToolResult:
         follow_up_id = params.get("follow_up_id", "")
         if not isinstance(follow_up_id, str) or not follow_up_id.strip():
-            return ToolResult(tool_name=self.spec.name, content="follow_up_id is required", success=False)
+            return ToolResult(
+                tool_name=self.spec.name,
+                content="follow_up_id is required",
+                success=False,
+            )
         completed = (self._store or get_follow_up_store()).complete(follow_up_id)
         return ToolResult(
             tool_name=self.spec.name,
-            content="Follow-up completed." if completed else "Active follow-up not found.",
+            content=(
+                "Follow-up completed."
+                if completed
+                else "Active follow-up not found."
+            ),
             success=completed,
             metadata={"follow_up_id": follow_up_id, "completed": completed},
         )
