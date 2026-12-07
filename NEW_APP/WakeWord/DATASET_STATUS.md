@@ -26,6 +26,13 @@ Four more recordings supplied as negative/background candidates were inspected l
 
 The four files remain in private local working storage. Only aggregate metadata is recorded here; no audio, full transcript, or personal file path is committed. The current negative pool is therefore seven preliminary candidates (three transcript-screened earlier plus four newly supplied, not yet transcript/acoustically verified). This is still insufficient by itself to certify a low-false-trigger wake model.
 
+## Private local preparation (7 Dec 2026)
+
+- Converted two user-supplied positive seed recordings and three usable-level negative candidates to 16 kHz, mono, PCM WAV in a private local workspace.
+- Staged one additional low-level negative candidate separately for review; it is not yet approved for training.
+- Created a local manifest with neutral sample IDs, duration, format, SHA-256, and pending phrase-boundary/listening-review status.
+- The six WAV files and manifest remain outside GitHub, CI, and public storage. No training or model export has been performed.
+
 ## Privacy
 - Do not commit user audio, clips, full transcripts containing private speech, or expiring preview URLs to this repository.
 - Keep raw recordings in private storage and reference them locally using a private manifest.
