@@ -5,9 +5,10 @@ Build a fresh, speaker-independent offline detector for the exact spoken phrase 
 
 ## Current private recording inventory
 - Five positive candidates have passed transcript-only screening for “शिवम”: asset IDs `sRcxbs3PQ08nKubg9i9F` (“शिवम शिवम”), `32EPyWDQGysntG7vI8Ns` (“शिवम”), `8hlc7z0jToqePeVZz8dG` (“शिवम्”), `2j3JcLzDiFAtykBeCFsH` (“શિવમ. શિવમ”), and `kEo6HRnpl8lPAJXoFGgz` (“Shivam”). This is only ASR screening, not acoustic approval.
-- The user also supplied three recordings specifically as negative/background samples on 7 Dec 2026. They must remain negative candidates, not positive “शिवम” examples.
-- The three negative recordings are not present in the currently inspected ElevenLabs flow or current mounted files. Their contents, exact durations, and labels have not been acoustically verified. Do not run paid transcription or other paid processing without asking first.
-- Keep all recordings private. Do not commit audio, derived clips, or private preview URLs to GitHub.
+- The user also supplied three recordings specifically as negative/background samples on 7 Dec 2026. Their ASR screening completed after the user's approval; the three transcripts contained ordinary Marathi/Hindi speech and no exact “शिवम” phrase.
+- Treat them as preliminary negative candidates only: ASR can miss words, so direct listening and acoustic review must confirm labels before training.
+- The assets remain in the private ElevenLabs workspace and have not yet been imported into the local training workspace.
+- Keep all recordings and full transcripts private. Do not commit audio, derived clips, private preview URLs, or private speech transcripts to GitHub.
 
 ## Candidate implementation
 Use a small streaming keyword-spotting network (DS-CNN or a comparable compact classifier) with a documented feature pipeline and a portable on-device inference format such as TensorFlow Lite. This remains an engineering candidate, not a final model selection: verify dependency compatibility, feature parity, license, APK size, and device performance before integrating.
