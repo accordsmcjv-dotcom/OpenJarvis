@@ -1,8 +1,12 @@
 # SHIVAM Wake Word — Model Training Gate
 
+## Strict target distinction
+
+The only positive trigger is the exact spoken **“शिवम” / “SHIVAM”**. The shorter word **“शिव” / “Shiva” is a hard negative** and must not activate the detector. Similar or ambiguous pronunciations must be held for acoustic review, not silently relabelled.
+
 ## Final transcript-based positive candidate set
 
-The user explicitly requires the wake phrase to be **“शिवम”**, not “शिवा”. Four unique positive candidates remain after excluding a likely duplicate upload:
+The user explicitly requires the wake phrase to be **“शिवम”**, not “शिव” / “शिव” / “Shiva”. Four unique positive candidates remain after excluding a likely duplicate upload:
 
 | Candidate | Asset ID | ASR transcript | Screening note |
 |---|---|---|---|
@@ -13,7 +17,7 @@ The user explicitly requires the wake phrase to be **“शिवम”**, not �
 
 Asset `2j3JcLzDiFAtykBeCFsH` has the same recording name and byte size as candidate 1 (175,865 bytes) and is excluded as a likely duplicate until a local hash or direct audio comparison confirms it. Candidate selection is based on transcript metadata only, not acoustic approval.
 
-All other reviewed recordings are excluded from this positive candidate set, including clips transcribed as “Shiva”, empty output, unrelated speech, or an unrelated/misrecognized word.
+All other reviewed recordings are excluded from this positive candidate set, including clips transcribed as “शिव” / “Shiva”, empty output, unrelated speech, or an unrelated/misrecognized word.
 
 ## Negative/background samples received and screened
 
