@@ -33,8 +33,8 @@ class WorkspaceAssistStore:
         )
         self._conn.commit()
 
-    def create_capture(self, title: str, content: str, category: str = "note") -> dict[str, Any]:
-        title, content, category = title.strip(), content.strip(), category.strip().lower()
+    def create_capture(self, title: str, content: str, category: str = "note") -> dict[str, Any]:  # noqa: E501
+        title, content, category = title.strip(), content.strip(), category.strip().lower()  # noqa: E501
         if not title or len(title) > 180:
             raise ValueError("title must contain 1 to 180 characters")
         if len(content) > 12000:
@@ -49,14 +49,14 @@ class WorkspaceAssistStore:
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
         self._conn.execute(
-            "INSERT INTO quick_captures VALUES (:id,:title,:content,:category,:created_at)",
+            "INSERT INTO quick_captures VALUES (:id,:title,:content,:category,:created_at)",  # noqa: E501
             item,
         )
         self._conn.commit()
         return item
 
     def list_captures(self, limit: int = 50) -> list[dict[str, Any]]:
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:  # noqa: E501
             raise ValueError("limit must be between 1 and 100")
         rows = self._conn.execute(
             "SELECT * FROM quick_captures ORDER BY created_at DESC LIMIT ?", (limit,)
@@ -64,7 +64,7 @@ class WorkspaceAssistStore:
         return [dict(row) for row in rows]
 
     def delete_capture(self, capture_id: str) -> bool:
-        cursor = self._conn.execute("DELETE FROM quick_captures WHERE id = ?", (capture_id,))
+        cursor = self._conn.execute("DELETE FROM quick_captures WHERE id = ?", (capture_id,))  # noqa: E501
         self._conn.commit()
         return cursor.rowcount > 0
 
@@ -78,7 +78,7 @@ class WorkspaceAssistStore:
         self._conn.commit()
 
     def dismissed_ids(self) -> set[str]:
-        rows = self._conn.execute("SELECT notification_id FROM dismissed_notifications").fetchall()
+        rows = self._conn.execute("SELECT notification_id FROM dismissed_notifications").fetchall()  # noqa: E501
         return {row["notification_id"] for row in rows}
 
     def close(self) -> None:
@@ -126,8 +126,8 @@ def build_context_notifications(limit: int = 30) -> list[dict[str, Any]]:
             identifier = f"followup:{item.get('id', item.get('follow_up_id', ''))}"
             if identifier and identifier not in dismissed:
                 alerts.append({
-                    "id": identifier, "kind": "follow_up", "title": item.get("title", "पाठपुरावा"),
-                    "reason": "पाठपुराव्याची वेळ आली आहे." if due <= now else "पुढील २४ तासांत पाठपुरावा करायचा आहे.",
+                    "id": identifier, "kind": "follow_up", "title": item.get("title", "पाठपुरावा"),  # noqa: E501
+                    "reason": "पाठपुराव्याची वेळ आली आहे." if due <= now else "पुढील २४ तासांत पाठपुरावा करायचा आहे.",  # noqa: E501
                     "due_at": due.isoformat(), "context": item.get("context", ""),
                 })
 
@@ -139,7 +139,7 @@ def build_context_notifications(limit: int = 30) -> list[dict[str, Any]]:
             if identifier not in dismissed:
                 alerts.append({
                     "id": identifier, "kind": "priority", "title": item["title"],
-                    "reason": "कामाची मुदत संपली आहे." if due <= now else "कामाची मुदत पुढील २४ तासांत आहे.",
+                    "reason": "कामाची मुदत संपली आहे." if due <= now else "कामाची मुदत पुढील २४ तासांत आहे.",  # noqa: E501
                     "due_at": due.isoformat(), "context": item.get("details", ""),
                 })
 
@@ -149,7 +149,7 @@ def build_context_notifications(limit: int = 30) -> list[dict[str, Any]]:
             identifier = f"site-followup:{item['id']}"
             if identifier not in dismissed:
                 alerts.append({
-                    "id": identifier, "kind": "site_visit", "title": f"{item['site_name']} — पाठपुरावा",
+                    "id": identifier, "kind": "site_visit", "title": f"{item['site_name']} — पाठपुरावा",  # noqa: E501
                     "reason": "साइट भेटीचा पाठपुरावा करायचा आहे.",
                     "due_at": due.isoformat(), "context": item.get("next_action", ""),
                 })
@@ -157,7 +157,7 @@ def build_context_notifications(limit: int = 30) -> list[dict[str, Any]]:
     return alerts[:limit]
 
 
-def generate_smart_replies(message: str, language: str = "auto") -> list[dict[str, str]]:
+def generate_smart_replies(message: str, language: str = "auto") -> list[dict[str, str]]:  # noqa: E501
     """Generate editable, local template replies; never send a message."""
     message = message.strip()
     if not message or len(message) > 6000:
@@ -171,25 +171,25 @@ def generate_smart_replies(message: str, language: str = "auto") -> list[dict[st
     normalized = message.casefold()
     if marathi:
         if any(word in normalized for word in ("कधी", "कधीपर्यंत", "when", "काय वेळ")):
-            replies = ["मी वेळ तपासून लगेच कळवतो.", "आज संध्याकाळपर्यंत निश्चित वेळ सांगतो.", "थोडा वेळ द्या, मी खात्री करून उत्तर देतो."]
+            replies = ["मी वेळ तपासून लगेच कळवतो.", "आज संध्याकाळपर्यंत निश्चित वेळ सांगतो.", "थोडा वेळ द्या, मी खात्री करून उत्तर देतो."]  # noqa: E501
         elif any(word in normalized for word in ("धन्यवाद", "thanks", "thank you")):
-            replies = ["आपले स्वागत आहे!", "काही हरकत नाही, मदत करून आनंद झाला.", "नक्की—आणखी काही मदत लागल्यास सांगा."]
+            replies = ["आपले स्वागत आहे!", "काही हरकत नाही, मदत करून आनंद झाला.", "नक्की—आणखी काही मदत लागल्यास सांगा."]  # noqa: E501
         elif any(word in normalized for word in ("हो", "ठीक", "ok", "okay", "confirm")):
-            replies = ["ठीक आहे, तसे पुढे करूया.", "समजले. मी यानुसार पुढील काम करतो.", "ठीक आहे—काही बदल असल्यास कळवा."]
+            replies = ["ठीक आहे, तसे पुढे करूया.", "समजले. मी यानुसार पुढील काम करतो.", "ठीक आहे—काही बदल असल्यास कळवा."]  # noqa: E501
         else:
-            replies = ["नमस्कार, संदेश मिळाला. मी तपासून लवकर उत्तर देतो.", "समजले. कृपया थोडा वेळ द्या.", "धन्यवाद. याबाबत अधिक माहिती मिळाल्यावर कळवतो."]
+            replies = ["नमस्कार, संदेश मिळाला. मी तपासून लवकर उत्तर देतो.", "समजले. कृपया थोडा वेळ द्या.", "धन्यवाद. याबाबत अधिक माहिती मिळाल्यावर कळवतो."]  # noqa: E501
         labels = ["संक्षिप्त", "सभ्य", "पाठपुरावा"]
     else:
-        if any(word in normalized for word in ("when", "what time", "deadline", "by what time")):
-            replies = ["I’ll check the timing and get back to you shortly.", "I’ll confirm the exact time by this evening.", "Please give me a moment to verify."]
+        if any(word in normalized for word in ("when", "what time", "deadline", "by what time")):  # noqa: E501
+            replies = ["I’ll check the timing and get back to you shortly.", "I’ll confirm the exact time by this evening.", "Please give me a moment to verify."]  # noqa: E501
         elif any(word in normalized for word in ("thank", "thanks")):
-            replies = ["You’re welcome!", "Happy to help.", "Anytime—let me know if you need anything else."]
+            replies = ["You’re welcome!", "Happy to help.", "Anytime—let me know if you need anything else."]  # noqa: E501
         elif any(word in normalized for word in ("yes", "okay", "ok", "confirm")):
-            replies = ["Sounds good. Let’s proceed.", "Understood—I’ll follow that plan.", "Confirmed. Please let me know if anything changes."]
+            replies = ["Sounds good. Let’s proceed.", "Understood—I’ll follow that plan.", "Confirmed. Please let me know if anything changes."]  # noqa: E501
         else:
-            replies = ["Thanks for the message. I’ll check and reply shortly.", "Understood. Please give me a little time.", "Thanks—I’ll get back to you once I have the details."]
+            replies = ["Thanks for the message. I’ll check and reply shortly.", "Understood. Please give me a little time.", "Thanks—I’ll get back to you once I have the details."]  # noqa: E501
         labels = ["Brief", "Polite", "Follow-up"]
-    return [{"label": label, "text": text} for label, text in zip(labels, replies, strict=True)]
+    return [{"label": label, "text": text} for label, text in zip(labels, replies, strict=True)]  # noqa: E501
 
 
 __all__ = [
