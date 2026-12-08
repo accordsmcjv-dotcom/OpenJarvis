@@ -1367,6 +1367,121 @@ def complete_follow_up(body: FollowUpCompleteRequest):
     return {"status": "completed", "follow_up_id": body.follow_up_id}
 
 
+
+# ---- Drawing, site-visit, and priority intelligence ----
+
+workspace_router = APIRouter(prefix="/v1/workspace", tags=["workspace"])
+
+
+class DrawingSaveRequest(BaseModel):
+    title: str
+    description: str = ""
+    image_data: str
+
+
+class SiteVisitCreateRequest(BaseModel):
+    site_name: str
+    visited_at: str
+    contact: str = ""
+    phone: str = ""
+    address: str = ""
+    notes: str = ""
+    next_action: str = ""
+    follow_up_at: str = ""
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+
+class PriorityCreateRequest(BaseModel):
+    title: str
+    details: str = ""
+    due_at: str = ""
+    importance: int = 3
+    urgency: int = 3
+
+
+def _workspace_store():
+    from openjarvis.tools.workspace_memory import get_workspace_memory_store
+
+    return get_workspace_memory_store()
+
+
+@workspace_router.get("/drawings")
+def list_workspace_drawings(limit: int = 30):
+    try:
+        items = _workspace_store().list_drawings(limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"items": items, "count": len(items)}
+
+
+@workspace_router.post("/drawings")
+def save_workspace_drawing(body: DrawingSaveRequest):
+    try:
+        item = _workspace_store().save_drawing(body.title, body.description, body.image_data)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"item": item}
+
+
+@workspace_router.get("/drawings/{drawing_id}")
+def get_workspace_drawing(drawing_id: str):
+    item = _workspace_store().get_drawing(drawing_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Drawing not found")
+    return {"item": item}
+
+
+@workspace_router.delete("/drawings/{drawing_id}")
+def delete_workspace_drawing(drawing_id: str):
+    if not _workspace_store().delete_drawing(drawing_id):
+        raise HTTPException(status_code=404, detail="Drawing not found")
+    return {"status": "deleted", "drawing_id": drawing_id}
+
+
+@workspace_router.get("/site-visits")
+def list_workspace_site_visits(limit: int = 50):
+    try:
+        items = _workspace_store().list_site_visits(limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"items": items, "count": len(items)}
+
+
+@workspace_router.post("/site-visits")
+def create_workspace_site_visit(body: SiteVisitCreateRequest):
+    try:
+        item = _workspace_store().create_site_visit(**body.model_dump())
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"item": item}
+
+
+@workspace_router.get("/priorities")
+def list_workspace_priorities(status: str = "active", limit: int = 50):
+    try:
+        items = _workspace_store().list_priorities(status=status, limit=limit)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"items": items, "count": len(items)}
+
+
+@workspace_router.post("/priorities")
+def create_workspace_priority(body: PriorityCreateRequest):
+    try:
+        item = _workspace_store().create_priority(**body.model_dump())
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"item": item}
+
+
+@workspace_router.post("/priorities/{item_id}/complete")
+def complete_workspace_priority(item_id: str):
+    if not _workspace_store().complete_priority(item_id):
+        raise HTTPException(status_code=404, detail="Active priority item not found")
+    return {"status": "completed", "item_id": item_id}
+
+
 def include_all_routes(app) -> None:
     """Include all extended API routers in a FastAPI app."""
     from openjarvis.server.approval_routes import (
@@ -1375,6 +1490,7 @@ def include_all_routes(app) -> None:
 
     app.include_router(approval_router)
     app.include_router(follow_ups_router)
+    app.include_router(workspace_router)
     app.include_router(agents_router)
     app.include_router(memory_router)
     app.include_router(traces_router)
