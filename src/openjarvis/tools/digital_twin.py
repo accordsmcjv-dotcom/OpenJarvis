@@ -89,7 +89,9 @@ class DigitalTwinStore:
                 "INSERT INTO twin_facts VALUES (?, ?, ?, ?, ?, ?)",
                 (fact_id, category, title, content, now, now),
             )
-            row = self._conn.execute("SELECT * FROM twin_facts WHERE id=?", (fact_id,)).fetchone()
+            row = self._conn.execute(
+                "SELECT * FROM twin_facts WHERE id=?", (fact_id,)
+            ).fetchone()
         self._conn.commit()
         return dict(row)
 
