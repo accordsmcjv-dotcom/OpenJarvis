@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
+
 from openjarvis.server.workspace_assist_routes import router as workspace_assist_router
 
 router = APIRouter(prefix="/v1/workspace", tags=["workspace-intelligence"])
