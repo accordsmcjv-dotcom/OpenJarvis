@@ -60,9 +60,7 @@ def test_workspace_site_visit_and_priority_api(tmp_path, monkeypatch):
         assert priority.status_code == 200
         item_id = priority.json()["item"]["id"]
         assert client.get("/v1/workspace/priorities").json()["count"] == 1
-        completed = client.post(
-            f"/v1/workspace/priorities/{item_id}/complete"
-        )
+        completed = client.post(f"/v1/workspace/priorities/{item_id}/complete")
         assert completed.status_code == 200
     finally:
         store.close()
