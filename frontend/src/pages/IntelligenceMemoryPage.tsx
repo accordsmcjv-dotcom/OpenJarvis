@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Brain, BookOpen, History, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Brain, BookOpen, History, Plus, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { deleteDigitalTwinFact, fetchDigitalTwin, fetchLearningRunLog, fetchTraceHistory, saveDigitalTwinFact, type DigitalTwinFact, type LearningRun, type TraceHistoryItem } from '../lib/api';
 import { deleteLongTermMemory, fetchLongTermMemories, saveLongTermMemory, type LongTermMemory } from '../lib/long-term-memory';
 
@@ -23,6 +23,7 @@ export function IntelligenceMemoryPage() {
   const [memoryTags, setMemoryTags] = useState('');
   const [memoryImportance, setMemoryImportance] = useState(3);
   const [memoryPinned, setMemoryPinned] = useState(false);
+  const [editingMemoryId, setEditingMemoryId] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('general');
   const [title, setTitle] = useState('');
@@ -56,10 +57,16 @@ export function IntelligenceMemoryPage() {
     if (!title.trim() || !content.trim()) { setError('शीर्षक आणि माहिती दोन्ही भरा.'); return; }
     setSaving(true); setError('');
     try {
-      await saveLongTermMemory({ title, content, category: memoryCategory, tags: memoryTags.split(',').map(tag => tag.trim()).filter(Boolean), importance: memoryImportance, pinned: memoryPinned });
-      setTitle(''); setContent(''); setMemoryTags(''); setMemoryPinned(false); await refresh();
+      await saveLongTermMemory({ title, content, category: memoryCategory, tags: memoryTags.split(',').map(tag => tag.trim()).filter(Boolean), importance: memoryImportance, pinned: memoryPinned, ...(editingMemoryId ? { memory_id: editingMemoryId } : {}) });
+      setTitle(''); setContent(''); setMemoryTags(''); setMemoryPinned(false); setEditingMemoryId(''); await refresh();
     } catch (err) { setError(err instanceof Error ? err.message : 'स्मरण जतन झाले नाही.'); }
     finally { setSaving(false); }
+  };
+  const editLongTerm = (item: LongTermMemory) => {
+    setEditingMemoryId(item.id); setTitle(item.title); setContent(item.content);
+    setMemoryCategory(item.category); setMemoryTags(item.tags.join(', '));
+    setMemoryImportance(item.importance); setMemoryPinned(item.pinned);
+    setError('');
   };
   const removeLongTerm = async (id: string) => {
     try { await deleteLongTermMemory(id); setLongTermMemories(items => items.filter(item => item.id !== id)); }
@@ -115,11 +122,11 @@ export function IntelligenceMemoryPage() {
             <label className="flex items-center gap-2">महत्त्व<select value={memoryImportance} onChange={e => setMemoryImportance(Number(e.target.value))} className="rounded-lg px-2 py-2" style={panel}>{[1,2,3,4,5].map(value => <option key={value} value={value}>{value}/5</option>)}</select></label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={memoryPinned} onChange={e => setMemoryPinned(e.target.checked)}/> वर ठेवा</label>
           </div>
-          <button onClick={() => void saveLongTerm()} disabled={saving} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm disabled:opacity-50" style={{ background: 'var(--color-accent)', color: 'white' }}><Plus size={15}/>{saving ? 'जतन करत आहे...' : 'दीर्घकालीन स्मरण जतन करा'}</button>
+          <button onClick={() => void saveLongTerm()} disabled={saving} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm disabled:opacity-50" style={{ background: 'var(--color-accent)', color: 'white' }}><Plus size={15}/>{saving ? 'जतन करत आहे...' : editingMemoryId ? 'बदल जतन करा' : 'दीर्घकालीन स्मरण जतन करा'}</button>
         </div>
         <h2 className="font-medium" style={{ color: 'var(--color-text)' }}>जतन केलेली स्मरणे ({longTermMemories.length})</h2>
         {longTermMemories.length === 0 && <p className="rounded-xl p-5 text-sm text-center" style={{ ...panel, ...muted }}>अजून दीर्घकालीन स्मरण जतन केलेले नाही.</p>}
-        {longTermMemories.map(item => <article key={item.id} className="rounded-xl p-4 flex gap-3" style={panel}><div className="flex-1 min-w-0"><div className="flex flex-wrap gap-2"><strong style={{ color: 'var(--color-text)' }}>{item.title}</strong><span className="text-xs rounded-full px-2 py-0.5" style={{ background: 'var(--color-bg-secondary)', ...muted }}>{item.category}</span>{item.pinned && <span className="text-xs" style={muted}>Pinned</span>}</div><p className="text-sm mt-2 whitespace-pre-wrap break-words" style={muted}>{item.content}</p><p className="text-xs mt-2" style={muted}>महत्त्व {item.importance}/5 · {item.tags.join(', ') || 'Tags नाहीत'} · {dateLabel(item.updated_at)}</p></div><button aria-label="स्मरण हटवा" title="स्मरण हटवा" onClick={() => void removeLongTerm(item.id)} className="p-2 rounded-lg" style={button}><Trash2 size={15}/></button></article>)}
+        {longTermMemories.map(item => <article key={item.id} className="rounded-xl p-4 flex gap-3" style={panel}><div className="flex-1 min-w-0"><div className="flex flex-wrap gap-2"><strong style={{ color: 'var(--color-text)' }}>{item.title}</strong><span className="text-xs rounded-full px-2 py-0.5" style={{ background: 'var(--color-bg-secondary)', ...muted }}>{item.category}</span>{item.pinned && <span className="text-xs" style={muted}>Pinned</span>}</div><p className="text-sm mt-2 whitespace-pre-wrap break-words" style={muted}>{item.content}</p><p className="text-xs mt-2" style={muted}>महत्त्व {item.importance}/5 · {item.tags.join(', ') || 'Tags नाहीत'} · {dateLabel(item.updated_at)}</p></div><div className="flex gap-1"><button aria-label="स्मरण बदला" title="स्मरण बदला" onClick={() => editLongTerm(item)} className="p-2 rounded-lg" style={button}><Pencil size={15}/></button><button aria-label="स्मरण हटवा" title="स्मरण हटवा" onClick={() => void removeLongTerm(item.id)} className="p-2 rounded-lg" style={button}><Trash2 size={15}/></button></div></article>)}
       </section>}
 
       {tab === 'learning' && <section className="space-y-3">
