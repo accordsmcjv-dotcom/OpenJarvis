@@ -90,7 +90,7 @@ class WorkspaceReflectionStore:
         self._conn.commit()
         return cursor.rowcount > 0
 
-    def close(self) -> None:
+    def save_review(
         self, review_date: str, wins: str, pending: str, tomorrow: str
     ) -> dict[str, Any]:
         try:
