@@ -57,7 +57,9 @@ def complete_decision(decision_id: str):
     from openjarvis.tools.workspace_reflection import get_workspace_reflection_store
 
     if not get_workspace_reflection_store().complete_decision(decision_id):
-        raise HTTPException(status_code=404, detail="Decision not found or already completed")
+        raise HTTPException(
+            status_code=404, detail="Decision not found or already completed"
+        )
     return {"status": "completed", "decision_id": decision_id}
 
 
