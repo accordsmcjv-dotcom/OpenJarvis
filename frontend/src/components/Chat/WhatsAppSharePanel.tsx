@@ -1,5 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react';
-import { ImagePlus, MapPin, MessageCircle, Paperclip, Phone, Send, Trash2, Users, CheckCircle2, X } from 'lucide-react';
+import { ImagePlus, MapPin, MessageCircle, Paperclip, Send, Trash2, Users, CheckCircle2, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 type ShareKind = 'text' | 'media' | 'location' | 'drawing';
