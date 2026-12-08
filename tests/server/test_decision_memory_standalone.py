@@ -22,8 +22,12 @@ def test_decision_memory_api_is_standalone_and_persistent(tmp_path, monkeypatch)
         assert saved.status_code == 200
         item = saved.json()["item"]
         assert client.get("/v1/decision-memory").json()["items"][0]["id"] == item["id"]
-        assert client.post(f"/v1/decision-memory/{item['id']}/complete").status_code == 200
-        assert client.get("/v1/decision-memory?include_completed=false").json()["count"] == 0
+        completed = client.post(
+            f"/v1/decision-memory/{item['id']}/complete"
+        )
+        assert completed.status_code == 200
+        remaining = client.get("/v1/decision-memory?include_completed=false")
+        assert remaining.json()["count"] == 0
     finally:
         store.close()
 
