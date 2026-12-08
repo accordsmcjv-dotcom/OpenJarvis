@@ -6,6 +6,7 @@ import { SystemPanel } from '../components/Chat/SystemPanel';
 import { WorkspaceIntelligencePanel } from '../components/Chat/WorkspaceIntelligencePanel';
 import { WorkspaceReflectionPanel } from '../components/Chat/WorkspaceReflectionPanel';
 import { WorkspaceAssistPanel } from '../components/Chat/WorkspaceAssistPanel';
+import { WorkspaceDecisionPanel } from '../components/Chat/WorkspaceDecisionPanel';
 import { useAppStore } from '../lib/store';
 
 export function ChatPage() {
@@ -21,6 +22,7 @@ export function ChatPage() {
         <WorkspaceIntelligencePanel />
         <WorkspaceReflectionPanel />
         <WorkspaceAssistPanel />
+        <WorkspaceDecisionPanel />
       </div>
       {systemPanelOpen && <SystemPanel />}
     </div>

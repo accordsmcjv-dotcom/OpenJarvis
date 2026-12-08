@@ -13,11 +13,54 @@ router = APIRouter(prefix="/v1/workspace", tags=["workspace-intelligence"])
 router.include_router(workspace_assist_router)
 
 
+class DecisionMemoryRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=180)
+    decision: str = Field(min_length=1, max_length=5000)
+    context: str = Field(default="", max_length=5000)
+    rationale: str = Field(default="", max_length=5000)
+    next_step: str = Field(default="", max_length=2000)
+
+
 class NightReviewRequest(BaseModel):
     review_date: str
     wins: str = Field(default="", max_length=10000)
     pending: str = Field(default="", max_length=10000)
     tomorrow: str = Field(default="", max_length=10000)
+
+
+@router.get("/decisions")
+def list_decisions(limit: int = 50, include_completed: bool = True):
+    from openjarvis.tools.workspace_reflection import get_workspace_reflection_store
+
+    try:
+        items = get_workspace_reflection_store().list_decisions(
+            limit, include_completed=include_completed
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"items": items, "count": len(items)}
+
+
+@router.post("/decisions")
+def save_decision(body: DecisionMemoryRequest):
+    from openjarvis.tools.workspace_reflection import get_workspace_reflection_store
+
+    try:
+        item = get_workspace_reflection_store().save_decision(**body.model_dump())
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"item": item}
+
+
+@router.post("/decisions/{decision_id}/complete")
+def complete_decision(decision_id: str):
+    from openjarvis.tools.workspace_reflection import get_workspace_reflection_store
+
+    if not get_workspace_reflection_store().complete_decision(decision_id):
+        raise HTTPException(
+            status_code=404, detail="Decision not found or already completed"
+        )
+    return {"status": "completed", "decision_id": decision_id}
 
 
 @router.get("/night-reviews")
