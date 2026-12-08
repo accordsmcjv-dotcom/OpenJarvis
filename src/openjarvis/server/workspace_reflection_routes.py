@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
+from openjarvis.server.workspace_assist_routes import router as workspace_assist_router
 
 router = APIRouter(prefix="/v1/workspace", tags=["workspace-intelligence"])
+router.include_router(workspace_assist_router)
 
 
 class NightReviewRequest(BaseModel):
@@ -58,7 +60,3 @@ def proactive_suggestions():
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items, "count": len(items)}
 
-
-from openjarvis.server.workspace_assist_routes import router as workspace_assist_router
-
-router.include_router(workspace_assist_router)
