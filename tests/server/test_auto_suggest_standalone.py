@@ -1,4 +1,5 @@
 """Tests for independent Auto-suggest storage, ranking, and API."""
+
 from datetime import datetime, timezone
 
 from fastapi import FastAPI
@@ -45,9 +46,7 @@ def test_due_date_increases_suggestion_rank(tmp_path):
 
 def test_auto_suggest_api_validates_and_dismisses(tmp_path, monkeypatch):
     store = AutoSuggestStore(str(tmp_path / "auto_suggest.db"))
-    monkeypatch.setattr(
-        auto_suggest_routes, "get_auto_suggest_store", lambda: store
-    )
+    monkeypatch.setattr(auto_suggest_routes, "get_auto_suggest_store", lambda: store)
     app = FastAPI()
     app.include_router(auto_suggest_routes.router)
     client = TestClient(app)
