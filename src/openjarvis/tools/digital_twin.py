@@ -17,7 +17,13 @@ _MAX_FIELD = 4000
 _MAX_TITLE = 180
 
 
-def _clean(value: str, field: str, *, required: bool = False, limit: int = _MAX_FIELD) -> str:
+def _clean(
+    value: str,
+    field: str,
+    *,
+    required: bool = False,
+    limit: int = _MAX_FIELD,
+) -> str:
     if not isinstance(value, str):
         raise ValueError(f"{field} must be text")
     value = value.strip()
@@ -35,7 +41,9 @@ class DigitalTwinStore:
         if not db_path:
             db_path = str(get_config_dir() / "digital_twin.db")
         Path(db_path).expanduser().parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(str(Path(db_path).expanduser()), check_same_thread=False)
+        self._conn = sqlite3.connect(
+            str(Path(db_path).expanduser()), check_same_thread=False
+        )
         self._conn.row_factory = sqlite3.Row
         self._conn.execute(
             """CREATE TABLE IF NOT EXISTS twin_facts (
@@ -48,23 +56,33 @@ class DigitalTwinStore:
             )"""
         )
         self._conn.execute(
-            "CREATE INDEX IF NOT EXISTS idx_twin_category ON twin_facts(category, updated_at)"
+            """CREATE INDEX IF NOT EXISTS idx_twin_category
+                ON twin_facts(category, updated_at)"""
         )
         self._conn.commit()
 
-    def save(self, category: str, title: str, content: str, fact_id: str = "") -> dict[str, Any]:
+    def save(
+        self,
+        category: str,
+        title: str,
+        content: str,
+        fact_id: str = "",
+    ) -> dict[str, Any]:
         category = _clean(category, "category", required=True, limit=80).lower()
         title = _clean(title, "title", required=True, limit=_MAX_TITLE)
         content = _clean(content, "content", required=True)
         now = datetime.now(timezone.utc).isoformat()
         if fact_id:
             cursor = self._conn.execute(
-                "UPDATE twin_facts SET category=?, title=?, content=?, updated_at=? WHERE id=?",
+                """UPDATE twin_facts
+                   SET category=?, title=?, content=?, updated_at=? WHERE id=?""",
                 (category, title, content, now, fact_id),
             )
             if cursor.rowcount != 1:
                 raise KeyError("Digital Twin fact not found")
-            row = self._conn.execute("SELECT * FROM twin_facts WHERE id=?", (fact_id,)).fetchone()
+            row = self._conn.execute(
+                "SELECT * FROM twin_facts WHERE id=?", (fact_id,)
+            ).fetchone()
         else:
             fact_id = uuid.uuid4().hex
             self._conn.execute(
@@ -76,11 +94,16 @@ class DigitalTwinStore:
         return dict(row)
 
     def list_facts(self, category: str = "", limit: int = 100) -> list[dict[str, Any]]:
-        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 200:
+        if (
+            not isinstance(limit, int)
+            or isinstance(limit, bool)
+            or not 1 <= limit <= 200
+        ):
             raise ValueError("limit must be between 1 and 200")
         if category:
             rows = self._conn.execute(
-                "SELECT * FROM twin_facts WHERE category=? ORDER BY updated_at DESC LIMIT ?",
+                """SELECT * FROM twin_facts
+                   WHERE category=? ORDER BY updated_at DESC LIMIT ?""",
                 (category.strip().lower(), limit),
             ).fetchall()
         else:
