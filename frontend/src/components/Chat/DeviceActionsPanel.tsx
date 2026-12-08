@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState } from 'react';
+import { AppWindow, Flashlight, FlashlightOff, ExternalLink } from 'lucide-react';
+import { toast } from 'sonner';
+
+const APP_SHORTCUTS = [
+  { label: 'WhatsApp', packageName: 'com.whatsapp', fallback: 'https://www.whatsapp.com/' },
+  { label: 'YouTube', packageName: 'com.google.android.youtube', fallback: 'https://www.youtube.com/' },
+  { label: 'Google Maps', packageName: 'com.google.android.apps.maps', fallback: 'https://maps.google.com/' },
+  { label: 'Chrome', packageName: 'com.android.chrome', fallback: 'https://www.google.com/chrome/' },
+];
+
+function launchAndroidApp(packageName: string, fallback: string) {
+  const safePackage = packageName.trim();
+  if (!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(safePackage)) {
+    toast.error('योग्य Android package नाव द्या.');
+    return;
+  }
+  const fallbackValue = encodeURIComponent(fallback);
+  const intent = `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${safePackage};S.browser_fallback_url=${fallbackValue};end`;
+  window.location.href = intent;
+}
+
+export function DeviceActionsPanel() {
+  const [packageName, setPackageName] = useState('');
+  const [torchOn, setTorchOn] = useState(false);
+  const [torchBusy, setTorchBusy] = useState(false);
+  const streamRef = useRef<MediaStream | null>(null);
+  const trackRef = useRef<MediaStreamTrack | null>(null);
+
+  const stopTorch = () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    trackRef.current = null;
+    setTorchOn(false);
+  };
+
+  useEffect(() => () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
+  const toggleTorch = async () => {
+    if (torchBusy) return;
+    if (torchOn) {
+      try {
+        await trackRef.current?.applyConstraints({ advanced: [{ torch: false } as MediaTrackConstraintSet] });
+      } catch {
+        // Stopping the camera stream is the reliable fallback for turning the torch off.
+      }
+      stopTorch();
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast.error('या ब्राउझरमध्ये फ्लॅशलाइट नियंत्रण उपलब्ध नाही.');
+      return;
+    }
+
+    setTorchBusy(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' } },
+      });
+      const track = stream.getVideoTracks()[0];
+      if (!track) throw new Error('कॅमेरा उपलब्ध नाही.');
+      const capabilities = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+      if (!capabilities.torch) {
+        stream.getTracks().forEach((item) => item.stop());
+        throw new Error('या फोनच्या ब्राउझरमध्ये Torch नियंत्रण समर्थित नाही.');
+      }
+      await track.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] });
+      streamRef.current = stream;
+      trackRef.current = track;
+      setTorchOn(true);
+      toast.success('फ्लॅशलाइट सुरू झाली.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'फ्लॅशलाइट सुरू करता आली नाही.');
+    } finally {
+      setTorchBusy(false);
+    }
+  };
+
+  return (
+    <section className="mx-auto w-full max-w-3xl space-y-3 p-4">
+      <header className="flex items-center gap-2">
+        <AppWindow className="h-5 w-5" />
+        <h2 className="text-lg font-semibold">फोन नियंत्रण</h2>
+      </header>
+
+      <div className="flex flex-wrap gap-2">
+        {APP_SHORTCUTS.map((app) => (
+          <button key={app.packageName} type="button"
+            onClick={() => launchAndroidApp(app.packageName, app.fallback)}
+            className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">
+            <ExternalLink className="h-4 w-4" /> {app.label} उघडा
+          </button>
+        ))}
+      </div>
+
+      <label className="block space-y-1 text-sm">
+        <span>इतर Android अॅपचे package नाव</span>
+        <input value={packageName} onChange={(event) => setPackageName(event.target.value)}
+          placeholder="उदा. com.example.app"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2" />
+      </label>
+      <button type="button" disabled={!packageName.trim()}
+        onClick={() => launchAndroidApp(packageName, 'https://www.google.com/')}
+        className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50">
+        दिलेले अॅप उघडा
+      </button>
+
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
+        <button type="button" onClick={() => void toggleTorch()} disabled={torchBusy}
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
+          {torchOn ? <FlashlightOff className="h-4 w-4" /> : <Flashlight className="h-4 w-4" />}
+          {torchBusy ? 'तपासत आहे...' : torchOn ? 'फ्लॅशलाइट बंद करा' : 'फ्लॅशलाइट सुरू करा'}
+        </button>
+        <span className="text-xs text-muted-foreground">{torchOn ? 'फ्लॅशलाइट सुरू आहे; बंद केल्यावर कॅमेरा बंद होईल.' : 'कॅमेरा परवानगी आणि ब्राउझर Torch समर्थन आवश्यक.'}</span>
+      </div>
+      <p className="text-xs text-muted-foreground">Android अॅप उघडणे उपलब्ध असल्यास थेट अॅप उघडेल; अॅप नसल्यास दिलेली वेब लिंक उघडू शकते. सर्व installed apps ची यादी वेब अॅपला Android परवानगीशिवाय वाचता येत नाही.</p>
+    </section>
+  );
+}
