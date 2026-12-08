@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 type ShareKind = 'text' | 'media' | 'location' | 'drawing';
 
 function openWhatsAppText(text: string, phone: string) {
-  const digits = phone.replace(/[^\\d]/g, '');
+  const digits = phone.replace(/[^\d]/g, '');
   const url = digits
     ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
     : `https://wa.me/?text=${encodeURIComponent(text)}`;
