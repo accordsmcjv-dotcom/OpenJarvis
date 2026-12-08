@@ -489,7 +489,9 @@ def create_app(
 
     app.include_router(long_term_memory_router)
 
-    from openjarvis.server.memory_search_routes import router as memory_search_router
+    from openjarvis.server.memory_search_routes import (
+        router as memory_search_router,
+    )
 
     app.include_router(memory_search_router)
 
