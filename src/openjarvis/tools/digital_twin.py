@@ -3,6 +3,7 @@
 Only facts explicitly saved by the user are included. Nothing is inferred from
 chat history, and records remain in the local OpenJarvis data directory.
 """
+
 from __future__ import annotations
 
 import sqlite3
