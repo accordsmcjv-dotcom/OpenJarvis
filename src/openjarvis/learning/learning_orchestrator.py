@@ -89,7 +89,8 @@ class LearningOrchestrator:
 
             get_learning_log_store().record(result)
         except Exception:
-            pass  # Learning remains successful if optional history storage is unavailable.
+            # Learning remains successful if optional history storage is unavailable.
+            pass
         return result
 
     def _run_cycle(self, *, agent_id: str | None = None) -> Dict[str, Any]:
