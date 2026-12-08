@@ -61,8 +61,14 @@ class DecisionMemoryStore:
         self._conn.commit()
         return item
 
-    def list(self, limit: int = 50, *, include_completed: bool = True) -> list[dict[str, Any]]:
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+    def list(
+        self, limit: int = 50, *, include_completed: bool = True
+    ) -> list[dict[str, Any]]:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 100
+        ):
             raise ValueError("limit must be between 1 and 100")
         query = "SELECT * FROM decisions"
         if not include_completed:
