@@ -18,7 +18,9 @@ class LearningLogStore:
         if not db_path:
             db_path = str(get_config_dir() / "learning_log.db")
         Path(db_path).expanduser().parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(str(Path(db_path).expanduser()), check_same_thread=False)
+        self._conn = sqlite3.connect(
+            str(Path(db_path).expanduser()), check_same_thread=False
+        )
         self._conn.row_factory = sqlite3.Row
         self._conn.execute(
             """CREATE TABLE IF NOT EXISTS learning_runs (
@@ -29,7 +31,10 @@ class LearningLogStore:
                 details TEXT NOT NULL
             )"""
         )
-        self._conn.execute("CREATE INDEX IF NOT EXISTS idx_learning_runs_date ON learning_runs(created_at)")
+        self._conn.execute(
+            """CREATE INDEX IF NOT EXISTS idx_learning_runs_date
+               ON learning_runs(created_at)"""
+        )
         self._conn.commit()
 
     def record(self, result: dict[str, Any]) -> dict[str, Any]:
@@ -54,13 +59,23 @@ class LearningLogStore:
         }
         self._conn.execute(
             "INSERT INTO learning_runs VALUES (?, ?, ?, ?, ?)",
-            (item["id"], item["created_at"], status, summary, json.dumps(safe_details, default=str)),
+            (
+                item["id"],
+                item["created_at"],
+                status,
+                summary,
+                json.dumps(safe_details, default=str),
+            ),
         )
         self._conn.commit()
         return item
 
     def list_runs(self, limit: int = 50) -> list[dict[str, Any]]:
-        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 200:
+        if (
+            not isinstance(limit, int)
+            or isinstance(limit, bool)
+            or not 1 <= limit <= 200
+        ):
             raise ValueError("limit must be between 1 and 200")
         rows = self._conn.execute(
             "SELECT * FROM learning_runs ORDER BY created_at DESC LIMIT ?", (limit,)
