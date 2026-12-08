@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Bell, ClipboardPlus, Copy, MessageSquareText, RefreshCw, Save, Trash2 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
@@ -18,13 +18,21 @@ export function WorkspaceAssistPanel() {
   const [category, setCategory] = useState('note');
   const [incoming, setIncoming] = useState('');
   const [replies, setReplies] = useState<Reply[]>([]);
+  const notifiedAlertIds = useRef(new Set<string>());
 
   const refreshAlerts = useCallback(async () => {
     const response = await apiFetch('/v1/workspace/notifications');
     if (!response.ok) throw new Error('संदर्भ सूचना मिळाल्या नाहीत.');
-    setAlerts((await response.json()).items ?? []);
+    const items: AlertItem[] = (await response.json()).items ?? [];
+    setAlerts(items);
+    if ('Notification' in window && Notification.permission === 'granted') {
+      items.slice(0, 3).forEach((item) => {
+        if (notifiedAlertIds.current.has(item.id)) return;
+        new Notification(item.title, { body: item.reason, tag: item.id });
+        notifiedAlertIds.current.add(item.id);
+      });
+    }
   }, []);
-
   const refreshCaptures = useCallback(async () => {
     const response = await apiFetch('/v1/workspace/quick-captures');
     if (!response.ok) throw new Error('Quick Capture नोंदी मिळाल्या नाहीत.');
