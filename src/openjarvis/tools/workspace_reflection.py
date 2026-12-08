@@ -38,8 +38,13 @@ class WorkspaceReflectionStore:
         self._conn.commit()
 
     def save_decision(
-        self, title: str, decision: str, *, context: str = "",
-        rationale: str = "", next_step: str = ""
+        self,
+        title: str,
+        decision: str,
+        *,
+        context: str = "",
+        rationale: str = "",
+        next_step: str = "",
     ) -> dict[str, Any]:
         fields = {
             "title": (title, 180, True),
@@ -72,8 +77,14 @@ class WorkspaceReflectionStore:
         self._conn.commit()
         return item
 
-    def list_decisions(self, limit: int = 50, *, include_completed: bool = True) -> list[dict[str, Any]]:
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+    def list_decisions(
+        self, limit: int = 50, *, include_completed: bool = True
+    ) -> list[dict[str, Any]]:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 100
+        ):
             raise ValueError("limit must be between 1 and 100")
         query = "SELECT * FROM decisions"
         if not include_completed:
@@ -241,7 +252,9 @@ def build_proactive_suggestions() -> list[dict[str, Any]]:
                 }
             )
     suggestions.sort(key=lambda item: (-item["score"], item["title"]))
-    for item in get_workspace_reflection_store().list_decisions(include_completed=False):
+    for item in get_workspace_reflection_store().list_decisions(
+        include_completed=False
+    ):
         if item.get("next_step"):
             suggestions.append({
                 "id": f"decision:{item['id']}",
