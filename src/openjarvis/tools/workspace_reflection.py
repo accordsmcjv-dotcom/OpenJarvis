@@ -64,7 +64,8 @@ class WorkspaceReflectionStore:
                 raise ValueError(f"{name} must be at most {maximum} characters")
             clean[name] = value
         item = {
-            "id": uuid.uuid4().hex[:12], **clean,
+            "id": uuid.uuid4().hex[:12],
+            **clean,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "completed_at": None,
         }
@@ -256,14 +257,16 @@ def build_proactive_suggestions() -> list[dict[str, Any]]:
         include_completed=False
     ):
         if item.get("next_step"):
-            suggestions.append({
-                "id": f"decision:{item['id']}",
-                "kind": "decision",
-                "title": item["title"],
-                "reason": "या निर्णयासाठी नोंदवलेले पुढील पाऊल बाकी आहे.",
-                "action": item["next_step"],
-                "score": 85,
-            })
+            suggestions.append(
+                {
+                    "id": f"decision:{item['id']}",
+                    "kind": "decision",
+                    "title": item["title"],
+                    "reason": "या निर्णयासाठी नोंदवलेले पुढील पाऊल बाकी आहे.",
+                    "action": item["next_step"],
+                    "score": 85,
+                }
+            )
     suggestions.sort(key=lambda item: (-item["score"], item["title"]))
     return suggestions[:50]
 
