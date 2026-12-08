@@ -64,9 +64,7 @@ def test_site_visit_requires_timezone_and_coordinate_pair(store):
     with pytest.raises(ValueError, match="timezone"):
         store.create_site_visit("Site", "2026-12-08T09:00:00")
     with pytest.raises(ValueError, match="supplied together"):
-        store.create_site_visit(
-            "Site", "2026-12-08T09:00:00+05:30", latitude=20.0
-        )
+        store.create_site_visit("Site", "2026-12-08T09:00:00+05:30", latitude=20.0)
     with pytest.raises(ValueError, match="out of range"):
         store.create_site_visit(
             "Site", "2026-12-08T09:00:00+05:30", latitude=100, longitude=200
