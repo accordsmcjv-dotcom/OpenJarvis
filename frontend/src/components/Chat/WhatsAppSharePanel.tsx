@@ -15,6 +15,7 @@ function openWhatsAppText(text: string, phone: string) {
 export function WhatsAppSharePanel() {
   const [kind, setKind] = useState<ShareKind>('text');
   const [phone, setPhone] = useState('');
+  const [numberToShare, setNumberToShare] = useState('');
   const [message, setMessage] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [locationText, setLocationText] = useState('');
@@ -61,7 +62,7 @@ export function WhatsAppSharePanel() {
     setBusy(true);
     try {
       let shareFiles = files;
-      let shareText = message.trim();
+      let shareText = [message.trim(), numberToShare.trim() ? 'मोबाईल नंबर: ' + numberToShare.trim() : ''].filter(Boolean).join('\n');
       if (kind === 'drawing') {
         const drawing = await getDrawingFile();
         if (!drawing) throw new Error('Drawing तयार करता आले नाही.');
@@ -142,6 +143,11 @@ export function WhatsAppSharePanel() {
         <span className="inline-flex items-center gap-2"><Phone className="h-4 w-4" /> प्राप्तकर्त्याचा नंबर (ऐच्छिक, देश कोडसह)</span>
         <input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" placeholder="उदा. 919876543210"
           className="w-full rounded-lg border border-border bg-background px-3 py-2" />
+      </label>
+
+      <label className="block space-y-1 text-sm">
+        <span>पाठवायचा मोबाईल नंबर (ऐच्छिक)</span>
+        <input value={numberToShare} onChange={(event) => setNumberToShare(event.target.value)} inputMode="tel" placeholder="ज्याचा नंबर पाठवायचा आहे तो नंबर" className="w-full rounded-lg border border-border bg-background px-3 py-2" />
       </label>
 
       {(kind === 'text' || kind === 'location' || kind === 'media' || kind === 'drawing') && (
