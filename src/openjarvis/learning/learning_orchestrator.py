@@ -93,8 +93,7 @@ class LearningOrchestrator:
         return result
 
     def _run_cycle(self, *, agent_id: str | None = None) -> Dict[str, Any]:
-        """Execute one learning cycle."""
-
+        """Execute one learning cycle.
 
         Parameters
         ----------
