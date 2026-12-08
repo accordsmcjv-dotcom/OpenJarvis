@@ -62,7 +62,10 @@ class AutoSuggestStore:
         }
         self._conn.execute(
             """INSERT INTO suggestions
-            VALUES (:id,:title,:details,:due_at,:priority,:status,:created_at,:dismissed_at)""",
+            VALUES (
+                :id, :title, :details, :due_at, :priority, :status,
+                :created_at, :dismissed_at
+            )""",
             item,
         )
         self._conn.commit()
