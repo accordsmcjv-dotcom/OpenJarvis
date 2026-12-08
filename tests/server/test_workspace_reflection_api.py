@@ -20,10 +20,15 @@ def test_night_review_persists_and_validates_date(tmp_path, monkeypatch):
     include_all_routes(app)
     client = TestClient(app)
     try:
-        response = client.post("/v1/workspace/night-reviews", json={
-            "review_date": "2026-12-08", "wins": "Finished report",
-            "pending": "Call supplier", "tomorrow": "Send estimate",
-        })
+        response = client.post(
+            "/v1/workspace/night-reviews",
+            json={
+                "review_date": "2026-12-08",
+                "wins": "Finished report",
+                "pending": "Call supplier",
+                "tomorrow": "Send estimate",
+            },
+        )
         assert response.status_code == 200
         assert client.get("/v1/workspace/night-reviews").json()["count"] == 1
         invalid = client.post(
@@ -54,9 +59,7 @@ def test_recall_searches_user_workspace_records(tmp_path, monkeypatch):
         store.close()
 
 
-def test_suggestions_include_overdue_priority_and_site_followup(
-    tmp_path, monkeypatch
-):
+def test_suggestions_include_overdue_priority_and_site_followup(tmp_path, monkeypatch):
     store = WorkspaceMemoryStore(str(tmp_path / "workspace.db"))
     monkeypatch.setattr(
         "openjarvis.tools.workspace_memory.get_workspace_memory_store",
