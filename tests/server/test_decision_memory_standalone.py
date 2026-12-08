@@ -1,4 +1,5 @@
 """Independent API and persistence tests for Decision Memory."""
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -15,16 +16,21 @@ def test_decision_memory_api_is_standalone_and_persistent(tmp_path, monkeypatch)
     app.include_router(decision_memory_routes.router)
     client = TestClient(app)
     try:
-        saved = client.post("/v1/decision-memory", json={
-            "title": "Supplier", "decision": "Choose local supplier",
-            "rationale": "Faster delivery", "next_step": "Request quote"
-        })
+        saved = client.post(
+            "/v1/decision-memory",
+            json={
+                "title": "Supplier",
+                "decision": "Choose local supplier",
+                "rationale": "Faster delivery",
+                "next_step": "Request quote",
+            },
+        )
         assert saved.status_code == 200
         item = saved.json()["item"]
-        assert client.get("/v1/decision-memory").json()["items"][0]["id"] == item["id"]
-        completed = client.post(
-            f"/v1/decision-memory/{item['id']}/complete"
+        assert (
+            client.get("/v1/decision-memory").json()["items"][0]["id"] == item["id"]
         )
+        completed = client.post(f"/v1/decision-memory/{item['id']}/complete")
         assert completed.status_code == 200
         remaining = client.get("/v1/decision-memory?include_completed=false")
         assert remaining.json()["count"] == 0
@@ -41,9 +47,12 @@ def test_decision_memory_rejects_invalid_input(tmp_path, monkeypatch):
     app.include_router(decision_memory_routes.router)
     client = TestClient(app)
     try:
-        assert client.post("/v1/decision-memory", json={
-            "title": " ", "decision": "x"
-        }).status_code == 400
+        assert (
+            client.post(
+                "/v1/decision-memory", json={"title": " ", "decision": "x"}
+            ).status_code
+            == 400
+        )
         assert client.get("/v1/decision-memory?limit=101").status_code == 400
         assert client.post("/v1/decision-memory/missing/complete").status_code == 404
     finally:
