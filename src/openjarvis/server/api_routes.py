@@ -405,6 +405,52 @@ def memory_index(req: MemoryIndexRequest, request: Request):
         raise HTTPException(status_code=500, detail=str(exc))
 
 
+# ---- User-controlled Digital Twin routes ----
+
+digital_twin_router = APIRouter(prefix="/v1/digital-twin", tags=["digital-twin"])
+
+
+class DigitalTwinFactRequest(BaseModel):
+    category: str
+    title: str
+    content: str
+    fact_id: str = ""
+
+
+@digital_twin_router.get("")
+def get_digital_twin():
+    """Return the locally stored, user-approved Digital Twin profile."""
+    from openjarvis.tools.digital_twin import get_digital_twin_store
+
+    return get_digital_twin_store().summary()
+
+
+@digital_twin_router.post("/facts")
+def save_digital_twin_fact(body: DigitalTwinFactRequest):
+    """Create or update a profile fact explicitly supplied by the user."""
+    from openjarvis.tools.digital_twin import get_digital_twin_store
+
+    try:
+        item = get_digital_twin_store().save(
+            body.category, body.title, body.content, fact_id=body.fact_id
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"item": item}
+
+
+@digital_twin_router.delete("/facts/{fact_id}")
+def delete_digital_twin_fact(fact_id: str):
+    """Delete a user-controlled Digital Twin fact."""
+    from openjarvis.tools.digital_twin import get_digital_twin_store
+
+    if not get_digital_twin_store().delete(fact_id):
+        raise HTTPException(status_code=404, detail="Digital Twin fact not found")
+    return {"status": "deleted", "fact_id": fact_id}
+
+
 # ---- Traces routes ----
 
 traces_router = APIRouter(prefix="/v1/traces", tags=["traces"])
@@ -444,6 +490,54 @@ async def list_traces(request: Request, limit: int = 20):
         return {"traces": items}
     except Exception as exc:
         return {"traces": [], "error": str(exc)}
+
+
+@traces_router.get("/history")
+async def trace_history(
+    request: Request,
+    limit: int = 50,
+    query: str = "",
+    agent: str | None = None,
+    outcome: str | None = None,
+):
+    """Search and filter saved interaction traces for the Trace History view."""
+    if not 1 <= limit <= 200:
+        raise HTTPException(status_code=400, detail="limit must be between 1 and 200")
+    store = getattr(request.app.state, "trace_store", None)
+    if store is None:
+        return {"items": [], "count": 0, "total": 0}
+    try:
+        if query.strip():
+            matches = store.search(query.strip(), agent=agent, limit=limit)
+            items = [
+                {
+                    "id": item["trace_id"],
+                    "query": item["query"],
+                    "result": item["result"],
+                    "agent": item["agent"],
+                    "model": item["model"],
+                    "outcome": item["outcome"],
+                    "created_at": item["started_at"],
+                }
+                for item in matches
+            ]
+        else:
+            traces = store.list_traces(agent=agent, outcome=outcome, limit=limit)
+            items = [
+                {
+                    "id": trace.trace_id,
+                    "query": trace.query,
+                    "result": trace.result,
+                    "agent": trace.agent,
+                    "model": trace.model,
+                    "outcome": trace.outcome,
+                    "created_at": trace.started_at,
+                }
+                for trace in traces
+            ]
+        return {"items": items, "count": len(items), "total": store.count()}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Trace history could not be loaded") from exc
 
 
 @traces_router.get("/{trace_id}")
@@ -950,6 +1044,21 @@ async def learning_stats(request: Request):
         result["skill_discovery"] = {"available": False}
 
     return result
+
+
+@learning_router.get("/log")
+async def learning_log(limit: int = 50):
+    """Return recent learning-cycle outcomes from the local Learning Log."""
+    try:
+        from openjarvis.learning.learning_log import get_learning_log_store
+
+        runs = get_learning_log_store().list_runs(limit=limit)
+        return {"runs": runs, "count": len(runs)}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        logger.warning("Failed to load Learning Log: %s", exc)
+        raise HTTPException(status_code=500, detail="Learning Log unavailable") from exc
 
 
 @learning_router.get("/policy")
@@ -1497,6 +1606,7 @@ def include_all_routes(app) -> None:
     app.include_router(workspace_reflection_router)
     app.include_router(follow_ups_router)
     app.include_router(workspace_router)
+    app.include_router(digital_twin_router)
     app.include_router(agents_router)
     app.include_router(memory_router)
     app.include_router(traces_router)
