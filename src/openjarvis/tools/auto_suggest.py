@@ -41,7 +41,7 @@ class AutoSuggestStore:
             isinstance(priority, bool)
             or not isinstance(priority, int)
             or not 0 <= priority <= 100
-        ): 
+        ):
             raise ValueError("priority must be between 0 and 100")
         if due_at:
             try:
@@ -81,7 +81,7 @@ class AutoSuggestStore:
     def dismiss(self, suggestion_id: str) -> bool:
         cursor = self._conn.execute(
             "UPDATE suggestions SET status='dismissed', dismissed_at=? "
-            "WHERE id=? AND status='active'", 
+            "WHERE id=? AND status='active'",
             (datetime.now(timezone.utc).isoformat(), suggestion_id),
         )
         self._conn.commit()
