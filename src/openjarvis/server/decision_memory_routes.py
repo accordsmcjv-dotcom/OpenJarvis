@@ -1,4 +1,5 @@
 """Standalone Decision Memory API."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
@@ -18,6 +19,7 @@ class DecisionRequest(BaseModel):
 @router.get("")
 def list_decisions(limit: int = 50, include_completed: bool = True):
     from openjarvis.tools.decision_memory import get_decision_memory_store
+
     try:
         items = get_decision_memory_store().list(
             limit, include_completed=include_completed
@@ -30,6 +32,7 @@ def list_decisions(limit: int = 50, include_completed: bool = True):
 @router.post("")
 def save_decision(body: DecisionRequest):
     from openjarvis.tools.decision_memory import get_decision_memory_store
+
     try:
         return {"item": get_decision_memory_store().save(**body.model_dump())}
     except ValueError as exc:
@@ -39,6 +42,7 @@ def save_decision(body: DecisionRequest):
 @router.post("/{decision_id}/complete")
 def complete_decision(decision_id: str):
     from openjarvis.tools.decision_memory import get_decision_memory_store
+
     if not get_decision_memory_store().complete(decision_id):
         raise HTTPException(
             status_code=404, detail="Decision not found or already completed"
