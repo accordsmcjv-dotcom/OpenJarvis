@@ -1,0 +1,29 @@
+name: Voice memory focused tests and formatting checks
+
+on:
+  push:
+    branches:
+      - fix/security-audit-dependency-updates
+    paths:
+      - "src/openjarvis/tools/voice_memory.py"
+      - "src/openjarvis/tools/__init__.py"
+      - "tests/tools/test_voice_memory.py"
+      - "tests/server/test_voice_memory_api.py"
+      - ".github/workflows/voice-memory-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  voice-memory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --extra dev --extra server
+      - run: uv run pytest tests/tools/test_voice_memory.py tests/server/test_voice_memory_api.py -q
+      - run: uv run ruff check src/openjarvis/tools/voice_memory.py src/openjarvis/tools/__init__.py tests/tools/test_voice_memory.py tests/server/test_voice_memory_api.py
+      - run: uv run ruff format --check src/openjarvis/tools/voice_memory.py src/openjarvis/tools/__init__.py tests/tools/test_voice_memory.py tests/server/test_voice_memory_api.py

@@ -1,0 +1,49 @@
+name: Android microphone integration check
+
+on:
+  push:
+    branches:
+      - fix/security-audit-dependency-updates
+    paths:
+      - "frontend/capacitor.config.json"
+      - "frontend/scripts/ensure-android-audio-permissions.mjs"
+      - "frontend/src/hooks/useSpeech.ts"
+      - "frontend/src/lib/api.ts"
+      - "frontend/src/components/Chat/InputArea.tsx"
+      - ".github/workflows/android-voice-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-microphone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Update npm
+        run: npm install -g npm@11.19.0
+      - name: Install frontend and Capacitor Android
+        working-directory: frontend
+        run: |
+          npm ci --include=dev
+          npm install @capacitor/core@8.6.0 @capacitor/android@8.6.0 --no-save --include=dev
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+      - name: Generate Android platform source
+        working-directory: frontend
+        run: npx --yes --package=@capacitor/cli@8.6.0 cap add android
+      - name: Sync and configure microphone permissions
+        working-directory: frontend
+        run: |
+          npx --yes --package=@capacitor/cli@8.6.0 cap sync android
+          node scripts/ensure-android-audio-permissions.mjs
+          grep -q 'android.permission.RECORD_AUDIO' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' android/app/src/main/AndroidManifest.xml
+          test -f android/gradlew

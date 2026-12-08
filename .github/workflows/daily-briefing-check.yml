@@ -1,0 +1,27 @@
+name: Daily briefing focused tests
+
+on:
+  push:
+    branches:
+      - fix/security-audit-dependency-updates
+    paths:
+      - "src/openjarvis/agents/morning_digest.py"
+      - "tests/agents/test_morning_digest.py"
+      - ".github/workflows/daily-briefing-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  morning-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --extra dev
+      - run: uv run pytest tests/agents/test_morning_digest.py -q
+      - run: uv run ruff check src/openjarvis/agents/morning_digest.py tests/agents/test_morning_digest.py
+      - run: uv run ruff format --check src/openjarvis/agents/morning_digest.py tests/agents/test_morning_digest.py

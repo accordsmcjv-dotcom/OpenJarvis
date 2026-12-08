@@ -38,12 +38,13 @@ jobs:
         working-directory: frontend
         run: |
           npm ci --include=dev
-          npm install @capacitor/android@8.6.0 --no-save --include=dev
+          npm install @capacitor/core@8.6.0 @capacitor/android@8.6.0 --no-save --include=dev
 
       - name: Verify Capacitor Android
         working-directory: frontend
         run: |
           npm ls @capacitor/android
+          test -d node_modules/@capacitor/core
           test -d node_modules/@capacitor/android
 
       - name: Build frontend
@@ -52,9 +53,15 @@ jobs:
           npx tsc -b
           npx vite build --outDir dist
 
-      - name: Sync Android
+      - name: Generate Android platform
         working-directory: frontend
-        run: npx --yes --package=@capacitor/cli@8.6.0 cap sync android
+        run: npx --yes --package=@capacitor/cli@8.6.0 cap add android
+
+      - name: Sync Android and enable microphone
+        working-directory: frontend
+        run: |
+          npx --yes --package=@capacitor/cli@8.6.0 cap sync android
+          node scripts/ensure-android-audio-permissions.mjs
 
       - name: Build APK
         working-directory: frontend/android

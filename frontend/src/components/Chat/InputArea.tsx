@@ -3,7 +3,7 @@ import { Send, Square, Paperclip, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore, generateId } from '../../lib/store';
 import { streamChat, streamResearch } from '../../lib/sse';
-import { fetchSavings, getBase, authHeaders } from '../../lib/api';
+import { fetchSavings, getBase, authHeaders, saveVoiceMemory } from '../../lib/api';
 import { listConnectors, getSyncStatus } from '../../lib/connectors-api';
 import { serializeToolCallArguments } from '../../lib/tool-call';
 import {
@@ -81,6 +81,8 @@ function useResearchCorpusSync(enabled: boolean): {
 
 export function InputArea() {
   const [input, setInput] = useState('');
+  const [voiceTranscript, setVoiceTranscript] = useState<string | null>(null);
+  const [savingVoiceMemory, setSavingVoiceMemory] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -146,6 +148,7 @@ export function InputArea() {
         const text = await stopRecording();
         if (text) {
           setInput((prev) => (prev ? prev + ' ' + text : text));
+          setVoiceTranscript(text);
         }
       } catch {
         // Error is captured in useSpeech
@@ -154,6 +157,20 @@ export function InputArea() {
       await startRecording();
     }
   }, [speechState, startRecording, stopRecording]);
+
+  const handleSaveVoiceMemory = useCallback(async () => {
+    if (!voiceTranscript || savingVoiceMemory) return;
+    setSavingVoiceMemory(true);
+    try {
+      await saveVoiceMemory(voiceTranscript, { source: 'voice_capture' });
+      toast.success('Voice memory saved on this server.');
+      setVoiceTranscript(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save voice memory.');
+    } finally {
+      setSavingVoiceMemory(false);
+    }
+  }, [voiceTranscript, savingVoiceMemory]);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -631,6 +648,18 @@ export function InputArea() {
               disabled={micDisabled}
               reason={micReason}
             />
+            {voiceTranscript && (
+              <button
+                type="button"
+                onClick={handleSaveVoiceMemory}
+                disabled={savingVoiceMemory}
+                className="px-2 py-1 rounded-lg text-xs transition-colors disabled:opacity-50"
+                style={{ color: 'var(--color-accent)', border: '1px solid var(--color-border)' }}
+                title="Explicitly save this transcript as a private voice memory"
+              >
+                {savingVoiceMemory ? 'Saving…' : 'Save memory'}
+              </button>
+            )}
             <button
               onClick={sendMessage}
               disabled={streamState.isStreaming || !input.trim() || modelLoading || !selectedModel}
