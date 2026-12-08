@@ -4,6 +4,7 @@ import { WhatsAppSharePanel } from '../components/Chat/WhatsAppSharePanel';
 import { DeviceActionsPanel } from '../components/Chat/DeviceActionsPanel';
 import { SystemPanel } from '../components/Chat/SystemPanel';
 import { WorkspaceIntelligencePanel } from '../components/Chat/WorkspaceIntelligencePanel';
+import { WorkspaceReflectionPanel } from '../components/Chat/WorkspaceReflectionPanel';
 import { useAppStore } from '../lib/store';
 
 export function ChatPage() {
@@ -17,6 +18,7 @@ export function ChatPage() {
         <WhatsAppSharePanel />
         <DeviceActionsPanel />
         <WorkspaceIntelligencePanel />
+        <WorkspaceReflectionPanel />
       </div>
       {systemPanelOpen && <SystemPanel />}
     </div>
