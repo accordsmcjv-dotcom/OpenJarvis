@@ -74,23 +74,12 @@ export function WorkspaceDecisionPanel() {
       </form>
 
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold">सुचवलेल्या पुढील कृती ({actions.length})</h3>
-        {actions.length === 0 ? <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">सध्या पुढील कृती सुचलेली नाही.</p> : actions.map((item) => (
-          <article key={item.id} className="space-y-1 rounded-xl border border-border p-3">
-            <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-sm font-semibold"><Lightbulb className="h-4 w-4 text-cyan-500" />{item.title}</span><span className="rounded-full bg-muted px-2 py-1 text-xs">{item.score}/100</span></div>
-            <p className="text-sm text-muted-foreground">{item.reason}</p>
-            <p className="text-sm">पुढील पाऊल: {item.action}</p>
-            {!item.completed_at && <button type="button" onClick={() => void completeAction(item.id)} className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><CheckCircle2 className="h-4 w-4" /> पूर्ण झाले</button>}
-          </article>
-        ))}
-      </div>
-
-      <div className="space-y-2">
         <h3 className="text-sm font-semibold">जतन केलेले निर्णय ({decisions.length})</h3>
         {decisions.length === 0 ? <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">अजून निर्णय जतन केलेला नाही.</p> : decisions.map((item) => (
           <article key={item.id} className="space-y-1 rounded-xl border border-border p-3">
             <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">{item.title}</p>{item.completed_at && <span className="text-xs text-emerald-600">पूर्ण</span>}</div>
             <p className="text-sm">{item.decision}</p>
+            {!item.completed_at && <button type="button" onClick={() => void completeAction(item.id)} className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted"><CheckCircle2 className="h-4 w-4" /> पूर्ण झाले</button>}
             {item.rationale && <p className="text-xs text-muted-foreground">कारण: {item.rationale}</p>}
             {item.next_step && <p className="text-xs text-muted-foreground">पुढील पाऊल: {item.next_step}</p>}
             <p className="text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p>
