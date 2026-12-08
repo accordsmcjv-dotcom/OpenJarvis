@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent, type FormE
 import { toast } from 'sonner';
 import {
   Brush, MapPin, Plus, RefreshCw, Save, Trash2, Check, AlertTriangle,
-  CalendarClock, ClipboardList, Image as ImageIcon, Download,
+  ClipboardList, Download,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 
