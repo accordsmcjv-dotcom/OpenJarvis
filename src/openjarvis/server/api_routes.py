@@ -1418,7 +1418,9 @@ def list_workspace_drawings(limit: int = 30):
 @workspace_router.post("/drawings")
 def save_workspace_drawing(body: DrawingSaveRequest):
     try:
-        item = _workspace_store().save_drawing(body.title, body.description, body.image_data)
+        item = _workspace_store().save_drawing(
+            body.title, body.description, body.image_data
+        )
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"item": item}
