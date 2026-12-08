@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from openjarvis.tools.digital_twin import DigitalTwinStore
 
+
 def test_digital_twin_facts_are_user_managed_and_persistent(tmp_path):
     path = tmp_path / "digital-twin.db"
     store = DigitalTwinStore(str(path))
