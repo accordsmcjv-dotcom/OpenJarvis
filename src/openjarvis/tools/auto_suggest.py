@@ -1,4 +1,5 @@
 """Standalone, explainable Auto-suggest feature with its own SQLite store."""
+
 from __future__ import annotations
 
 import sqlite3
@@ -29,8 +30,9 @@ class AutoSuggestStore:
         )
         self._conn.commit()
 
-    def add(self, title: str, details: str = "", due_at: str = "",
-            priority: int = 50) -> dict[str, Any]:
+    def add(
+        self, title: str, details: str = "", due_at: str = "", priority: int = 50
+    ) -> dict[str, Any]:
         if not isinstance(title, str) or not title.strip() or len(title.strip()) > 180:
             raise ValueError("title is required and must be at most 180 characters")
         if not isinstance(details, str) or len(details) > 3000:
@@ -49,9 +51,12 @@ class AutoSuggestStore:
             except ValueError as exc:
                 raise ValueError("due_at must be an ISO date/time string") from exc
         item = {
-            "id": uuid.uuid4().hex[:12], "title": title.strip(),
-            "details": details.strip(), "due_at": due_at.strip(),
-            "priority": priority, "status": "active",
+            "id": uuid.uuid4().hex[:12],
+            "title": title.strip(),
+            "details": details.strip(),
+            "due_at": due_at.strip(),
+            "priority": priority,
+            "status": "active",
             "created_at": datetime.now(timezone.utc).isoformat(),
             "dismissed_at": None,
         }
@@ -70,7 +75,7 @@ class AutoSuggestStore:
             isinstance(limit, bool)
             or not isinstance(limit, int)
             or not 1 <= limit <= 100
-        ): 
+        ):
             raise ValueError("limit must be between 1 and 100")
         sql = "SELECT * FROM suggestions"
         if not include_dismissed:
