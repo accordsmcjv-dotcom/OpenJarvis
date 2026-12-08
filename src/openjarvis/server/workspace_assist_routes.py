@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-router = APIRouter(prefix="/v1/workspace", tags=["workspace-assist"])
+router = APIRouter(tags=["workspace-assist"])
 
 
 class QuickCaptureRequest(BaseModel):
