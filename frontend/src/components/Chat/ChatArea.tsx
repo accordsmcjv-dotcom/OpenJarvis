@@ -6,7 +6,7 @@ import { StreamingDots } from './StreamingDots';
 import { useAppStore } from '../../lib/store';
 import { shouldAutoplayFinishedReply, useTtsStore } from '../../lib/tts';
 import { stripThinkTags } from '../../lib/message-text';
-import { PanelRightOpen, PanelRightClose, Database, MessageSquare, X, Grid3X3, Search, ArrowLeft } from 'lucide-react';
+import { PanelRightOpen, PanelRightClose, Database, MessageSquare, X, Grid3X3, Search, ArrowLeft, Calculator, Building2 } from 'lucide-react';
 import { listConnectors } from '../../lib/connectors-api';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
@@ -806,16 +806,82 @@ export function ChatArea() {
                   <div className="shivam-diagnostic-row"><span>THERMAL</span><b>{deviceTelemetry?.thermalStatus ?? 'N/A'}</b></div>
                 </section>
                 <button className="shivam-nav-chat" onClick={() => navigate('/dashboard')}><span>▤</span><b>Chat Dashboard</b></button>
-                <button onClick={() => void openAppDrawer()}><span>▦</span>सर्व अॅप्स</button>
+                <details className="shivam-feature-group" open>
+                  <summary>◈ बुद्धिमत्ता आणि नियोजन</summary>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">✦</span><span>SHIVAM Daily Briefing</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">◷</span><span>Smart Time Optimizer</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">⌘</span><span>Knowledge Graph Memory</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">⚑</span><span>Risk & Mistake Predictor</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">◎</span><span>Intelligent Attention Filter</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">◉</span><span>Adaptive Conversation Intelligence</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">◆</span><span>Priority Intelligence</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">✧</span><span>Proactive SHIVAM Suggestions</span></button>
+                </details>
+                <details className="shivam-feature-group">
+                  <summary>♡ आरोग्य आणि दैनंदिन व्यवस्थापन</summary>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">♡</span><span>Self Health Monitor</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">▦</span><span>कामांचा आढावा</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">▤</span><span>आजचा एकत्रित आढावा</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">▣</span><span>Context-aware Notifications</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">☾</span><span>Night Review</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">◷</span><span>आगामी आठवणी</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">☑</span><span>Reminder Action Controls</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">✧</span><span>Smart Action Suggestions</span></button>
+                </details>
+                <details className="shivam-feature-group">
+                  <summary>⌕ आठवणी आणि संवाद</summary>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">⌕</span><span>Smart Recall</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">✎</span><span>Quick Capture</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">↗</span><span>Smart Reply</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">▣</span><span>Decision Memory</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">⟳</span><span>Self Learning Engine</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/agents')}><span aria-hidden="true">♧</span><span>Personal Digital Twin</span></button>
+                </details>
+                <details className="shivam-feature-group">
+                  <summary>◇ संशोधन आणि कामकाज</summary>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">⌕</span><span>Deep Research Agent</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">▦</span><span>Multi-App Automation</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">▤</span><span>Smart Document Creator</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/site-reminders')}><span aria-hidden="true">▤</span><span>Automatic Work Organizer</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/agents')}><span aria-hidden="true">♧</span><span>Smart Agent Builder</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/agents')}><span aria-hidden="true">▧</span><span>Agent Templates</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/agents')}><span aria-hidden="true">⚙</span><span>Custom Agent Configuration</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/agents')}><span aria-hidden="true">☷</span><span>Messaging Channels</span></button>
+                </details>
+                <details className="shivam-feature-group">
+                  <summary>▣ माहिती आणि मेमरी व्यवस्थापन</summary>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/agents')}><span aria-hidden="true">▤</span><span>Summary Memory</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/data-sources')}><span aria-hidden="true">◈</span><span>Data Sources</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/data-sources')}><span aria-hidden="true">▣</span><span>Memory Backend</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/data-sources')}><span aria-hidden="true">⌕</span><span>Search Memory</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/data-sources')}><span aria-hidden="true">▤</span><span>Folder Indexing</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/data-sources')}><span aria-hidden="true">✎</span><span>Text Memory Store</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/notes')}><span aria-hidden="true">▧</span><span>Notes</span></button>
+                </details>
+                <details className="shivam-feature-group">
+                  <summary>▧ मोबाइल आणि वैयक्तिक साधने</summary>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/photo-editor')}><span aria-hidden="true">▧</span><span>Photo Studio</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/app-drawer')}><span aria-hidden="true">▦</span><span>Smart App Drawer</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/smart-converter')}><span aria-hidden="true">⇄</span><span>Smart Converter</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/smart-calculator')}><span aria-hidden="true">＋</span><span>Smart Calculator</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/site-management')}><span aria-hidden="true">⌂</span><span>Site Management</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/site-reminders')}><span aria-hidden="true">☑</span><span>Site Reminder</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/government-schemes')}><span aria-hidden="true">▤</span><span>Government Schemes Assistant</span></button>
+                </details>
+                <details className="shivam-feature-group">
+                  <summary>◉ आवाज, स्क्रीन आणि सुरक्षितता</summary>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">◉</span><span>SHIVAM Voice / Wake Assistant</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">▣</span><span>Screen Reader</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">▧</span><span>Photo Text Reader</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">▤</span><span>PDF / Document Reader</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">◉</span><span>Photo Scene & Object Recognition</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">◈</span><span>Privacy Guardian</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">⟳</span><span>Smart Backup & Recovery</span></button>
+                  <button type="button" className="shivam-feature-button" onClick={() => navigate('/dashboard')}><span aria-hidden="true">◉</span><span>Offline Intelligence Mode</span></button>
+                </details>
                 {favoriteApps.length > 0 && installedApps.filter((app) => favoriteApps.includes(app.packageName)).map((app) => (
                   <button key={app.packageName} onClick={() => void launchInstalledApp(app.packageName)} title={app.name}><span style={{ color: '#ffd86b' }}>★</span>{app.name}</button>
                 ))}
-                <div className="shivam-nav-divider" />
-                <button onClick={() => navigate('/dashboard')}><span>♡</span>Self Health</button>
-                <button onClick={() => navigate('/dashboard')}><span>◎</span>Attention</button>
-                <button onClick={() => navigate('/dashboard')}><span>▦</span>Daily Briefing</button>
-                <button onClick={() => navigate('/agents')}><span>♧</span>Digital Twin</button>
-                <button onClick={() => navigate('/site-reminders')}><span>☑</span>Work Organizer</button>
               </nav>
             </div>
             {appDrawerOpen && (

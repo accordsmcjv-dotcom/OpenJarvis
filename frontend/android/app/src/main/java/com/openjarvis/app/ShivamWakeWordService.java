@@ -40,7 +40,19 @@ public class ShivamWakeWordService extends Service {
             channel.setVibrationPattern(new long[0]);
             channel.enableLights(false);
             channel.setShowBadge(false);
-            getSystemService(NotificationManager.class).createNotificationChannel(channel);
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            manager.createNotificationChannel(channel);
+
+            // Separate, silent high-importance channel for the one-shot lock-screen wake alert.
+            NotificationChannel wakeAlert = new NotificationChannel(
+                "shivam_wake_alert", "SHIVAM Wake Alert", NotificationManager.IMPORTANCE_HIGH
+            );
+            wakeAlert.setDescription("A silent alert shown when the SHIVAM wake word is detected");
+            wakeAlert.setSound(null, null);
+            wakeAlert.enableVibration(false);
+            wakeAlert.setVibrationPattern(new long[0]);
+            wakeAlert.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            manager.createNotificationChannel(wakeAlert);
         }
     }
 
@@ -231,14 +243,64 @@ public class ShivamWakeWordService extends Service {
             Intent.FLAG_ACTIVITY_CLEAR_TOP
         );
 
+        PendingIntent openShivam = PendingIntent.getActivity(
+            this, 7403, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        // Always post a silent lock-screen notification. If Android blocks the
+        // background launch, the user can open SHIVAM from this notification.
+        showWakeFallbackNotification(openShivam);
+
         try {
-            startActivity(intent);
+            if (Build.VERSION.SDK_INT >= 34) {
+                // Android 14+: explicitly opt this app's PendingIntent into
+                // its permitted background-activity-launch privileges.
+                ActivityOptions options = ActivityOptions.makeBasic();
+                options.setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                );
+                openShivam.send(this, 0, null, null, null, null, options.toBundle());
+            } else {
+                openShivam.send();
+            }
         } catch (Exception e) {
-            Log.e(TAG, "Could not open SHIVAM", e);
+            // The fallback notification remains available on the lock screen.
+            Log.w(TAG, "Direct wake launch was blocked; fallback notification remains", e);
         }
 
         stopForeground(true);
         stopSelf();
+    }
+
+    private void showWakeFallbackNotification(PendingIntent openShivam) {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+            Log.w(TAG, "Notification permission unavailable; cannot show lock-screen fallback");
+            return;
+        }
+
+        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+            ? new Notification.Builder(this, "shivam_wake_alert")
+            : new Notification.Builder(this);
+
+        Notification notification = builder
+            .setContentTitle("SHIVAM जागा झाला")
+            .setContentText("SHIVAM उघडण्यासाठी येथे स्पर्श करा.")
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setContentIntent(openShivam)
+            .setAutoCancel(true)
+            .setOngoing(false)
+            .setPriority(Notification.PRIORITY_HIGH)
+            .build();
+
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null && manager.areNotificationsEnabled()) {
+            manager.notify(7403, notification);
+        }
     }
 
     private void stopAudio() {

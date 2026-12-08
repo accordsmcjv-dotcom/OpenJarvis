@@ -5184,7 +5184,10 @@ class JarvisAPI(BaseHTTPRequestHandler):
             print("[SHIVAM API] Error:", type(e).__name__)
             record_recovery_diagnostic("API_HANDLER", e)
             try:
-                self.send_json(500, {"error": "SHIVAM API मध्ये अनपेक्षित अडचण आली. कृपया पुन्हा प्रयत्न करा."})
+                self.send_json(500, {
+                    "error": "SHIVAM API मध्ये अनपेक्षित अडचण आली. कृपया पुन्हा प्रयत्न करा.",
+                    "error_type": type(e).__name__
+                })
             except Exception:
                 pass
 
