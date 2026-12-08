@@ -3,6 +3,7 @@
 This feature owns its SQLite database and lifecycle independently from
 workspace reflection and proactive suggestions.
 """
+
 from __future__ import annotations
 
 import sqlite3
@@ -13,8 +14,13 @@ from typing import Any
 
 from openjarvis.core.paths import get_config_dir
 
-_MAX = {"title": 180, "decision": 5000, "context": 5000,
-        "rationale": 5000, "next_step": 2000}
+_MAX = {
+    "title": 180,
+    "decision": 5000,
+    "context": 5000,
+    "rationale": 5000,
+    "next_step": 2000,
+}
 
 
 class DecisionMemoryStore:
@@ -37,8 +43,15 @@ class DecisionMemoryStore:
         )
         self._conn.commit()
 
-    def save(self, title: str, decision: str, *, context: str = "",
-             rationale: str = "", next_step: str = "") -> dict[str, Any]:
+    def save(
+        self,
+        title: str,
+        decision: str,
+        *,
+        context: str = "",
+        rationale: str = "",
+        next_step: str = "",
+    ) -> dict[str, Any]:
         values = locals()
         clean: dict[str, str] = {}
         for key, maximum in _MAX.items():
@@ -51,13 +64,18 @@ class DecisionMemoryStore:
             if len(value) > maximum:
                 raise ValueError(f"{key} must be at most {maximum} characters")
             clean[key] = value
-        item = {"id": uuid.uuid4().hex[:12], **clean,
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "completed_at": None}
+        item = {
+            "id": uuid.uuid4().hex[:12],
+            **clean,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": None,
+        }
         self._conn.execute(
             """INSERT INTO decisions
             VALUES (:id,:title,:context,:decision,:rationale,:next_step,
-                    :created_at,:completed_at)""", item)
+                    :created_at,:completed_at)""",
+            item,
+        )
         self._conn.commit()
         return item
 
@@ -79,7 +97,8 @@ class DecisionMemoryStore:
     def complete(self, decision_id: str) -> bool:
         cursor = self._conn.execute(
             "UPDATE decisions SET completed_at=? WHERE id=? AND completed_at IS NULL",
-            (datetime.now(timezone.utc).isoformat(), decision_id))
+            (datetime.now(timezone.utc).isoformat(), decision_id),
+        )
         self._conn.commit()
         return cursor.rowcount > 0
 
