@@ -57,3 +57,8 @@ def proactive_suggestions():
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items, "count": len(items)}
+
+
+from openjarvis.server.workspace_assist_routes import router as workspace_assist_router
+
+router.include_router(workspace_assist_router)
