@@ -19,7 +19,9 @@ class DecisionRequest(BaseModel):
 def list_decisions(limit: int = 50, include_completed: bool = True):
     from openjarvis.tools.decision_memory import get_decision_memory_store
     try:
-        items = get_decision_memory_store().list(limit, include_completed=include_completed)
+        items = get_decision_memory_store().list(
+            limit, include_completed=include_completed
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items, "count": len(items)}
@@ -38,5 +40,7 @@ def save_decision(body: DecisionRequest):
 def complete_decision(decision_id: str):
     from openjarvis.tools.decision_memory import get_decision_memory_store
     if not get_decision_memory_store().complete(decision_id):
-        raise HTTPException(status_code=404, detail="Decision not found or already completed")
+        raise HTTPException(
+            status_code=404, detail="Decision not found or already completed"
+        )
     return {"status": "completed", "decision_id": decision_id}
