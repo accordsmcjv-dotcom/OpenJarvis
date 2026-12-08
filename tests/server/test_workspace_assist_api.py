@@ -98,3 +98,5 @@ def test_smart_replies_are_local_drafts_and_language_aware():
     )
     assert english.status_code == 200
     assert "check" in english.json()["items"][0]["text"].lower()
+
+# fmt: on
