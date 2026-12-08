@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import base64
-import binasciiimport sqlite3
+import binascii
+import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -66,18 +67,25 @@ class WorkspaceMemoryStore:
                 due_at TEXT, importance INTEGER NOT NULL, urgency INTEGER NOT NULL,
                 status TEXT NOT NULL, created_at TEXT NOT NULL, completed_at TEXT
             );
-            CREATE INDEX IF NOT EXISTS idx_site_visits_date ON site_visits(visited_at);
-            CREATE INDEX IF NOT EXISTS idx_priority_status ON priority_items(status);
+            CREATE INDEX IF NOT EXISTS idx_site_visits_date
+                ON site_visits(visited_at);
+            CREATE INDEX IF NOT EXISTS idx_priority_status
+                ON priority_items(status);
             """
         )
         self._conn.commit()
 
-    def save_drawing(self, title: str, description: str, image_data: str) -> dict[str, Any]:
+    def save_drawing(
+        self, title: str, description: str, image_data: str
+    ) -> dict[str, Any]:
         title = _clean_text(title, "title", required=True)
         description = _clean_text(description, "description")
-        if not isinstance(image_data, str) or not image_data.startswith(
-            ("data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,")
-        ):
+        prefixes = (
+            "data:image/png;base64,",
+            "data:image/jpeg;base64,",
+            "data:image/webp;base64,",
+        )
+        if not isinstance(image_data, str) or not image_data.startswith(prefixes):
             raise ValueError("drawing must be a PNG, JPEG, or WebP data URL")
         encoded = image_data.split(",", 1)[1]
         try:
@@ -100,65 +108,105 @@ class WorkspaceMemoryStore:
         return item
 
     def list_drawings(self, limit: int = 30) -> list[dict[str, Any]]:
-        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+        if (
+            not isinstance(limit, int)
+            or isinstance(limit, bool)
+            or not 1 <= limit <= 100
+        ):
             raise ValueError("limit must be between 1 and 100")
         rows = self._conn.execute(
-            "SELECT id,title,description,created_at FROM drawings ORDER BY created_at DESC LIMIT ?",
+            """
+            SELECT id,title,description,created_at
+            FROM drawings ORDER BY created_at DESC LIMIT ?
+            """,
             (limit,),
         ).fetchall()
         return [dict(row) for row in rows]
 
     def get_drawing(self, drawing_id: str) -> dict[str, Any] | None:
-        row = self._conn.execute("SELECT * FROM drawings WHERE id=?", (drawing_id,)).fetchone()
+        row = self._conn.execute(
+            "SELECT * FROM drawings WHERE id=?", (drawing_id,)
+        ).fetchone()
         return dict(row) if row else None
 
     def delete_drawing(self, drawing_id: str) -> bool:
-        cursor = self._conn.execute("DELETE FROM drawings WHERE id=?", (drawing_id,))
+        cursor = self._conn.execute(
+            "DELETE FROM drawings WHERE id=?", (drawing_id,)
+        )
         self._conn.commit()
         return cursor.rowcount == 1
 
     def create_site_visit(
-        self, site_name: str, visited_at: str, *, contact: str = "", phone: str = "",
-        address: str = "", notes: str = "", next_action: str = "",
-        follow_up_at: str = "", latitude: float | None = None,
+        self,
+        site_name: str,
+        visited_at: str,
+        *,
+        contact: str = "",
+        phone: str = "",
+        address: str = "",
+        notes: str = "",
+        next_action: str = "",
+        follow_up_at: str = "",
+        latitude: float | None = None,
         longitude: float | None = None,
     ) -> dict[str, Any]:
         site_name = _clean_text(site_name, "site_name", required=True)
         visited = _timestamp(visited_at, "visited_at")
-        follow_up = _timestamp(follow_up_at, "follow_up_at", optional=True)
+        follow_up = _timestamp(
+            follow_up_at, "follow_up_at", optional=True
+        )
         if (latitude is None) != (longitude is None):
             raise ValueError("latitude and longitude must be supplied together")
-        if latitude is not None and not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        if latitude is not None and not (
+            -90 <= latitude <= 90 and -180 <= longitude <= 180
+        ):
             raise ValueError("coordinates are out of range")
         item = {
-            "id": uuid.uuid4().hex[:12], "site_name": site_name, "visited_at": visited,
-            "contact": _clean_text(contact, "contact"), "phone": _clean_text(phone, "phone"),
-            "address": _clean_text(address, "address"), "notes": _clean_text(notes, "notes"),
-            "next_action": _clean_text(next_action, "next_action"), "follow_up_at": follow_up,
-            "latitude": latitude, "longitude": longitude,
+            "id": uuid.uuid4().hex[:12],
+            "site_name": site_name,
+            "visited_at": visited,
+            "contact": _clean_text(contact, "contact"),
+            "phone": _clean_text(phone, "phone"),
+            "address": _clean_text(address, "address"),
+            "notes": _clean_text(notes, "notes"),
+            "next_action": _clean_text(next_action, "next_action"),
+            "follow_up_at": follow_up,
+            "latitude": latitude,
+            "longitude": longitude,
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
         self._conn.execute(
-            """INSERT INTO site_visits
-            (id,site_name,visited_at,contact,phone,address,notes,next_action,follow_up_at,
-             latitude,longitude,created_at)
-            VALUES (:id,:site_name,:visited_at,:contact,:phone,:address,:notes,:next_action,
-                    :follow_up_at,:latitude,:longitude,:created_at)""",
+            """
+            INSERT INTO site_visits (
+                id,site_name,visited_at,contact,phone,address,notes,next_action,
+                follow_up_at,latitude,longitude,created_at
+            ) VALUES (
+                :id,:site_name,:visited_at,:contact,:phone,:address,:notes,
+                :next_action,:follow_up_at,:latitude,:longitude,:created_at
+            )
+            """,
             item,
         )
         self._conn.commit()
         return item
 
     def list_site_visits(self, limit: int = 50) -> list[dict[str, Any]]:
-        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+        if (
+            not isinstance(limit, int)
+            or isinstance(limit, bool)
+            or not 1 <= limit <= 100
+        ):
             raise ValueError("limit must be between 1 and 100")
         rows = self._conn.execute(
-            "SELECT * FROM site_visits ORDER BY visited_at DESC LIMIT ?", (limit,)
+            "SELECT * FROM site_visits ORDER BY visited_at DESC LIMIT ?",
+            (limit,),
         ).fetchall()
         return [dict(row) for row in rows]
 
     @staticmethod
-    def _priority_score(importance: int, urgency: int, due_at: str | None) -> int:
+    def _priority_score(
+        importance: int, urgency: int, due_at: str | None
+    ) -> int:
         score = importance * 10 + urgency * 10
         if due_at:
             due = datetime.fromisoformat(due_at)
@@ -173,36 +221,66 @@ class WorkspaceMemoryStore:
         return min(100, score)
 
     def create_priority(
-        self, title: str, *, details: str = "", due_at: str = "",
-        importance: int = 3, urgency: int = 3,
+        self,
+        title: str,
+        *,
+        details: str = "",
+        due_at: str = "",
+        importance: int = 3,
+        urgency: int = 3,
     ) -> dict[str, Any]:
         title = _clean_text(title, "title", required=True)
         details = _clean_text(details, "details")
-        if not isinstance(importance, int) or isinstance(importance, bool) or not 1 <= importance <= 5:
+        if (
+            not isinstance(importance, int)
+            or isinstance(importance, bool)
+            or not 1 <= importance <= 5
+        ):
             raise ValueError("importance must be between 1 and 5")
-        if not isinstance(urgency, int) or isinstance(urgency, bool) or not 1 <= urgency <= 5:
+        if (
+            not isinstance(urgency, int)
+            or isinstance(urgency, bool)
+            or not 1 <= urgency <= 5
+        ):
             raise ValueError("urgency must be between 1 and 5")
         due = _timestamp(due_at, "due_at", optional=True)
         item = {
-            "id": uuid.uuid4().hex[:12], "title": title, "details": details,
-            "due_at": due, "importance": importance, "urgency": urgency,
+            "id": uuid.uuid4().hex[:12],
+            "title": title,
+            "details": details,
+            "due_at": due,
+            "importance": importance,
+            "urgency": urgency,
             "score": self._priority_score(importance, urgency, due),
-            "status": "active", "created_at": datetime.now(timezone.utc).isoformat(),
+            "status": "active",
+            "created_at": datetime.now(timezone.utc).isoformat(),
             "completed_at": None,
         }
         self._conn.execute(
-            """INSERT INTO priority_items
-            (id,title,details,due_at,importance,urgency,status,created_at,completed_at)
-            VALUES (:id,:title,:details,:due_at,:importance,:urgency,:status,:created_at,:completed_at)""",
+            """
+            INSERT INTO priority_items (
+                id,title,details,due_at,importance,urgency,status,created_at,
+                completed_at
+            ) VALUES (
+                :id,:title,:details,:due_at,:importance,:urgency,:status,
+                :created_at,:completed_at
+            )
+            """,
             item,
         )
         self._conn.commit()
         return item
 
-    def list_priorities(self, status: str = "active", limit: int = 50) -> list[dict[str, Any]]:
+    def list_priorities(
+        self, status: str = "active", limit: int = 50
+    ) -> list[dict[str, Any]]:
         if status not in {"active", "completed", "all"}:
             raise ValueError("status must be active, completed, or all")
-        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 100:
+        if (
+            not isinstance(limit, int)
+            or isinstance(limit, bool)
+            or not 1 <= limit <= 100
+        ):
             raise ValueError("limit must be between 1 and 100")
         query = "SELECT * FROM priority_items"
         params: list[Any] = []
@@ -213,17 +291,26 @@ class WorkspaceMemoryStore:
         items = []
         for row in rows:
             item = dict(row)
-            item["score"] = self._priority_score(
-                item["importance"], item["urgency"], item["due_at"]
-            ) if item["status"] == "active" else item["importance"] * 10 + item["urgency"] * 10
+            if item["status"] == "active":
+                item["score"] = self._priority_score(
+                    item["importance"], item["urgency"], item["due_at"]
+                )
+            else:
+                item["score"] = (
+                    item["importance"] * 10 + item["urgency"] * 10
+                )
             items.append(item)
-        items.sort(key=lambda item: (-item["score"], item["due_at"] or "9999"))
+        items.sort(
+            key=lambda item: (-item["score"], item["due_at"] or "9999")
+        )
         return items[:limit]
 
     def complete_priority(self, item_id: str) -> bool:
         cursor = self._conn.execute(
-            """UPDATE priority_items SET status='completed', completed_at=?
-            WHERE id=? AND status='active'""",
+            """
+            UPDATE priority_items SET status='completed', completed_at=?
+            WHERE id=? AND status='active'
+            """,
             (datetime.now(timezone.utc).isoformat(), item_id),
         )
         self._conn.commit()
