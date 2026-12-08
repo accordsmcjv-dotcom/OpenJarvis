@@ -1,5 +1,7 @@
 """Context notifications, quick capture, and deterministic smart replies."""
 
+# fmt: off
+
 from __future__ import annotations
 
 import sqlite3
@@ -198,3 +200,5 @@ __all__ = [
     "build_context_notifications",
     "generate_smart_replies",
 ]
+
+# fmt: on
