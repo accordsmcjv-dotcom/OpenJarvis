@@ -1,5 +1,7 @@
 """API tests for Group 2 context notifications, quick capture, and smart replies."""
 
+# fmt: off
+
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
