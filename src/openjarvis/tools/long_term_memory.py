@@ -75,7 +75,11 @@ class LongTermMemoryStore:
         title = _text(title, "title", _MAX_TITLE, required=True)
         content = _text(content, "content", _MAX_CONTENT, required=True)
         category = _text(category, "category", 80, required=True).lower()
-        if not isinstance(importance, int) or isinstance(importance, bool) or not 1 <= importance <= 5:
+        if (
+            not isinstance(importance, int)
+            or isinstance(importance, bool)
+            or not 1 <= importance <= 5
+        ):
             raise ValueError("importance must be between 1 and 5")
         if not isinstance(pinned, bool):
             raise ValueError("pinned must be a boolean")
@@ -83,14 +87,27 @@ class LongTermMemoryStore:
             tags = []
         if not isinstance(tags, list) or len(tags) > 20:
             raise ValueError("tags must be a list of at most 20 items")
-        clean_tags = list(dict.fromkeys(_text(tag, "tag", 40, required=True).lower() for tag in tags))
+        clean_tags = list(
+            dict.fromkeys(
+                _text(tag, "tag", 40, required=True).lower() for tag in tags
+            )
+        )
         now = datetime.now(timezone.utc).isoformat()
         encoded_tags = json.dumps(clean_tags, ensure_ascii=False)
         if memory_id:
             cursor = self._conn.execute(
                 """UPDATE long_term_memories SET category=?, title=?, content=?,
                    tags=?, importance=?, pinned=?, updated_at=? WHERE id=?""",
-                (category, title, content, encoded_tags, importance, int(pinned), now, memory_id),
+                (
+                    category,
+                    title,
+                    content,
+                    encoded_tags,
+                    importance,
+                    int(pinned),
+                    now,
+                    memory_id,
+                ),
             )
             if cursor.rowcount != 1:
                 raise KeyError("Long-term memory not found")
@@ -98,9 +115,22 @@ class LongTermMemoryStore:
             memory_id = uuid.uuid4().hex
             self._conn.execute(
                 """INSERT INTO long_term_memories
-                   (id, category, title, content, tags, importance, pinned, created_at, updated_at)
+                   (
+                       id, category, title, content, tags, importance, pinned,
+                       created_at, updated_at
+                   )
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (memory_id, category, title, content, encoded_tags, importance, int(pinned), now, now),
+                (
+                    memory_id,
+                    category,
+                    title,
+                    content,
+                    encoded_tags,
+                    importance,
+                    int(pinned),
+                    now,
+                    now,
+                ),
             )
         self._conn.commit()
         row = self._conn.execute(
@@ -108,8 +138,14 @@ class LongTermMemoryStore:
         ).fetchone()
         return self._item(row)
 
-    def list_memories(self, category: str = "", limit: int = 100) -> list[dict[str, Any]]:
-        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 200:
+    def list_memories(
+        self, category: str = "", limit: int = 100
+    ) -> list[dict[str, Any]]:
+        if (
+            not isinstance(limit, int)
+            or isinstance(limit, bool)
+            or not 1 <= limit <= 200
+        ):
             raise ValueError("limit must be between 1 and 200")
         if category:
             rows = self._conn.execute(
