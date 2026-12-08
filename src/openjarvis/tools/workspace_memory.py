@@ -200,9 +200,7 @@ class WorkspaceMemoryStore:
         return [dict(row) for row in rows]
 
     @staticmethod
-    def _priority_score(
-        importance: int, urgency: int, due_at: str | None
-    ) -> int:
+    def _priority_score(importance: int, urgency: int, due_at: str | None) -> int:
         score = importance * 10 + urgency * 10
         if due_at:
             due = datetime.fromisoformat(due_at)
@@ -292,13 +290,9 @@ class WorkspaceMemoryStore:
                     item["importance"], item["urgency"], item["due_at"]
                 )
             else:
-                item["score"] = (
-                    item["importance"] * 10 + item["urgency"] * 10
-                )
+                item["score"] = item["importance"] * 10 + item["urgency"] * 10
             items.append(item)
-        items.sort(
-            key=lambda item: (-item["score"], item["due_at"] or "9999")
-        )
+        items.sort(key=lambda item: (-item["score"], item["due_at"] or "9999"))
         return items[:limit]
 
     def complete_priority(self, item_id: str) -> bool:
