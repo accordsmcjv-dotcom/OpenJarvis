@@ -1,6 +1,7 @@
 import { ChatArea } from '../components/Chat/ChatArea';
 import { FollowUpsPanel } from '../components/Chat/FollowUpsPanel';
 import { WhatsAppSharePanel } from '../components/Chat/WhatsAppSharePanel';
+import { DeviceActionsPanel } from '../components/Chat/DeviceActionsPanel';
 import { SystemPanel } from '../components/Chat/SystemPanel';
 import { useAppStore } from '../lib/store';
 
@@ -13,6 +14,7 @@ export function ChatPage() {
         <ChatArea />
         <FollowUpsPanel />
         <WhatsAppSharePanel />
+        <DeviceActionsPanel />
       </div>
       {systemPanelOpen && <SystemPanel />}
     </div>

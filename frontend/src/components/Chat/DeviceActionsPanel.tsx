@@ -1,0 +1,232 @@
+import { useEffect, useRef, useState } from 'react';
+import { AppWindow, Flashlight, FlashlightOff, ExternalLink, Volume2, Phone, Lock, Sun } from 'lucide-react';
+import { toast } from 'sonner';
+import { androidDeviceActions } from '../../lib/androidDeviceActions';
+
+const APP_SHORTCUTS = [
+  { label: 'WhatsApp', packageName: 'com.whatsapp', fallback: 'https://www.whatsapp.com/' },
+  { label: 'YouTube', packageName: 'com.google.android.youtube', fallback: 'https://www.youtube.com/' },
+  { label: 'Google Maps', packageName: 'com.google.android.apps.maps', fallback: 'https://maps.google.com/' },
+  { label: 'Chrome', packageName: 'com.android.chrome', fallback: 'https://www.google.com/chrome/' },
+];
+
+async function launchAndroidApp(packageName: string, fallback: string) {
+  const safePackage = packageName.trim();
+  if (!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(safePackage)) {
+    toast.error('योग्य Android package नाव द्या.');
+    return;
+  }
+  if (androidDeviceActions.isNative()) {
+    try {
+      await androidDeviceActions.launchApp(safePackage);
+      toast.success('अॅप उघडले.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'अॅप उघडता आले नाही.');
+    }
+    return;
+  }
+  const fallbackValue = encodeURIComponent(fallback);
+  const intent = `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${safePackage};S.browser_fallback_url=${fallbackValue};end`;
+  window.location.href = intent;
+}
+
+export function DeviceActionsPanel() {
+  const [packageName, setPackageName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [torchOn, setTorchOn] = useState(false);
+  const [torchBusy, setTorchBusy] = useState(false);
+  const streamRef = useRef<MediaStream | null>(null);
+  const trackRef = useRef<MediaStreamTrack | null>(null);
+
+  const stopTorch = () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    trackRef.current = null;
+    setTorchOn(false);
+  };
+
+  useEffect(() => () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
+  const adjustVolume = async (direction: 'up' | 'down') => {
+    if (!androidDeviceActions.isNative()) {
+      toast.error('आवाज नियंत्रणासाठी Android अॅप आवश्यक आहे.');
+      return;
+    }
+    try {
+      await androidDeviceActions.adjustVolume(direction);
+      toast.success(direction === 'up' ? 'आवाज वाढवला.' : 'आवाज कमी केला.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'आवाज बदलता आला नाही.');
+    }
+  };
+
+  const openDialer = async () => {
+    if (!androidDeviceActions.isNative()) {
+      window.location.href = phoneNumber.trim() ? `tel:${encodeURIComponent(phoneNumber.trim())}` : 'tel:';
+      return;
+    }
+    try {
+      await androidDeviceActions.openDialer(phoneNumber.trim());
+      toast.success('फोन Dialer उघडला.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Dialer उघडता आला नाही.');
+    }
+  };
+
+  const lockScreen = async () => {
+    if (!androidDeviceActions.isNative()) {
+      toast.error('स्क्रीन लॉकसाठी Android अॅप आवश्यक आहे.');
+      return;
+    }
+    try {
+      await androidDeviceActions.lockScreen();
+      toast.success('Device Admin परवानगी दिल्यानंतर पुन्हा लॉक बटण दाबा.');
+    } catch (error) {
+      toast.info(error instanceof Error ? error.message : 'स्क्रीन लॉक परवानगी तपासा.');
+    }
+  };
+
+  const wakeScreen = async () => {
+    if (!androidDeviceActions.isNative()) {
+      toast.error('स्क्रीन जागी करण्यासाठी Android अॅप आवश्यक आहे.');
+      return;
+    }
+    try {
+      await androidDeviceActions.wakeScreen();
+      toast.success('स्क्रीन जागी केली.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'स्क्रीन जागी करता आली नाही.');
+    }
+  };
+
+  const toggleTorch = async () => {
+    if (torchBusy) return;
+    if (androidDeviceActions.isNative()) {
+      setTorchBusy(true);
+      try {
+        await androidDeviceActions.setTorch(!torchOn);
+        setTorchOn(!torchOn);
+        toast.success(torchOn ? 'फ्लॅशलाइट बंद केली.' : 'फ्लॅशलाइट सुरू केली.');
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'फ्लॅशलाइट नियंत्रित करता आली नाही.');
+      } finally {
+        setTorchBusy(false);
+      }
+      return;
+    }
+    if (torchOn) {
+      try {
+        await trackRef.current?.applyConstraints({ advanced: [{ torch: false } as MediaTrackConstraintSet] });
+      } catch {
+        // Stopping the camera stream is the reliable fallback for turning the torch off.
+      }
+      stopTorch();
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast.error('या ब्राउझरमध्ये फ्लॅशलाइट नियंत्रण उपलब्ध नाही.');
+      return;
+    }
+
+    setTorchBusy(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' } },
+      });
+      const track = stream.getVideoTracks()[0];
+      if (!track) throw new Error('कॅमेरा उपलब्ध नाही.');
+      const capabilities = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+      if (!capabilities.torch) {
+        stream.getTracks().forEach((item) => item.stop());
+        throw new Error('या फोनच्या ब्राउझरमध्ये Torch नियंत्रण समर्थित नाही.');
+      }
+      await track.applyConstraints({ advanced: [{ torch: true } as MediaTrackConstraintSet] });
+      streamRef.current = stream;
+      trackRef.current = track;
+      setTorchOn(true);
+      toast.success('फ्लॅशलाइट सुरू झाली.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'फ्लॅशलाइट सुरू करता आली नाही.');
+    } finally {
+      setTorchBusy(false);
+    }
+  };
+
+  return (
+    <section className="mx-auto w-full max-w-3xl space-y-3 p-4">
+      <header className="flex items-center gap-2">
+        <AppWindow className="h-5 w-5" />
+        <h2 className="text-lg font-semibold">फोन नियंत्रण</h2>
+      </header>
+
+      <div className="flex flex-wrap gap-2">
+        {APP_SHORTCUTS.map((app) => (
+          <button key={app.packageName} type="button"
+            onClick={() => void launchAndroidApp(app.packageName, app.fallback)}
+            className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted">
+            <ExternalLink className="h-4 w-4" /> {app.label} उघडा
+          </button>
+        ))}
+      </div>
+
+      <label className="block space-y-1 text-sm">
+        <span>इतर Android अॅपचे package नाव</span>
+        <input value={packageName} onChange={(event) => setPackageName(event.target.value)}
+          placeholder="उदा. com.example.app"
+          className="w-full rounded-lg border border-border bg-background px-3 py-2" />
+      </label>
+      <button type="button" disabled={!packageName.trim()}
+        onClick={() => void launchAndroidApp(packageName, 'https://www.google.com/')}
+        className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50">
+        दिलेले अॅप उघडा
+      </button>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => void adjustVolume('up')}
+          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          <Volume2 className="h-4 w-4" /> आवाज वाढवा
+        </button>
+        <button type="button" onClick={() => void adjustVolume('down')}
+          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          <Volume2 className="h-4 w-4" /> आवाज कमी करा
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)}
+          placeholder="फोन नंबर (पर्यायी)"
+          inputMode="tel"
+          className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+        <button type="button" onClick={() => void openDialer()}
+          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          <Phone className="h-4 w-4" /> कॉल स्क्रीन उघडा
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => void lockScreen()}
+          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          <Lock className="h-4 w-4" /> स्क्रीन लॉक करा
+        </button>
+        <button type="button" onClick={() => void wakeScreen()}
+          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          <Sun className="h-4 w-4" /> स्क्रीन जागी करा
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
+        <button type="button" onClick={() => void toggleTorch()} disabled={torchBusy}
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
+          {torchOn ? <FlashlightOff className="h-4 w-4" /> : <Flashlight className="h-4 w-4" />}
+          {torchBusy ? 'तपासत आहे...' : torchOn ? 'फ्लॅशलाइट बंद करा' : 'फ्लॅशलाइट सुरू करा'}
+        </button>
+        <span className="text-xs text-muted-foreground">{torchOn ? 'फ्लॅशलाइट सुरू आहे.' : androidDeviceActions.isNative() ? 'Android native flashlight नियंत्रण.' : 'ब्राउझर Torch समर्थन व कॅमेरा परवानगी आवश्यक.'}</span>
+      </div>
+      <p className="text-xs text-muted-foreground">Android आवृत्तीत अॅप उघडणे, Media आवाज, फ्लॅशलाइट, Dialer, स्क्रीन लॉक आणि स्क्रीन जागी करणे native पद्धतीने उपलब्ध आहेत. ब्राउझर आवृत्तीत उपलब्ध मर्यादित पर्याय वापरले जातात.</p>
+    </section>
+  );
+}
