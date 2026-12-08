@@ -36,7 +36,10 @@ def test_decision_memory_persists_and_suggests_next_step(tmp_path, monkeypatch):
         assert saved["completed_at"] is None
 
         suggestions = client.get("/v1/workspace/suggestions").json()["items"]
-        action = next(item for item in suggestions if item["id"] == f"decision:{saved['id']}")
+        action = next(
+            item for item in suggestions
+            if item["id"] == f"decision:{saved['id']}"
+        )
         assert action["action"] == "Request final quotation"
         assert action["kind"] == "decision"
 
