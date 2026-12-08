@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -30,7 +29,9 @@ class WorkspaceReflectionStore:
         )
         self._conn.commit()
 
-    def save_review(self, review_date: str, wins: str, pending: str, tomorrow: str) -> dict[str, Any]:
+    def save_review(
+        self, review_date: str, wins: str, pending: str, tomorrow: str
+    ) -> dict[str, Any]:
         try:
             parsed = datetime.fromisoformat(review_date)
         except (TypeError, ValueError) as exc:
@@ -48,17 +49,23 @@ class WorkspaceReflectionStore:
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
         self._conn.execute(
-            "INSERT INTO night_reviews VALUES (:id,:review_date,:wins,:pending,:tomorrow,:created_at)",
+            """INSERT INTO night_reviews
+            VALUES (:id,:review_date,:wins,:pending,:tomorrow,:created_at)""",
             item,
         )
         self._conn.commit()
         return item
 
     def list_reviews(self, limit: int = 30) -> list[dict[str, Any]]:
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 100
+        ):
             raise ValueError("limit must be between 1 and 100")
         rows = self._conn.execute(
-            "SELECT * FROM night_reviews ORDER BY review_date DESC, created_at DESC LIMIT ?",
+            """SELECT * FROM night_reviews
+            ORDER BY review_date DESC, created_at DESC LIMIT ?""",
             (limit,),
         ).fetchall()
         return [dict(row) for row in rows]
@@ -89,15 +96,41 @@ def search_workspace_records(query: str, limit: int = 30) -> list[dict[str, Any]
     for item in store.list_drawings(limit=100):
         haystack = " ".join(str(item.get(k, "")) for k in ("title", "description"))
         if query in haystack.casefold():
-            records.append({"kind": "drawing", "title": item["title"], "date": item["created_at"], "summary": item.get("description", ""), "id": item["id"]})
+            records.append(
+                {
+                    "kind": "drawing",
+                    "title": item["title"],
+                    "date": item["created_at"],
+                    "summary": item.get("description", ""),
+                    "id": item["id"],
+                }
+            )
     for item in store.list_site_visits(limit=100):
-        haystack = " ".join(str(item.get(k, "")) for k in ("site_name", "contact", "phone", "address", "notes", "next_action"))
+        fields = ("site_name", "contact", "phone", "address", "notes", "next_action")
+        haystack = " ".join(str(item.get(key, "")) for key in fields)
         if query in haystack.casefold():
-            records.append({"kind": "site_visit", "title": item["site_name"], "date": item["visited_at"], "summary": item.get("notes", "") or item.get("next_action", ""), "id": item["id"]})
+            records.append(
+                {
+                    "kind": "site_visit",
+                    "title": item["site_name"],
+                    "date": item["visited_at"],
+                    "summary": item.get("notes", "")
+                    or item.get("next_action", ""),
+                    "id": item["id"],
+                }
+            )
     for item in store.list_priorities(status="all", limit=100):
         haystack = " ".join(str(item.get(k, "")) for k in ("title", "details", "status"))
         if query in haystack.casefold():
-            records.append({"kind": "priority", "title": item["title"], "date": item["created_at"], "summary": item.get("details", ""), "id": item["id"]})
+            records.append(
+                {
+                    "kind": "priority",
+                    "title": item["title"],
+                    "date": item["created_at"],
+                    "summary": item.get("details", ""),
+                    "id": item["id"],
+                }
+            )
     records.sort(key=lambda item: item["date"], reverse=True)
     return records[:limit]
 
@@ -138,8 +171,15 @@ def build_proactive_suggestions() -> list[dict[str, Any]]:
                 "action": item.get("next_action") or "साइट संपर्काची स्थिती तपासा.",
                 "score": 90,
             })
-    suggestions.sort(key=lambda item: (-item["score"], item["title"]))
+    suggestions.sort(
+        key=lambda item: (-item["score"], item["title"])
+    )
     return suggestions[:50]
 
 
-__all__ = ["WorkspaceReflectionStore", "get_workspace_reflection_store", "search_workspace_records", "build_proactive_suggestions"]
+__all__ = [
+    "WorkspaceReflectionStore",
+    "get_workspace_reflection_store",
+    "search_workspace_records",
+    "build_proactive_suggestions",
+]
