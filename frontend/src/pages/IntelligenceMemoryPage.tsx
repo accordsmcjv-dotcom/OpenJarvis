@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Brain, BookOpen, History, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
-import { deleteDigitalTwinFact, fetchDigitalTwin, fetchLearningLog, fetchTraceHistory, saveDigitalTwinFact, type DigitalTwinFact, type LearningRun, type TraceHistoryItem } from '../lib/api';
+import { deleteDigitalTwinFact, fetchDigitalTwin, fetchLearningRunLog, fetchTraceHistory, saveDigitalTwinFact, type DigitalTwinFact, type LearningRun, type TraceHistoryItem } from '../lib/api';
 
 type Tab = 'twin' | 'learning' | 'traces';
 const panel = { background: 'var(--color-surface)', border: '1px solid var(--color-border)' };
@@ -29,7 +29,7 @@ export function IntelligenceMemoryPage() {
     setLoading(true); setError('');
     try {
       if (tab === 'twin') setFacts((await fetchDigitalTwin()).facts);
-      else if (tab === 'learning') setRuns((await fetchLearningLog()).runs);
+      else if (tab === 'learning') setRuns((await fetchLearningRunLog()).runs);
       else setTraces((await fetchTraceHistory({ limit: 100, query })).items);
     } catch (err) { setError(err instanceof Error ? err.message : 'माहिती मिळवता आली नाही.'); }
     finally { setLoading(false); }
