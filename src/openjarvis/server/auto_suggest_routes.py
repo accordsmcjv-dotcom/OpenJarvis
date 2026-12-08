@@ -1,4 +1,5 @@
 """Independent Auto-suggest API."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
@@ -14,6 +15,9 @@ router = APIRouter(prefix="/v1/auto-suggest", tags=["auto-suggest"])
 
 class SuggestionInput(BaseModel):
     title: str = Field(min_length=1, max_length=180)
+    details: str = Field(default="", max_length=3000)
+    due_at: str = Field(default="", max_length=40)
+    priority: int = Field(default=50, ge=0, le=100)
 
     @field_validator("title")
     @classmethod
@@ -21,9 +25,6 @@ class SuggestionInput(BaseModel):
         if not value.strip():
             raise ValueError("title must not be blank")
         return value
-    details: str = Field(default="", max_length=3000)
-    due_at: str = Field(default="", max_length=40)
-    priority: int = Field(default=50, ge=0, le=100)
 
 
 @router.get("")
@@ -56,5 +57,7 @@ def dismiss_suggestion(suggestion_id: str):
 @router.post("/{suggestion_id}/complete")
 def complete_suggestion(suggestion_id: str):
     if not get_auto_suggest_store().complete(suggestion_id):
-        raise HTTPException(status_code=404, detail="Suggestion not found or already inactive")
+        raise HTTPException(
+            status_code=404, detail="Suggestion not found or already inactive"
+        )
     return {"status": "completed", "suggestion_id": suggestion_id}
