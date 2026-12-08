@@ -1254,3 +1254,77 @@ export async function setInferenceSource(
 export const stageInferenceSource = (
   src: InferenceSource & { apiKey?: string },
 ): Promise<void> => setInferenceSource(src, { pending: true });
+
+
+// ---------------------------------------------------------------------------
+// Group 3 — Digital Twin, Learning Log, and Trace History
+// ---------------------------------------------------------------------------
+
+export interface DigitalTwinFact {
+  id: string;
+  category: string;
+  title: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface LearningRun {
+  id: string;
+  created_at: string;
+  status: string;
+  summary: string;
+  details: Record<string, unknown>;
+}
+
+export interface TraceHistoryItem {
+  id: string;
+  query: string;
+  result: string;
+  agent: string;
+  model: string;
+  outcome: string;
+  created_at: number | string | null;
+}
+
+async function readFeatureResponse<T>(path: string): Promise<T> {
+  const response = await apiFetch(path);
+  if (!response.ok) {
+    const detail = await response.text().catch(() => response.statusText);
+    throw new Error(detail || `Request failed: ${response.status}`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function fetchDigitalTwin(): Promise<{ fact_count: number; categories: Record<string, number>; facts: DigitalTwinFact[] }> {
+  return readFeatureResponse('/v1/digital-twin');
+}
+
+export async function saveDigitalTwinFact(input: { category: string; title: string; content: string; fact_id?: string }): Promise<DigitalTwinFact> {
+  const response = await apiFetch('/v1/digital-twin/facts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Save failed: ${response.status}`);
+  const data = await response.json();
+  return data.item as DigitalTwinFact;
+}
+
+export async function deleteDigitalTwinFact(id: string): Promise<void> {
+  const response = await apiFetch(`/v1/digital-twin/facts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Delete failed: ${response.status}`);
+}
+
+export async function fetchLearningRunLog(limit = 50): Promise<{ runs: LearningRun[]; count: number }> {
+  return readFeatureResponse(`/v1/learning/log?limit=${limit}`);
+}
+
+export async function fetchTraceHistory(options: { limit?: number; query?: string; agent?: string; outcome?: string } = {}): Promise<{ items: TraceHistoryItem[]; count: number; total: number }> {
+  const params = new URLSearchParams();
+  params.set('limit', String(options.limit ?? 50));
+  if (options.query?.trim()) params.set('query', options.query.trim());
+  if (options.agent?.trim()) params.set('agent', options.agent.trim());
+  if (options.outcome?.trim()) params.set('outcome', options.outcome.trim());
+  return readFeatureResponse(`/v1/traces/history?${params.toString()}`);
+}

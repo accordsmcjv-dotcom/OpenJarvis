@@ -73,6 +73,27 @@ class LearningOrchestrator:
     # ------------------------------------------------------------------
 
     def run(self, *, agent_id: str | None = None) -> Dict[str, Any]:
+        """Execute a learning cycle and append its outcome to the local Learning Log."""
+        try:
+            result = self._run_cycle(agent_id=agent_id)
+        except Exception as exc:
+            try:
+                from openjarvis.learning.learning_log import get_learning_log_store
+
+                get_learning_log_store().record({"status": "error", "error": str(exc)})
+            except Exception:
+                pass  # Logging must never hide the original learning failure.
+            raise
+        try:
+            from openjarvis.learning.learning_log import get_learning_log_store
+
+            get_learning_log_store().record(result)
+        except Exception:
+            # Learning remains successful if optional history storage is unavailable.
+            pass
+        return result
+
+    def _run_cycle(self, *, agent_id: str | None = None) -> Dict[str, Any]:
         """Execute one learning cycle.
 
         Parameters
