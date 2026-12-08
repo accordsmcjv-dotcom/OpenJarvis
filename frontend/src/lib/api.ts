@@ -1316,7 +1316,7 @@ export async function deleteDigitalTwinFact(id: string): Promise<void> {
   if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Delete failed: ${response.status}`);
 }
 
-export async function fetchLearningLog(limit = 50): Promise<{ runs: LearningRun[]; count: number }> {
+export async function fetchLearningRunLog(limit = 50): Promise<{ runs: LearningRun[]; count: number }> {
   return readFeatureResponse(`/v1/learning/log?limit=${limit}`);
 }
 
