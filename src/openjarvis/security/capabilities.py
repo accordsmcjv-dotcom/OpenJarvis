@@ -255,6 +255,8 @@ DEFAULT_TOOL_CAPABILITIES: Dict[str, List[str]] = {
     "check_permission": [Capability.MEMORY_READ],
     "code_interpreter": [Capability.CODE_EXECUTE],
     "code_interpreter_docker": [Capability.CODE_EXECUTE],
+    "complete_follow_up": [Capability.SCHEDULE_CREATE],
+    "create_follow_up": [Capability.SCHEDULE_CREATE],
     "db_query": [Capability.CODE_EXECUTE],
     "digest_collect": [Capability.MEMORY_READ, Capability.NETWORK_FETCH],
     "docker_shell_exec": [Capability.CODE_EXECUTE],
@@ -281,6 +283,7 @@ DEFAULT_TOOL_CAPABILITIES: Dict[str, List[str]] = {
     "knowledge_search": [Capability.MEMORY_READ],
     "knowledge_sql": [Capability.MEMORY_READ],
     "list_scheduled_tasks": [Capability.SCHEDULE_CREATE],
+    "list_follow_ups": [Capability.MEMORY_READ],
     "llm": [Capability.NETWORK_FETCH],
     "memory_index": [Capability.MEMORY_WRITE],
     "memory_manage": [Capability.MEMORY_READ, Capability.MEMORY_WRITE],
@@ -301,6 +304,7 @@ DEFAULT_TOOL_CAPABILITIES: Dict[str, List[str]] = {
     "text_to_speech": [Capability.NETWORK_FETCH, Capability.FILE_WRITE],
     "think": [],
     "user_profile_manage": [Capability.FILE_READ, Capability.FILE_WRITE],
+    "voice_memory": [Capability.MEMORY_WRITE],
     "web_search": [Capability.NETWORK_FETCH],
 }
 
