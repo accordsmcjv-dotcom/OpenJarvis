@@ -1563,7 +1563,9 @@ def include_all_routes(app) -> None:
     app.include_router(workspace_reflection_router)
     app.include_router(follow_ups_router)
     app.include_router(workspace_router)
-    from openjarvis.server.digital_twin_routes import router as digital_twin_router  # noqa: PLC0415
+    from openjarvis.server.digital_twin_routes import (  # noqa: PLC0415
+        router as digital_twin_router,
+    )
     app.include_router(digital_twin_router)
     app.include_router(agents_router)
     app.include_router(memory_router)
