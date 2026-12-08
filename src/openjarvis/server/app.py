@@ -488,7 +488,9 @@ def create_app(
     )
 
     app.include_router(long_term_memory_router)
-    from openjarvis.server.decision_memory_routes import router as decision_memory_router
+    from openjarvis.server.decision_memory_routes import (
+        router as decision_memory_router,
+    )
 
     app.include_router(decision_memory_router)
 
