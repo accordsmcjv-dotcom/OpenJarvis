@@ -130,9 +130,7 @@ class WorkspaceMemoryStore:
         return dict(row) if row else None
 
     def delete_drawing(self, drawing_id: str) -> bool:
-        cursor = self._conn.execute(
-            "DELETE FROM drawings WHERE id=?", (drawing_id,)
-        )
+        cursor = self._conn.execute("DELETE FROM drawings WHERE id=?", (drawing_id,))
         self._conn.commit()
         return cursor.rowcount == 1
 
@@ -152,9 +150,7 @@ class WorkspaceMemoryStore:
     ) -> dict[str, Any]:
         site_name = _clean_text(site_name, "site_name", required=True)
         visited = _timestamp(visited_at, "visited_at")
-        follow_up = _timestamp(
-            follow_up_at, "follow_up_at", optional=True
-        )
+        follow_up = _timestamp(follow_up_at, "follow_up_at", optional=True)
         if (latitude is None) != (longitude is None):
             raise ValueError("latitude and longitude must be supplied together")
         if latitude is not None and not (
