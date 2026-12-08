@@ -1317,6 +1317,56 @@ async def start_optimize_run(req: OptimizeRunRequest, request: Request):
     return {"status": "started", "run_id": "placeholder"}
 
 
+# ---- Persistent follow-up reminders ----
+
+follow_ups_router = APIRouter(prefix="/v1/follow-ups", tags=["follow-ups"])
+
+
+class FollowUpCreateRequest(BaseModel):
+    title: str
+    due_at: str
+    context: str = ""
+    source: str = ""
+
+
+class FollowUpCompleteRequest(BaseModel):
+    follow_up_id: str
+
+
+@follow_ups_router.get("")
+def list_follow_ups(status: str = "active"):
+    from openjarvis.tools.follow_up import get_follow_up_store
+
+    try:
+        items = get_follow_up_store().list(status=status)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"items": items, "count": len(items)}
+
+
+@follow_ups_router.post("")
+def create_follow_up(body: FollowUpCreateRequest):
+    from openjarvis.tools.follow_up import get_follow_up_store
+
+    try:
+        item = get_follow_up_store().create(
+            body.title, body.due_at, context=body.context, source=body.source
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"item": item}
+
+
+@follow_ups_router.post("/complete")
+def complete_follow_up(body: FollowUpCompleteRequest):
+    from openjarvis.tools.follow_up import get_follow_up_store
+
+    completed = get_follow_up_store().complete(body.follow_up_id)
+    if not completed:
+        raise HTTPException(status_code=404, detail="Active follow-up not found")
+    return {"status": "completed", "follow_up_id": body.follow_up_id}
+
+
 def include_all_routes(app) -> None:
     """Include all extended API routers in a FastAPI app."""
     from openjarvis.server.approval_routes import (
@@ -1324,6 +1374,7 @@ def include_all_routes(app) -> None:
     )
 
     app.include_router(approval_router)
+    app.include_router(follow_ups_router)
     app.include_router(agents_router)
     app.include_router(memory_router)
     app.include_router(traces_router)
