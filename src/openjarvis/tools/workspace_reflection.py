@@ -120,7 +120,9 @@ def search_workspace_records(query: str, limit: int = 30) -> list[dict[str, Any]
                 }
             )
     for item in store.list_priorities(status="all", limit=100):
-        haystack = " ".join(str(item.get(k, "")) for k in ("title", "details", "status"))
+        haystack = " ".join(
+            str(item.get(key, "")) for key in ("title", "details", "status")
+        )
         if query in haystack.casefold():
             records.append(
                 {
