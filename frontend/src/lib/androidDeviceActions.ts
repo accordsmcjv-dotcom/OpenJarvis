@@ -5,6 +5,8 @@ interface ShivamDeviceActionsPlugin {
   adjustVolume(options: { direction: 'up' | 'down' }): Promise<void>;
   setTorch(options: { enabled: boolean }): Promise<void>;
   openDialer(options: { number?: string }): Promise<void>;
+  lockScreen(): Promise<void>;
+  wakeScreen(): Promise<void>;
 }
 
 const NativeActions = registerPlugin<ShivamDeviceActionsPlugin>('ShivamDeviceActions');
@@ -15,4 +17,6 @@ export const androidDeviceActions = {
   adjustVolume: (direction: 'up' | 'down') => NativeActions.adjustVolume({ direction }),
   setTorch: (enabled: boolean) => NativeActions.setTorch({ enabled }),
   openDialer: (number?: string) => NativeActions.openDialer({ number }),
+  lockScreen: () => NativeActions.lockScreen(),
+  wakeScreen: () => NativeActions.wakeScreen(),
 };
