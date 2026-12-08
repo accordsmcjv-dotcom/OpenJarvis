@@ -1,5 +1,7 @@
 """API routes for night review, smart recall, and proactive suggestions."""
 
+# fmt: off
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
@@ -61,3 +63,4 @@ def proactive_suggestions():
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items, "count": len(items)}
 
+# fmt: on
