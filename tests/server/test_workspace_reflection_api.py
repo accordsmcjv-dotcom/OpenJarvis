@@ -58,7 +58,10 @@ def test_suggestions_include_overdue_priority_and_site_followup(
     tmp_path, monkeypatch
 ):
     store = WorkspaceMemoryStore(str(tmp_path / "workspace.db"))
-    monkeypatch.setattr("openjarvis.tools.workspace_memory.get_workspace_memory_store", lambda: store)
+    monkeypatch.setattr(
+        "openjarvis.tools.workspace_memory.get_workspace_memory_store",
+        lambda: store,
+    )
     app = FastAPI()
     include_all_routes(app)
     client = TestClient(app)
