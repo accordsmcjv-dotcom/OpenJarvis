@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Brain, BookOpen, History, Plus, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
-import { deleteDigitalTwinFact, fetchDigitalTwin, fetchLearningRunLog, fetchTraceHistory, saveDigitalTwinFact, type DigitalTwinFact, type LearningRun, type TraceHistoryItem } from '../lib/api';
+import { BookOpen, History, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { fetchLearningRunLog, fetchTraceHistory, type LearningRun, type TraceHistoryItem } from '../lib/api';
 import { deleteLongTermMemory, fetchLongTermMemories, saveLongTermMemory, type LongTermMemory } from '../lib/long-term-memory';
 
-type Tab = 'twin' | 'learning' | 'traces' | 'longterm';
+type Tab = 'learning' | 'traces' | 'longterm';
 const panel = { background: 'var(--color-surface)', border: '1px solid var(--color-border)' };
 const muted = { color: 'var(--color-text-secondary)' };
 const button = { background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' };
@@ -14,8 +14,7 @@ function dateLabel(value: string | number | null | undefined) {
 }
 
 export function IntelligenceMemoryPage() {
-  const [tab, setTab] = useState<Tab>('twin');
-  const [facts, setFacts] = useState<DigitalTwinFact[]>([]);
+  const [tab, setTab] = useState<Tab>('learning');
   const [runs, setRuns] = useState<LearningRun[]>([]);
   const [traces, setTraces] = useState<TraceHistoryItem[]>([]);
   const [longTermMemories, setLongTermMemories] = useState<LongTermMemory[]>([]);
@@ -25,7 +24,6 @@ export function IntelligenceMemoryPage() {
   const [memoryPinned, setMemoryPinned] = useState(false);
   const [editingMemoryId, setEditingMemoryId] = useState('');
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('general');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [loading, setLoading] = useState(false);
@@ -35,8 +33,7 @@ export function IntelligenceMemoryPage() {
   const refresh = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      if (tab === 'twin') setFacts((await fetchDigitalTwin()).facts);
-      else if (tab === 'learning') setRuns((await fetchLearningRunLog()).runs);
+      if (tab === 'learning') setRuns((await fetchLearningRunLog()).runs);
       else if (tab === 'longterm') setLongTermMemories(await fetchLongTermMemories());
       else setTraces((await fetchTraceHistory({ limit: 100, query })).items);
     } catch (err) { setError(err instanceof Error ? err.message : 'माहिती मिळवता आली नाही.'); }
@@ -44,15 +41,6 @@ export function IntelligenceMemoryPage() {
   }, [tab, query]);
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const save = async () => {
-    if (!title.trim() || !content.trim()) { setError('शीर्षक आणि माहिती दोन्ही भरा.'); return; }
-    setSaving(true); setError('');
-    try {
-      await saveDigitalTwinFact({ category, title, content });
-      setTitle(''); setContent(''); await refresh();
-    } catch (err) { setError(err instanceof Error ? err.message : 'माहिती जतन झाली नाही.'); }
-    finally { setSaving(false); }
-  };
   const saveLongTerm = async () => {
     if (!title.trim() || !content.trim()) { setError('शीर्षक आणि माहिती दोन्ही भरा.'); return; }
     setSaving(true); setError('');
@@ -73,16 +61,11 @@ export function IntelligenceMemoryPage() {
     catch (err) { setError(err instanceof Error ? err.message : 'स्मरण हटवता आले नाही.'); }
   };
 
-  const remove = async (id: string) => {
-    try { await deleteDigitalTwinFact(id); setFacts((items) => items.filter((item) => item.id !== id)); }
-    catch (err) { setError(err instanceof Error ? err.message : 'माहिती हटवता आली नाही.'); }
-  };
 
   const tabs = [
-    { id: 'twin' as const, label: 'Digital Twin', Icon: Brain },
     { id: 'learning' as const, label: 'Learning Log', Icon: BookOpen },
     { id: 'traces' as const, label: 'Trace History', Icon: History },
-    { id: 'longterm' as const, label: 'Long-term Memory', Icon: Brain },
+    { id: 'longterm' as const, label: 'Long-term Memory', Icon: BookOpen },
   ];
 
   return <div className="flex-1 min-h-0 overflow-y-auto px-4 py-6 md:px-8">
@@ -93,21 +76,6 @@ export function IntelligenceMemoryPage() {
       </header>
       <div className="flex flex-wrap gap-2">{tabs.map(({id,label,Icon}) => <button key={id} onClick={() => setTab(id)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm" style={tab === id ? { background: 'var(--color-accent-subtle)', color: 'var(--color-text)', border: '1px solid var(--color-accent)' } : button}><Icon size={15}/>{label}</button>)}</div>
       {error && <div role="alert" className="rounded-lg px-3 py-2 text-sm" style={{ background: 'color-mix(in srgb, var(--color-error) 10%, transparent)', color: 'var(--color-error)' }}>{error}</div>}
-
-      {tab === 'twin' && <section className="space-y-4">
-        <div className="rounded-xl p-4 space-y-3" style={panel}>
-          <div><h2 className="font-medium" style={{ color: 'var(--color-text)' }}>Digital Twin मध्ये माहिती जोडा</h2><p className="text-xs mt-1" style={muted}>फक्त तुम्ही स्वतः जतन केलेली माहिती. SHIVAM कोणतीही माहिती आपोआप गृहीत धरणार नाही.</p></div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <label className="text-sm space-y-1" style={muted}>विभाग<input value={category} onChange={e => setCategory(e.target.value)} className="w-full rounded-lg px-3 py-2" style={panel} placeholder="उदा. preferences"/></label>
-            <label className="text-sm space-y-1" style={muted}>शीर्षक<input value={title} onChange={e => setTitle(e.target.value)} className="w-full rounded-lg px-3 py-2" style={panel} placeholder="उदा. भाषा"/></label>
-          </div>
-          <label className="block text-sm space-y-1" style={muted}>माहिती<textarea rows={3} value={content} onChange={e => setContent(e.target.value)} className="w-full rounded-lg px-3 py-2" style={panel} placeholder="जतन करायची माहिती लिहा..."/></label>
-          <button onClick={() => void save()} disabled={saving} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm disabled:opacity-50" style={{ background: 'var(--color-accent)', color: 'white' }}><Plus size={15}/>{saving ? 'जतन करत आहे...' : 'माहिती जतन करा'}</button>
-        </div>
-        <h2 className="font-medium" style={{ color: 'var(--color-text)' }}>जतन केलेली माहिती ({facts.length})</h2>
-        {facts.length === 0 && <p className="rounded-xl p-5 text-sm text-center" style={{ ...panel, ...muted }}>अजून माहिती जतन केलेली नाही.</p>}
-        {facts.map(f => <article key={f.id} className="rounded-xl p-4 flex gap-3" style={panel}><div className="flex-1 min-w-0"><div className="flex flex-wrap gap-2"><strong style={{ color: 'var(--color-text)' }}>{f.title}</strong><span className="text-xs rounded-full px-2 py-0.5" style={{ background: 'var(--color-bg-secondary)', ...muted }}>{f.category}</span></div><p className="text-sm mt-2 whitespace-pre-wrap break-words" style={muted}>{f.content}</p><p className="text-xs mt-2" style={muted}>अद्ययावत: {dateLabel(f.updated_at)}</p></div><button aria-label="माहिती हटवा" title="माहिती हटवा" onClick={() => void remove(f.id)} className="p-2 rounded-lg" style={button}><Trash2 size={15}/></button></article>)}
-      </section>}
 
       {tab === 'longterm' && <section className="space-y-4">
         <div className="rounded-xl p-4 space-y-3" style={panel}>
