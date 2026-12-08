@@ -88,9 +88,7 @@ class LongTermMemoryStore:
         if not isinstance(tags, list) or len(tags) > 20:
             raise ValueError("tags must be a list of at most 20 items")
         clean_tags = list(
-            dict.fromkeys(
-                _text(tag, "tag", 40, required=True).lower() for tag in tags
-            )
+            dict.fromkeys(_text(tag, "tag", 40, required=True).lower() for tag in tags)
         )
         now = datetime.now(timezone.utc).isoformat()
         encoded_tags = json.dumps(clean_tags, ensure_ascii=False)
