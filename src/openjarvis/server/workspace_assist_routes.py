@@ -1,4 +1,4 @@
-"""API routes for context-aware workspace notifications, quick capture, and smart replies."""
+"""Workspace assist API routes."""  # noqa: E501
 
 from __future__ import annotations
 
