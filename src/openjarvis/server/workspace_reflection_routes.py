@@ -1,11 +1,16 @@
 """API routes for night review, smart recall, and proactive suggestions."""
 
+# fmt: off
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from openjarvis.server.workspace_assist_routes import router as workspace_assist_router
+
 router = APIRouter(prefix="/v1/workspace", tags=["workspace-intelligence"])
+router.include_router(workspace_assist_router)
 
 
 class NightReviewRequest(BaseModel):
@@ -57,3 +62,5 @@ def proactive_suggestions():
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items, "count": len(items)}
+
+# fmt: on
