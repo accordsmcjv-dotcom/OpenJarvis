@@ -27,9 +27,70 @@ class WorkspaceReflectionStore:
                 tomorrow TEXT NOT NULL, created_at TEXT NOT NULL
             )"""
         )
+        self._conn.execute(
+            """CREATE TABLE IF NOT EXISTS decisions (
+                id TEXT PRIMARY KEY, title TEXT NOT NULL, context TEXT NOT NULL,
+                decision TEXT NOT NULL, rationale TEXT NOT NULL,
+                next_step TEXT NOT NULL, created_at TEXT NOT NULL,
+                completed_at TEXT
+            )"""
+        )
         self._conn.commit()
 
-    def save_review(
+    def save_decision(
+        self, title: str, decision: str, *, context: str = "",
+        rationale: str = "", next_step: str = ""
+    ) -> dict[str, Any]:
+        fields = {
+            "title": (title, 180, True),
+            "decision": (decision, 5000, True),
+            "context": (context, 5000, False),
+            "rationale": (rationale, 5000, False),
+            "next_step": (next_step, 2000, False),
+        }
+        clean: dict[str, str] = {}
+        for name, (value, maximum, required) in fields.items():
+            if not isinstance(value, str):
+                raise ValueError(f"{name} must be text")
+            value = value.strip()
+            if required and not value:
+                raise ValueError(f"{name} is required")
+            if len(value) > maximum:
+                raise ValueError(f"{name} must be at most {maximum} characters")
+            clean[name] = value
+        item = {
+            "id": uuid.uuid4().hex[:12], **clean,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "completed_at": None,
+        }
+        self._conn.execute(
+            """INSERT INTO decisions
+            VALUES (:id,:title,:context,:decision,:rationale,:next_step,
+                    :created_at,:completed_at)""",
+            item,
+        )
+        self._conn.commit()
+        return item
+
+    def list_decisions(self, limit: int = 50, *, include_completed: bool = True) -> list[dict[str, Any]]:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+            raise ValueError("limit must be between 1 and 100")
+        query = "SELECT * FROM decisions"
+        if not include_completed:
+            query += " WHERE completed_at IS NULL"
+        query += " ORDER BY created_at DESC LIMIT ?"
+        rows = self._conn.execute(query, (limit,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def complete_decision(self, decision_id: str) -> bool:
+        cursor = self._conn.execute(
+            "UPDATE decisions SET completed_at=? WHERE id=? AND completed_at IS NULL",
+            (datetime.now(timezone.utc).isoformat(), decision_id),
+        )
+        self._conn.commit()
+        return cursor.rowcount > 0
+
+    def close(self) -> None:
         self, review_date: str, wins: str, pending: str, tomorrow: str
     ) -> dict[str, Any]:
         try:
@@ -179,6 +240,17 @@ def build_proactive_suggestions() -> list[dict[str, Any]]:
                     "score": 90,
                 }
             )
+    suggestions.sort(key=lambda item: (-item["score"], item["title"]))
+    for item in get_workspace_reflection_store().list_decisions(include_completed=False):
+        if item.get("next_step"):
+            suggestions.append({
+                "id": f"decision:{item['id']}",
+                "kind": "decision",
+                "title": item["title"],
+                "reason": "या निर्णयासाठी नोंदवलेले पुढील पाऊल बाकी आहे.",
+                "action": item["next_step"],
+                "score": 85,
+            })
     suggestions.sort(key=lambda item: (-item["score"], item["title"]))
     return suggestions[:50]
 
