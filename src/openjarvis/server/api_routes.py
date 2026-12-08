@@ -537,7 +537,10 @@ async def trace_history(
             ]
         return {"items": items, "count": len(items), "total": store.count()}
     except Exception as exc:
-        raise HTTPException(status_code=500, detail="Trace history could not be loaded") from exc
+        raise HTTPException(
+            status_code=500,
+            detail="Trace history could not be loaded",
+        ) from exc
 
 
 @traces_router.get("/{trace_id}")
