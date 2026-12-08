@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppWindow, Flashlight, FlashlightOff, ExternalLink, Volume2, Phone } from 'lucide-react';
+import { AppWindow, Flashlight, FlashlightOff, ExternalLink, Volume2, Phone, Lock, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { androidDeviceActions } from '../../lib/androidDeviceActions';
 
@@ -72,6 +72,32 @@ export function DeviceActionsPanel() {
       toast.success('फोन Dialer उघडला.');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Dialer उघडता आला नाही.');
+    }
+  };
+
+  const lockScreen = async () => {
+    if (!androidDeviceActions.isNative()) {
+      toast.error('स्क्रीन लॉकसाठी Android अॅप आवश्यक आहे.');
+      return;
+    }
+    try {
+      await androidDeviceActions.lockScreen();
+      toast.success('Device Admin परवानगी दिल्यानंतर पुन्हा लॉक बटण दाबा.');
+    } catch (error) {
+      toast.info(error instanceof Error ? error.message : 'स्क्रीन लॉक परवानगी तपासा.');
+    }
+  };
+
+  const wakeScreen = async () => {
+    if (!androidDeviceActions.isNative()) {
+      toast.error('स्क्रीन जागी करण्यासाठी Android अॅप आवश्यक आहे.');
+      return;
+    }
+    try {
+      await androidDeviceActions.wakeScreen();
+      toast.success('स्क्रीन जागी केली.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'स्क्रीन जागी करता आली नाही.');
     }
   };
 
@@ -181,6 +207,17 @@ export function DeviceActionsPanel() {
         </button>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => void lockScreen()}
+          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          <Lock className="h-4 w-4" /> स्क्रीन लॉक करा
+        </button>
+        <button type="button" onClick={() => void wakeScreen()}
+          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          <Sun className="h-4 w-4" /> स्क्रीन जागी करा
+        </button>
+      </div>
+
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
         <button type="button" onClick={() => void toggleTorch()} disabled={torchBusy}
           className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
@@ -189,7 +226,7 @@ export function DeviceActionsPanel() {
         </button>
         <span className="text-xs text-muted-foreground">{torchOn ? 'फ्लॅशलाइट सुरू आहे.' : androidDeviceActions.isNative() ? 'Android native flashlight नियंत्रण.' : 'ब्राउझर Torch समर्थन व कॅमेरा परवानगी आवश्यक.'}</span>
       </div>
-      <p className="text-xs text-muted-foreground">Android आवृत्तीत अॅप उघडणे, Media आवाज, फ्लॅशलाइट आणि Dialer native पद्धतीने नियंत्रित होतात. ब्राउझर आवृत्तीत उपलब्ध मर्यादित पर्याय वापरले जातात.</p>
+      <p className="text-xs text-muted-foreground">Android आवृत्तीत अॅप उघडणे, Media आवाज, फ्लॅशलाइट, Dialer, स्क्रीन लॉक आणि स्क्रीन जागी करणे native पद्धतीने उपलब्ध आहेत. ब्राउझर आवृत्तीत उपलब्ध मर्यादित पर्याय वापरले जातात.</p>
     </section>
   );
 }
