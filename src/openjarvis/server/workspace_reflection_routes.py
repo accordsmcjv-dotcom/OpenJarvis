@@ -18,6 +18,7 @@ class NightReviewRequest(BaseModel):
 @router.get("/night-reviews")
 def list_night_reviews(limit: int = 30):
     from openjarvis.tools.workspace_reflection import get_workspace_reflection_store
+
     try:
         items = get_workspace_reflection_store().list_reviews(limit)
     except ValueError as exc:
@@ -28,6 +29,7 @@ def list_night_reviews(limit: int = 30):
 @router.post("/night-reviews")
 def save_night_review(body: NightReviewRequest):
     from openjarvis.tools.workspace_reflection import get_workspace_reflection_store
+
     try:
         item = get_workspace_reflection_store().save_review(**body.model_dump())
     except (ValueError, TypeError) as exc:
@@ -38,6 +40,7 @@ def save_night_review(body: NightReviewRequest):
 @router.get("/recall")
 def smart_recall(q: str, limit: int = 30):
     from openjarvis.tools.workspace_reflection import search_workspace_records
+
     try:
         items = search_workspace_records(q, limit)
     except ValueError as exc:
@@ -48,6 +51,7 @@ def smart_recall(q: str, limit: int = 30):
 @router.get("/suggestions")
 def proactive_suggestions():
     from openjarvis.tools.workspace_reflection import build_proactive_suggestions
+
     try:
         items = build_proactive_suggestions()
     except ValueError as exc:
