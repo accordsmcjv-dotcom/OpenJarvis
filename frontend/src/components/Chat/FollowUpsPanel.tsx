@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { CalendarClock, Check, Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '../../lib/api';
@@ -17,6 +17,7 @@ export function FollowUpsPanel() {
   const [title, setTitle] = useState('');
   const [dueAt, setDueAt] = useState('');
   const [busy, setBusy] = useState(false);
+  const notifiedRef = useRef(new Set<string>());
 
   const refresh = useCallback(async () => {
     const response = await apiFetch('/v1/follow-ups?status=active');
@@ -26,10 +27,32 @@ export function FollowUpsPanel() {
   }, []);
 
   useEffect(() => {
-    void refresh().catch((error) => toast.error(error.message));
-  }, [refresh]);
+    let cancelled = false;
+    const checkDue = async () => {
+      try {
+        const response = await apiFetch('/v1/follow-ups?status=active');
+        if (!response.ok) return;
+        const data = await response.json();
+        if (cancelled) return;
+        const active: FollowUp[] = data.items ?? [];
+        setItems(active);
+        const now = Date.now();
+        for (const item of active) {
+          if (new Date(item.due_at).getTime() <= now && !notifiedRef.current.has(item.id)) {
+            notifiedRef.current.add(item.id);
+            toast('फॉलो-अपची वेळ झाली', { description: item.title, duration: 10000 });
+          }
+        }
+      } catch {
+        // Keep the last reminder list during temporary network failures.
+      }
+    };
+    void checkDue();
+    const interval = window.setInterval(() => void checkDue(), 60000);
+    return () => { cancelled = true; window.clearInterval(interval); };
+  }, []);
 
-  const create = async (event: React.FormEvent) => {
+  const create = async (event: FormEvent) => {
     event.preventDefault();
     if (!title.trim() || !dueAt) return;
     setBusy(true);
