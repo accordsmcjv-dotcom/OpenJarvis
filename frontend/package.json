@@ -68,6 +68,9 @@
     "workbox-build": {
       "glob": "^14.0.4"
     },
-    "dompurify": "^3.5.0"
+    "dompurify": "^3.5.0",
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.8",
+    "terser": "^5.51.3"
   }
 }
