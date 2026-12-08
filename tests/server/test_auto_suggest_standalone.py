@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from openjarvis.server.auto_suggest_routes import router
+from openjarvis.server import auto_suggest_routes
 from openjarvis.tools.auto_suggest import AutoSuggestStore, rank_suggestions
 
 
@@ -25,7 +25,11 @@ def test_store_persists_and_tracks_suggestion_status(tmp_path):
 def test_due_date_increases_suggestion_rank(tmp_path):
     store = AutoSuggestStore(str(tmp_path / "auto_suggest.db"))
     try:
-        late = store.add("Overdue task", due_at="2026-01-01T00:00:00+00:00", priority=30)
+        late = store.add(
+            "Overdue task",
+            due_at="2026-01-01T00:00:00+00:00",
+            priority=30,
+        )
         normal = store.add("Normal task", priority=50)
         ranked = rank_suggestions(
             store.list(),
@@ -41,13 +45,18 @@ def test_due_date_increases_suggestion_rank(tmp_path):
 
 def test_auto_suggest_api_validates_and_dismisses(tmp_path, monkeypatch):
     store = AutoSuggestStore(str(tmp_path / "auto_suggest.db"))
-    monkeypatch.setattr("openjarvis.tools.auto_suggest.get_auto_suggest_store", lambda: store)
+    monkeypatch.setattr(
+        auto_suggest_routes, "get_auto_suggest_store", lambda: store
+    )
     app = FastAPI()
-    app.include_router(router)
+    app.include_router(auto_suggest_routes.router)
     client = TestClient(app)
     try:
         assert client.post("/v1/auto-suggest", json={"title": " "}).status_code == 422
-        created = client.post("/v1/auto-suggest", json={"title": "Call client", "priority": 90})
+        created = client.post(
+            "/v1/auto-suggest",
+            json={"title": "Call client", "priority": 90},
+        )
         assert created.status_code == 200
         item_id = created.json()["item"]["id"]
         assert client.get("/v1/auto-suggest").json()["items"][0]["id"] == item_id
