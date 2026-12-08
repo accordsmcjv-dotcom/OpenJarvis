@@ -1367,7 +1367,6 @@ def complete_follow_up(body: FollowUpCompleteRequest):
     return {"status": "completed", "follow_up_id": body.follow_up_id}
 
 
-
 # ---- Drawing, site-visit, and priority intelligence ----
 
 workspace_router = APIRouter(prefix="/v1/workspace", tags=["workspace"])
