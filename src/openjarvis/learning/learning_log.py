@@ -1,4 +1,5 @@
 """Append-only local log of learning cycles."""
+
 from __future__ import annotations
 
 import json
@@ -42,7 +43,8 @@ class LearningLogStore:
             raise ValueError("learning result must be an object")
         status = str(result.get("status", "unknown"))[:40]
         safe_details = {
-            key: value for key, value in result.items()
+            key: value
+            for key, value in result.items()
             if key not in {"training_data", "examples", "raw_traces", "messages"}
         }
         summary = (
@@ -80,10 +82,7 @@ class LearningLogStore:
         rows = self._conn.execute(
             "SELECT * FROM learning_runs ORDER BY created_at DESC LIMIT ?", (limit,)
         ).fetchall()
-        return [
-            {**dict(row), "details": json.loads(row["details"])}
-            for row in rows
-        ]
+        return [{**dict(row), "details": json.loads(row["details"])} for row in rows]
 
     def close(self) -> None:
         self._conn.close()
