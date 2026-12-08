@@ -114,8 +114,7 @@ def search_workspace_records(query: str, limit: int = 30) -> list[dict[str, Any]
                     "kind": "site_visit",
                     "title": item["site_name"],
                     "date": item["visited_at"],
-                    "summary": item.get("notes", "")
-                    or item.get("next_action", ""),
+                    "summary": item.get("notes", "") or item.get("next_action", ""),
                     "id": item["id"],
                 }
             )
@@ -154,28 +153,33 @@ def build_proactive_suggestions() -> list[dict[str, Any]]:
                 reason = "या कामाची मुदत संपली आहे."
             elif hours <= 24:
                 reason = "या कामाची मुदत पुढील २४ तासांत आहे."
-        suggestions.append({
-            "id": f"priority:{item['id']}", "kind": "priority",
-            "title": item["title"], "reason": reason,
-            "action": "प्राधान्य यादीत जाऊन काम पूर्ण करा.",
-            "score": int(item.get("score", 0)),
-        })
+        suggestions.append(
+            {
+                "id": f"priority:{item['id']}",
+                "kind": "priority",
+                "title": item["title"],
+                "reason": reason,
+                "action": "प्राधान्य यादीत जाऊन काम पूर्ण करा.",
+                "score": int(item.get("score", 0)),
+            }
+        )
     for item in store.list_site_visits(limit=100):
         follow_up = item.get("follow_up_at")
         if not follow_up:
             continue
         due = datetime.fromisoformat(follow_up.replace("Z", "+00:00"))
         if due <= now:
-            suggestions.append({
-                "id": f"site:{item['id']}", "kind": "site_visit",
-                "title": f"{item['site_name']} — पाठपुरावा",
-                "reason": "साइट भेटीचा पाठपुरावा दिनांक आला आहे किंवा उलटला आहे.",
-                "action": item.get("next_action") or "साइट संपर्काची स्थिती तपासा.",
-                "score": 90,
-            })
-    suggestions.sort(
-        key=lambda item: (-item["score"], item["title"])
-    )
+            suggestions.append(
+                {
+                    "id": f"site:{item['id']}",
+                    "kind": "site_visit",
+                    "title": f"{item['site_name']} — पाठपुरावा",
+                    "reason": "साइट भेटीचा पाठपुरावा दिनांक आला आहे किंवा उलटला आहे.",
+                    "action": item.get("next_action") or "साइट संपर्काची स्थिती तपासा.",
+                    "score": 90,
+                }
+            )
+    suggestions.sort(key=lambda item: (-item["score"], item["title"]))
     return suggestions[:50]
 
 
