@@ -1,4 +1,5 @@
 """Dedicated read API for the independent Learning Log feature."""
+
 from __future__ import annotations
 
 import logging
