@@ -482,11 +482,6 @@ def create_app(
     app.include_router(upload_router)
     app.include_router(research_router)
     app.include_router(analytics_router)
-    from openjarvis.server.adaptive_learning_routes import (
-        router as adaptive_learning_router,
-    )
-
-    app.include_router(adaptive_learning_router)
     include_all_routes(app)
     from openjarvis.server.long_term_memory_routes import (
         router as long_term_memory_router,
@@ -532,6 +527,12 @@ def create_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    from openjarvis.server.adaptive_learning_routes import (
+        router as adaptive_learning_router,
+    )
+
+    app.include_router(adaptive_learning_router)
 
     # Mount webhook routes (always — SendBlue may be configured dynamically)
     if webhook_config:
