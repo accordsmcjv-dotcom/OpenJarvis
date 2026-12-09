@@ -3,10 +3,10 @@
 import pytest
 
 fastapi = pytest.importorskip("fastapi")
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
+from fastapi import FastAPI  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
 
-from openjarvis.server.mission_planner_routes import router
+from openjarvis.server.mission_planner_routes import router  # noqa: E402
 
 
 def test_mission_planner_api_contract(monkeypatch, tmp_path):
@@ -31,7 +31,10 @@ def test_mission_planner_api_contract(monkeypatch, tmp_path):
     mission_id = mission["id"]
     first, second = mission["steps"]
 
-    assert client.get(f"/v1/mission-planner/missions/{mission_id}/next-step").json()["item"]["id"] == first["id"]
+    next_step = client.get(
+        f"/v1/mission-planner/missions/{mission_id}/next-step"
+    ).json()["item"]
+    assert next_step["id"] == first["id"]
     blocked = client.patch(
         f"/v1/mission-planner/missions/{mission_id}/steps/{second['id']}",
         json={"status": "in_progress"},
@@ -47,7 +50,8 @@ def test_mission_planner_api_contract(monkeypatch, tmp_path):
         json={"status": "completed", "result": "passed"},
     ).status_code == 200
     assert client.get(f"/v1/mission-planner/missions/{mission_id}").status_code == 200
-    assert client.delete(f"/v1/mission-planner/missions/{mission_id}").status_code == 200
+    deleted = client.delete(f"/v1/mission-planner/missions/{mission_id}")
+    assert deleted.status_code == 200
     assert client.get(f"/v1/mission-planner/missions/{mission_id}").status_code == 404
     instance.close()
 
