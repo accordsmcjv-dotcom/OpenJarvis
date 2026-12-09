@@ -24,10 +24,12 @@ class SignalRequest(BaseModel):
 def _store(request: Request) -> PredictiveStore:
     store = getattr(request.app.state, "predictive_intelligence_store", None)
     if store is None:
-        path = Path(os.environ.get(
-            "OPENJARVIS_PREDICTIVE_DB",
-            str(Path.home() / ".openjarvis" / "predictive_intelligence.sqlite3"),
-        ))
+        path = Path(
+            os.environ.get(
+                "OPENJARVIS_PREDICTIVE_DB",
+                str(Path.home() / ".openjarvis" / "predictive_intelligence.sqlite3"),
+            )
+        )
         store = PredictiveStore(path)
         request.app.state.predictive_intelligence_store = store
     return store
