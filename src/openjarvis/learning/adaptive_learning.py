@@ -54,7 +54,8 @@ class AdaptiveLearningStore:
         )
         self._conn.execute(
             "INSERT OR IGNORE INTO adaptive_profile "
-            "(id, enabled, mode, preferences, updated_at) VALUES (1, 0, 'manual', '{}', ?)",
+            "(id, enabled, mode, preferences, updated_at) "
+            "VALUES (1, 0, 'manual', '{}', ?)",
             (datetime.now(timezone.utc).isoformat(),),
         )
         self._conn.commit()
@@ -87,13 +88,16 @@ class AdaptiveLearningStore:
             raise ValueError("preferences exceed 4000 characters")
         now = datetime.now(timezone.utc).isoformat()
         self._conn.execute(
-            "UPDATE adaptive_profile SET enabled=?, mode=?, preferences=?, updated_at=? WHERE id=1",
+            "UPDATE adaptive_profile SET enabled=?, mode=?, preferences=?, "
+            "updated_at=? WHERE id=1",
             (int(enabled), mode, encoded, now),
         )
         self._conn.commit()
         return self.get_profile()
 
-    def record_feedback(self, *, signal: str, category: str, note: str = "") -> dict[str, Any]:
+    def record_feedback(
+        self, *, signal: str, category: str, note: str = ""
+    ) -> dict[str, Any]:
         if signal not in _SIGNALS:
             raise ValueError("signal must be positive, negative, or correction")
         for value, field in ((category, "category"), (note, "note")):
@@ -120,7 +124,11 @@ class AdaptiveLearningStore:
         return item
 
     def list_feedback(self, limit: int = 50) -> list[dict[str, Any]]:
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 200
+        ):
             raise ValueError("limit must be between 1 and 200")
         rows = self._conn.execute(
             "SELECT * FROM adaptive_feedback ORDER BY created_at DESC LIMIT ?", (limit,)
@@ -136,7 +144,8 @@ class AdaptiveLearningStore:
             """SELECT category,
                       SUM(CASE WHEN signal='positive' THEN 1 ELSE 0 END) AS positive,
                       SUM(CASE WHEN signal='negative' THEN 1 ELSE 0 END) AS negative,
-                      SUM(CASE WHEN signal='correction' THEN 1 ELSE 0 END) AS corrections
+                      SUM(CASE WHEN signal='correction' THEN 1 ELSE 0 END)
+                      AS corrections
                FROM adaptive_feedback GROUP BY category"""
         ).fetchall()
         suggestions = []
@@ -151,7 +160,9 @@ class AdaptiveLearningStore:
                 suggestions.append({
                     "category": row["category"],
                     "action": "review_preference",
-                    "reason": "Negative feedback or corrections outweigh positive feedback.",
+                    "reason": (
+                        "Negative feedback or corrections outweigh positive feedback."
+                    ),
                     "counts": {
                         "positive": positive,
                         "negative": negative,
