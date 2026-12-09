@@ -23,6 +23,7 @@ def list_items(limit: int = Query(default=100, ge=1, le=200)):
     from openjarvis.tools.personal_knowledge_base import (
         get_personal_knowledge_base_store,
     )
+
     try:
         items = get_personal_knowledge_base_store().list_items(limit)
     except ValueError as exc:
@@ -38,6 +39,7 @@ def search_items(
     from openjarvis.tools.personal_knowledge_base import (
         get_personal_knowledge_base_store,
     )
+
     try:
         items = get_personal_knowledge_base_store().search(q, limit)
     except ValueError as exc:
@@ -50,6 +52,7 @@ def save_item(body: KnowledgeItemRequest):
     from openjarvis.tools.personal_knowledge_base import (
         get_personal_knowledge_base_store,
     )
+
     try:
         item = get_personal_knowledge_base_store().save(
             title=body.title, content=body.content, source=body.source,
@@ -67,6 +70,7 @@ def delete_item(item_id: str):
     from openjarvis.tools.personal_knowledge_base import (
         get_personal_knowledge_base_store,
     )
+
     if not get_personal_knowledge_base_store().delete(item_id):
         raise HTTPException(status_code=404, detail="Knowledge item not found")
     return {"status": "deleted", "item_id": item_id}
