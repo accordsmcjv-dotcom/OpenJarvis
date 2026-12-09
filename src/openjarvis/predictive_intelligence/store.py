@@ -48,7 +48,9 @@ class PredictiveStore:
         connection.row_factory = sqlite3.Row
         return connection
 
-    def add_signal(self, category: str, detail: str, confidence: float) -> PredictiveSignal:
+    def add_signal(
+        self, category: str, detail: str, confidence: float
+    ) -> PredictiveSignal:
         category = category.strip()
         detail = detail.strip()
         if not category or len(category) > 80:
@@ -57,12 +59,21 @@ class PredictiveStore:
             raise ValueError("detail must contain 1 to 1000 characters")
         if not 0 <= confidence <= 1:
             raise ValueError("confidence must be between 0 and 1")
-        signal = PredictiveSignal(uuid.uuid4().hex, category, detail, confidence, time.time())
+        signal = PredictiveSignal(
+            uuid.uuid4().hex, category, detail, confidence, time.time()
+        )
         with self._connect() as connection:
             connection.execute(
-                "INSERT INTO predictive_signals(id, category, detail, confidence, created_at) "
+                "INSERT INTO predictive_signals("
+                "id, category, detail, confidence, created_at) "
                 "VALUES (?, ?, ?, ?, ?)",
-                (signal.id, signal.category, signal.detail, signal.confidence, signal.created_at),
+                (
+                    signal.id,
+                    signal.category,
+                    signal.detail,
+                    signal.confidence,
+                    signal.created_at,
+                ),
             )
         return signal
 
@@ -93,7 +104,9 @@ class PredictiveStore:
 
     def delete_signal(self, signal_id: str) -> bool:
         with self._connect() as connection:
-            cursor = connection.execute("DELETE FROM predictive_signals WHERE id = ?", (signal_id,))
+            cursor = connection.execute(
+                "DELETE FROM predictive_signals WHERE id = ?", (signal_id,)
+            )
             return cursor.rowcount > 0
 
     def clear(self) -> int:
