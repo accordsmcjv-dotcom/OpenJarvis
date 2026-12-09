@@ -488,12 +488,6 @@ def create_app(
     )
 
     app.include_router(long_term_memory_router)
-    from openjarvis.server.personal_knowledge_base_routes import (
-        router as personal_knowledge_base_router,
-    )
-
-    app.include_router(personal_knowledge_base_router)
-
     # Restore SendBlue channel bindings from database on startup
     _restore_sendblue_bindings(app)
 
@@ -552,6 +546,12 @@ def create_app(
             logger.debug("Webhook routes init skipped: %s", exc)
 
     # Serve static frontend assets if the static/ directory exists
+    from openjarvis.server.personal_knowledge_base_routes import (
+        router as personal_knowledge_base_router,
+    )
+
+    app.include_router(personal_knowledge_base_router)
+
     static_dir = pathlib.Path(__file__).parent / "static"
     if static_dir.is_dir():
         assets_dir = static_dir / "assets"
