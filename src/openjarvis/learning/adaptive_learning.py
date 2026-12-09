@@ -3,6 +3,7 @@
 This module stores only settings and feedback submitted through its own API.
 It never ingests chat transcripts or changes model weights automatically.
 """
+
 from __future__ import annotations
 
 import json
