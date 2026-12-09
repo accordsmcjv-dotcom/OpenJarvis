@@ -68,11 +68,10 @@ def test_personal_knowledge_base_validation_and_database_isolation(tmp_path):
             pass
         else:
             raise AssertionError("blank title must be rejected")
-        tables = {
-            row[0] for row in store._conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            )
-        }
+        table_rows = store._conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+        tables = {row[0] for row in table_rows}
         assert tables == {"knowledge_items"}
     finally:
         store.close()
