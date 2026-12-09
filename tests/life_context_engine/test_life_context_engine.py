@@ -45,7 +45,9 @@ def test_expired_entries_are_not_returned(tmp_path):
     store = LifeContextStore(tmp_path / "life-context.sqlite3")
     # The public add method rejects already-expired entries.
     try:
-        store.add("temporary", "Expired", "Should not persist", expires_at=time.time() - 1)
+        store.add(
+            "temporary", "Expired", "Should not persist", expires_at=time.time() - 1
+        )
     except ValueError as exc:
         assert "future" in str(exc)
     else:
