@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, maintenance/rust-yanked-serde-lockfiles]
   pull_request:
     branches: [main]
 
