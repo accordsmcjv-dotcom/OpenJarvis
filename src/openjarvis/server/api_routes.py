@@ -1597,6 +1597,11 @@ def complete_workspace_priority(item_id: str):
 
 def include_all_routes(app) -> None:
     """Include all extended API routers in a FastAPI app."""
+    from openjarvis.server.predictive_intelligence_routes import (  # noqa: PLC0415
+        router as predictive_intelligence_router,
+    )
+
+    app.include_router(predictive_intelligence_router)
     from openjarvis.server.approval_routes import (
         router as approval_router,  # noqa: PLC0415
     )
