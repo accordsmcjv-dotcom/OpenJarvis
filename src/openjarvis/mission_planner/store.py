@@ -132,6 +132,8 @@ class MissionPlannerStore:
         mission = self.get_mission(mission_id)
         if mission is None:
             raise KeyError("mission not found")
+        if mission["status"] != "active":
+            raise ValueError("mission must be active before updating a step")
         steps = mission["steps"]
         index = next((i for i, item in enumerate(steps) if item["id"] == step_id), None)
         if index is None:
@@ -175,8 +177,11 @@ class MissionPlannerStore:
     def set_mission_status(self, mission_id: str, status: str) -> dict[str, Any]:
         if status not in {"active", "paused"}:
             raise ValueError("mission status can only be active or paused")
-        if self.get_mission(mission_id) is None:
+        mission = self.get_mission(mission_id)
+        if mission is None:
             raise KeyError("mission not found")
+        if mission["status"] not in {"active", "paused"}:
+            raise ValueError("completed or failed missions cannot be paused or resumed")
         with self._conn:
             self._conn.execute(
                 "UPDATE missions SET status = ?, updated_at = ? WHERE id = ?",
