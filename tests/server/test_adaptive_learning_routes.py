@@ -49,6 +49,13 @@ def test_adaptive_learning_feedback_is_explicit_and_validated(tmp_path, monkeypa
         )
         assert saved.status_code == 200
         assert client.get("/v1/adaptive-learning/feedback").json()["count"] == 1
+        assert client.get("/v1/adaptive-learning/suggestions").json()["suggestions"] == []
+        client.post(
+            "/v1/adaptive-learning/feedback",
+            json={"signal": "negative", "category": "response_style"},
+        )
+        suggestions = client.get("/v1/adaptive-learning/suggestions").json()["suggestions"]
+        assert suggestions[0]["action"] == "review_preference"
         assert client.post(
             "/v1/adaptive-learning/feedback",
             json={"signal": "unknown", "category": "style"},
