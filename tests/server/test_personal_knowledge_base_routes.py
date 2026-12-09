@@ -24,7 +24,11 @@ def test_personal_knowledge_base_crud_search_and_persistence(tmp_path, monkeypat
     try:
         created = client.post(
             "/v1/personal-knowledge-base",
-            json={"title": "Project notes", "content": "Offline voice assistant design", "tags": ["voice"]},
+            json={
+                "title": "Project notes",
+                "content": "Offline voice assistant design",
+                "tags": ["voice"],
+            },
         )
         assert created.status_code == 200
         item_id = created.json()["item"]["id"]
@@ -34,11 +38,17 @@ def test_personal_knowledge_base_crud_search_and_persistence(tmp_path, monkeypat
         assert found.json()["items"][0]["id"] == item_id
         updated = client.post(
             "/v1/personal-knowledge-base",
-            json={"item_id": item_id, "title": "Updated notes", "content": "Offline voice design"},
+            json={
+                "item_id": item_id,
+                "title": "Updated notes",
+                "content": "Offline voice design",
+            },
         )
         assert updated.status_code == 200
-        assert client.delete(f"/v1/personal-knowledge-base/{item_id}").status_code == 200
-        assert client.delete(f"/v1/personal-knowledge-base/{item_id}").status_code == 404
+        deleted = client.delete(f"/v1/personal-knowledge-base/{item_id}")
+        assert deleted.status_code == 200
+        missing = client.delete(f"/v1/personal-knowledge-base/{item_id}")
+        assert missing.status_code == 404
     finally:
         store.close()
 
