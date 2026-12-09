@@ -34,5 +34,3 @@ def test_digital_twin_validates_required_fields_and_limits(tmp_path):
     except ValueError:
         pass
     store.close()
-
-
