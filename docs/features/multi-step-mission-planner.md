@@ -12,7 +12,7 @@ Decision Memory, Predictive Intelligence, or other feature stores.
 - Enforce sequential execution: a step cannot start until all earlier steps
   are completed or skipped.
 - Retry failed steps, record results, and retrieve the next actionable step.
-- Pause or resume a mission and track aggregate progress.
+- Pause or resume a mission and track aggregate progress. Paused missions reject step updates; terminal missions cannot be reopened.
 
 ## API
 
