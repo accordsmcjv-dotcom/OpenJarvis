@@ -55,8 +55,11 @@ def save_item(body: KnowledgeItemRequest):
 
     try:
         item = get_personal_knowledge_base_store().save(
-            title=body.title, content=body.content, source=body.source,
-            tags=body.tags, item_id=body.item_id,
+            title=body.title,
+            content=body.content,
+            source=body.source,
+            tags=body.tags,
+            item_id=body.item_id,
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
