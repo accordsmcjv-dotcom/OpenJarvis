@@ -185,8 +185,10 @@ class MissionPlannerStore:
             ).fetchall()
             statuses = [row["status"] for row in updated_steps]
             mission_status = (
-                "completed" if all(s in {"completed", "skipped"} for s in statuses)
-                else "failed" if "failed" in statuses
+                "completed"
+                if all(s in {"completed", "skipped"} for s in statuses)
+                else "failed"
+                if "failed" in statuses
                 else "active"
             )
             self._conn.execute(
