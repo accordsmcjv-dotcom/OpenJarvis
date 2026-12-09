@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Search, RefreshCw } from 'lucide-react';
-import { fetchTraceHistory, type TraceHistoryItem } from '../lib/api';
+import { fetchTraceHistory, type TraceHistoryItem } from '../lib/trace-history-api';
 const panel = { background: 'var(--color-surface)', border: '1px solid var(--color-border)' };
 const muted = { color: 'var(--color-text-secondary)' };
 function dateLabel(value: string | number | null | undefined) {
