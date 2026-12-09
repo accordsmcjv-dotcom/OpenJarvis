@@ -163,7 +163,8 @@ class AdaptiveLearningStore:
                         "category": row["category"],
                         "action": "review_preference",
                         "reason": (
-                            "Negative feedback or corrections outweigh positive feedback."
+                            "Negative feedback or corrections "
+                            "outweigh positive feedback."
                         ),
                         "counts": {
                             "positive": positive,
@@ -177,7 +178,9 @@ class AdaptiveLearningStore:
                     {
                         "category": row["category"],
                         "action": "reinforce_preference",
-                        "reason": "Repeated positive feedback supports this preference.",
+                        "reason": (
+                            "Repeated positive feedback supports this preference."
+                        ),
                         "counts": {
                             "positive": positive,
                             "negative": negative,
