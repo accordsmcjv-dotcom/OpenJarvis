@@ -1,4 +1,5 @@
 """Standalone API, persistence, search, and validation tests for Personal KB."""
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
