@@ -1,4 +1,5 @@
 """Standalone CRUD and search API for the user-owned Personal Knowledge Base."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
