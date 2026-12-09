@@ -488,6 +488,11 @@ def create_app(
     )
 
     app.include_router(long_term_memory_router)
+    from openjarvis.server.adaptive_learning_routes import (
+        router as adaptive_learning_router,
+    )
+
+    app.include_router(adaptive_learning_router)
 
     # Restore SendBlue channel bindings from database on startup
     _restore_sendblue_bindings(app)
