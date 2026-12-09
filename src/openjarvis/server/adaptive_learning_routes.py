@@ -44,9 +44,10 @@ def record_feedback(body: AdaptiveFeedbackRequest):
     from openjarvis.learning.adaptive_learning import get_adaptive_learning_store
 
     try:
-        return {"item": get_adaptive_learning_store().record_feedback(
+        item = get_adaptive_learning_store().record_feedback(
             signal=body.signal, category=body.category, note=body.note
-        )}
+        )
+        return {"item": item}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
