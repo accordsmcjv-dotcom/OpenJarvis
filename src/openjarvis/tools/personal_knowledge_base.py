@@ -60,8 +60,13 @@ class PersonalKnowledgeBaseStore:
         return item
 
     def save(
-        self, *, title: str, content: str, source: str = "",
-        tags: list[str] | None = None, item_id: str = "",
+        self,
+        *,
+        title: str,
+        content: str,
+        source: str = "",
+        tags: list[str] | None = None,
+        item_id: str = "",
     ) -> dict[str, Any]:
         title = _clean_text(title, "title", _MAX_TITLE)
         content = _clean_text(content, "content", _MAX_CONTENT)
