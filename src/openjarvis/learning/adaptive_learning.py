@@ -126,6 +126,50 @@ class AdaptiveLearningStore:
         ).fetchall()
         return [dict(row) for row in rows]
 
+    def suggestions(self) -> dict[str, Any]:
+        """Summarize explicit feedback into reviewable, non-applied suggestions."""
+        profile = self.get_profile()
+        if not profile["enabled"] or profile["mode"] != "suggestions":
+            return {"enabled": profile["enabled"], "suggestions": []}
+        rows = self._conn.execute(
+            """SELECT category,
+                      SUM(CASE WHEN signal='positive' THEN 1 ELSE 0 END) AS positive,
+                      SUM(CASE WHEN signal='negative' THEN 1 ELSE 0 END) AS negative,
+                      SUM(CASE WHEN signal='correction' THEN 1 ELSE 0 END) AS corrections
+               FROM adaptive_feedback GROUP BY category"""
+        ).fetchall()
+        suggestions = []
+        for row in rows:
+            positive = int(row["positive"] or 0)
+            negative = int(row["negative"] or 0)
+            corrections = int(row["corrections"] or 0)
+            total = positive + negative + corrections
+            if total < 2:
+                continue
+            if negative + corrections > positive:
+                suggestions.append({
+                    "category": row["category"],
+                    "action": "review_preference",
+                    "reason": "Negative feedback or corrections outweigh positive feedback.",
+                    "counts": {
+                        "positive": positive,
+                        "negative": negative,
+                        "corrections": corrections,
+                    },
+                })
+            elif positive >= 2 and positive > negative + corrections:
+                suggestions.append({
+                    "category": row["category"],
+                    "action": "reinforce_preference",
+                    "reason": "Repeated positive feedback supports this preference.",
+                    "counts": {
+                        "positive": positive,
+                        "negative": negative,
+                        "corrections": corrections,
+                    },
+                })
+        return {"enabled": True, "suggestions": suggestions}
+
     def close(self) -> None:
         self._conn.close()
 
