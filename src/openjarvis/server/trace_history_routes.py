@@ -1,4 +1,5 @@
 """Dedicated Trace History search API over the core trace recorder."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query, Request
