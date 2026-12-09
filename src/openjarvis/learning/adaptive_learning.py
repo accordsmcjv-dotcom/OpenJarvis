@@ -158,29 +158,33 @@ class AdaptiveLearningStore:
             if total < 2:
                 continue
             if negative + corrections > positive:
-                suggestions.append({
-                    "category": row["category"],
-                    "action": "review_preference",
-                    "reason": (
-                        "Negative feedback or corrections outweigh positive feedback."
-                    ),
-                    "counts": {
-                        "positive": positive,
-                        "negative": negative,
-                        "corrections": corrections,
-                    },
-                })
+                suggestions.append(
+                    {
+                        "category": row["category"],
+                        "action": "review_preference",
+                        "reason": (
+                            "Negative feedback or corrections outweigh positive feedback."
+                        ),
+                        "counts": {
+                            "positive": positive,
+                            "negative": negative,
+                            "corrections": corrections,
+                        },
+                    }
+                )
             elif positive >= 2 and positive > negative + corrections:
-                suggestions.append({
-                    "category": row["category"],
-                    "action": "reinforce_preference",
-                    "reason": "Repeated positive feedback supports this preference.",
-                    "counts": {
-                        "positive": positive,
-                        "negative": negative,
-                        "corrections": corrections,
-                    },
-                })
+                suggestions.append(
+                    {
+                        "category": row["category"],
+                        "action": "reinforce_preference",
+                        "reason": "Repeated positive feedback supports this preference.",
+                        "counts": {
+                            "positive": positive,
+                            "negative": negative,
+                            "corrections": corrections,
+                        },
+                    }
+                )
         return {"enabled": True, "suggestions": suggestions}
 
     def close(self) -> None:
