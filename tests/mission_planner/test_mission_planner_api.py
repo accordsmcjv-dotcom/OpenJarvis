@@ -41,14 +41,20 @@ def test_mission_planner_api_contract(monkeypatch, tmp_path):
     )
     assert blocked.status_code == 400
 
-    assert client.patch(
-        f"/v1/mission-planner/missions/{mission_id}/steps/{first['id']}",
-        json={"status": "in_progress"},
-    ).status_code == 200
-    assert client.patch(
-        f"/v1/mission-planner/missions/{mission_id}/steps/{first['id']}",
-        json={"status": "completed", "result": "passed"},
-    ).status_code == 200
+    assert (
+        client.patch(
+            f"/v1/mission-planner/missions/{mission_id}/steps/{first['id']}",
+            json={"status": "in_progress"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.patch(
+            f"/v1/mission-planner/missions/{mission_id}/steps/{first['id']}",
+            json={"status": "completed", "result": "passed"},
+        ).status_code
+        == 200
+    )
     assert client.get(f"/v1/mission-planner/missions/{mission_id}").status_code == 200
     deleted = client.delete(f"/v1/mission-planner/missions/{mission_id}")
     assert deleted.status_code == 200
