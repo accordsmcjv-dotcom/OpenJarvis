@@ -72,14 +72,16 @@ def test_adaptive_learning_feedback_is_explicit_and_validated(tmp_path, monkeypa
         suggestions_response = client.get("/v1/adaptive-learning/suggestions").json()
         suggestions = suggestions_response["suggestions"]
         assert suggestions[0]["action"] == "review_preference"
-        assert client.post(
+        invalid_feedback = client.post(
             "/v1/adaptive-learning/feedback",
             json={"signal": "unknown", "category": "style"},
-        ).status_code == 400
-        assert client.put(
+        )
+        assert invalid_feedback.status_code == 400
+        invalid_profile = client.put(
             "/v1/adaptive-learning/profile",
             json={"enabled": True, "mode": "automatic"},
-        ).status_code == 400
+        )
+        assert invalid_profile.status_code == 400
     finally:
         store.close()
 
