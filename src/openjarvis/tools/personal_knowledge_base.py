@@ -81,7 +81,14 @@ class PersonalKnowledgeBaseStore:
             cursor = self._conn.execute(
                 """UPDATE knowledge_items SET title=?, content=?, source=?,
                    tags=?, updated_at=? WHERE id=?""",
-                (title, content, source, json.dumps(clean_tags, ensure_ascii=False), now, item_id),
+                (
+                    title,
+                    content,
+                    source,
+                    json.dumps(clean_tags, ensure_ascii=False),
+                    now,
+                    item_id,
+                ),
             )
             if cursor.rowcount != 1:
                 raise KeyError("Knowledge item not found")
@@ -91,7 +98,15 @@ class PersonalKnowledgeBaseStore:
                 """INSERT INTO knowledge_items
                    (id, title, content, source, tags, created_at, updated_at)
                    VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (item_id, title, content, source, json.dumps(clean_tags, ensure_ascii=False), now, now),
+                (
+                    item_id,
+                    title,
+                    content,
+                    source,
+                    json.dumps(clean_tags, ensure_ascii=False),
+                    now,
+                    now,
+                ),
             )
         self._conn.commit()
         row = self._conn.execute(
@@ -100,7 +115,11 @@ class PersonalKnowledgeBaseStore:
         return self._item(row)
 
     def list_items(self, limit: int = 100) -> list[dict[str, Any]]:
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 200
+        ):
             raise ValueError("limit must be between 1 and 200")
         rows = self._conn.execute(
             "SELECT * FROM knowledge_items ORDER BY updated_at DESC LIMIT ?", (limit,)
@@ -128,7 +147,9 @@ class PersonalKnowledgeBaseStore:
         return [{**item, "score": score} for score, item in ranked[:limit]]
 
     def delete(self, item_id: str) -> bool:
-        cursor = self._conn.execute("DELETE FROM knowledge_items WHERE id=?", (item_id,))
+        cursor = self._conn.execute(
+            "DELETE FROM knowledge_items WHERE id=?", (item_id,)
+        )
         self._conn.commit()
         return cursor.rowcount == 1
 
