@@ -130,8 +130,11 @@ class MissionPlannerStore:
         if mission is None:
             return None
         return next(
-            (step for step in mission["steps"]
-             if step["status"] in {"pending", "in_progress"}),
+            (
+                step
+                for step in mission["steps"]
+                if step["status"] in {"pending", "in_progress"}
+            ),
             None,
         )
 
