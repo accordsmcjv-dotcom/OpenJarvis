@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { fetchLearningRunLog, type LearningRun } from '../lib/api';
+import { fetchLearningRunLog, type LearningRun } from '../lib/learning-log-api';
 const panel = { background: 'var(--color-surface)', border: '1px solid var(--color-border)' };
 const muted = { color: 'var(--color-text-secondary)' };
 function dateLabel(value: string | number | null | undefined) {
