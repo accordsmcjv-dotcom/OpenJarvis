@@ -71,9 +71,12 @@ def test_update_and_delete_draft(client):
 
 def test_missing_draft_returns_404(client):
     assert client.get("/v1/email-assistant/drafts/missing").status_code == 404
-    assert client.patch(
-        "/v1/email-assistant/drafts/missing", json={"subject": "New"}
-    ).status_code == 404
+    assert (
+        client.patch(
+            "/v1/email-assistant/drafts/missing", json={"subject": "New"}
+        ).status_code
+        == 404
+    )
     assert client.delete("/v1/email-assistant/drafts/missing").status_code == 404
 
 
