@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Brain, BookOpen, History, Plus, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
-import { deleteDigitalTwinFact, fetchDigitalTwin, fetchLearningRunLog, fetchTraceHistory, saveDigitalTwinFact, type DigitalTwinFact, type LearningRun, type TraceHistoryItem } from '../lib/api';
+import { Brain, History, Plus, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { deleteDigitalTwinFact, fetchDigitalTwin, fetchTraceHistory, saveDigitalTwinFact, type DigitalTwinFact, type TraceHistoryItem } from '../lib/api';
+import { LearningLogPanel } from './LearningLogPanel';
 import { deleteLongTermMemory, fetchLongTermMemories, saveLongTermMemory, type LongTermMemory } from '../lib/long-term-memory';
 
-type Tab = 'twin' | 'learning' | 'traces' | 'longterm';
+type Tab = 'twin' | 'traces' | 'longterm';
 const panel = { background: 'var(--color-surface)', border: '1px solid var(--color-border)' };
 const muted = { color: 'var(--color-text-secondary)' };
 const button = { background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' };
@@ -16,7 +17,6 @@ function dateLabel(value: string | number | null | undefined) {
 export function IntelligenceMemoryPage() {
   const [tab, setTab] = useState<Tab>('twin');
   const [facts, setFacts] = useState<DigitalTwinFact[]>([]);
-  const [runs, setRuns] = useState<LearningRun[]>([]);
   const [traces, setTraces] = useState<TraceHistoryItem[]>([]);
   const [longTermMemories, setLongTermMemories] = useState<LongTermMemory[]>([]);
   const [memoryCategory, setMemoryCategory] = useState('general');
@@ -36,7 +36,6 @@ export function IntelligenceMemoryPage() {
     setLoading(true); setError('');
     try {
       if (tab === 'twin') setFacts((await fetchDigitalTwin()).facts);
-      else if (tab === 'learning') setRuns((await fetchLearningRunLog()).runs);
       else if (tab === 'longterm') setLongTermMemories(await fetchLongTermMemories());
       else setTraces((await fetchTraceHistory({ limit: 100, query })).items);
     } catch (err) { setError(err instanceof Error ? err.message : 'माहिती मिळवता आली नाही.'); }
@@ -80,7 +79,6 @@ export function IntelligenceMemoryPage() {
 
   const tabs = [
     { id: 'twin' as const, label: 'Digital Twin', Icon: Brain },
-    { id: 'learning' as const, label: 'Learning Log', Icon: BookOpen },
     { id: 'traces' as const, label: 'Trace History', Icon: History },
     { id: 'longterm' as const, label: 'Long-term Memory', Icon: Brain },
   ];
@@ -127,12 +125,6 @@ export function IntelligenceMemoryPage() {
         <h2 className="font-medium" style={{ color: 'var(--color-text)' }}>जतन केलेली स्मरणे ({longTermMemories.length})</h2>
         {longTermMemories.length === 0 && <p className="rounded-xl p-5 text-sm text-center" style={{ ...panel, ...muted }}>अजून दीर्घकालीन स्मरण जतन केलेले नाही.</p>}
         {longTermMemories.map(item => <article key={item.id} className="rounded-xl p-4 flex gap-3" style={panel}><div className="flex-1 min-w-0"><div className="flex flex-wrap gap-2"><strong style={{ color: 'var(--color-text)' }}>{item.title}</strong><span className="text-xs rounded-full px-2 py-0.5" style={{ background: 'var(--color-bg-secondary)', ...muted }}>{item.category}</span>{item.pinned && <span className="text-xs" style={muted}>Pinned</span>}</div><p className="text-sm mt-2 whitespace-pre-wrap break-words" style={muted}>{item.content}</p><p className="text-xs mt-2" style={muted}>महत्त्व {item.importance}/5 · {item.tags.join(', ') || 'Tags नाहीत'} · {dateLabel(item.updated_at)}</p></div><div className="flex gap-1"><button aria-label="स्मरण बदला" title="स्मरण बदला" onClick={() => editLongTerm(item)} className="p-2 rounded-lg" style={button}><Pencil size={15}/></button><button aria-label="स्मरण हटवा" title="स्मरण हटवा" onClick={() => void removeLongTerm(item.id)} className="p-2 rounded-lg" style={button}><Trash2 size={15}/></button></div></article>)}
-      </section>}
-
-      {tab === 'learning' && <section className="space-y-3">
-        <div className="rounded-xl p-4" style={panel}><h2 className="font-medium" style={{ color: 'var(--color-text)' }}>Learning cycles</h2><p className="text-xs mt-1" style={muted}>प्रत्येक Learning Cycle चा निकाल येथे नोंदवला जातो. कच्चे संवाद किंवा मूळ प्रशिक्षण डेटा येथे साठवला जात नाही.</p></div>
-        {runs.length === 0 && <p className="rounded-xl p-5 text-sm text-center" style={{ ...panel, ...muted }}>अजून Learning Cycle नोंदलेली नाही.</p>}
-        {runs.map(r => <article key={r.id} className="rounded-xl p-4 space-y-2" style={panel}><div className="flex flex-wrap justify-between gap-2"><strong className="text-sm" style={{ color: 'var(--color-text)' }}>{r.summary || 'Learning cycle'}</strong><span className="text-xs rounded-full px-2 py-1" style={{ background: 'var(--color-bg-secondary)', ...muted }}>{r.status}</span></div><p className="text-xs" style={muted}>{dateLabel(r.created_at)}</p><pre className="text-xs whitespace-pre-wrap break-words overflow-x-auto" style={muted}>{JSON.stringify(r.details, null, 2)}</pre></article>)}
       </section>}
 
       {tab === 'traces' && <section className="space-y-3">
