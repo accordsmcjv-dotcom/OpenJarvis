@@ -1,4 +1,5 @@
 """Standalone API for user-controlled Adaptive Learning settings and feedback."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
