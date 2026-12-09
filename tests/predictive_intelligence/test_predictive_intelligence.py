@@ -41,9 +41,14 @@ def test_api_uses_injected_private_store(tmp_path):
     app.state.predictive_intelligence_store = PredictiveStore(tmp_path / "api.sqlite3")
     client = TestClient(app)
     for detail in ("first", "second"):
-        response = client.post("/v1/predictive-intelligence/signals", json={
-            "category": "calendar", "detail": detail, "confidence": 0.8,
-        })
+        response = client.post(
+            "/v1/predictive-intelligence/signals",
+            json={
+                "category": "calendar",
+                "detail": detail,
+                "confidence": 0.8,
+            },
+        )
         assert response.status_code == 200
     response = client.get("/v1/predictive-intelligence/suggestions")
     assert response.status_code == 200
@@ -54,7 +59,12 @@ def test_api_rejects_invalid_confidence(tmp_path):
     app = FastAPI()
     app.include_router(router)
     app.state.predictive_intelligence_store = PredictiveStore(tmp_path / "api.sqlite3")
-    response = TestClient(app).post("/v1/predictive-intelligence/signals", json={
-        "category": "calendar", "detail": "invalid", "confidence": 1.5,
-    })
+    response = TestClient(app).post(
+        "/v1/predictive-intelligence/signals",
+        json={
+            "category": "calendar",
+            "detail": "invalid",
+            "confidence": 1.5,
+        },
+    )
     assert response.status_code == 422
