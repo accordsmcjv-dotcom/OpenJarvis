@@ -1,8 +1,6 @@
 """SQLite-backed storage and progression rules for multi-step missions."""
 
 from __future__ import annotations
-
-import json
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -89,12 +87,23 @@ class MissionPlannerStore:
                     """INSERT INTO mission_steps
                     (id, mission_id, position, title, description, status, result, updated_at)
                     VALUES (?, ?, ?, ?, ?, 'pending', '', ?)""",
-                    (uuid.uuid4().hex, mission_id, position, step_title, description, timestamp),
+                    (
+                        uuid.uuid4().hex,
+                        mission_id,
+                        position,
+                        step_title,
+                        description,
+                        timestamp,
+                    ),
                 )
         return self.get_mission(mission_id)  # type: ignore[return-value]
 
     def list_missions(self, status: str = "", limit: int = 50) -> list[dict[str, Any]]:
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 100
+        ):
             raise ValueError("limit must be between 1 and 100")
         if status and status not in _MISSION_STATUSES:
             raise ValueError("unsupported mission status")
@@ -105,7 +114,8 @@ class MissionPlannerStore:
             params.append(status)
         query += " ORDER BY created_at DESC LIMIT ?"
         params.append(limit)
-        return [self._with_steps(row) for row in self._conn.execute(query, params).fetchall()]
+        rows = self._conn.execute(query, params).fetchall()
+        return [self._with_steps(row) for row in rows]
 
     def get_mission(self, mission_id: str) -> dict[str, Any] | None:
         row = self._conn.execute(
@@ -118,7 +128,8 @@ class MissionPlannerStore:
         if mission is None:
             return None
         return next(
-            (step for step in mission["steps"] if step["status"] in {"pending", "in_progress"}),
+            (step for step in mission["steps"]
+             if step["status"] in {"pending", "in_progress"}),
             None,
         )
 
@@ -132,13 +143,18 @@ class MissionPlannerStore:
         mission = self.get_mission(mission_id)
         if mission is None:
             raise KeyError("mission not found")
-        if mission["status"] != "active":
-            raise ValueError("mission must be active before updating a step")
         steps = mission["steps"]
         index = next((i for i, item in enumerate(steps) if item["id"] == step_id), None)
         if index is None:
             raise KeyError("step not found")
         current = steps[index]
+        retrying_failed_mission = (
+            mission["status"] == "failed"
+            and current["status"] == "failed"
+            and status == "in_progress"
+        )
+        if mission["status"] != "active" and not retrying_failed_mission:
+            raise ValueError("mission must be active before updating a step")
         allowed = {
             "pending": {"in_progress", "skipped"},
             "in_progress": {"completed", "failed"},
@@ -191,7 +207,9 @@ class MissionPlannerStore:
 
     def delete_mission(self, mission_id: str) -> bool:
         with self._conn:
-            cursor = self._conn.execute("DELETE FROM missions WHERE id = ?", (mission_id,))
+            cursor = self._conn.execute(
+                "DELETE FROM missions WHERE id = ?", (mission_id,)
+            )
         return cursor.rowcount > 0
 
     def close(self) -> None:
