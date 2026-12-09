@@ -80,3 +80,23 @@ def test_delete_mission(store):
     mission = _mission(store)
     assert store.delete_mission(mission["id"]) is True
     assert store.get_mission(mission["id"]) is None
+
+
+def test_pause_blocks_step_updates_and_resume_restores_progress(store):
+    mission = _mission(store)
+    step = mission["steps"][0]
+    paused = store.set_mission_status(mission["id"], "paused")
+    assert paused["status"] == "paused"
+    with pytest.raises(ValueError, match="must be active"):
+        store.update_step(mission["id"], step["id"], "in_progress")
+    resumed = store.set_mission_status(mission["id"], "active")
+    assert resumed["status"] == "active"
+    store.update_step(mission["id"], step["id"], "in_progress")
+
+
+def test_terminal_mission_cannot_be_reopened(store):
+    mission = _mission(store)
+    for step in mission["steps"]:
+        store.update_step(mission["id"], step["id"], "skipped")
+    with pytest.raises(ValueError, match="completed or failed"):
+        store.set_mission_status(mission["id"], "active")
