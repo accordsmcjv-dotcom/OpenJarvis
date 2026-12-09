@@ -20,7 +20,9 @@ class KnowledgeItemRequest(BaseModel):
 
 @router.get("")
 def list_items(limit: int = Query(default=100, ge=1, le=200)):
-    from openjarvis.tools.personal_knowledge_base import get_personal_knowledge_base_store
+    from openjarvis.tools.personal_knowledge_base import (
+        get_personal_knowledge_base_store,
+    )
     try:
         items = get_personal_knowledge_base_store().list_items(limit)
     except ValueError as exc:
@@ -33,7 +35,9 @@ def search_items(
     q: str = Query(min_length=1, max_length=300),
     limit: int = Query(default=50, ge=1, le=200),
 ):
-    from openjarvis.tools.personal_knowledge_base import get_personal_knowledge_base_store
+    from openjarvis.tools.personal_knowledge_base import (
+        get_personal_knowledge_base_store,
+    )
     try:
         items = get_personal_knowledge_base_store().search(q, limit)
     except ValueError as exc:
@@ -43,7 +47,9 @@ def search_items(
 
 @router.post("")
 def save_item(body: KnowledgeItemRequest):
-    from openjarvis.tools.personal_knowledge_base import get_personal_knowledge_base_store
+    from openjarvis.tools.personal_knowledge_base import (
+        get_personal_knowledge_base_store,
+    )
     try:
         item = get_personal_knowledge_base_store().save(
             title=body.title, content=body.content, source=body.source,
@@ -58,7 +64,9 @@ def save_item(body: KnowledgeItemRequest):
 
 @router.delete("/{item_id}")
 def delete_item(item_id: str):
-    from openjarvis.tools.personal_knowledge_base import get_personal_knowledge_base_store
+    from openjarvis.tools.personal_knowledge_base import (
+        get_personal_knowledge_base_store,
+    )
     if not get_personal_knowledge_base_store().delete(item_id):
         raise HTTPException(status_code=404, detail="Knowledge item not found")
     return {"status": "deleted", "item_id": item_id}
