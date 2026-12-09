@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, History, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { BookOpen, History, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { fetchLearningRunLog, fetchTraceHistory, type LearningRun, type TraceHistoryItem } from '../lib/api';
 import { deleteLongTermMemory, fetchLongTermMemories, saveLongTermMemory, type LongTermMemory } from '../lib/long-term-memory';
 
