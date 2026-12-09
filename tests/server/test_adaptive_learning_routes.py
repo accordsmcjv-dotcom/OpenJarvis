@@ -90,11 +90,10 @@ def test_adaptive_learning_uses_its_own_database(tmp_path):
     adaptive = AdaptiveLearningStore(str(tmp_path / "adaptive.db"))
     try:
         adaptive.record_feedback(signal="positive", category="clarity")
-        tables = {
-            row[0] for row in adaptive._conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            )
-        }
+        table_rows = adaptive._conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        ).fetchall()
+        tables = {row[0] for row in table_rows}
         assert tables == {"adaptive_profile", "adaptive_feedback"}
     finally:
         adaptive.close()
