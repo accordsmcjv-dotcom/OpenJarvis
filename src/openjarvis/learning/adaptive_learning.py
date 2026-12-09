@@ -70,7 +70,10 @@ class AdaptiveLearningStore:
         }
 
     def update_profile(
-        self, *, enabled: bool, mode: str = "manual",
+        self,
+        *,
+        enabled: bool,
+        mode: str = "manual",
         preferences: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         if not isinstance(enabled, bool):
