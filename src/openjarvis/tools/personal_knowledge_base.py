@@ -1,4 +1,5 @@
 """User-curated Personal Knowledge Base with a dedicated local SQLite store."""
+
 from __future__ import annotations
 
 import json
