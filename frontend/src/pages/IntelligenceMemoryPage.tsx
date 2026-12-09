@@ -4,7 +4,7 @@ import { deleteDigitalTwinFact, fetchDigitalTwin, fetchTraceHistory, saveDigital
 import { LearningLogPanel } from './LearningLogPanel';
 import { deleteLongTermMemory, fetchLongTermMemories, saveLongTermMemory, type LongTermMemory } from '../lib/long-term-memory';
 
-type Tab = 'twin' | 'traces' | 'longterm';
+type Tab = 'twin' | 'learning' | 'traces' | 'longterm';
 const panel = { background: 'var(--color-surface)', border: '1px solid var(--color-border)' };
 const muted = { color: 'var(--color-text-secondary)' };
 const button = { background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' };
@@ -79,6 +79,7 @@ export function IntelligenceMemoryPage() {
 
   const tabs = [
     { id: 'twin' as const, label: 'Digital Twin', Icon: Brain },
+    { id: 'learning' as const, label: 'Learning Log', Icon: Brain },
     { id: 'traces' as const, label: 'Trace History', Icon: History },
     { id: 'longterm' as const, label: 'Long-term Memory', Icon: Brain },
   ];
@@ -126,6 +127,8 @@ export function IntelligenceMemoryPage() {
         {longTermMemories.length === 0 && <p className="rounded-xl p-5 text-sm text-center" style={{ ...panel, ...muted }}>अजून दीर्घकालीन स्मरण जतन केलेले नाही.</p>}
         {longTermMemories.map(item => <article key={item.id} className="rounded-xl p-4 flex gap-3" style={panel}><div className="flex-1 min-w-0"><div className="flex flex-wrap gap-2"><strong style={{ color: 'var(--color-text)' }}>{item.title}</strong><span className="text-xs rounded-full px-2 py-0.5" style={{ background: 'var(--color-bg-secondary)', ...muted }}>{item.category}</span>{item.pinned && <span className="text-xs" style={muted}>Pinned</span>}</div><p className="text-sm mt-2 whitespace-pre-wrap break-words" style={muted}>{item.content}</p><p className="text-xs mt-2" style={muted}>महत्त्व {item.importance}/5 · {item.tags.join(', ') || 'Tags नाहीत'} · {dateLabel(item.updated_at)}</p></div><div className="flex gap-1"><button aria-label="स्मरण बदला" title="स्मरण बदला" onClick={() => editLongTerm(item)} className="p-2 rounded-lg" style={button}><Pencil size={15}/></button><button aria-label="स्मरण हटवा" title="स्मरण हटवा" onClick={() => void removeLongTerm(item.id)} className="p-2 rounded-lg" style={button}><Trash2 size={15}/></button></div></article>)}
       </section>}
+
+      {tab === 'learning' && <LearningLogPanel />}
 
       {tab === 'traces' && <section className="space-y-3">
         <form onSubmit={e => { e.preventDefault(); void refresh(); }} className="flex gap-2"><div className="flex-1 relative"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={muted}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="संवाद किंवा निकाल शोधा..." className="w-full rounded-lg pl-9 pr-3 py-2 text-sm" style={panel}/></div><button type="submit" className="rounded-lg px-4 py-2 text-sm" style={button}>शोधा</button></form>
