@@ -1,6 +1,7 @@
 """SQLite-backed storage and progression rules for multi-step missions."""
 
 from __future__ import annotations
+
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -85,7 +86,8 @@ class MissionPlannerStore:
             for position, (step_title, description) in enumerate(normalized):
                 self._conn.execute(
                     """INSERT INTO mission_steps
-                    (id, mission_id, position, title, description, status, result, updated_at)
+                    (id, mission_id, position, title, description, status, result,
+                     updated_at)
                     VALUES (?, ?, ?, ?, ?, 'pending', '', ?)""",
                     (
                         uuid.uuid4().hex,
