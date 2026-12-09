@@ -10,7 +10,9 @@ from pydantic import BaseModel, Field
 
 from openjarvis.predictive_intelligence import PredictiveStore
 
-router = APIRouter(prefix="/v1/predictive-intelligence", tags=["predictive-intelligence"])
+router = APIRouter(
+    prefix="/v1/predictive-intelligence", tags=["predictive-intelligence"]
+)
 
 
 class SignalRequest(BaseModel):
