@@ -111,7 +111,8 @@ class EmailDraftStore:
                 rows = self._conn.execute(
                     """
                     SELECT * FROM email_assistant_drafts
-                    WHERE recipient LIKE ? OR subject LIKE ?\n                    OR body LIKE ? OR intent LIKE ?
+                    WHERE recipient LIKE ? OR subject LIKE ?
+                    OR body LIKE ? OR intent LIKE ?
                     ORDER BY updated_at DESC LIMIT ?
                     """,
                     (needle, needle, needle, needle, limit),
