@@ -229,10 +229,9 @@ class MissionPlannerStore:
             (mission["id"],),
         ).fetchall()
         mission["steps"] = [dict(row) for row in rows]
-        mission["progress"] = (
-            sum(s["status"] in {"completed", "skipped"} for s in mission["steps"])
-            / len(mission["steps"])
-        )
+        mission["progress"] = sum(
+            s["status"] in {"completed", "skipped"} for s in mission["steps"]
+        ) / len(mission["steps"])
         return mission
 
 
