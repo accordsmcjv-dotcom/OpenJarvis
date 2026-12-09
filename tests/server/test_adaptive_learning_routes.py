@@ -25,7 +25,11 @@ def test_adaptive_learning_profile_defaults_off_and_persists(tmp_path, monkeypat
         assert client.get("/v1/adaptive-learning/profile").json()["enabled"] is False
         response = client.put(
             "/v1/adaptive-learning/profile",
-            json={"enabled": True, "mode": "suggestions", "preferences": {"language": "mr"}},
+            json={
+                "enabled": True,
+                "mode": "suggestions",
+                "preferences": {"language": "mr"},
+            },
         )
         assert response.status_code == 200
         assert response.json()["preferences"] == {"language": "mr"}
@@ -51,16 +55,22 @@ def test_adaptive_learning_feedback_is_explicit_and_validated(tmp_path, monkeypa
         assert enabled.status_code == 200
         saved = client.post(
             "/v1/adaptive-learning/feedback",
-            json={"signal": "correction", "category": "response_style", "note": "Keep it concise"},
+            json={
+                "signal": "correction",
+                "category": "response_style",
+                "note": "Keep it concise",
+            },
         )
         assert saved.status_code == 200
         assert client.get("/v1/adaptive-learning/feedback").json()["count"] == 1
-        assert client.get("/v1/adaptive-learning/suggestions").json()["suggestions"] == []
+        empty_suggestions = client.get("/v1/adaptive-learning/suggestions").json()
+        assert empty_suggestions["suggestions"] == []
         client.post(
             "/v1/adaptive-learning/feedback",
             json={"signal": "negative", "category": "response_style"},
         )
-        suggestions = client.get("/v1/adaptive-learning/suggestions").json()["suggestions"]
+        suggestions_response = client.get("/v1/adaptive-learning/suggestions").json()
+        suggestions = suggestions_response["suggestions"]
         assert suggestions[0]["action"] == "review_preference"
         assert client.post(
             "/v1/adaptive-learning/feedback",
