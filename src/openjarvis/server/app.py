@@ -488,6 +488,11 @@ def create_app(
     )
 
     app.include_router(long_term_memory_router)
+    from openjarvis.server.personal_knowledge_base_routes import (
+        router as personal_knowledge_base_router,
+    )
+
+    app.include_router(personal_knowledge_base_router)
 
     # Restore SendBlue channel bindings from database on startup
     _restore_sendblue_bindings(app)
