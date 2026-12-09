@@ -34,7 +34,7 @@ def test_trace_history_has_its_own_route_module_and_uses_core_trace_store():
     listed = client.get("/v1/traces/history")
     assert listed.status_code == 200
     assert listed.json()["items"][0]["id"] == "trace-1"
-    searched = client.get("/v1/traces/history?q=weather")
+    searched = client.get("/v1/traces/history?query=weather")
     # The public query parameter is named query.
     assert searched.status_code == 200
     assert searched.json()["count"] == 1
