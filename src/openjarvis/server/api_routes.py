@@ -1562,6 +1562,11 @@ def include_all_routes(app) -> None:
     app.include_router(agents_router)
     app.include_router(memory_router)
     app.include_router(traces_router)
+    from openjarvis.server.trace_history_routes import (  # noqa: PLC0415
+        router as trace_history_router,
+    )
+
+    app.include_router(trace_history_router)
     app.include_router(telemetry_router)
     app.include_router(skills_router)
     app.include_router(sessions_router)
