@@ -128,7 +128,11 @@ class PersonalKnowledgeBaseStore:
 
     def search(self, query: str, limit: int = 50) -> list[dict[str, Any]]:
         query = _clean_text(query, "query", 300).casefold()
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 200
+        ):
             raise ValueError("limit must be between 1 and 200")
         terms = [term for term in query.split() if term]
         rows = self._conn.execute(
