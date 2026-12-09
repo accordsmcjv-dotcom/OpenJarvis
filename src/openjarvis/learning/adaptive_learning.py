@@ -61,9 +61,7 @@ class AdaptiveLearningStore:
         self._conn.commit()
 
     def get_profile(self) -> dict[str, Any]:
-        row = self._conn.execute(
-            "SELECT * FROM adaptive_profile WHERE id=1"
-        ).fetchone()
+        row = self._conn.execute("SELECT * FROM adaptive_profile WHERE id=1").fetchone()
         return {
             "enabled": bool(row["enabled"]),
             "mode": row["mode"],
