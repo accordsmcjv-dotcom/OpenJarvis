@@ -47,6 +47,13 @@ def record_feedback(body: AdaptiveFeedbackRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.get("/suggestions")
+def get_suggestions():
+    from openjarvis.learning.adaptive_learning import get_adaptive_learning_store
+
+    return get_adaptive_learning_store().suggestions()
+
+
 @router.get("/feedback")
 def list_feedback(limit: int = Query(default=50, ge=1, le=200)):
     from openjarvis.learning.adaptive_learning import get_adaptive_learning_store
