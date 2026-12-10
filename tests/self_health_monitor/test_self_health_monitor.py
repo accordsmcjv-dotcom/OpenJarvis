@@ -141,3 +141,15 @@ def test_engine_probe_exception_is_captured_without_crashing(tmp_path, monkeypat
     assert report["status"] == "unhealthy"
     assert report["engine"] == {"status": "unhealthy", "detail": "RuntimeError"}
     assert report["critical"] == ["engine"]
+
+
+class UnprobeableEngine:
+    pass
+
+
+def test_engine_without_health_method_is_reported_as_unknown(tmp_path, monkeypatch):
+    fake_psutil(monkeypatch)
+    report = SelfHealthMonitor(str(tmp_path / "health.db")).collect(UnprobeableEngine())
+    assert report["status"] == "degraded"
+    assert report["engine"] == {"status": "unknown", "detail": ""}
+    assert report["warnings"] == ["engine"]
