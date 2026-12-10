@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Brain, BookOpen, History, Plus, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Brain, BookOpen, History, Library, Plus, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { deleteDigitalTwinFact, fetchDigitalTwin, fetchLearningRunLog, fetchTraceHistory, saveDigitalTwinFact, type DigitalTwinFact, type LearningRun, type TraceHistoryItem } from '../lib/api';
 import { deleteLongTermMemory, fetchLongTermMemories, saveLongTermMemory, type LongTermMemory } from '../lib/long-term-memory';
+import { PersonalKnowledgeBasePanel } from './PersonalKnowledgeBasePanel';
 
-type Tab = 'twin' | 'learning' | 'traces' | 'longterm';
+type Tab = 'twin' | 'learning' | 'traces' | 'longterm' | 'knowledge';
 const panel = { background: 'var(--color-surface)', border: '1px solid var(--color-border)' };
 const muted = { color: 'var(--color-text-secondary)' };
 const button = { background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' };
@@ -38,7 +39,7 @@ export function IntelligenceMemoryPage() {
       if (tab === 'twin') setFacts((await fetchDigitalTwin()).facts);
       else if (tab === 'learning') setRuns((await fetchLearningRunLog()).runs);
       else if (tab === 'longterm') setLongTermMemories(await fetchLongTermMemories());
-      else setTraces((await fetchTraceHistory({ limit: 100, query })).items);
+      else if (tab === 'traces') setTraces((await fetchTraceHistory({ limit: 100, query })).items);
     } catch (err) { setError(err instanceof Error ? err.message : 'माहिती मिळवता आली नाही.'); }
     finally { setLoading(false); }
   }, [tab, query]);
@@ -83,6 +84,7 @@ export function IntelligenceMemoryPage() {
     { id: 'learning' as const, label: 'Learning Log', Icon: BookOpen },
     { id: 'traces' as const, label: 'Trace History', Icon: History },
     { id: 'longterm' as const, label: 'Long-term Memory', Icon: Brain },
+    { id: 'knowledge' as const, label: 'Personal Knowledge Base', Icon: Library },
   ];
 
   return <div className="flex-1 min-h-0 overflow-y-auto px-4 py-6 md:px-8">
@@ -134,6 +136,8 @@ export function IntelligenceMemoryPage() {
         {runs.length === 0 && <p className="rounded-xl p-5 text-sm text-center" style={{ ...panel, ...muted }}>अजून Learning Cycle नोंदलेली नाही.</p>}
         {runs.map(r => <article key={r.id} className="rounded-xl p-4 space-y-2" style={panel}><div className="flex flex-wrap justify-between gap-2"><strong className="text-sm" style={{ color: 'var(--color-text)' }}>{r.summary || 'Learning cycle'}</strong><span className="text-xs rounded-full px-2 py-1" style={{ background: 'var(--color-bg-secondary)', ...muted }}>{r.status}</span></div><p className="text-xs" style={muted}>{dateLabel(r.created_at)}</p><pre className="text-xs whitespace-pre-wrap break-words overflow-x-auto" style={muted}>{JSON.stringify(r.details, null, 2)}</pre></article>)}
       </section>}
+
+      {tab === 'knowledge' && <PersonalKnowledgeBasePanel />}
 
       {tab === 'traces' && <section className="space-y-3">
         <form onSubmit={e => { e.preventDefault(); void refresh(); }} className="flex gap-2"><div className="flex-1 relative"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={muted}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="संवाद किंवा निकाल शोधा..." className="w-full rounded-lg pl-9 pr-3 py-2 text-sm" style={panel}/></div><button type="submit" className="rounded-lg px-4 py-2 text-sm" style={button}>शोधा</button></form>
