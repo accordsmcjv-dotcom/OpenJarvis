@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Brain, BookOpen, History, Plus, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { deleteDigitalTwinFact, fetchDigitalTwin, fetchLearningRunLog, fetchTraceHistory, saveDigitalTwinFact, type DigitalTwinFact, type LearningRun, type TraceHistoryItem } from '../lib/api';
 import { deleteLongTermMemory, fetchLongTermMemories, saveLongTermMemory, type LongTermMemory } from '../lib/long-term-memory';
+import { LifeContextPanel } from './LifeContextPanel';
 
-type Tab = 'twin' | 'learning' | 'traces' | 'longterm';
+type Tab = 'twin' | 'learning' | 'traces' | 'longterm' | 'lifecontext';
 const panel = { background: 'var(--color-surface)', border: '1px solid var(--color-border)' };
 const muted = { color: 'var(--color-text-secondary)' };
 const button = { background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' };
@@ -83,6 +84,7 @@ export function IntelligenceMemoryPage() {
     { id: 'learning' as const, label: 'Learning Log', Icon: BookOpen },
     { id: 'traces' as const, label: 'Trace History', Icon: History },
     { id: 'longterm' as const, label: 'Long-term Memory', Icon: Brain },
+    { id: 'lifecontext' as const, label: 'Life Context', Icon: BookOpen },
   ];
 
   return <div className="flex-1 min-h-0 overflow-y-auto px-4 py-6 md:px-8">
@@ -108,6 +110,8 @@ export function IntelligenceMemoryPage() {
         {facts.length === 0 && <p className="rounded-xl p-5 text-sm text-center" style={{ ...panel, ...muted }}>अजून माहिती जतन केलेली नाही.</p>}
         {facts.map(f => <article key={f.id} className="rounded-xl p-4 flex gap-3" style={panel}><div className="flex-1 min-w-0"><div className="flex flex-wrap gap-2"><strong style={{ color: 'var(--color-text)' }}>{f.title}</strong><span className="text-xs rounded-full px-2 py-0.5" style={{ background: 'var(--color-bg-secondary)', ...muted }}>{f.category}</span></div><p className="text-sm mt-2 whitespace-pre-wrap break-words" style={muted}>{f.content}</p><p className="text-xs mt-2" style={muted}>अद्ययावत: {dateLabel(f.updated_at)}</p></div><button aria-label="माहिती हटवा" title="माहिती हटवा" onClick={() => void remove(f.id)} className="p-2 rounded-lg" style={button}><Trash2 size={15}/></button></article>)}
       </section>}
+
+      {tab === 'lifecontext' && <LifeContextPanel />}
 
       {tab === 'longterm' && <section className="space-y-4">
         <div className="rounded-xl p-4 space-y-3" style={panel}>
