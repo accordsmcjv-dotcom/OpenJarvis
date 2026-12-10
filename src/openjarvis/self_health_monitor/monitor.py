@@ -63,7 +63,7 @@ class SelfHealthMonitor:
             if callable(health):
                 try:
                     engine_status = "healthy" if bool(health()) else "unhealthy"
-                except Exception as exc:  # engine probe failures are recorded, not hidden
+                except Exception as exc:\n                    # Record engine probe failures without hiding them.
                     engine_status = "unhealthy"
                     engine_detail = type(exc).__name__
             else:
