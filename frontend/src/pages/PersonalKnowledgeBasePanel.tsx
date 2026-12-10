@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { BookOpen, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { BookOpen, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import {
   deletePersonalKnowledgeItem,
   fetchPersonalKnowledgeItems,
@@ -141,9 +141,12 @@ export function PersonalKnowledgeBasePanel() {
         {query && <button type="button" onClick={() => { setQuery(''); void refresh(''); }} className="rounded-lg px-3 py-2 text-sm" style={button}>सर्व</button>}
       </form>
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">जतन केलेल्या नोंदी ({items.length})</h3>
-        {loading && <span className="text-xs" style={muted}>लोड होत आहे...</span>}
+        <div className="flex items-center gap-2">
+          {loading && <span className="text-xs" style={muted}>लोड होत आहे...</span>}
+          <button type="button" aria-label="Refresh Personal Knowledge Base" onClick={() => void refresh(query)} disabled={loading} className="rounded-lg p-2 disabled:opacity-50" style={button}><RefreshCw size={15} className={loading ? "animate-spin" : ""} /></button>
+        </div>
       </div>
       {items.length === 0 && !loading && <p className="rounded-xl p-5 text-center text-sm" style={{ ...panel, ...muted }}>
         {query ? 'या शोधासाठी नोंदी सापडल्या नाहीत.' : 'अजून कोणतीही नोंद जतन केलेली नाही.'}
