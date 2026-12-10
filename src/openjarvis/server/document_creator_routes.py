@@ -109,9 +109,15 @@ def export_document(document_id: str, request: Request):
     if item is None:
         raise HTTPException(status_code=404, detail="Document not found")
     extension = "md" if item["format"] == "markdown" else "txt"
-    media_type = "text/markdown; charset=utf-8" if extension == "md" else "text/plain; charset=utf-8"
+    media_type = (
+        "text/markdown; charset=utf-8"
+        if extension == "md"
+        else "text/plain; charset=utf-8"
+    )
     return {
-        "filename": f"{re.sub(r'[^A-Za-z0-9._-]+', '_', item['title']).strip('._')[:80] or 'document'}.{extension}",
+        "filename": (
+            f"{re.sub(r'[^A-Za-z0-9._-]+', '_', item['title']).strip('._')[:80] or 'document'}.{extension}"
+        ),
         "media_type": media_type,
         "content": item["content"],
     }
