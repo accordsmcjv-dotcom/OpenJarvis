@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, maintenance/rust-yanked-serde-lockfiles]
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}
