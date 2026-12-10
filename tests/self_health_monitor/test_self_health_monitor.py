@@ -22,12 +22,20 @@ def fake_psutil(monkeypatch, *, cpu=10.0, memory_percent=25.0, disk_percent=40.0
 
     monkeypatch.setattr(module.psutil, "Process", FakeProcess)
     monkeypatch.setattr(module.psutil, "cpu_percent", lambda interval=None: cpu)
-    monkeypatch.setattr(module.psutil, "virtual_memory", lambda: SimpleNamespace(
-        total=8000, available=6000, percent=memory_percent
-    ))
-    monkeypatch.setattr(module.psutil, "disk_usage", lambda path: SimpleNamespace(
-        total=10000, free=10000 - int(10000 * disk_percent / 100), percent=disk_percent
-    ))
+    monkeypatch.setattr(
+        module.psutil,
+        "virtual_memory",
+        lambda: SimpleNamespace(total=8000, available=6000, percent=memory_percent),
+    )
+    monkeypatch.setattr(
+        module.psutil,
+        "disk_usage",
+        lambda path: SimpleNamespace(
+            total=10000,
+            free=10000 - int(10000 * disk_percent / 100),
+            percent=disk_percent,
+        ),
+    )
     monkeypatch.setattr(module.psutil, "cpu_count", lambda logical=True: 4)
     monkeypatch.setattr(module.time, "time", lambda: 200.0)
 
