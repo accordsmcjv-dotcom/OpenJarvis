@@ -86,3 +86,38 @@ def test_api_validates_required_fields(tmp_path):
         json={"category": "work", "title": "", "content": "A context"},
     )
     assert response.status_code == 422
+
+
+def test_api_clear_and_missing_entry_are_scoped(tmp_path):
+    app = FastAPI()
+    app.include_router(router)
+    app.state.life_context_engine_store = LifeContextStore(tmp_path / "api.sqlite3")
+    client = TestClient(app)
+
+    saved = client.post(
+        "/v1/life-context/entries",
+        json={"category": "work", "title": "Deadline", "content": "Submit report"},
+    )
+    assert saved.status_code == 200
+    entry_id = saved.json()["entry"]["id"]
+
+    missing = client.delete("/v1/life-context/entries/not-a-real-id")
+    assert missing.status_code == 404
+
+    cleared = client.delete("/v1/life-context/entries")
+    assert cleared.status_code == 200
+    assert cleared.json()["deleted"] == 1
+    assert client.get("/v1/life-context/entries").json()["count"] == 0
+    assert client.delete(f"/v1/life-context/entries/{entry_id}").status_code == 404
+
+
+def test_store_reopens_same_database_and_keeps_category_isolation(tmp_path):
+    path = tmp_path / "life-context.sqlite3"
+    first = LifeContextStore(path)
+    first.add("work", "Project", "Prepare release")
+    first.add("health", "Reminder", "Book appointment")
+
+    reopened = LifeContextStore(path)
+    assert len(reopened.list_entries(category="work")) == 1
+    assert len(reopened.list_entries(category="health")) == 1
+    assert reopened.list_entries(category="finance") == []
