@@ -28,7 +28,9 @@ class SelfHealthMonitor:
         if not db_path:
             db_path = str(get_config_dir() / "self_health_monitor.sqlite3")
         Path(db_path).expanduser().parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(str(Path(db_path).expanduser()), check_same_thread=False)
+        self._conn = sqlite3.connect(
+            str(Path(db_path).expanduser()), check_same_thread=False
+        )
         self._conn.row_factory = sqlite3.Row
         self._lock = threading.RLock()
         with self._conn:
@@ -132,7 +134,8 @@ class SelfHealthMonitor:
     def latest(self) -> dict[str, Any] | None:
         with self._lock:
             row = self._conn.execute(
-                "SELECT payload FROM health_checks ORDER BY checked_at DESC, rowid DESC LIMIT 1"
+                "SELECT payload FROM health_checks "
+                "ORDER BY checked_at DESC, rowid DESC LIMIT 1"
             ).fetchone()
         return json.loads(row["payload"]) if row else None
 
@@ -144,11 +147,16 @@ class SelfHealthMonitor:
         return json.loads(row["payload"]) if row else None
 
     def list_checks(self, limit: int = 50) -> list[dict[str, Any]]:
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 200
+        ):
             raise ValueError("limit must be between 1 and 200")
         with self._lock:
             rows = self._conn.execute(
-                "SELECT payload FROM health_checks ORDER BY checked_at DESC, rowid DESC LIMIT ?",
+                "SELECT payload FROM health_checks "
+                "ORDER BY checked_at DESC, rowid DESC LIMIT ?",
                 (limit,),
             ).fetchall()
         return [json.loads(row["payload"]) for row in rows]
