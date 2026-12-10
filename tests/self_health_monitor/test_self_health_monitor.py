@@ -127,3 +127,17 @@ def test_api_rejects_missing_check_and_invalid_limit(tmp_path):
     assert client.get("/v1/self-health/current").status_code == 404
     assert client.get("/v1/self-health/checks?limit=0").status_code == 422
     assert client.get("/v1/self-health/checks/not-found").status_code == 404
+
+
+class RaisingEngine:
+    def health(self):
+        raise RuntimeError("probe failed")
+
+
+def test_engine_probe_exception_is_captured_without_crashing(tmp_path, monkeypatch):
+    fake_psutil(monkeypatch)
+    monitor = SelfHealthMonitor(str(tmp_path / "health.db"))
+    report = monitor.collect(RaisingEngine())
+    assert report["status"] == "unhealthy"
+    assert report["engine"] == {"status": "unhealthy", "detail": "RuntimeError"}
+    assert report["critical"] == ["engine"]
