@@ -51,7 +51,9 @@ def render_document(title: str, template: str, body: str, output_format: str) ->
         raise ValueError("Title is required")
     body = body.strip()
     if not TEMPLATES[template]:
-        return f"# {title}\n\n{body}\n" if output_format == "markdown" else f"{title}\n\n{body}\n"
+        if output_format == "markdown":
+            return f"# {title}\n\n{body}\n"
+        return f"{title}\n\n{body}\n"
 
     sections = TEMPLATES[template]
     if output_format == "markdown":
@@ -189,7 +191,8 @@ class DocumentStore:
         term = f"%{query.strip()}%"
         with self._lock:
             rows = self._conn.execute(
-                "SELECT * FROM documents WHERE (? = '%%' OR title LIKE ? OR content LIKE ?) "
+                "SELECT * FROM documents "
+                "WHERE (? = '%%' OR title LIKE ? OR content LIKE ?) "
                 "ORDER BY updated_at DESC, rowid DESC LIMIT ?",
                 (term, term, term, limit),
             ).fetchall()
