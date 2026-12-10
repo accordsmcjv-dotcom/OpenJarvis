@@ -104,6 +104,7 @@ def test_history_limit_validation(tmp_path):
 def test_api_check_history_current_and_clear(tmp_path, monkeypatch):
     fake_psutil(monkeypatch)
     app = FastAPI()
+    app.include_router(router)
     app.state.self_health_monitor = SelfHealthMonitor(str(tmp_path / "api.db"))
     app.state.engine = HealthyEngine()
     client = TestClient(app)
