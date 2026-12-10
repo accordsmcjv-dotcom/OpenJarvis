@@ -25,7 +25,7 @@ export function LifeContextPanel() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const refresh = useCallback(async (search = query) => {
+  const refresh = useCallback(async (search = '') => {
     setLoading(true);
     setError('');
     try {
@@ -35,9 +35,9 @@ export function LifeContextPanel() {
     } finally {
       setLoading(false);
     }
-  }, [query]);
+  }, []);
 
-  useEffect(() => { void refresh(''); }, []);
+  useEffect(() => { void refresh(''); }, [refresh]);
 
   const save = async () => {
     if (!category.trim() || !title.trim() || !content.trim()) {
