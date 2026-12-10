@@ -14,15 +14,26 @@ from openjarvis.core.paths import get_config_dir
 TEMPLATES: dict[str, tuple[str, ...]] = {
     "blank": (),
     "letter": (
-        "प्रति", "विषय", "महोदय / महोदया", "मुख्य मजकूर", "आपला / आपली विश्वासू"
+        "प्रति",
+        "विषय",
+        "महोदय / महोदया",
+        "मुख्य मजकूर",
+        "आपला / आपली विश्वासू",
     ),
     "report": ("सारांश", "पार्श्वभूमी", "मुख्य निरीक्षणे", "निष्कर्ष", "पुढील कृती"),
     "proposal": (
-        "उद्दिष्ट", "समस्या / संधी", "प्रस्तावित उपाय", "अंमलबजावणी", "अपेक्षित परिणाम"
+        "उद्दिष्ट",
+        "समस्या / संधी",
+        "प्रस्तावित उपाय",
+        "अंमलबजावणी",
+        "अपेक्षित परिणाम",
     ),
     "meeting_notes": (
-        "बैठकीचा उद्देश", "उपस्थित सदस्य", "चर्चेचे मुद्दे", "निर्णय",
-        "जबाबदाऱ्या व पुढील कृती"
+        "बैठकीचा उद्देश",
+        "उपस्थित सदस्य",
+        "चर्चेचे मुद्दे",
+        "निर्णय",
+        "जबाबदाऱ्या व पुढील कृती",
     ),
     "project_plan": ("ध्येय", "कामाचा आवाका", "टप्पे", "कालमर्यादा", "जोखीम", "यशाचे निकष"),
 }
@@ -136,16 +147,25 @@ class DocumentStore:
                 tuple(
                     item[key]
                     for key in (
-                        "id", "title", "template", "format", "content",
-                        "created_at", "updated_at"
+                        "id",
+                        "title",
+                        "template",
+                        "format",
+                        "content",
+                        "created_at",
+                        "updated_at",
                     )
                 ),
             )
         return item
 
     def update(
-        self, document_id: str, title: str, template: str,
-        output_format: str, content: str
+        self,
+        document_id: str,
+        title: str,
+        template: str,
+        output_format: str,
+        content: str,
     ) -> dict[str, Any] | None:
         self._validate(title, template, output_format, content)
         with self._lock:
@@ -168,8 +188,12 @@ class DocumentStore:
                 "UPDATE documents SET title=?, template=?, format=?, "
                 "content=?, updated_at=? WHERE id=?",
                 (
-                    item["title"], template, output_format, item["content"],
-                    item["updated_at"], document_id
+                    item["title"],
+                    template,
+                    output_format,
+                    item["content"],
+                    item["updated_at"],
+                    document_id,
                 ),
             )
         return item
