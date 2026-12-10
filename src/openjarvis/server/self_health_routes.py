@@ -27,7 +27,10 @@ def _monitor(request: Request) -> SelfHealthMonitor:
 @router.post("/check")
 def run_health_check(request: Request):
     """Collect and save one explicit host/process health snapshot."""
-    return {"item": _monitor(request).run_check(engine=getattr(request.app.state, "engine", None))}
+    item = _monitor(request).run_check(
+        engine=getattr(request.app.state, "engine", None)
+    )
+    return {"item": item}
 
 
 @router.get("/current")
