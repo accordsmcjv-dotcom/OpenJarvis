@@ -26,7 +26,9 @@ def test_store_crud_search_and_isolation(tmp_path):
     assert first.get(item["id"]) == item
     assert first.list(query="quarterly")[0]["id"] == item["id"]
     assert second.list() == []
-    updated = first.update(item["id"], "Updated report", "report", "text", "New figures")
+    updated = first.update(
+        item["id"], "Updated report", "report", "text", "New figures"
+    )
     assert updated is not None
     assert updated["format"] == "text"
     assert first.delete(item["id"]) is True
@@ -67,7 +69,12 @@ def test_document_creator_api_end_to_end(tmp_path):
 
     created = client.post(
         "/v1/document-creator/documents",
-        json={"title": "Site proposal", "template": "proposal", "format": "markdown", "content": "Build a safe site"},
+        json={
+            "title": "Site proposal",
+            "template": "proposal",
+            "format": "markdown",
+            "content": "Build a safe site",
+        },
     )
     assert created.status_code == 201
     item = created.json()["item"]
@@ -79,7 +86,12 @@ def test_document_creator_api_end_to_end(tmp_path):
     assert exported.json()["filename"] == "Site proposal.md"
     assert client.put(
         f"/v1/document-creator/documents/{doc_id}",
-        json={"title": "Revised", "template": "blank", "format": "text", "content": "Changed"},
+        json={
+            "title": "Revised",
+            "template": "blank",
+            "format": "text",
+            "content": "Changed",
+        },
     ).status_code == 200
     assert client.delete(f"/v1/document-creator/documents/{doc_id}").status_code == 200
     assert client.get(f"/v1/document-creator/documents/{doc_id}").status_code == 404
@@ -90,7 +102,10 @@ def test_api_validation_and_missing_document(tmp_path):
     app.include_router(router)
     app.state.document_creator_store = DocumentStore(str(tmp_path / "api.sqlite3"))
     client = TestClient(app)
-    assert client.post("/v1/document-creator/documents", json={"title": ""}).status_code == 422
+    assert (
+        client.post("/v1/document-creator/documents", json={"title": ""}).status_code
+        == 422
+    )
     assert client.get("/v1/document-creator/documents?limit=0").status_code == 422
     assert client.get("/v1/document-creator/documents/missing").status_code == 404
     assert client.delete("/v1/document-creator/documents/missing").status_code == 404
