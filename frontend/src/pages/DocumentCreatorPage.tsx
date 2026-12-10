@@ -10,13 +10,20 @@ import {
   type DocumentTemplate,
 } from '../lib/document-creator';
 
-const emptyDraft = { title: '', template: 'blank', format: 'markdown' as const, content: '' };
+type Draft = {
+  title: string;
+  template: string;
+  format: 'markdown' | 'text';
+  content: string;
+};
+
+const emptyDraft: Draft = { title: '', template: 'blank', format: 'markdown', content: '' };
 
 export function DocumentCreatorPage() {
   const [templates, setTemplates] = useState<DocumentTemplate[]>([]);
   const [documents, setDocuments] = useState<CreatorDocument[]>([]);
   const [selectedId, setSelectedId] = useState('');
-  const [draft, setDraft] = useState(emptyDraft);
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
