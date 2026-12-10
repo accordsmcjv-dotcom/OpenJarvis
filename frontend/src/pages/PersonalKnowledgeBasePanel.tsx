@@ -39,7 +39,7 @@ export function PersonalKnowledgeBasePanel() {
     }
   }, [query]);
 
-  useEffect(() => { void refresh(''); }, []);
+  useEffect(() => { void refresh(''); }, [refresh]);
 
   const resetForm = () => {
     setTitle('');
