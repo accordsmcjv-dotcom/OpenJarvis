@@ -83,7 +83,7 @@ def test_document_creator_api_end_to_end(tmp_path):
     assert client.get("/v1/document-creator/documents?q=proposal").json()["count"] == 1
     assert client.get(f"/v1/document-creator/documents/{doc_id}").status_code == 200
     exported = client.get(f"/v1/document-creator/documents/{doc_id}/export")
-    assert exported.json()["filename"] == "Site proposal.md"
+    assert exported.json()["filename"] == "Site_proposal.md"
     assert (
         client.put(
             f"/v1/document-creator/documents/{doc_id}",
