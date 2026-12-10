@@ -38,9 +38,7 @@ def current_health(request: Request):
     """Return the most recently saved health snapshot without probing again."""
     item = _monitor(request).latest()
     if item is None:
-        raise HTTPException(
-            status_code=404, detail="No health check has been recorded"
-        )
+        raise HTTPException(status_code=404, detail="No health check has been recorded")
     return {"item": item}
 
 
