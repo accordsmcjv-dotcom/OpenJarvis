@@ -114,10 +114,10 @@ def export_document(document_id: str, request: Request):
         if extension == "md"
         else "text/plain; charset=utf-8"
     )
+    safe_title = re.sub(r"[^A-Za-z0-9._-]+", "_", item["title"]).strip("._")
+    filename = f"{safe_title[:80] or 'document'}.{extension}"
     return {
-        "filename": (
-            f"{re.sub(r'[^A-Za-z0-9._-]+', '_', item['title']).strip('._')[:80] or 'document'}.{extension}"
-        ),
+        "filename": filename,
         "media_type": media_type,
         "content": item["content"],
     }
