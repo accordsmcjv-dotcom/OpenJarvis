@@ -24,7 +24,7 @@ export function PersonalKnowledgeBasePanel() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const refresh = useCallback(async (search = query) => {
+  const refresh = useCallback(async (search = '') => {
     setLoading(true);
     setError('');
     try {
