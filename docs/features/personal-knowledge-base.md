@@ -4,6 +4,8 @@ Personal Knowledge Base is an independently maintained, user-curated feature. It
 
 ## Boundaries
 
+- Dedicated UI panel: `frontend/src/pages/PersonalKnowledgeBasePanel.tsx`, mounted in Memory & Learning.
+- Dedicated frontend API client: `frontend/src/lib/personal-knowledge-base.ts`.
 - Dedicated implementation: `openjarvis.tools.personal_knowledge_base`
 - Dedicated SQLite database: `personal_knowledge_base.db`
 - Dedicated API router: `openjarvis.server.personal_knowledge_base_routes`
