@@ -121,6 +121,7 @@ def test_api_check_history_current_and_clear(tmp_path, monkeypatch):
 
 def test_api_rejects_missing_check_and_invalid_limit(tmp_path):
     app = FastAPI()
+    app.include_router(router)
     app.state.self_health_monitor = SelfHealthMonitor(str(tmp_path / "api.db"))
     client = TestClient(app)
     assert client.get("/v1/self-health/current").status_code == 404
