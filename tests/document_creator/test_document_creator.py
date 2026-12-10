@@ -8,7 +8,6 @@ from openjarvis.server.document_creator_routes import router
 
 
 def test_templates_render_markdown_and_text():
-    markdown = DocumentStore.__new__(DocumentStore)
     from openjarvis.document_creator.store import render_document
 
     result = render_document("Project", "project_plan", "Ship feature", "markdown")
