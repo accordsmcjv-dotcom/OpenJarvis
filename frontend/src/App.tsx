@@ -202,6 +202,7 @@ export default function App() {
           <Route path="data-sources" element={<DataSourcesPage />} />
           <Route path="agents" element={<AgentsPage />} />
           <Route path="logs" element={<LogsPage />} />
+          <Route path="documents" element={<DocumentCreatorPage />} />
           <Route path="memory" element={<IntelligenceMemoryPage />} />
         </Route>
       </Routes>
