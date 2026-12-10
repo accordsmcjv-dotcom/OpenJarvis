@@ -6,6 +6,7 @@ import json
 import platform
 import sqlite3
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -51,7 +52,7 @@ class SelfHealthMonitor:
         memory = psutil.virtual_memory()
         disk = psutil.disk_usage(str(Path.home()))
         process_memory = process.memory_info().rss
-        process_uptime = max(0.0, psutil.time.time() - process.create_time())
+        process_uptime = max(0.0, time.time() - process.create_time())
 
         engine_status = "not_configured"
         engine_detail = ""
