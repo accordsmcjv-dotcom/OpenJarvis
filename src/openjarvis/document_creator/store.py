@@ -138,7 +138,7 @@ class DocumentStore:
             "title": title.strip(),
             "template": template,
             "format": output_format,
-            "content": render_document(title, template, content, output_format),
+            "content": content.strip(),
             "created_at": row["created_at"],
             "updated_at": _now(),
         }
