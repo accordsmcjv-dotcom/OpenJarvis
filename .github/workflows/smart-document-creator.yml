@@ -1,0 +1,52 @@
+name: Smart Document Creator
+
+on:
+  pull_request:
+    paths:
+      - "src/openjarvis/document_creator/**"
+      - "src/openjarvis/server/document_creator_routes.py"
+      - "src/openjarvis/server/api_routes.py"
+      - "tests/document_creator/**"
+      - "frontend/src/lib/document-creator.ts"
+      - "frontend/src/pages/DocumentCreatorPage.tsx"
+      - "frontend/src/App.tsx"
+      - "frontend/src/components/Sidebar/Sidebar.tsx"
+      - "docs/features/smart-document-creator.md"
+      - ".github/workflows/smart-document-creator.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smart-document-creator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --extra dev --extra server
+      - name: Ruff check
+        run: uv run ruff check src/openjarvis/document_creator src/openjarvis/server/document_creator_routes.py src/openjarvis/server/api_routes.py tests/document_creator
+      - name: Ruff format
+        run: uv run ruff format --check src/openjarvis/document_creator src/openjarvis/server/document_creator_routes.py src/openjarvis/server/api_routes.py tests/document_creator
+      - name: Document Creator tests
+        run: uv run pytest tests/document_creator -q
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Frontend typecheck and build
+        working-directory: frontend
+        run: npm run build
