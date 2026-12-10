@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -59,7 +60,12 @@ def list_documents(
 @router.post("/documents", status_code=201)
 def create_document(body: DocumentWriteRequest, request: Request):
     try:
-        item = _store(request).create(**body.model_dump())
+        item = _store(request).create(
+            title=body.title,
+            template=body.template,
+            output_format=body.format,
+            content=body.content,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"item": item}
@@ -76,7 +82,13 @@ def get_document(document_id: str, request: Request):
 @router.put("/documents/{document_id}")
 def update_document(document_id: str, body: DocumentWriteRequest, request: Request):
     try:
-        item = _store(request).update(document_id, **body.model_dump())
+        item = _store(request).update(
+            document_id,
+            title=body.title,
+            template=body.template,
+            output_format=body.format,
+            content=body.content,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if item is None:
@@ -99,7 +111,7 @@ def export_document(document_id: str, request: Request):
     extension = "md" if item["format"] == "markdown" else "txt"
     media_type = "text/markdown; charset=utf-8" if extension == "md" else "text/plain; charset=utf-8"
     return {
-        "filename": f"{item['title'][:80]}.{extension}",
+        "filename": f"{re.sub(r'[^A-Za-z0-9._-]+', '_', item['title']).strip('._')[:80] or 'document'}.{extension}",
         "media_type": media_type,
         "content": item["content"],
     }
