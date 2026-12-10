@@ -84,15 +84,18 @@ def test_document_creator_api_end_to_end(tmp_path):
     assert client.get(f"/v1/document-creator/documents/{doc_id}").status_code == 200
     exported = client.get(f"/v1/document-creator/documents/{doc_id}/export")
     assert exported.json()["filename"] == "Site proposal.md"
-    assert client.put(
-        f"/v1/document-creator/documents/{doc_id}",
-        json={
-            "title": "Revised",
-            "template": "blank",
-            "format": "text",
-            "content": "Changed",
-        },
-    ).status_code == 200
+    assert (
+        client.put(
+            f"/v1/document-creator/documents/{doc_id}",
+            json={
+                "title": "Revised",
+                "template": "blank",
+                "format": "text",
+                "content": "Changed",
+            },
+        ).status_code
+        == 200
+    )
     assert client.delete(f"/v1/document-creator/documents/{doc_id}").status_code == 200
     assert client.get(f"/v1/document-creator/documents/{doc_id}").status_code == 404
 
