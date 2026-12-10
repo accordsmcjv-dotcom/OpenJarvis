@@ -29,7 +29,7 @@ def fake_psutil(monkeypatch, *, cpu=10.0, memory_percent=25.0, disk_percent=40.0
         total=10000, free=10000 - int(10000 * disk_percent / 100), percent=disk_percent
     ))
     monkeypatch.setattr(module.psutil, "cpu_count", lambda logical=True: 4)
-    monkeypatch.setattr(module.psutil.time, "time", lambda: 200.0)
+    monkeypatch.setattr(module.time, "time", lambda: 200.0)
 
 
 class HealthyEngine:
