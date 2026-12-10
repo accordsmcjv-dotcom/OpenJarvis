@@ -13,10 +13,17 @@ from openjarvis.core.paths import get_config_dir
 
 TEMPLATES: dict[str, tuple[str, ...]] = {
     "blank": (),
-    "letter": ("प्रति", "विषय", "महोदय / महोदया", "मुख्य मजकूर", "आपला / आपली विश्वासू"),
+    "letter": (
+        "प्रति", "विषय", "महोदय / महोदया", "मुख्य मजकूर", "आपला / आपली विश्वासू"
+    ),
     "report": ("सारांश", "पार्श्वभूमी", "मुख्य निरीक्षणे", "निष्कर्ष", "पुढील कृती"),
-    "proposal": ("उद्दिष्ट", "समस्या / संधी", "प्रस्तावित उपाय", "अंमलबजावणी", "अपेक्षित परिणाम"),
-    "meeting_notes": ("बैठकीचा उद्देश", "उपस्थित सदस्य", "चर्चेचे मुद्दे", "निर्णय", "जबाबदाऱ्या व पुढील कृती"),
+    "proposal": (
+        "उद्दिष्ट", "समस्या / संधी", "प्रस्तावित उपाय", "अंमलबजावणी", "अपेक्षित परिणाम"
+    ),
+    "meeting_notes": (
+        "बैठकीचा उद्देश", "उपस्थित सदस्य", "चर्चेचे मुद्दे", "निर्णय",
+        "जबाबदाऱ्या व पुढील कृती"
+    ),
     "project_plan": ("ध्येय", "कामाचा आवाका", "टप्पे", "कालमर्यादा", "जोखीम", "यशाचे निकष"),
 }
 TEMPLATE_LABELS = {
@@ -34,7 +41,7 @@ def _now() -> str:
 
 
 def render_document(title: str, template: str, body: str, output_format: str) -> str:
-    """Render a predictable editable scaffold; no model-generated claims are implied."""
+    """Render an editable scaffold without implying model-generated claims."""
     if template not in TEMPLATES:
         raise ValueError("Unsupported document template")
     if output_format not in {"markdown", "text"}:
@@ -107,7 +114,9 @@ class DocumentStore:
         if not isinstance(content, str) or len(content) > 200_000:
             raise ValueError("Content must be text up to 200000 characters")
 
-    def create(self, title: str, template: str, output_format: str, content: str) -> dict[str, Any]:
+    def create(
+        self, title: str, template: str, output_format: str, content: str
+    ) -> dict[str, Any]:
         self._validate(title, template, output_format, content)
         now = _now()
         item = {
@@ -122,14 +131,25 @@ class DocumentStore:
         with self._lock, self._conn:
             self._conn.execute(
                 "INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?, ?)",
-                tuple(item[key] for key in ("id", "title", "template", "format", "content", "created_at", "updated_at")),
+                tuple(
+                    item[key]
+                    for key in (
+                        "id", "title", "template", "format", "content",
+                        "created_at", "updated_at"
+                    )
+                ),
             )
         return item
 
-    def update(self, document_id: str, title: str, template: str, output_format: str, content: str) -> dict[str, Any] | None:
+    def update(
+        self, document_id: str, title: str, template: str,
+        output_format: str, content: str
+    ) -> dict[str, Any] | None:
         self._validate(title, template, output_format, content)
         with self._lock:
-            row = self._conn.execute("SELECT created_at FROM documents WHERE id = ?", (document_id,)).fetchone()
+            row = self._conn.execute(
+                "SELECT created_at FROM documents WHERE id = ?", (document_id,)
+            ).fetchone()
         if row is None:
             return None
         item = {
@@ -143,18 +163,28 @@ class DocumentStore:
         }
         with self._lock, self._conn:
             self._conn.execute(
-                "UPDATE documents SET title=?, template=?, format=?, content=?, updated_at=? WHERE id=?",
-                (item["title"], template, output_format, item["content"], item["updated_at"], document_id),
+                "UPDATE documents SET title=?, template=?, format=?, "
+                "content=?, updated_at=? WHERE id=?",
+                (
+                    item["title"], template, output_format, item["content"],
+                    item["updated_at"], document_id
+                ),
             )
         return item
 
     def get(self, document_id: str) -> dict[str, Any] | None:
         with self._lock:
-            row = self._conn.execute("SELECT * FROM documents WHERE id=?", (document_id,)).fetchone()
+            row = self._conn.execute(
+                "SELECT * FROM documents WHERE id=?", (document_id,)
+            ).fetchone()
         return dict(row) if row else None
 
     def list(self, query: str = "", limit: int = 100) -> list[dict[str, Any]]:
-        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 200:
+        if (
+            not isinstance(limit, int)
+            or isinstance(limit, bool)
+            or not 1 <= limit <= 200
+        ):
             raise ValueError("Limit must be between 1 and 200")
         term = f"%{query.strip()}%"
         with self._lock:
@@ -167,7 +197,9 @@ class DocumentStore:
 
     def delete(self, document_id: str) -> bool:
         with self._lock, self._conn:
-            cursor = self._conn.execute("DELETE FROM documents WHERE id=?", (document_id,))
+            cursor = self._conn.execute(
+                "DELETE FROM documents WHERE id=?", (document_id,)
+            )
             return cursor.rowcount > 0
 
     def close(self) -> None:
