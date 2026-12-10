@@ -91,7 +91,7 @@ export function IntelligenceMemoryPage() {
     <div className="max-w-5xl mx-auto space-y-5">
       <header className="flex flex-wrap justify-between gap-3">
         <div><h1 className="text-xl font-semibold" style={{ color: 'var(--color-text)' }}>Memory & Learning</h1><p className="text-sm mt-1" style={muted}>वैयक्तिक माहिती, शिकण्याच्या नोंदी आणि संवादांचा इतिहास</p></div>
-        <button onClick={() => void refresh()} disabled={loading} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm disabled:opacity-50" style={button}><RefreshCw size={14} className={loading ? 'animate-spin' : ''}/> Refresh</button>
+        <button onClick={() => void refresh()} disabled={loading || tab === "knowledge"} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm disabled:opacity-50" style={button}><RefreshCw size={14} className={loading ? 'animate-spin' : ''}/> Refresh</button>
       </header>
       <div className="flex flex-wrap gap-2">{tabs.map(({id,label,Icon}) => <button key={id} onClick={() => setTab(id)} className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm" style={tab === id ? { background: 'var(--color-accent-subtle)', color: 'var(--color-text)', border: '1px solid var(--color-accent)' } : button}><Icon size={15}/>{label}</button>)}</div>
       {error && <div role="alert" className="rounded-lg px-3 py-2 text-sm" style={{ background: 'color-mix(in srgb, var(--color-error) 10%, transparent)', color: 'var(--color-error)' }}>{error}</div>}
