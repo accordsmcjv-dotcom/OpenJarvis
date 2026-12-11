@@ -4989,6 +4989,7 @@ requires-dist = [
     { name = "line-bot-sdk", marker = "extra == 'channel-line'", specifier = ">=3.0" },
     { name = "litellm", marker = "extra == 'inference-litellm'", specifier = "==1.109.1" },
     { name = "lxml", specifier = ">=6.1.0" },
+    { name = "meteorjson", extras = ["orjson"], specifier = ">=3.13,<4" },
     { name = "mastodon-py", marker = "extra == 'channel-mastodon'", specifier = ">=1.8" },
     { name = "maturin", marker = "extra == 'dev'", specifier = ">=1.12.6" },
     { name = "mkdocs", marker = "extra == 'docs'", specifier = ">=1.6" },
