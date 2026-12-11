@@ -8,6 +8,10 @@ type Tab = 'twin' | 'learning' | 'traces' | 'longterm';
 const panel = { background: 'var(--color-surface)', border: '1px solid var(--color-border)' };
 const muted = { color: 'var(--color-text-secondary)' };
 const button = { background: 'var(--color-bg-secondary)', color: 'var(--color-text)', border: '1px solid var(--color-border)' };
+function hasSearchScore(item: LongTermMemory | LongTermMemorySearchResult): item is LongTermMemorySearchResult {
+  return 'score' in item && typeof item.score === 'number';
+}
+
 function dateLabel(value: string | number | null | undefined) {
   if (value == null) return 'वेळ उपलब्ध नाही';
   const date = typeof value === 'number' ? new Date(value * 1000) : new Date(value);
@@ -149,7 +153,7 @@ export function IntelligenceMemoryPage() {
         {(() => { const visibleMemories = memorySearchResults ?? longTermMemories; return <>
           <h2 className="font-medium" style={{ color: 'var(--color-text)' }}>{memorySearchResults === null ? 'जतन केलेली स्मरणे' : 'शोधाचे परिणाम'} ({visibleMemories.length})</h2>
           {visibleMemories.length === 0 && <p className="rounded-xl p-5 text-sm text-center" style={{ ...panel, ...muted }}>{memorySearchResults === null ? 'अजून दीर्घकालीन स्मरण जतन केलेले नाही.' : 'या शोधासाठी जुळणारे स्मरण सापडले नाही.'}</p>}
-          {visibleMemories.map(item => <article key={item.id} className="rounded-xl p-4 flex gap-3" style={panel}><div className="flex-1 min-w-0"><div className="flex flex-wrap gap-2"><strong style={{ color: 'var(--color-text)' }}>{item.title}</strong><span className="text-xs rounded-full px-2 py-0.5" style={{ background: 'var(--color-bg-secondary)', ...muted }}>{item.category}</span>{item.pinned && <span className="text-xs" style={muted}>Pinned</span>}{'score' in item && <span className="text-xs" style={muted}>जुळण्याचा गुण: {item.score}</span>}</div><p className="text-sm mt-2 whitespace-pre-wrap break-words" style={muted}>{item.content}</p><p className="text-xs mt-2" style={muted}>महत्त्व {item.importance}/5 · {item.tags.join(', ') || 'Tags नाहीत'} · {dateLabel(item.updated_at)}</p></div><div className="flex gap-1"><button aria-label="स्मरण बदला" title="स्मरण बदला" onClick={() => editLongTerm(item)} className="p-2 rounded-lg" style={button}><Pencil size={15}/></button><button aria-label="स्मरण हटवा" title="स्मरण हटवा" onClick={() => void removeLongTerm(item.id)} className="p-2 rounded-lg" style={button}><Trash2 size={15}/></button></div></article>)}
+          {visibleMemories.map(item => <article key={item.id} className="rounded-xl p-4 flex gap-3" style={panel}><div className="flex-1 min-w-0"><div className="flex flex-wrap gap-2"><strong style={{ color: 'var(--color-text)' }}>{item.title}</strong><span className="text-xs rounded-full px-2 py-0.5" style={{ background: 'var(--color-bg-secondary)', ...muted }}>{item.category}</span>{item.pinned && <span className="text-xs" style={muted}>Pinned</span>}{hasSearchScore(item) && <span className="text-xs" style={muted}>जुळण्याचा गुण: {item.score}</span>}</div><p className="text-sm mt-2 whitespace-pre-wrap break-words" style={muted}>{item.content}</p><p className="text-xs mt-2" style={muted}>महत्त्व {item.importance}/5 · {item.tags.join(', ') || 'Tags नाहीत'} · {dateLabel(item.updated_at)}</p></div><div className="flex gap-1"><button aria-label="स्मरण बदला" title="स्मरण बदला" onClick={() => editLongTerm(item)} className="p-2 rounded-lg" style={button}><Pencil size={15}/></button><button aria-label="स्मरण हटवा" title="स्मरण हटवा" onClick={() => void removeLongTerm(item.id)} className="p-2 rounded-lg" style={button}><Trash2 size={15}/></button></div></article>)}
         </>; })()}
       </section>}
 
