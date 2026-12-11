@@ -14,6 +14,42 @@ permissions:
   contents: read
 
 jobs:
+  refresh-security-locks:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'feature/2-smart-follow-up-intelligence'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: true
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Refresh yanked serde dependency locks
+        run: |
+          cargo update --manifest-path rust/Cargo.toml -p serde --precise 1.0.230
+          cargo update --manifest-path frontend/src-tauri/Cargo.toml -p serde --precise 1.0.230
+
+      - name: Commit refreshed lockfiles
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- rust/Cargo.lock frontend/src-tauri/Cargo.lock; then
+            echo "Cargo lockfiles already use the refreshed serde release."
+            exit 0
+          fi
+          git add rust/Cargo.lock frontend/src-tauri/Cargo.lock
+          git commit -m "chore: refresh yanked serde lockfiles"
+          git push origin "HEAD:refs/heads/$BRANCH"
+
   security:
     uses: ./.github/workflows/security-sast.yml
 
