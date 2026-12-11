@@ -25,6 +25,7 @@ describe('summarizeDailyBriefing', () => {
     expect(result.taskPending).toBe(2);
     expect(result.overdueCount).toBe(1);
     expect(result.reminderTotal).toBe(4);
+    expect(result.taskDataIncomplete).toBe(false);
     expect(result.reminders.map((item) => item.id)).toEqual(['late', 'soon', 'later']);
   });
 
@@ -40,6 +41,7 @@ describe('summarizeDailyBriefing', () => {
       reminders: [],
       overdueCount: 0,
       reminderTotal: 0,
+      taskDataIncomplete: false,
     });
   });
 });
@@ -60,4 +62,9 @@ describe('buildMarathiBriefingText', () => {
     expect(text).toContain('2 बाकी');
     expect(text).toContain('बँकेत फोन करा');
   });
+});
+
+it('marks task totals as incomplete when an agent task request fails', () => {
+  const result = summarizeDailyBriefing([], [], now, true);
+  expect(result.taskDataIncomplete).toBe(true);
 });
