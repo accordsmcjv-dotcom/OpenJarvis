@@ -1628,12 +1628,9 @@ class SpeechConfig:
     language: str = ""  # Empty = auto-detect
     device: str = "auto"  # "auto", "cpu", "cuda"
     compute_type: str = "float16"  # "float16", "int8", "float32"
-    # Text-to-speech. ``voice_id`` is interpreted by ``tts_backend`` only --
-    # voice IDs are not portable between backends, so if voice output falls
-    # back to a different backend that backend's own default voice is used.
-    # Kokoro IDs: bm_george / bm_lewis (British male), bf_emma / bf_isabella
-    # (British female), af_* / am_* (American).
-    tts_backend: str = "elevenlabs"  # Prefer the selected Marathi male voice; discovery falls back if unavailable.
+    # Text-to-speech. Voice IDs are backend-specific; if ElevenLabs is
+    # unavailable, discovery falls back to Kokoro's male default voice.
+    tts_backend: str = "elevenlabs"
     voice_id: str = "sY45IbgHsqwL3lqU9fLk"  # Swapnil J (Marathi male)
     voice_speed: float = 1.0
 
