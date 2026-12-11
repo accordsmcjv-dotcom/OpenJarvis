@@ -38,6 +38,7 @@ describe('summarizeDailyBriefing', () => {
       taskPending: 0,
       reminders: [],
       overdueCount: 0,
+      reminderTotal: 0,
     });
   });
 });
