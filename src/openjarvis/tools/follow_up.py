@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -110,6 +110,17 @@ class FollowUpStore:
             """UPDATE follow_ups SET status='completed', completed_at=?
             WHERE id=? AND status='active'""",
             (datetime.now(timezone.utc).isoformat(), follow_up_id),
+        )
+        self._conn.commit()
+        return cursor.rowcount == 1
+
+    def snooze(self, follow_up_id: str, minutes: int) -> bool:
+        if minutes not in {5, 10, 15}:
+            raise ValueError("minutes must be 5, 10, or 15")
+        due_at = (datetime.now(timezone.utc) + timedelta(minutes=minutes)).isoformat()
+        cursor = self._conn.execute(
+            "UPDATE follow_ups SET due_at=? WHERE id=? AND status='active'",
+            (due_at, follow_up_id),
         )
         self._conn.commit()
         return cursor.rowcount == 1
