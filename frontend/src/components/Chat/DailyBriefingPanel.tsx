@@ -40,8 +40,8 @@ export function summarizeDailyBriefing(
 
 export function buildMarathiBriefingText(data: BriefingData): string {
   const parts = [
-    \`आज एकूण \${data.taskTotal} कामे आहेत. त्यापैकी \${data.taskCompleted} पूर्ण झाली आहेत आणि \${data.taskPending} बाकी आहेत.\`,
-    \`सक्रिय आठवणी \${data.reminderTotal} आहेत. मुदत संपलेल्या आठवणी \${data.overdueCount} आहेत.\`,
+    `आज एकूण ${data.taskTotal} कामे आहेत. त्यापैकी ${data.taskCompleted} पूर्ण झाली आहेत आणि ${data.taskPending} बाकी आहेत.`,
+    `सक्रिय आठवणी ${data.reminderTotal} आहेत. मुदत संपलेल्या आठवणी ${data.overdueCount} आहेत.`,
   ];
   if (data.reminders.length > 0) {
     parts.push('पुढील आठवणी: ' + data.reminders.map((item) => item.title).join(', ') + '.');
