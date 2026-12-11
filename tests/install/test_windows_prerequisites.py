@@ -150,7 +150,9 @@ def _run_case(tmp_path: Path, case: str) -> dict:
         ],
         text=True,
         capture_output=True,
-        timeout=30,
+        # Windows hosted runners can be heavily contended; allow PowerShell
+        # startup and the isolated prerequisite harness more headroom.
+        timeout=90,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     return json.loads(result.stdout)

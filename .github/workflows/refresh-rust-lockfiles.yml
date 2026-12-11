@@ -1,0 +1,47 @@
+name: Refresh Rust lockfiles
+
+on:
+  push:
+    branches:
+      - maintenance/rust-yanked-serde-lockfiles
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: maintenance/rust-yanked-serde-lockfiles
+          fetch-depth: 0
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Refresh backend Serde resolution
+        run: cargo update --manifest-path rust/Cargo.toml -p serde
+
+      - name: Refresh desktop Serde resolution
+        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p serde
+
+      - name: Validate backend lockfile and workspace
+        run: |
+          cargo metadata --manifest-path rust/Cargo.toml --locked --format-version 1 > /dev/null
+          cargo check --manifest-path rust/Cargo.toml --workspace --locked
+
+      - name: Validate desktop lockfile resolution
+        run: cargo metadata --manifest-path frontend/src-tauri/Cargo.toml --locked --format-version 1 > /dev/null
+
+      - name: Commit generated lockfiles
+        run: |
+          if git diff --quiet -- rust/Cargo.lock frontend/src-tauri/Cargo.lock; then
+            echo "No lockfile changes were generated."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add rust/Cargo.lock frontend/src-tauri/Cargo.lock
+          git commit -m "chore: refresh yanked Rust dependencies"
+          git push origin HEAD:maintenance/rust-yanked-serde-lockfiles
