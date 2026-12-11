@@ -55,6 +55,7 @@ describe('buildMarathiBriefingText', () => {
       reminders: [{ id: 'r1', title: 'बँकेत फोन करा', due_at: '2026-12-11T11:00:00Z' }],
       overdueCount: 1,
       reminderTotal: 3,
+      taskDataIncomplete: false,
     });
 
     expect(text).toContain('एकूण 4 कामे');
@@ -65,6 +66,6 @@ describe('buildMarathiBriefingText', () => {
 });
 
 it('marks task totals as incomplete when an agent task request fails', () => {
-  const result = summarizeDailyBriefing([], [], now, true);
+  const result = summarizeDailyBriefing([], [], Date.parse('2026-12-11T10:00:00Z'), true);
   expect(result.taskDataIncomplete).toBe(true);
 });
