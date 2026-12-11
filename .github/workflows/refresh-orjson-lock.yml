@@ -5,7 +5,7 @@ on:
     branches:
       - feature/group2-independent-auto-suggest
     paths:
-      - scripts/security/refresh-orjson-lock.trigger
+      - .github/workflows/refresh-orjson-lock.yml
 
 permissions:
   contents: write
