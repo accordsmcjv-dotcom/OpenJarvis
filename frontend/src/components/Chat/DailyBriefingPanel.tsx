@@ -14,12 +14,14 @@ type BriefingData = {
   reminders: FollowUp[];
   overdueCount: number;
   reminderTotal: number;
+  taskDataIncomplete: boolean;
 };
 
 export function summarizeDailyBriefing(
   tasks: AgentTask[],
   reminders: FollowUp[],
   now = Date.now(),
+  taskDataIncomplete = false,
 ): BriefingData {
   const taskCompleted = tasks.filter((task) => task.status.toLowerCase() === 'completed').length;
   const activeReminders = reminders
@@ -31,6 +33,7 @@ export function summarizeDailyBriefing(
     taskPending: tasks.length - taskCompleted,
     reminders: activeReminders.slice(0, 3),
     reminderTotal: activeReminders.length,
+    taskDataIncomplete,
     overdueCount: activeReminders.filter((item) => Date.parse(item.due_at) <= now).length,
   };
 }
@@ -66,6 +69,7 @@ export function DailyBriefingPanel() {
       const reminders: FollowUp[] = remindersData.items ?? [];
 
       let tasks: AgentTask[] = [];
+      let taskDataIncomplete = !agentsResponse.ok;
       if (agentsResponse.ok) {
         const agentsData = await agentsResponse.json();
         const agents: ManagedAgent[] = agentsData.agents ?? [];
@@ -77,9 +81,10 @@ export function DailyBriefingPanel() {
             return (data.tasks ?? []) as AgentTask[];
           }),
         );
+        taskDataIncomplete = taskResults.some((result) => result.status === 'rejected');
         tasks = taskResults.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
       }
-      setBriefing(summarizeDailyBriefing(tasks, reminders));
+      setBriefing(summarizeDailyBriefing(tasks, reminders, Date.now(), taskDataIncomplete));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'आजचा आढावा मिळवता आला नाही.');
     } finally {
@@ -130,6 +135,7 @@ export function DailyBriefingPanel() {
         <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground" role="status">आजचा आढावा तयार होत आहे...</p>
       ) : briefing ? (
         <>
+          {briefing.taskDataIncomplete && <p className="rounded-lg border border-amber-500/40 p-3 text-xs text-amber-700" role="status">काही Agent कामांची माहिती मिळाली नाही; कामांची संख्या अपूर्ण असू शकते.</p>}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <div className="rounded-xl border border-border p-3">
               <ListChecks className="mb-2 h-4 w-4 text-cyan-500" />
