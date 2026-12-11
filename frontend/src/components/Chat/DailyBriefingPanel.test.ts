@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { summarizeDailyBriefing } from './DailyBriefingPanel';
+import { buildMarathiBriefingText, summarizeDailyBriefing } from './DailyBriefingPanel';
 
 describe('summarizeDailyBriefing', () => {
   const now = Date.parse('2026-12-11T10:00:00Z');
@@ -41,5 +41,23 @@ describe('summarizeDailyBriefing', () => {
       overdueCount: 0,
       reminderTotal: 0,
     });
+  });
+});
+
+describe('buildMarathiBriefingText', () => {
+  it('creates a concise Marathi spoken summary from the computed totals', () => {
+    const text = buildMarathiBriefingText({
+      taskTotal: 4,
+      taskCompleted: 2,
+      taskPending: 2,
+      reminders: [{ id: 'r1', title: 'बँकेत फोन करा', due_at: '2026-12-11T11:00:00Z' }],
+      overdueCount: 1,
+      reminderTotal: 3,
+    });
+
+    expect(text).toContain('एकूण 4 कामे');
+    expect(text).toContain('2 पूर्ण');
+    expect(text).toContain('2 बाकी');
+    expect(text).toContain('बँकेत फोन करा');
   });
 });
