@@ -1484,7 +1484,11 @@ def snooze_follow_up(body: FollowUpSnoozeRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not snoozed:
         raise HTTPException(status_code=404, detail="Active follow-up not found")
-    return {"status": "snoozed", "follow_up_id": body.follow_up_id, "minutes": body.minutes}
+    return {
+        "status": "snoozed",
+        "follow_up_id": body.follow_up_id,
+        "minutes": body.minutes,
+    }
 
 
 @follow_ups_router.post("/complete")
