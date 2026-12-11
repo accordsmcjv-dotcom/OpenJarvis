@@ -24,6 +24,7 @@ describe('summarizeDailyBriefing', () => {
     expect(result.taskCompleted).toBe(1);
     expect(result.taskPending).toBe(2);
     expect(result.overdueCount).toBe(1);
+    expect(result.reminderTotal).toBe(4);
     expect(result.reminders.map((item) => item.id)).toEqual(['late', 'soon', 'later']);
   });
 
