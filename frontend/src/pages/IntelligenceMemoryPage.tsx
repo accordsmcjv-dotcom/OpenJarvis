@@ -74,7 +74,7 @@ export function IntelligenceMemoryPage() {
     catch (err) { setError(err instanceof Error ? err.message : 'स्मरणशक्ती शोधता आली नाही.'); }
     finally { setMemorySearchLoading(false); }
   };
-  const clearMemorySearch = () => { setMemorySearchQuery(''); setMemorySearchResults(null); };
+  const clearMemorySearch = () => { setMemorySearchQuery(''); setMemorySearchResults(null); setError(''); };
 
   const editLongTerm = (item: LongTermMemory) => {
     setEditingMemoryId(item.id); setTitle(item.title); setContent(item.content);
@@ -83,8 +83,11 @@ export function IntelligenceMemoryPage() {
     setError('');
   };
   const removeLongTerm = async (id: string) => {
-    try { await deleteLongTermMemory(id); setLongTermMemories(items => items.filter(item => item.id !== id)); }
-    catch (err) { setError(err instanceof Error ? err.message : 'स्मरण हटवता आले नाही.'); }
+    try {
+      await deleteLongTermMemory(id);
+      setLongTermMemories(items => items.filter(item => item.id !== id));
+      setMemorySearchResults(items => items?.filter(item => item.id !== id) ?? null);
+    } catch (err) { setError(err instanceof Error ? err.message : 'स्मरण हटवता आले नाही.'); }
   };
 
   const remove = async (id: string) => {
