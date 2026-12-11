@@ -96,7 +96,8 @@ def test_snooze_moves_active_follow_up_by_allowed_minutes(store):
     assert store.snooze(item["id"], 10) is True
     after = datetime.now(timezone.utc)
     due = datetime.fromisoformat(store.list()[0]["due_at"])
-    assert before + timedelta(minutes=10) <= due <= after + timedelta(minutes=10, seconds=1)
+    latest_due = after + timedelta(minutes=10, seconds=1)
+    assert before + timedelta(minutes=10) <= due <= latest_due
 
 
 def test_snooze_rejects_unsupported_minutes_and_completed_items(store):
