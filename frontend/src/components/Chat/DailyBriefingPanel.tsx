@@ -13,6 +13,7 @@ type BriefingData = {
   taskPending: number;
   reminders: FollowUp[];
   overdueCount: number;
+  reminderTotal: number;
 };
 
 export function summarizeDailyBriefing(
@@ -29,6 +30,7 @@ export function summarizeDailyBriefing(
     taskCompleted,
     taskPending: tasks.length - taskCompleted,
     reminders: activeReminders.slice(0, 3),
+    reminderTotal: activeReminders.length,
     overdueCount: activeReminders.filter((item) => Date.parse(item.due_at) <= now).length,
   };
 }
@@ -110,7 +112,7 @@ export function DailyBriefingPanel() {
           <div className="rounded-xl border border-border p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold">आठवणी आणि पुढील कामे</p>
-              <p className="text-xs text-muted-foreground">सक्रिय आठवणी: {briefing.overdueCount + briefing.reminders.filter((item) => Date.parse(item.due_at) > Date.now()).length} दाखवलेली: {briefing.reminders.length}</p>
+              <p className="text-xs text-muted-foreground">एकूण सक्रिय आठवणी: {briefing.reminderTotal} · पुढील दाखवलेल्या: {briefing.reminders.length}</p>
             </div>
             {briefing.overdueCount > 0 && (
               <p className="mt-2 text-xs font-medium text-amber-600">मुदत संपलेल्या आठवणी: {briefing.overdueCount}</p>
