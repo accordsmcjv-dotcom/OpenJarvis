@@ -88,3 +88,20 @@ def test_tools_reject_invalid_input(store):
     assert CreateFollowUpTool(store).execute(title="No due date").success is False
     assert ListFollowUpsTool(store).execute(status="unknown").success is False
     assert CompleteFollowUpTool(store).execute().success is False
+
+
+def test_snooze_moves_active_follow_up_by_allowed_minutes(store):
+    item = store.create("Call back", datetime.now(timezone.utc).isoformat())
+    before = datetime.now(timezone.utc)
+    assert store.snooze(item["id"], 10) is True
+    after = datetime.now(timezone.utc)
+    due = datetime.fromisoformat(store.list()[0]["due_at"])
+    assert before + timedelta(minutes=10) <= due <= after + timedelta(minutes=10, seconds=1)
+
+
+def test_snooze_rejects_unsupported_minutes_and_completed_items(store):
+    item = store.create("Review quote", datetime.now(timezone.utc).isoformat())
+    with pytest.raises(ValueError, match="5, 10, or 15"):
+        store.snooze(item["id"], 20)
+    assert store.complete(item["id"]) is True
+    assert store.snooze(item["id"], 5) is False
