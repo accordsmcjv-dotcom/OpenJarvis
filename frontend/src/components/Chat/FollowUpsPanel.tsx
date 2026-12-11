@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { CalendarClock, Check, Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '../../lib/api';
+import { useAppStore } from '../../lib/store';
+import { useTtsStore } from '../../lib/tts';
 
 type FollowUp = {
   id: string;
@@ -18,6 +20,8 @@ export function FollowUpsPanel() {
   const [dueAt, setDueAt] = useState('');
   const [busy, setBusy] = useState(false);
   const notifiedRef = useRef(new Set<string>());
+  const voiceOutputEnabled = useAppStore((state) => state.settings.voiceOutputEnabled);
+  const speak = useTtsStore((state) => state.speak);
 
   const refresh = useCallback(async () => {
     const response = await apiFetch('/v1/follow-ups?status=active');
@@ -41,6 +45,9 @@ export function FollowUpsPanel() {
           if (new Date(item.due_at).getTime() <= now && !notifiedRef.current.has(item.id)) {
             notifiedRef.current.add(item.id);
             toast('फॉलो-अपची वेळ झाली', { description: item.title, duration: 10000 });
+            if (voiceOutputEnabled) {
+              void speak(`follow-up-${item.id}`, `आपले काम पूर्ण झाले का? ${item.title}. पूर्ण झाले असल्यास पूर्ण करा, अन्यथा पाच, दहा किंवा पंधरा मिनिटांनी पुन्हा आठवण करून देऊ शकतो.`);
+            }
           }
         }
       } catch {
@@ -50,7 +57,7 @@ export function FollowUpsPanel() {
     void checkDue();
     const interval = window.setInterval(() => void checkDue(), 60000);
     return () => { cancelled = true; window.clearInterval(interval); };
-  }, []);
+  }, [voiceOutputEnabled, speak]);
 
   const create = async (event: FormEvent) => {
     event.preventDefault();
