@@ -1602,6 +1602,12 @@ def include_all_routes(app) -> None:
     )
 
     app.include_router(approval_router)
+
+    from openjarvis.server.mission_planner_routes import (  # noqa: PLC0415
+        router as mission_planner_router,
+    )
+
+    app.include_router(mission_planner_router)
     from openjarvis.server.workspace_reflection_routes import (  # noqa: PLC0415
         router as workspace_reflection_router,
     )
