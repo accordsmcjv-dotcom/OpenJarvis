@@ -9,6 +9,7 @@ import { AgentsPage } from './pages/AgentsPage';
 import { DataSourcesPage } from './pages/DataSourcesPage';
 import { LogsPage } from './pages/LogsPage';
 import { IntelligenceMemoryPage } from './pages/IntelligenceMemoryPage';
+import { DigitalTwinPage } from './pages/DigitalTwinPage';
 import { CommandPalette } from './components/CommandPalette';
 import { SetupScreen } from './components/SetupScreen';
 import { Toaster } from './components/ui/sonner';
@@ -202,6 +203,7 @@ export default function App() {
           <Route path="agents" element={<AgentsPage />} />
           <Route path="logs" element={<LogsPage />} />
           <Route path="memory" element={<IntelligenceMemoryPage />} />
+          <Route path="digital-twin" element={<DigitalTwinPage />} />
         </Route>
       </Routes>
       <Toaster position="bottom-right" />

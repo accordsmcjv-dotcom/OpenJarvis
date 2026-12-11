@@ -405,52 +405,6 @@ def memory_index(req: MemoryIndexRequest, request: Request):
         raise HTTPException(status_code=500, detail=str(exc))
 
 
-# ---- User-controlled Digital Twin routes ----
-
-digital_twin_router = APIRouter(prefix="/v1/digital-twin", tags=["digital-twin"])
-
-
-class DigitalTwinFactRequest(BaseModel):
-    category: str
-    title: str
-    content: str
-    fact_id: str = ""
-
-
-@digital_twin_router.get("")
-def get_digital_twin():
-    """Return the locally stored, user-approved Digital Twin profile."""
-    from openjarvis.tools.digital_twin import get_digital_twin_store
-
-    return get_digital_twin_store().summary()
-
-
-@digital_twin_router.post("/facts")
-def save_digital_twin_fact(body: DigitalTwinFactRequest):
-    """Create or update a profile fact explicitly supplied by the user."""
-    from openjarvis.tools.digital_twin import get_digital_twin_store
-
-    try:
-        item = get_digital_twin_store().save(
-            body.category, body.title, body.content, fact_id=body.fact_id
-        )
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return {"item": item}
-
-
-@digital_twin_router.delete("/facts/{fact_id}")
-def delete_digital_twin_fact(fact_id: str):
-    """Delete a user-controlled Digital Twin fact."""
-    from openjarvis.tools.digital_twin import get_digital_twin_store
-
-    if not get_digital_twin_store().delete(fact_id):
-        raise HTTPException(status_code=404, detail="Digital Twin fact not found")
-    return {"status": "deleted", "fact_id": fact_id}
-
-
 # ---- Traces routes ----
 
 traces_router = APIRouter(prefix="/v1/traces", tags=["traces"])
@@ -1609,6 +1563,10 @@ def include_all_routes(app) -> None:
     app.include_router(workspace_reflection_router)
     app.include_router(follow_ups_router)
     app.include_router(workspace_router)
+    from openjarvis.server.digital_twin_routes import (  # noqa: PLC0415
+        router as digital_twin_router,
+    )
+
     app.include_router(digital_twin_router)
     app.include_router(agents_router)
     app.include_router(memory_router)
