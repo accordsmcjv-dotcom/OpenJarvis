@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { Brain, BookOpen, History, Plus, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { deleteDigitalTwinFact, fetchDigitalTwin, fetchLearningRunLog, fetchTraceHistory, saveDigitalTwinFact, type DigitalTwinFact, type LearningRun, type TraceHistoryItem } from '../lib/api';
 import { deleteLongTermMemory, fetchLongTermMemories, saveLongTermMemory, searchLongTermMemories, type LongTermMemory, type LongTermMemorySearchResult } from '../lib/long-term-memory';
@@ -65,7 +66,7 @@ export function IntelligenceMemoryPage() {
     } catch (err) { setError(err instanceof Error ? err.message : 'स्मरण जतन झाले नाही.'); }
     finally { setSaving(false); }
   };
-  const searchLongTerm = async (event: React.FormEvent<HTMLFormElement>) => {
+  const searchLongTerm = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!memorySearchQuery.trim()) { setMemorySearchResults(null); return; }
     setMemorySearchLoading(true); setError('');
