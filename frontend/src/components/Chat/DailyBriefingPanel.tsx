@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, CheckCircle2, Clock3, ListChecks, RefreshCw } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Clock3, ListChecks, RefreshCw, Volume2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '../../lib/api';
 
@@ -35,9 +35,24 @@ export function summarizeDailyBriefing(
   };
 }
 
+export function buildMarathiBriefingText(data: BriefingData): string {
+  const parts = [
+    \`आज एकूण \${data.taskTotal} कामे आहेत. त्यापैकी \${data.taskCompleted} पूर्ण झाली आहेत आणि \${data.taskPending} बाकी आहेत.\`,
+    \`सक्रिय आठवणी \${data.reminderTotal} आहेत. मुदत संपलेल्या आठवणी \${data.overdueCount} आहेत.\`,
+  ];
+  if (data.reminders.length > 0) {
+    parts.push('पुढील आठवणी: ' + data.reminders.map((item) => item.title).join(', ') + '.');
+  } else {
+    parts.push('सध्या आगामी आठवणी नाहीत.');
+  }
+  return parts.join(' ');
+}
+
 export function DailyBriefingPanel() {
   const [briefing, setBriefing] = useState<BriefingData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [audioUrl, setAudioUrl] = useState('');
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -76,6 +91,29 @@ export function DailyBriefingPanel() {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => () => {
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+  }, [audioUrl]);
+
+  const createVoiceBriefing = async () => {
+    if (!briefing) return;
+    setVoiceBusy(true);
+    try {
+      const response = await apiFetch('/v1/speech/synthesize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: buildMarathiBriefingText(briefing) }),
+      });
+      if (!response.ok) throw new Error('आवाज तयार करता आला नाही. आवाजाची सेवा तपासा.');
+      const nextUrl = URL.createObjectURL(await response.blob());
+      setAudioUrl(nextUrl);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'आवाज तयार करता आला नाही.');
+    } finally {
+      setVoiceBusy(false);
+    }
+  };
+
   return (
     <section className="mx-auto w-full max-w-3xl space-y-3 p-4" aria-labelledby="daily-briefing-title">
       <header className="flex items-center justify-between gap-3">
@@ -110,6 +148,12 @@ export function DailyBriefingPanel() {
             </div>
           </div>
           <div className="rounded-xl border border-border p-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onClick={() => void createVoiceBriefing()} disabled={voiceBusy} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted disabled:opacity-50">
+                <Volume2 className="h-4 w-4" /> {voiceBusy ? 'आवाज तयार होत आहे...' : 'मराठी आवाज तयार करा'}
+              </button>
+              {audioUrl && <audio controls src={audioUrl} className="h-9 max-w-full" aria-label="मराठी दैनिक आढावा" />}
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold">आठवणी आणि पुढील कामे</p>
               <p className="text-xs text-muted-foreground">एकूण सक्रिय आठवणी: {briefing.reminderTotal} · पुढील दाखवलेल्या: {briefing.reminders.length}</p>
