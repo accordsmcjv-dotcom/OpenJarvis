@@ -2,6 +2,23 @@
   "schema": 1,
   "exceptions": [
     {
+      "lockfile": "uv.lock",
+      "package": "orjson",
+      "version": "3.11.7",
+      "only_parents": {
+        "dspy": "3.5.0",
+        "lmnr": "0.7.42"
+      },
+      "advisories": [
+        "PYSEC-2026-4403",
+        "PYSEC-2026-4405",
+        "PYSEC-2026-4406"
+      ],
+      "reason": "Temporary acceptance only for these exact transitive parents: DSPy and the optional OpenHands SDK telemetry path. Neither parent is installed by the default app, server, or CI extras; enabling either opt-in extra carries this disclosed risk. Re-review immediately for an upstream patched release and remove this exception before expiry.",
+      "upstream": "https://osv.dev/vulnerability/PYSEC-2026-4403",
+      "expires": "2026-12-14"
+    },
+    {
       "lockfile": "frontend/src-tauri/Cargo.lock",
       "package": "glib",
       "version": "0.18.5",
