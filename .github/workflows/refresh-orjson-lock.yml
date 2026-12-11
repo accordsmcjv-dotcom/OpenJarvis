@@ -24,14 +24,9 @@ jobs:
         run: |
           uv lock --check
           git diff --check
-      - name: Commit generated lockfile
-        run: |
-          if git diff --quiet -- uv.lock; then
-            echo "uv.lock already current"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add uv.lock
-          git commit -m "security: refresh orjson lockfile"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+      - name: Upload generated lockfile
+        uses: actions/upload-artifact@v7
+        with:
+          name: refreshed-uv-lock
+          path: uv.lock
+          if-no-files-found: error
