@@ -95,6 +95,7 @@ export function FollowUpsPanel() {
         const body = await response.json().catch(() => ({}));
         throw new Error(body.detail ?? 'पुन्हा सूचना ठरवता आली नाही.');
       }
+      notifiedRef.current.delete(id);
       await refresh();
       toast.success(`${minutes} मिनिटांनी पुन्हा विचारेन.`);
     } catch (error) {
