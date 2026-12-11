@@ -37,6 +37,7 @@ dependencies = [
     "filelock>=4.2.1",
     "fsspec>=2026.6.0",
     "lxml>=6.1.0",
+    "meteorjson[orjson]>=3.13,<4",
     "multidict>=6.9.1",
     "openai>=1.30",
     "nvidia-ml-py>=12.560.30",
@@ -325,3 +326,8 @@ dev = [
 desktop-native = [
     "openjarvis-rust",
 ]
+
+[tool.uv]
+# dspy and lmnr still import orjson transitively; route those imports through
+# Trail of Bits' API-compatible, patched meteorjson shim instead.
+exclude-dependencies = ["orjson"]
