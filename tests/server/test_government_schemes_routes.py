@@ -1,4 +1,5 @@
 """Tests for the Government Schemes Assistant search endpoint."""
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -36,22 +37,26 @@ def test_requires_tavily_key(monkeypatch):
 
 def test_returns_answer_and_marks_official_sources(monkeypatch):
     monkeypatch.setenv("TAVILY_API_KEY", "test-key")
-    monkeypatch.setattr(schemes, "_call_tavily", lambda query, key: {
-        "answer": "अधिकृत माहितीचा सारांश",
-        "results": [
-            {
-                "title": "MahaDBT",
-                "url": "https://mahadbt.maharashtra.gov.in/",
-                "content": "अर्ज",
-            },
-            {
-                "title": "Unverified",
-                "url": "https://example.com/scheme",
-                "content": "माहिती",
-            },
-            {"title": "Unsafe", "url": "http://example.gov.in/", "content": "http"},
-        ],
-    })
+    monkeypatch.setattr(
+        schemes,
+        "_call_tavily",
+        lambda query, key: {
+            "answer": "अधिकृत माहितीचा सारांश",
+            "results": [
+                {
+                    "title": "MahaDBT",
+                    "url": "https://mahadbt.maharashtra.gov.in/",
+                    "content": "अर्ज",
+                },
+                {
+                    "title": "Unverified",
+                    "url": "https://example.com/scheme",
+                    "content": "माहिती",
+                },
+                {"title": "Unsafe", "url": "http://example.gov.in/", "content": "http"},
+            ],
+        },
+    )
     response = _client().post(
         "/v1/government-schemes/search",
         json={"query": "शेतकरी योजना"},
@@ -68,9 +73,11 @@ def test_returns_answer_and_marks_official_sources(monkeypatch):
 def test_trims_query_before_search(monkeypatch):
     monkeypatch.setenv("TAVILY_API_KEY", "test-key")
     seen = {}
+
     def fake_search(query, key):
         seen["query"] = query
         return {"answer": "", "results": []}
+
     monkeypatch.setattr(schemes, "_call_tavily", fake_search)
     response = _client().post(
         "/v1/government-schemes/search",
