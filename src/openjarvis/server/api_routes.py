@@ -1492,8 +1492,11 @@ def update_follow_up(follow_up_id: str, body: FollowUpUpdateRequest):
 
     try:
         item = get_follow_up_store().update(
-            follow_up_id, body.title, body.due_at,
-            context=body.context, source=body.source,
+            follow_up_id,
+            body.title,
+            body.due_at,
+            context=body.context,
+            source=body.source,
         )
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
