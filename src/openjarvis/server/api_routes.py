@@ -1479,6 +1479,38 @@ def complete_follow_up(body: FollowUpCompleteRequest):
     return {"status": "completed", "follow_up_id": body.follow_up_id}
 
 
+class FollowUpUpdateRequest(BaseModel):
+    title: str
+    due_at: str
+    context: str = ""
+    source: str = ""
+
+
+@follow_ups_router.put("/{follow_up_id}")
+def update_follow_up(follow_up_id: str, body: FollowUpUpdateRequest):
+    from openjarvis.tools.follow_up import get_follow_up_store
+
+    try:
+        item = get_follow_up_store().update(
+            follow_up_id, body.title, body.due_at,
+            context=body.context, source=body.source,
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if item is None:
+        raise HTTPException(status_code=404, detail="Active follow-up not found")
+    return {"item": item}
+
+
+@follow_ups_router.delete("/{follow_up_id}")
+def delete_follow_up(follow_up_id: str):
+    from openjarvis.tools.follow_up import get_follow_up_store
+
+    if not get_follow_up_store().delete(follow_up_id):
+        raise HTTPException(status_code=404, detail="Follow-up not found")
+    return {"status": "deleted", "follow_up_id": follow_up_id}
+
+
 # ---- Drawing, site-visit, and priority intelligence ----
 
 workspace_router = APIRouter(prefix="/v1/workspace", tags=["workspace"])
