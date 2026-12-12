@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
-import { Bell, ClipboardPlus, Copy, MessageSquareText, RefreshCw, Save, Trash2 } from 'lucide-react';
+import { Bell, ClipboardPlus, Copy, MessageSquareText, Pencil, RefreshCw, Save, Search, Trash2, X } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 
 type Tab = 'alerts' | 'capture' | 'reply';
@@ -14,6 +14,8 @@ export function WorkspaceAssistPanel() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [captures, setCaptures] = useState<Capture[]>([]);
   const [captureTitle, setCaptureTitle] = useState('');
+  const [captureQuery, setCaptureQuery] = useState('');
+  const [editingCaptureId, setEditingCaptureId] = useState<string | null>(null);
   const [captureContent, setCaptureContent] = useState('');
   const [category, setCategory] = useState('note');
   const [incoming, setIncoming] = useState('');
@@ -34,10 +36,11 @@ export function WorkspaceAssistPanel() {
     }
   }, []);
   const refreshCaptures = useCallback(async () => {
-    const response = await apiFetch('/v1/workspace/quick-captures');
+    const params = new URLSearchParams({ query: captureQuery });
+    const response = await apiFetch(`/v1/workspace/quick-captures?${params.toString()}`);
     if (!response.ok) throw new Error('Quick Capture नोंदी मिळाल्या नाहीत.');
     setCaptures((await response.json()).items ?? []);
-  }, []);
+  }, [captureQuery]);
 
   useEffect(() => {
     void refreshAlerts().catch(() => undefined);
@@ -80,22 +83,40 @@ export function WorkspaceAssistPanel() {
     if (!captureTitle.trim()) return;
     setBusy(true);
     try {
-      const response = await apiFetch('/v1/workspace/quick-captures', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const response = await apiFetch(editingCaptureId
+        ? `/v1/workspace/quick-captures/${encodeURIComponent(editingCaptureId)}`
+        : '/v1/workspace/quick-captures', {
+        method: editingCaptureId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: captureTitle.trim(), content: captureContent.trim(), category }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.detail ?? 'नोंद जतन झाली नाही.');
       }
-      setCaptureTitle(''); setCaptureContent('');
+      setCaptureTitle(''); setCaptureContent(''); setEditingCaptureId(null);
       await refreshCaptures();
-      toast.success('Quick Capture जतन झाले.');
+      toast.success(editingCaptureId ? 'नोंद अद्ययावत झाली.' : 'नोंद जतन झाली.');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'नोंद जतन करता आली नाही.');
     } finally {
       setBusy(false);
     }
+  };
+
+  const editCapture = (item: Capture) => {
+    setEditingCaptureId(item.id);
+    setCaptureTitle(item.title);
+    setCaptureContent(item.content);
+    setCategory(item.category);
+    setTab('capture');
+  };
+
+  const cancelCaptureEdit = () => {
+    setEditingCaptureId(null);
+    setCaptureTitle('');
+    setCaptureContent('');
+    setCategory('note');
   };
 
   const deleteCapture = async (id: string) => {
@@ -190,20 +211,20 @@ export function WorkspaceAssistPanel() {
       {tab === 'capture' && (
         <div className="space-y-4">
           <form onSubmit={saveCapture} className="space-y-3 rounded-xl border border-border p-4">
-            <h3 className="flex items-center gap-2 text-sm font-semibold"><ClipboardPlus className="h-4 w-4 text-cyan-500" /> पटकन नोंद जतन करा</h3>
+            <h3 className="flex items-center gap-2 text-sm font-semibold"><ClipboardPlus className="h-4 w-4 text-cyan-500" /> {editingCaptureId ? 'नोंद संपादित करा' : 'पटकन नोंद जतन करा'}</h3>
             <input value={captureTitle} onChange={(e) => setCaptureTitle(e.target.value)} required maxLength={180} placeholder="शीर्षक" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />
             <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm">
               <option value="note">नोंद</option><option value="task">काम</option><option value="idea">कल्पना</option><option value="contact">संपर्क</option><option value="reminder">आठवण</option>
             </select>
             <textarea value={captureContent} onChange={(e) => setCaptureContent(e.target.value)} maxLength={12000} rows={3} placeholder="तपशील (ऐच्छिक)" className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm" />
-            <button type="submit" disabled={busy || !captureTitle.trim()} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" /> जतन करा</button>
+            <div className="flex flex-wrap gap-2"><button type="submit" disabled={busy || !captureTitle.trim()} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"><Save className="h-4 w-4" /> {editingCaptureId ? 'बदल जतन करा' : 'जतन करा'}</button>{editingCaptureId && <button type="button" onClick={cancelCaptureEdit} className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm"><X className="h-4 w-4" /> रद्द करा</button>}</div>
           </form>
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold">जतन केलेल्या नोंदी ({captures.length})</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">जतन केलेल्या नोंदी ({captures.length})</h3><div className="relative min-w-0 flex-1 sm:max-w-xs"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><input value={captureQuery} onChange={(e) => setCaptureQuery(e.target.value)} placeholder="नोंदी शोधा..." aria-label="नोंदी शोधा" className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm" /></div></div>
             {captures.length === 0 ? <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">अजून झटपट नोंद नाही.</p> : captures.map((item) => (
               <article key={item.id} className="flex items-start justify-between gap-3 rounded-xl border border-border p-3">
                 <div className="min-w-0"><p className="text-sm font-semibold">{item.title} <span className="text-xs font-normal text-muted-foreground">· {item.category}</span></p>{item.content && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{item.content}</p>}<p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</p></div>
-                <button type="button" onClick={() => void deleteCapture(item.id)} aria-label="नोंद हटवा" className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><Trash2 className="h-4 w-4" /></button>
+                <div className="flex shrink-0 gap-1"><button type="button" onClick={() => editCapture(item)} aria-label="नोंद संपादित करा" className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><Pencil className="h-4 w-4" /></button><button type="button" onClick={() => void deleteCapture(item.id)} aria-label="नोंद हटवा" className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><Trash2 className="h-4 w-4" /></button></div>
               </article>
             ))}
           </div>
