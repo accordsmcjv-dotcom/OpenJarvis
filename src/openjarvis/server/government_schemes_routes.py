@@ -1,4 +1,5 @@
 """Official-source search for Indian and Maharashtra government schemes."""
+
 from __future__ import annotations
 
 import os
@@ -26,10 +27,21 @@ def _call_tavily(query: str, api_key: str) -> dict:
         "max_results": 6,
         "include_answer": "advanced",
         "include_domains": [
-            "myscheme.gov.in", "mahadbt.maharashtra.gov.in", "maharashtra.gov.in",
-            "pmkisan.gov.in", "scholarships.gov.in", "pmay-urban.gov.in",
-            "pmayg.nic.in", "pmjay.gov.in", "eshram.gov.in", "ncs.gov.in",
-            "standupmitra.in", "nsap.nic.in", "india.gov.in", "gov.in", "nic.in",
+            "myscheme.gov.in",
+            "mahadbt.maharashtra.gov.in",
+            "maharashtra.gov.in",
+            "pmkisan.gov.in",
+            "scholarships.gov.in",
+            "pmay-urban.gov.in",
+            "pmayg.nic.in",
+            "pmjay.gov.in",
+            "eshram.gov.in",
+            "ncs.gov.in",
+            "standupmitra.in",
+            "nsap.nic.in",
+            "india.gov.in",
+            "gov.in",
+            "nic.in",
         ],
     }
     import httpx
@@ -45,8 +57,10 @@ def _is_official_url(url: str) -> bool:
 
     host = (urlparse(url).hostname or "").lower().rstrip(".")
     return urlparse(url).scheme == "https" and (
-        host.endswith(".gov.in") or host == "gov.in"
-        or host.endswith(".nic.in") or host == "nic.in"
+        host.endswith(".gov.in")
+        or host == "gov.in"
+        or host.endswith(".nic.in")
+        or host == "nic.in"
         or host in {"myscheme.gov.in", "standupmitra.in"}
     )
 
@@ -83,10 +97,7 @@ def search_government_schemes(body: SchemeSearchRequest):
         if isinstance(exc, (httpx.RequestError, ValueError)):
             raise HTTPException(
                 status_code=502,
-                detail=(
-                    "सरकारी योजना शोध सेवा सध्या उपलब्ध नाही. "
-                    "कृपया पुन्हा प्रयत्न करा."
-                ),
+                detail=("सरकारी योजना शोध सेवा सध्या उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा."),
             ) from exc
         raise
 
@@ -95,12 +106,14 @@ def search_government_schemes(body: SchemeSearchRequest):
         url = str(item.get("url", "")).strip()
         if not url.startswith("https://"):
             continue
-        sources.append({
-            "title": str(item.get("title", "अधिकृत माहिती"))[:240],
-            "url": url,
-            "snippet": str(item.get("content", ""))[:1200],
-            "is_official": _is_official_url(url),
-        })
+        sources.append(
+            {
+                "title": str(item.get("title", "अधिकृत माहिती"))[:240],
+                "url": url,
+                "snippet": str(item.get("content", ""))[:1200],
+                "is_official": _is_official_url(url),
+            }
+        )
     answer = data.get("answer")
     if not isinstance(answer, str):
         answer = ""
