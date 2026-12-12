@@ -69,10 +69,25 @@ def search_government_schemes(body: SchemeSearchRequest):
 
         if isinstance(exc, httpx.HTTPStatusError):
             if exc.response.status_code in (401, 403):
-                raise HTTPException(status_code=503, detail="Tavily API key अमान्य किंवा परवानगी नसलेली आहे.") from exc
-            raise HTTPException(status_code=502, detail=f"सरकारी योजना शोध सेवा उपलब्ध नाही (HTTP {exc.response.status_code}).") from exc
+                raise HTTPException(
+                    status_code=503,
+                    detail="Tavily API key अमान्य किंवा परवानगी नसलेली आहे.",
+                ) from exc
+            raise HTTPException(
+                status_code=502,
+                detail=(
+                    "सरकारी योजना शोध सेवा उपलब्ध नाही "
+                    f"(HTTP {exc.response.status_code})."
+                ),
+            ) from exc
         if isinstance(exc, (httpx.RequestError, ValueError)):
-            raise HTTPException(status_code=502, detail="सरकारी योजना शोध सेवा सध्या उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा.") from exc
+            raise HTTPException(
+                status_code=502,
+                detail=(
+                    "सरकारी योजना शोध सेवा सध्या उपलब्ध नाही. "
+                    "कृपया पुन्हा प्रयत्न करा."
+                ),
+            ) from exc
         raise
 
     sources = []
@@ -93,7 +108,10 @@ def search_government_schemes(body: SchemeSearchRequest):
         "query": query,
         "answer": answer[:12000],
         "sources": sources,
-        "notice": "योजना, पात्रता, लाभ आणि अंतिम तारखा बदलू शकतात. अर्ज करण्यापूर्वी संबंधित अधिकृत पोर्टलवरील ताजी माहिती तपासा.",
+        "notice": (
+            "योजना, पात्रता, लाभ आणि अंतिम तारखा बदलू शकतात. "
+            "अर्ज करण्यापूर्वी संबंधित अधिकृत पोर्टलवरील ताजी माहिती तपासा."
+        ),
     }
 
 
