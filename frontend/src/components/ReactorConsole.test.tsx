@@ -46,4 +46,13 @@ describe('resolveReactorMode', () => {
       activeTools: 0,
     })).toBe('idle');
   });
+  it('shows thinking while voice input is being transcribed', () => {
+    expect(resolveReactorMode({
+      voiceState: 'transcribing',
+      streaming: false,
+      speaking: false,
+      activeTools: 0,
+    })).toBe('thinking');
+  });
+
 });
