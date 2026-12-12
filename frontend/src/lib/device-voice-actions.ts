@@ -1,3 +1,5 @@
+export type SettingsSection = 'general' | 'wifi' | 'bluetooth' | 'display' | 'sound' | 'location';
+
 export type DeviceVoiceAction =
   | { type: 'launch-app'; label: string; packageName: string }
   | { type: 'volume'; direction: 'up' | 'down'; label: string }
@@ -5,7 +7,7 @@ export type DeviceVoiceAction =
   | { type: 'screen'; action: 'lock' | 'wake'; label: string }
   | { type: 'dial'; number: string; label: string }
   | { type: 'sms'; number: string; message: string; label: string }
-  | { type: 'settings'; section: 'general' | 'wifi' | 'bluetooth' | 'display' | 'sound' | 'location'; label: string };
+  | { type: 'settings'; section: SettingsSection; label: string };
 
 const APP_ALIASES: Array<{ names: string[]; label: string; packageName: string }> = [
   { names: ['whatsapp', 'व्हॉट्सअॅप', 'व्हाट्सअप'], label: 'WhatsApp', packageName: 'com.whatsapp' },
@@ -39,9 +41,9 @@ export function parseDeviceVoiceCommand(transcript: string): DeviceVoiceAction |
   if (/(?:फ्लॅशलाइट|टॉर्च).*(?:चालू|लावा|on)|(?:torch)\s+on/u.test(text)) return { type: 'torch', enabled: true, label: 'फ्लॅशलाइट सुरू करणे' };
   if (/(?:फ्लॅशलाइट|टॉर्च).*(?:बंद|off)|(?:torch)\s+off/u.test(text)) return { type: 'torch', enabled: false, label: 'फ्लॅशलाइट बंद करणे' };
   if (/(?:स्क्रीन|फोन).*(?:लॉक|बंद करा)/u.test(text)) return { type: 'screen', action: 'lock', label: 'स्क्रीन लॉक करणे' };
-  if (/(?:स्क्रीन|फोन).*(?:जागी|उघडा|wake)/u.test(text)) return { type: 'screen', action: 'wake', label: 'स्क्रीन जागी करणे' };
+  if (/(?:स्क्रीन|फोन).*(?:जागी|जागा|उघडा|wake)/u.test(text)) return { type: 'screen', action: 'wake', label: 'स्क्रीन जागी करणे' };
 
-  const settingPatterns: Array<[RegExp, DeviceVoiceAction['section']]> = [
+  const settingPatterns: Array<[RegExp, SettingsSection]> = [
     [/(?:wifi|wi-fi|वायफाय)/u, 'wifi'],
     [/(?:bluetooth|ब्लूटूथ)/u, 'bluetooth'],
     [/(?:display|brightness|डिस्प्ले|ब्राइटनेस)/u, 'display'],
