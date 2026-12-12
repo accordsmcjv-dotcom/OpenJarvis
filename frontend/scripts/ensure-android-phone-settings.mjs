@@ -28,7 +28,7 @@ if (!source.includes('void openSettings(')) {
     @PluginMethod public void composeSms(PluginCall call) {
         String number = call.getString("number", "").trim();
         String message = call.getString("message", "").trim();
-        if (!number.matches("\\+?[0-9]{7,15}") || message.isEmpty()) {
+        if (!number.matches("\\\\+?[0-9]{7,15}") || message.isEmpty()) {
             call.reject("योग्य नंबर आणि संदेश आवश्यक आहे."); return;
         }
         try {
