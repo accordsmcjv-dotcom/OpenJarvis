@@ -90,7 +90,6 @@ def test_tools_reject_invalid_input(store):
     assert CompleteFollowUpTool(store).execute().success is False
 
 
-
 def test_update_and_delete_follow_up(store):
     item = store.create(
         "Call supplier", "2026-12-08T10:00:00+05:30", context="Quote", source="Vendor"
