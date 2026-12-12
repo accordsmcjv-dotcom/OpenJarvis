@@ -29,9 +29,9 @@ def extract_voice_key_points(transcript: str, *, limit: int = 3) -> list[str]:
     if not isinstance(transcript, str) or not transcript.strip():
         return []
     sentences = [
-        part.strip(" \\t-•")
-        for part in re.split(r"(?<=[.!?।])\\s+|[\\r\\n]+", transcript)
-        if part.strip(" \\t-•")
+        part.strip(" \t-•")
+        for part in re.split(r"(?<=[.!?।])\s+|[\r\n]+", transcript)
+        if part.strip(" \t-•")
     ]
     if not sentences:
         return []
