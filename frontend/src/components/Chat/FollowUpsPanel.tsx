@@ -37,7 +37,7 @@ export function FollowUpsPanel() {
     if (!response.ok) throw new Error('स्मरणपत्रे मिळाली नाहीत.');
     const data = await response.json();
     setItems(data.items ?? []);
-  }, [status, refresh]);
+  }, [status]);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,7 +73,7 @@ export function FollowUpsPanel() {
       void checkDue();
     }, 60000);
     return () => { cancelled = true; window.clearInterval(interval); };
-  }, [status]);
+  }, [status, refresh]);
 
   const resetForm = () => {
     setEditingId(null);
