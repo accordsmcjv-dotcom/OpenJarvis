@@ -88,3 +88,27 @@ def test_tools_reject_invalid_input(store):
     assert CreateFollowUpTool(store).execute(title="No due date").success is False
     assert ListFollowUpsTool(store).execute(status="unknown").success is False
     assert CompleteFollowUpTool(store).execute().success is False
+
+
+
+def test_update_and_delete_follow_up(store):
+    item = store.create(
+        "Call supplier", "2026-12-08T10:00:00+05:30", context="Quote", source="Vendor"
+    )
+    updated = store.update(
+        item["id"], "Call supplier again", "2026-12-09T11:00:00+05:30",
+        context="Revised quote", source="Vendor",
+    )
+    assert updated is not None
+    assert updated["title"] == "Call supplier again"
+    assert updated["context"] == "Revised quote"
+    assert store.delete(item["id"]) is True
+    assert store.delete(item["id"]) is False
+
+
+def test_completed_follow_up_cannot_be_edited(store):
+    item = store.create("Close task", "2026-12-08T10:00:00+05:30")
+    assert store.complete(item["id"]) is True
+    assert store.update(
+        item["id"], "Change completed task", "2026-12-09T10:00:00+05:30"
+    ) is None
