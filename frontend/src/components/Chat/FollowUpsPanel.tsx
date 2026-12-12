@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Bell, CalendarClock, Check, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '../../lib/api';
+import { requestSystemNotificationPermission, sendSystemNotification } from '../../lib/notifications';
 
 type FollowUp = {
   id: string;
@@ -57,9 +58,7 @@ export function FollowUpsPanel() {
           if (new Date(item.due_at).getTime() <= now && !notifiedRef.current.has(item.id)) {
             notifiedRef.current.add(item.id);
             toast('स्मरणपत्राची वेळ झाली', { description: item.title, duration: 10000 });
-            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-              new Notification('SHIVAM — स्मरणपत्र', { body: item.title, tag: item.id });
-            }
+            void sendSystemNotification('SHIVAM — स्मरणपत्र', item.title, item.id);
           }
         }
       } catch {
@@ -152,17 +151,9 @@ export function FollowUpsPanel() {
   };
 
   const enableNotifications = async () => {
-    if (typeof Notification === 'undefined') {
-      toast.error('या अॅपमध्ये सिस्टम सूचना उपलब्ध नाहीत.');
-      return;
-    }
-    try {
-      const permission = await Notification.requestPermission();
-      if (permission === 'granted') toast.success('सिस्टम सूचना परवानगी सुरू झाली.');
-      else toast.error('सिस्टम सूचना परवानगी मिळाली नाही.');
-    } catch {
-      toast.error('सिस्टम सूचना परवानगी मागता आली नाही.');
-    }
+    const granted = await requestSystemNotificationPermission();
+    if (granted) toast.success('सिस्टम सूचना परवानगी सुरू झाली.');
+    else toast.error('सिस्टम सूचना परवानगी मिळाली नाही.');
   };
 
   return (
