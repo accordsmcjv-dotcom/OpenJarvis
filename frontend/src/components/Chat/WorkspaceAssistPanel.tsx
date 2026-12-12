@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner';
 import { Bell, ClipboardPlus, Copy, MessageSquareText, Pencil, RefreshCw, Save, Search, Trash2, X } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { hasSystemNotificationPermission, requestSystemNotificationPermission, sendSystemNotification } from '../../lib/notifications';
 
 type Tab = 'alerts' | 'capture' | 'reply';
 type AlertItem = { id: string; kind: string; title: string; reason: string; due_at: string; context: string };
@@ -27,12 +28,12 @@ export function WorkspaceAssistPanel() {
     if (!response.ok) throw new Error('संदर्भ सूचना मिळाल्या नाहीत.');
     const items: AlertItem[] = (await response.json()).items ?? [];
     setAlerts(items);
-    if ('Notification' in window && Notification.permission === 'granted') {
-      items.slice(0, 3).forEach((item) => {
-        if (notifiedAlertIds.current.has(item.id)) return;
-        new Notification(item.title, { body: item.reason, tag: item.id });
+    if (await hasSystemNotificationPermission()) {
+      for (const item of items.slice(0, 3)) {
+        if (notifiedAlertIds.current.has(item.id)) continue;
+        await sendSystemNotification(item.title, item.reason, item.id);
         notifiedAlertIds.current.add(item.id);
-      });
+      }
     }
   }, []);
   const refreshCaptures = useCallback(async () => {
@@ -61,12 +62,8 @@ export function WorkspaceAssistPanel() {
   };
 
   const enableSystemAlerts = async () => {
-    if (!('Notification' in window)) {
-      toast.error('या ब्राउझरमध्ये सिस्टम सूचना उपलब्ध नाहीत.');
-      return;
-    }
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') {
+    const granted = await requestSystemNotificationPermission();
+    if (!granted) {
       toast.error('सिस्टम सूचनांची परवानगी मिळाली नाही.');
       return;
     }
