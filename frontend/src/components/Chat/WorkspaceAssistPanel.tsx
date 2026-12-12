@@ -161,7 +161,7 @@ export function WorkspaceAssistPanel() {
 
   const tabs = [
     { id: 'alerts' as const, label: 'संदर्भ सूचना', icon: Bell },
-    { id: 'capture' as const, label: 'Quick Capture', icon: ClipboardPlus },
+    { id: 'capture' as const, label: 'स्मार्ट नोट्स', icon: ClipboardPlus },
     { id: 'reply' as const, label: 'Smart Reply', icon: MessageSquareText },
   ];
 
