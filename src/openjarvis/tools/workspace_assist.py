@@ -57,13 +57,49 @@ class WorkspaceAssistStore:
         self._conn.commit()
         return item
 
-    def list_captures(self, limit: int = 50) -> list[dict[str, Any]]:
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:  # noqa: E501
+    def list_captures(self, limit: int = 50, query: str = "") -> list[dict[str, Any]]:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 100
+        ):
             raise ValueError("limit must be between 1 and 100")
-        rows = self._conn.execute(
-            "SELECT * FROM quick_captures ORDER BY created_at DESC LIMIT ?", (limit,)
-        ).fetchall()
+        if not isinstance(query, str) or len(query) > 180:
+            raise ValueError("query must be at most 180 characters")
+        sql = "SELECT * FROM quick_captures"
+        params: list[Any] = []
+        if query.strip():
+            pattern = f"%{query.strip()}%"
+            sql += " WHERE title LIKE ? OR content LIKE ? OR category LIKE ?"
+            params.extend((pattern, pattern, pattern))
+        sql += " ORDER BY created_at DESC LIMIT ?"
+        params.append(limit)
+        rows = self._conn.execute(sql, params).fetchall()
         return [dict(row) for row in rows]
+
+    def update_capture(
+        self, capture_id: str, title: str, content: str, category: str = "note"
+    ) -> dict[str, Any] | None:
+        title = title.strip()
+        content = content.strip()
+        category = category.strip().lower()
+        if not title or len(title) > 180:
+            raise ValueError("title must contain 1 to 180 characters")
+        if len(content) > 12000:
+            raise ValueError("content must be at most 12000 characters")
+        if category not in {"note", "task", "idea", "contact", "reminder"}:
+            raise ValueError("unsupported capture category")
+        cursor = self._conn.execute(
+            "UPDATE quick_captures SET title=?, content=?, category=? WHERE id=?",
+            (title, content, category, capture_id),
+        )
+        self._conn.commit()
+        if cursor.rowcount == 0:
+            return None
+        row = self._conn.execute(
+            "SELECT * FROM quick_captures WHERE id=?", (capture_id,)
+        ).fetchone()
+        return dict(row) if row else None
 
     def delete_capture(self, capture_id: str) -> bool:
         cursor = self._conn.execute("DELETE FROM quick_captures WHERE id = ?", (capture_id,))  # noqa: E501
