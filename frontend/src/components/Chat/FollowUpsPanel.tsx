@@ -37,7 +37,7 @@ export function FollowUpsPanel() {
     if (!response.ok) throw new Error('स्मरणपत्रे मिळाली नाहीत.');
     const data = await response.json();
     setItems(data.items ?? []);
-  }, [status]);
+  }, [status, refresh]);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,8 +66,12 @@ export function FollowUpsPanel() {
         // Keep the last reminder list during temporary network failures.
       }
     };
+    void refresh().catch((error) => toast.error(error.message));
     void checkDue();
-    const interval = window.setInterval(() => void checkDue(), 60000);
+    const interval = window.setInterval(() => {
+      void refresh().catch(() => undefined);
+      void checkDue();
+    }, 60000);
     return () => { cancelled = true; window.clearInterval(interval); };
   }, [status]);
 
@@ -152,9 +156,13 @@ export function FollowUpsPanel() {
       toast.error('या अॅपमध्ये सिस्टम सूचना उपलब्ध नाहीत.');
       return;
     }
-    const permission = await Notification.requestPermission();
-    if (permission === 'granted') toast.success('सिस्टम सूचना परवानगी सुरू झाली.');
-    else toast.error('सिस्टम सूचना परवानगी मिळाली नाही.');
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') toast.success('सिस्टम सूचना परवानगी सुरू झाली.');
+      else toast.error('सिस्टम सूचना परवानगी मिळाली नाही.');
+    } catch {
+      toast.error('सिस्टम सूचना परवानगी मागता आली नाही.');
+    }
   };
 
   return (
