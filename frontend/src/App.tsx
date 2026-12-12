@@ -203,6 +203,7 @@ export default function App() {
           <Route path="agents" element={<AgentsPage />} />
           <Route path="logs" element={<LogsPage />} />
           <Route path="memory" element={<IntelligenceMemoryPage />} />
+          <Route path="government-schemes" element={<GovernmentSchemesPage />} />
         </Route>
       </Routes>
       <Toaster position="bottom-right" />
