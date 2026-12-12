@@ -106,7 +106,7 @@ OLLAMA_TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$OLLAMA_TMP_DIR"' EXIT
 
 echo "Downloading: $ASSET_URL"
-ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive"
+ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive.zip"
 curl -fSL --progress-bar "$ASSET_URL" -o "$ARCHIVE_FILE"
 
 echo "Extracting..."
@@ -124,7 +124,19 @@ case "$ARCHIVE_TYPE" in
         fi
         ;;
     zip)
-        unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        if command -v unzip &>/dev/null; then
+            unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        elif command -v powershell.exe &>/dev/null && command -v cygpath &>/dev/null; then
+            # GitHub's Windows ARM64 runner uses Git Bash without unzip.
+            # Use the native archive extractor rather than failing after download.
+            WIN_ARCHIVE="$(cygpath -w "$ARCHIVE_FILE")"
+            WIN_DEST="$(cygpath -w "$OLLAMA_TMP_DIR")"
+            powershell.exe -NoLogo -NoProfile -NonInteractive -Command \
+                "Expand-Archive -LiteralPath '$WIN_ARCHIVE' -DestinationPath '$WIN_DEST' -Force"
+        else
+            echo "No ZIP extractor found (need unzip or PowerShell Expand-Archive)."
+            exit 1
+        fi
         ;;
 esac
 
