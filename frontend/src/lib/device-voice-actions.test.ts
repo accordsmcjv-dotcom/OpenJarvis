@@ -16,7 +16,7 @@ describe('parseDeviceVoiceCommand', () => {
     ['Bluetooth सेटिंग उघडा', { type: 'settings', section: 'bluetooth' }],
     ['कॉल करा 9876543210', { type: 'dial', number: '9876543210' }],
     ['संदेश पाठवा 9876543210 नमस्कार उद्या भेटू', { type: 'sms', number: '9876543210', message: 'नमस्कार उद्या भेटू' }],
-  ])('parses %s', (input, expected) => {
+  ] as const)('parses %s', (input, expected) => {
     expect(parseDeviceVoiceCommand(input)).toMatchObject(expected);
   });
 
