@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import '../styles/reactor.css';
 import { Activity, AudioLines, Cpu, Network, Radio, Sparkles, Zap } from 'lucide-react';
 import { useAppStore } from '../lib/store';
 import { useTtsStore } from '../lib/tts';
