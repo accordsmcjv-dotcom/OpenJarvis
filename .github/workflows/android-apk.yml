@@ -63,6 +63,7 @@ jobs:
           npx --yes --package=@capacitor/cli@8.6.0 cap sync android
           node scripts/ensure-android-audio-permissions.mjs
           node scripts/ensure-android-device-actions.mjs
+          node scripts/ensure-android-phone-settings.mjs
 
       - name: Build APK
         working-directory: frontend/android
