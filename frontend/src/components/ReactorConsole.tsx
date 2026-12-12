@@ -14,19 +14,6 @@ const MODE_COPY: Record<ReactorMode, { label: string; detail: string }> = {
   executing: { label: 'EXECUTING', detail: 'Running an action' },
 };
 
-export function resolveReactorMode(input: {
-  voiceState: string;
-  streaming: boolean;
-  speaking: boolean;
-  activeTools: number;
-}): ReactorMode {
-  if (input.voiceState === 'recording') return 'listening';
-  if (input.voiceState === 'transcribing') return 'thinking';
-  if (input.activeTools > 0) return 'executing';
-  if (input.speaking) return 'speaking';
-  if (input.streaming) return 'thinking';
-  return 'idle';
-}
 
 export function ReactorConsole() {
   const streamState = useAppStore((s) => s.streamState);
