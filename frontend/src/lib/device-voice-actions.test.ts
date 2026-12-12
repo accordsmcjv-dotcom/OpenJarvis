@@ -4,6 +4,7 @@ import { parseDeviceVoiceCommand } from './device-voice-actions';
 describe('parseDeviceVoiceCommand', () => {
   it.each([
     ['व्हॉट्सअॅप उघडा', { type: 'launch-app', packageName: 'com.whatsapp' }],
+    ['open WhatsApp', { type: 'launch-app', packageName: 'com.whatsapp' }],
     ['YouTube उघडा', { type: 'launch-app', packageName: 'com.google.android.youtube' }],
     ['आवाज वाढवा', { type: 'volume', direction: 'up' }],
     ['आवाज कमी करा', { type: 'volume', direction: 'down' }],
