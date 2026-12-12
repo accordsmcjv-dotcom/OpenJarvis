@@ -115,10 +115,19 @@ class FollowUpStore:
         return cursor.rowcount == 1
 
     def update(
-        self, follow_up_id: str, title: str, due_at: str, *,
-        context: str = "", source: str = ""
+        self,
+        follow_up_id: str,
+        title: str,
+        due_at: str,
+        *,
+        context: str = "",
+        source: str = "",
     ) -> Optional[dict[str, Any]]:
-        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+        if (
+            not isinstance(title, str)
+            or not title.strip()
+            or len(title.strip()) > 200
+        ):
             raise ValueError("title must contain 1 to 200 characters")
         if not isinstance(context, str) or len(context) > 2000:
             raise ValueError("context must be at most 2000 characters")
