@@ -63,8 +63,10 @@ class FollowUpStore:
     def create(
         self, title: str, due_at: str, *, context: str = "", source: str = ""
     ) -> dict[str, Any]:
-        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
-            raise ValueError("title must contain 1 to 200 characters")
+        if not isinstance(title, str) or not title.strip():
+            raise ValueError("title is required")
+        if len(title.strip()) > 200:
+            raise ValueError("title must contain at most 200 characters")
         if not isinstance(context, str) or len(context) > 2000:
             raise ValueError("context must be at most 2000 characters")
         if not isinstance(source, str) or len(source) > 200:
