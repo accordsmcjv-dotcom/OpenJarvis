@@ -48,9 +48,7 @@ def test_voice_memory_save_history_search_and_delete(voice_memory_client):
     assert history.json()["items"][0]["id"] == memory_id
     assert history.json()["items"][0]["key_points"]
 
-    search = voice_memory_client.get(
-        "/v1/speech/memory", params={"query": "बैठक"}
-    )
+    search = voice_memory_client.get("/v1/speech/memory", params={"query": "बैठक"})
     assert search.status_code == 200
     assert search.json()["count"] == 1
 
@@ -65,7 +63,5 @@ def test_voice_memory_delete_missing_item_returns_404(voice_memory_client):
 
 
 def test_voice_memory_history_rejects_invalid_limit(voice_memory_client):
-    response = voice_memory_client.get(
-        "/v1/speech/memory", params={"limit": 101}
-    )
+    response = voice_memory_client.get("/v1/speech/memory", params={"limit": 101})
     assert response.status_code == 400
