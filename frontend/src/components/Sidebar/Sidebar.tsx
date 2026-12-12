@@ -18,6 +18,7 @@ import {
   ScrollText,
   Database,
   Brain,
+  Landmark,
 } from 'lucide-react';
 import { ConversationList } from './ConversationList';
 import { useAppStore } from '../../lib/store';
@@ -60,6 +61,7 @@ export function Sidebar() {
     { path: '/agents', icon: Bot, label: 'Agents' },
     { path: '/logs', icon: ScrollText, label: 'Logs' },
     { path: '/memory', icon: Brain, label: 'Memory & Learning' },
+    { path: '/government-schemes', icon: Landmark, label: 'Government Schemes' },
     { path: '/settings', icon: Settings, label: 'Settings' },
     { path: '/get-started', icon: Rocket, label: 'Get Started' },
   ];
