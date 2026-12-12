@@ -1,10 +1,7 @@
 """Official-source search for Indian and Maharashtra government schemes."""
 from __future__ import annotations
 
-import json
 import os
-from urllib.error import HTTPError, URLError
-from urllib.request import Request as UrlRequest, urlopen
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -35,14 +32,12 @@ def _call_tavily(query: str, api_key: str) -> dict:
             "standupmitra.in", "nsap.nic.in", "india.gov.in", "gov.in", "nic.in",
         ],
     }
-    request = UrlRequest(
-        "https://api.tavily.com/search",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-        method="POST",
-    )
-    with urlopen(request, timeout=25) as response:
-        return json.loads(response.read().decode("utf-8"))
+    import httpx
+
+    with httpx.Client(timeout=25.0) as client:
+        response = client.post("https://api.tavily.com/search", json=payload)
+        response.raise_for_status()
+        return response.json()
 
 
 def _is_official_url(url: str) -> bool:
@@ -69,12 +64,16 @@ def search_government_schemes(body: SchemeSearchRequest):
         )
     try:
         data = _call_tavily(query, api_key)
-    except HTTPError as exc:
-        if exc.code in (401, 403):
-            raise HTTPException(status_code=503, detail="Tavily API key अमान्य किंवा परवानगी नसलेली आहे.") from exc
-        raise HTTPException(status_code=502, detail=f"सरकारी योजना शोध सेवा उपलब्ध नाही (HTTP {exc.code}).") from exc
-    except (URLError, TimeoutError, OSError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail="सरकारी योजना शोध सेवा सध्या उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा.") from exc
+    except Exception as exc:
+        import httpx
+
+        if isinstance(exc, httpx.HTTPStatusError):
+            if exc.response.status_code in (401, 403):
+                raise HTTPException(status_code=503, detail="Tavily API key अमान्य किंवा परवानगी नसलेली आहे.") from exc
+            raise HTTPException(status_code=502, detail=f"सरकारी योजना शोध सेवा उपलब्ध नाही (HTTP {exc.response.status_code}).") from exc
+        if isinstance(exc, (httpx.RequestError, ValueError)):
+            raise HTTPException(status_code=502, detail="सरकारी योजना शोध सेवा सध्या उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा.") from exc
+        raise
 
     sources = []
     for item in data.get("results", [])[:6]:
