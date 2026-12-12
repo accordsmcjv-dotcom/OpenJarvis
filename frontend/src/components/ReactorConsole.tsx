@@ -21,6 +21,7 @@ export function resolveReactorMode(input: {
   activeTools: number;
 }): ReactorMode {
   if (input.voiceState === 'recording') return 'listening';
+  if (input.voiceState === 'transcribing') return 'thinking';
   if (input.activeTools > 0) return 'executing';
   if (input.speaking) return 'speaking';
   if (input.streaming) return 'thinking';
@@ -67,7 +68,7 @@ export function ReactorConsole() {
           <span className="reactor-brand-mark"><Sparkles size={15} /></span>
           <span>SHIVAM <span className="reactor-muted">/ BEYOND JARVIS</span></span>
         </div>
-        <div className="reactor-clock"><span className="reactor-live-dot" /> SYSTEM ONLINE <span>{clock.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span></div>
+        <div className="reactor-clock"><span className="reactor-live-dot" /> REACTOR ACTIVE <span>{clock.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span></div>
       </div>
 
       <div className="reactor-main">
