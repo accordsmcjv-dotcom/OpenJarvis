@@ -423,6 +423,45 @@ export async function saveVoiceMemory(
   return res.json();
 }
 
+export interface VoiceMemory {
+  id: string;
+  title: string;
+  transcript: string;
+  language: string;
+  source: string;
+  tags: string[];
+  created_at: string;
+  key_points: string[];
+}
+
+export async function fetchVoiceMemories(
+  query = '',
+  limit = 30,
+): Promise<{ items: VoiceMemory[]; count: number }> {
+  const params = new URLSearchParams({ query, limit: String(limit) });
+  const res = await apiFetch(`/v1/speech/memory?${params.toString()}`);
+  if (!res.ok) {
+    throw new Error(`Voice memory history failed: ${res.status}`);
+  }
+  return res.json();
+}
+
+export async function deleteVoiceMemory(memoryId: string): Promise<void> {
+  const res = await apiFetch(`/v1/speech/memory/${encodeURIComponent(memoryId)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const body = await res.json();
+      detail = typeof body.detail === 'string' ? body.detail : '';
+    } catch {
+      // Keep the status-only message below when the body is not JSON.
+    }
+    throw new Error(detail || `Voice memory delete failed: ${res.status}`);
+  }
+}
+
 export interface TtsHealth {
   available: boolean;
   backend?: string;
