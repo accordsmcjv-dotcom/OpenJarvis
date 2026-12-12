@@ -124,7 +124,16 @@ case "$ARCHIVE_TYPE" in
         fi
         ;;
     zip)
-        unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        if command -v unzip >/dev/null 2>&1; then
+            unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        elif command -v powershell.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+            ARCHIVE_WINDOWS_PATH="$(cygpath -w "$ARCHIVE_FILE")"
+            DEST_WINDOWS_PATH="$(cygpath -w "$OLLAMA_TMP_DIR")"
+            powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$ARCHIVE_WINDOWS_PATH' -DestinationPath '$DEST_WINDOWS_PATH' -Force"
+        else
+            echo "No ZIP extractor found (need unzip or Windows PowerShell Expand-Archive)"
+            exit 1
+        fi
         ;;
 esac
 
