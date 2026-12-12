@@ -17,13 +17,19 @@ def test_rejects_blank_query():
 
 
 def test_rejects_query_over_500_characters():
-    response = _client().post("/v1/government-schemes/search", json={"query": "x" * 501})
+    response = _client().post(
+        "/v1/government-schemes/search",
+        json={"query": "x" * 501},
+    )
     assert response.status_code == 422
 
 
 def test_requires_tavily_key(monkeypatch):
     monkeypatch.delenv("TAVILY_API_KEY", raising=False)
-    response = _client().post("/v1/government-schemes/search", json={"query": "शेतकरी योजना"})
+    response = _client().post(
+        "/v1/government-schemes/search",
+        json={"query": "शेतकरी योजना"},
+    )
     assert response.status_code == 503
     assert "TAVILY_API_KEY" in response.json()["detail"]
 
@@ -33,8 +39,16 @@ def test_returns_answer_and_marks_official_sources(monkeypatch):
     monkeypatch.setattr(schemes, "_call_tavily", lambda query, key: {
         "answer": "अधिकृत माहितीचा सारांश",
         "results": [
-            {"title": "MahaDBT", "url": "https://mahadbt.maharashtra.gov.in/", "content": "अर्ज"},
-            {"title": "Unverified", "url": "https://example.com/scheme", "content": "माहिती"},
+            {
+                "title": "MahaDBT",
+                "url": "https://mahadbt.maharashtra.gov.in/",
+                "content": "अर्ज",
+            },
+            {
+                "title": "Unverified",
+                "url": "https://example.com/scheme",
+                "content": "माहिती",
+            },
             {"title": "Unsafe", "url": "http://example.gov.in/", "content": "http"},
         ],
     })
@@ -55,6 +69,9 @@ def test_trims_query_before_search(monkeypatch):
         seen["query"] = query
         return {"answer": "", "results": []}
     monkeypatch.setattr(schemes, "_call_tavily", fake_search)
-    response = _client().post("/v1/government-schemes/search", json={"query": "  pension scheme  "})
+    response = _client().post(
+        "/v1/government-schemes/search",
+        json={"query": "  pension scheme  "},
+    )
     assert response.status_code == 200
     assert seen["query"] == "pension scheme"
