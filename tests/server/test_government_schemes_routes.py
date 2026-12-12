@@ -52,7 +52,10 @@ def test_returns_answer_and_marks_official_sources(monkeypatch):
             {"title": "Unsafe", "url": "http://example.gov.in/", "content": "http"},
         ],
     })
-    response = _client().post("/v1/government-schemes/search", json={"query": "शेतकरी योजना"})
+    response = _client().post(
+        "/v1/government-schemes/search",
+        json={"query": "शेतकरी योजना"},
+    )
     assert response.status_code == 200
     data = response.json()
     assert data["answer"] == "अधिकृत माहितीचा सारांश"
