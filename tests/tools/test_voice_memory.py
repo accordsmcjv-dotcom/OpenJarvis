@@ -6,7 +6,11 @@ import json
 
 import pytest
 
-from openjarvis.tools.voice_memory import VoiceMemoryStore, VoiceMemoryTool
+from openjarvis.tools.voice_memory import (
+    VoiceMemoryStore,
+    VoiceMemoryTool,
+    extract_voice_key_points,
+)
 
 
 @pytest.fixture
@@ -98,3 +102,21 @@ def test_tool_spec_declares_local_private_memory(store):
     assert tool.spec.name == "voice_memory"
     assert tool.is_local
     assert "never stores or uploads audio" in tool.spec.description
+
+
+
+def test_saved_memory_includes_local_key_points(store):
+    item = store.save(
+        "सकाळी बाजारात जाऊ. उद्या दहा वाजता महत्त्वाची बैठक आहे. "
+        "बैठकीनंतर अहवाल पाठवायचा आहे."
+    )
+    assert item["key_points"] == [
+        "उद्या दहा वाजता महत्त्वाची बैठक आहे.",
+        "बैठकीनंतर अहवाल पाठवायचा आहे.",
+        "सकाळी बाजारात जाऊ.",
+    ]
+
+
+def test_key_points_are_bounded_and_empty_safe():
+    assert extract_voice_key_points("  ") == []
+    assert len(extract_voice_key_points("One. Two. Three. Four.", limit=2)) == 2
