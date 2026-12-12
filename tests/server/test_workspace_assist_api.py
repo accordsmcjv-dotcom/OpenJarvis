@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from openjarvis.server.api_routes import include_all_routes
+from openjarvis.tools.follow_up import FollowUpStore
 from openjarvis.tools.workspace_assist import WorkspaceAssistStore
 from openjarvis.tools.workspace_memory import WorkspaceMemoryStore
 
@@ -108,5 +109,44 @@ def test_smart_replies_are_local_drafts_and_language_aware():
     )
     assert english.status_code == 200
     assert "check" in english.json()["items"][0]["text"].lower()
+
+
+def test_follow_up_api_create_edit_complete_and_delete(tmp_path, monkeypatch):
+    store = FollowUpStore(str(tmp_path / "follow-ups.db"))
+    monkeypatch.setattr(
+        "openjarvis.tools.follow_up.get_follow_up_store",
+        lambda: store,
+    )
+    client = make_client()
+    try:
+        created = client.post(
+            "/v1/follow-ups",
+            json={"title": "Call supplier", "due_at": "2026-12-08T10:00:00+05:30"},
+        )
+        assert created.status_code == 200
+        item_id = created.json()["item"]["id"]
+        updated = client.put(
+            f"/v1/follow-ups/{item_id}",
+            json={
+                "title": "Call supplier again",
+                "due_at": "2026-12-09T11:00:00+05:30",
+                "context": "Ask for revised quote",
+                "source": "Supplier",
+            },
+        )
+        assert updated.status_code == 200
+        assert updated.json()["item"]["context"] == "Ask for revised quote"
+        completed = client.post(
+            "/v1/follow-ups/complete", json={"follow_up_id": item_id}
+        )
+        assert completed.status_code == 200
+        assert client.put(
+            f"/v1/follow-ups/{item_id}",
+            json={"title": "Cannot edit", "due_at": "2026-12-10T11:00:00+05:30"},
+        ).status_code == 404
+        assert client.delete(f"/v1/follow-ups/{item_id}").status_code == 200
+        assert client.delete(f"/v1/follow-ups/{item_id}").status_code == 404
+    finally:
+        store.close()
 
 # fmt: on
