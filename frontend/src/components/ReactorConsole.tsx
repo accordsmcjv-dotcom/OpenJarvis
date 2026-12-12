@@ -4,7 +4,7 @@ import { Activity, AudioLines, Cpu, Network, Radio, Sparkles, Zap } from 'lucide
 import { useAppStore } from '../lib/store';
 import { useTtsStore } from '../lib/tts';
 
-type ReactorMode = 'idle' | 'listening' | 'thinking' | 'speaking' | 'executing';
+import { resolveReactorMode, type ReactorMode } from './reactorState';
 
 const MODE_COPY: Record<ReactorMode, { label: string; detail: string }> = {
   idle: { label: 'STANDBY', detail: 'SHIVAM is ready' },
