@@ -483,6 +483,7 @@ def create_app(
     app.include_router(upload_router)
     app.include_router(research_router)
     app.include_router(analytics_router)
+    app.include_router(government_schemes_router)
     include_all_routes(app)
     from openjarvis.server.long_term_memory_routes import (
         router as long_term_memory_router,
