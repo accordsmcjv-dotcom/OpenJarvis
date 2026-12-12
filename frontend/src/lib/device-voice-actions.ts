@@ -58,7 +58,7 @@ export function parseDeviceVoiceCommand(transcript: string): DeviceVoiceAction |
   }
 
   const open = text.match(/^(?:उघडा|ओपन करा|open)\s+(.+)$/u);
-  const appName = open?.[1] ?? text;
+  const appName = (open?.[1] ?? text).replace(/\s+(?:उघडा|ओपन करा|open)$/u, '').trim();
   const app = APP_ALIASES.find((candidate) => candidate.names.some((name) => appName === name || appName.endsWith(' ' + name)));
   return app ? { type: 'launch-app', label: app.label + ' उघडणे', packageName: app.packageName } : null;
 }
