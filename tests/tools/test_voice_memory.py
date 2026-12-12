@@ -104,7 +104,6 @@ def test_tool_spec_declares_local_private_memory(store):
     assert "never stores or uploads audio" in tool.spec.description
 
 
-
 def test_saved_memory_includes_local_key_points(store):
     item = store.save(
         "सकाळी बाजारात जाऊ. उद्या दहा वाजता महत्त्वाची बैठक आहे. "
