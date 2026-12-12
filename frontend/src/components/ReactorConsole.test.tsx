@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveReactorMode } from './ReactorConsole';
+import { resolveReactorMode } from './reactorState';
 
 describe('resolveReactorMode', () => {
   it('shows listening while microphone capture is active', () => {
