@@ -114,6 +114,37 @@ class FollowUpStore:
         self._conn.commit()
         return cursor.rowcount == 1
 
+    def update(
+        self, follow_up_id: str, title: str, due_at: str, *,
+        context: str = "", source: str = ""
+    ) -> Optional[dict[str, Any]]:
+        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+            raise ValueError("title must contain 1 to 200 characters")
+        if not isinstance(context, str) or len(context) > 2000:
+            raise ValueError("context must be at most 2000 characters")
+        if not isinstance(source, str) or len(source) > 200:
+            raise ValueError("source must be at most 200 characters")
+        due = self._parse_datetime(due_at)
+        cursor = self._conn.execute(
+            """UPDATE follow_ups SET title=?, due_at=?, context=?, source=?
+            WHERE id=? AND status='active'""",
+            (title.strip(), due, context.strip(), source.strip(), follow_up_id),
+        )
+        self._conn.commit()
+        if cursor.rowcount == 0:
+            return None
+        row = self._conn.execute(
+            "SELECT * FROM follow_ups WHERE id=?", (follow_up_id,)
+        ).fetchone()
+        return dict(row) if row else None
+
+    def delete(self, follow_up_id: str) -> bool:
+        cursor = self._conn.execute(
+            "DELETE FROM follow_ups WHERE id=?", (follow_up_id,)
+        )
+        self._conn.commit()
+        return cursor.rowcount == 1
+
     def close(self) -> None:
         self._conn.close()
 
