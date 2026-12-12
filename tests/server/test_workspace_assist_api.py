@@ -35,6 +35,14 @@ def test_quick_capture_create_list_and_delete(tmp_path, monkeypatch):
         item = created.json()["item"]
         listed = client.get("/v1/workspace/quick-captures")
         assert listed.json()["items"][0]["title"] == "Supplier call"
+        searched = client.get("/v1/workspace/quick-captures", params={"query": "revised quote"})
+        assert searched.json()["count"] == 1
+        updated = client.put(
+            f"/v1/workspace/quick-captures/{item['id']}",
+            json={"title": "Supplier follow-up", "content": "Call tomorrow", "category": "note"},
+        )
+        assert updated.status_code == 200
+        assert updated.json()["item"]["title"] == "Supplier follow-up"
         assert client.delete(f"/v1/workspace/quick-captures/{item['id']}").status_code == 200  # noqa: E501
         assert client.get("/v1/workspace/quick-captures").json()["count"] == 0
         invalid = client.post(
