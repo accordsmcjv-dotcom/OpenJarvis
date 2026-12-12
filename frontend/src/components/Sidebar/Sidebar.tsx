@@ -18,6 +18,7 @@ import {
   ScrollText,
   Database,
   Brain,
+  Landmark,
 } from 'lucide-react';
 import { ConversationList } from './ConversationList';
 import { useAppStore } from '../../lib/store';
