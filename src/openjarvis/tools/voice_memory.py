@@ -22,6 +22,33 @@ def _has_invalid_tags(tags: list[str]) -> bool:
     return any(not isinstance(tag, str) or not tag.strip() for tag in tags)
 
 
+def extract_voice_key_points(transcript: str, *, limit: int = 3) -> list[str]:
+    """Extract concise transcript highlights without sending text to a model."""
+    import re
+
+    if not isinstance(transcript, str) or not transcript.strip():
+        return []
+    sentences = [
+        part.strip(" \\t-•")
+        for part in re.split(r"(?<=[.!?।])\\s+|[\\r\\n]+", transcript)
+        if part.strip(" \\t-•")
+    ]
+    if not sentences:
+        return []
+    important = re.compile(
+        r"important|remember|must|need|deadline|meeting|call|follow.?up|"
+        r"करायचे|करायचा|करायची|लक्षात|महत्त्वाचे|उद्या|आज|तारीख|वेळ|बैठक|फोन",
+        re.IGNORECASE,
+    )
+    ranked = sorted(
+        enumerate(sentences),
+        key=lambda pair: (bool(important.search(pair[1])), len(pair[1].split())),
+        reverse=True,
+    )
+    chosen = sorted(ranked[: max(1, min(limit, 10))], key=lambda pair: pair[0])
+    return [sentence for _, sentence in chosen]
+
+
 class VoiceMemoryStore:
     """Persist transcript text and metadata locally; never stores audio bytes."""
 
@@ -84,6 +111,7 @@ class VoiceMemoryStore:
             "source": source.strip(),
             "tags": normalized_tags,
             "created_at": datetime.now(timezone.utc).isoformat(),
+            "key_points": extract_voice_key_points(transcript),
         }
         self._conn.execute(
             """
@@ -134,6 +162,7 @@ class VoiceMemoryStore:
             {
                 **dict(row),
                 "tags": json.loads(row["tags"]),
+                "key_points": extract_voice_key_points(row["transcript"]),
             }
             for row in rows
         ]
@@ -253,4 +282,9 @@ class VoiceMemoryTool(BaseTool):
             return ToolResult(tool_name=self.spec.name, content=str(exc), success=False)
 
 
-__all__ = ["VoiceMemoryStore", "VoiceMemoryTool", "get_voice_memory_store"]
+__all__ = [
+    "VoiceMemoryStore",
+    "VoiceMemoryTool",
+    "extract_voice_key_points",
+    "get_voice_memory_store",
+]
