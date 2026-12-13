@@ -1,4 +1,5 @@
-"""API routes for Group 3 Memory Search, Adaptive Learning, and Personal Knowledge Base."""
+"""API routes for Group 3 memory search, adaptive learning, and knowledge base."""
+
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Query
@@ -33,13 +34,28 @@ def memory_search(q: str = Query(min_length=1, max_length=300), limit: int = 50)
         memories = []
         terms = [term for term in query.split() if len(term) > 1]
         for item in get_long_term_memory_store().list_memories(limit=200):
-            text = (item["title"] + " " + item["content"] + " " + item["category"] + " " + " ".join(item["tags"])).casefold()
-            score = sum(text.count(term) for term in terms)
+            searchable = " ".join(
+                (
+                    item["title"],
+                    item["content"],
+                    item["category"],
+                    " ".join(item["tags"]),
+                )
+            ).casefold()
+            score = sum(searchable.count(term) for term in terms)
             if score:
                 item["kind"] = "long-term-memory"
                 item["score"] = score
                 memories.append(item)
-        return {"query": q, "items": sorted(docs + memories, key=lambda item: (item["score"], item.get("updated_at", "")), reverse=True)[:limit]}
+        ranked = sorted(
+            docs + memories,
+            key=lambda item: (
+                item["score"],
+                item.get("updated_at", ""),
+            ),
+            reverse=True,
+        )
+        return {"query": q, "items": ranked[:limit]}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -47,6 +63,7 @@ def memory_search(q: str = Query(min_length=1, max_length=300), limit: int = 50)
 @router.get("/knowledge")
 def list_knowledge(limit: int = 100):
     from openjarvis.tools.intelligence_memory import get_intelligence_memory_store
+
     try:
         items = get_intelligence_memory_store().list_knowledge(limit)
     except ValueError as exc:
@@ -57,9 +74,16 @@ def list_knowledge(limit: int = 100):
 @router.post("/knowledge")
 def save_knowledge(body: KnowledgeRequest):
     from openjarvis.tools.intelligence_memory import get_intelligence_memory_store
+
     try:
-        return {"item": get_intelligence_memory_store().save_knowledge(
-            body.title, body.content, body.category, body.tags, body.item_id)}
+        item = get_intelligence_memory_store().save_knowledge(
+            body.title,
+            body.content,
+            body.category,
+            body.tags,
+            body.item_id,
+        )
+        return {"item": item}
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
@@ -69,7 +93,9 @@ def save_knowledge(body: KnowledgeRequest):
 @router.delete("/knowledge/{item_id}")
 def delete_knowledge(item_id: str):
     from openjarvis.tools.intelligence_memory import get_intelligence_memory_store
-    if not get_intelligence_memory_store().delete_knowledge(item_id):
+
+    deleted = get_intelligence_memory_store().delete_knowledge(item_id)
+    if not deleted:
         raise HTTPException(status_code=404, detail="Knowledge item not found")
     return {"status": "deleted", "item_id": item_id}
 
@@ -77,9 +103,15 @@ def delete_knowledge(item_id: str):
 @router.post("/feedback")
 def record_learning_feedback(body: FeedbackRequest):
     from openjarvis.tools.intelligence_memory import get_intelligence_memory_store
+
     try:
-        return {"item": get_intelligence_memory_store().record_feedback(
-            body.skill, body.outcome, body.rating, body.note)}
+        item = get_intelligence_memory_store().record_feedback(
+            body.skill,
+            body.outcome,
+            body.rating,
+            body.note,
+        )
+        return {"item": item}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -87,4 +119,6 @@ def record_learning_feedback(body: FeedbackRequest):
 @router.get("/learning-summary")
 def adaptive_learning_summary():
     from openjarvis.tools.intelligence_memory import get_intelligence_memory_store
-    return {"skills": get_intelligence_memory_store().learning_summary()}
+
+    skills = get_intelligence_memory_store().learning_summary()
+    return {"skills": skills}
