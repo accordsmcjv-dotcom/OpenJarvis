@@ -74,6 +74,8 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
+      - name: Update npm to the supported version
+        run: npm install --global npm@11.19.0
       - name: Check Android generator script syntax
         working-directory: frontend
         run: node --check scripts/ensure-android-attention-filter.mjs
