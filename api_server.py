@@ -17,6 +17,7 @@ import urllib.parse
 import hmac
 import mimetypes
 from tools_engine import execute_tool, get_available_tools
+from time_optimizer import build_time_optimizer
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -2264,43 +2265,8 @@ class JarvisAPI(BaseHTTPRequestHandler):
             return
 
         if route == "/v1/time-optimizer":
-            now = datetime.datetime.now().astimezone()
             reminders = load_reminders_data()
-            reminders = reminders if isinstance(reminders, list) else []
-            dated, suggestions = [], []
-            for item in reminders:
-                if not isinstance(item, dict):
-                    continue
-                try:
-                    due = float(item.get("due", 0))
-                    if due <= 0:
-                        continue
-                    dt = datetime.datetime.fromtimestamp(due).astimezone()
-                    dated.append((dt, item))
-                    if dt < now:
-                        suggestions.append({
-                            "title": str(item.get("text", "आठवण"))[:200],
-                            "reminder_text": str(item.get("text", "")),
-                            "current_due": dt.isoformat(),
-                            "suggested_due": (now + datetime.timedelta(hours=2)).isoformat(),
-                            "reason": "आठवणीची वेळ निघून गेली आहे.",
-                            "requires_confirmation": True
-                        })
-                except (TypeError, ValueError, OverflowError, OSError):
-                    continue
-            dated.sort(key=lambda x: x[0])
-            conflicts = []
-            for i in range(1, len(dated)):
-                if (dated[i][0] - dated[i-1][0]).total_seconds() <= 3600:
-                    conflicts.append({
-                        "first": str(dated[i-1][1].get("text", "आठवण"))[:160],
-                        "second": str(dated[i][1].get("text", "आठवण"))[:160],
-                        "time": dated[i][0].isoformat(),
-                        "reason": "दोन आठवणी एका तासाच्या अंतरात आहेत."
-                    })
-            self.send_json(200, {"generated_at": now.isoformat(),
-                "suggestions": suggestions[:20], "conflicts": conflicts[:20],
-                "automatic_reschedule": False})
+            self.send_json(200, build_time_optimizer(reminders))
             return
 
         if route == "/v1/knowledge-graph":
@@ -3382,9 +3348,13 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     self.send_json(403, {"success": False, "error": "वेळ बदलण्यासाठी स्पष्ट संमती आवश्यक आहे."})
                     return
                 text = str(data.get("text", "")).strip()
+                if isinstance(data.get("old_due"), bool) or isinstance(data.get("new_due"), bool):
+                    self.send_json(400, {"success": False, "error": "आठवण किंवा नवीन वेळ योग्य नाही."})
+                    return
                 old_due = float(data.get("old_due", 0))
                 new_due = float(data.get("new_due", 0))
-                if not text or old_due <= 0 or new_due <= datetime.datetime.now().timestamp():
+                if (not text or not math.isfinite(old_due) or not math.isfinite(new_due)
+                        or old_due <= 0 or new_due <= datetime.datetime.now().timestamp()):
                     self.send_json(400, {"success": False, "error": "आठवण किंवा नवीन वेळ योग्य नाही."})
                     return
                 reminders = load_reminders_data()
