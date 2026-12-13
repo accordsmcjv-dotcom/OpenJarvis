@@ -100,3 +100,24 @@ def build_time_optimizer(
         "conflicts": conflicts,
         "automatic_reschedule": False,
     }
+
+
+def validate_reschedule_timestamps(
+    old_due: Any,
+    new_due: Any,
+    now_timestamp: float | None = None,
+) -> tuple[float, float]:
+    """Validate finite Unix timestamps before a confirmed reminder update."""
+    if isinstance(old_due, bool) or isinstance(new_due, bool):
+        raise ValueError("Invalid timestamp")
+    try:
+        old_value = float(old_due)
+        new_value = float(new_due)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("Invalid timestamp") from exc
+    current = now_timestamp if now_timestamp is not None else datetime.datetime.now().timestamp()
+    if not math.isfinite(old_value) or not math.isfinite(new_value):
+        raise ValueError("Invalid timestamp")
+    if not math.isfinite(current) or old_value <= 0 or new_value <= current:
+        raise ValueError("Invalid timestamp")
+    return old_value, new_value
