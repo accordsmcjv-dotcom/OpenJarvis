@@ -1658,7 +1658,8 @@ export async function createSmartDocument(input:{format:"word"|"excel";title:str
 
 export interface BusinessFollowup {
   id: string; client: string; project: string; due_date: string;
-  note: string; status: "pending" | "completed";
+  note: string; status: "pending" | "in_progress" | "completed";
+  phone?: string; email?: string; category?: string; priority?: "low" | "normal" | "high";
   created_at: string; updated_at: string;
 }
 
