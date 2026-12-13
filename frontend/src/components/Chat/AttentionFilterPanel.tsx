@@ -287,7 +287,7 @@ export function AttentionFilterPanel() {
       <div className="flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4" /> नियम आणि पकडलेल्या सूचनांची माहिती फोनवरच साठते. बाहेर पाठवली जात नाही.</div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">प्राधान्याने दाखवलेल्या सूचना ({items.length})</h3>
-        <div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">शांत ठेवलेल्या: {suppressed}</span>{isAndroid && nativeStatus?.notifications.length > 0 && <button type="button" disabled={busy} onClick={() => void clearNativeNotifications()} className="rounded-lg border border-border px-2 py-1 text-xs">फोनवरील सूचना पुसा</button>}</div>
+        <div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">शांत ठेवलेल्या: {suppressed}</span>{isAndroid && (nativeStatus?.notifications.length ?? 0) > 0 && <button type="button" disabled={busy} onClick={() => void clearNativeNotifications()} className="rounded-lg border border-border px-2 py-1 text-xs">फोनवरील सूचना पुसा</button>}</div>
       </div>
       {items.length === 0 ? <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">सध्या दाखवण्यासारखी सूचना नाही.</p> : items.map((item) => (
         <article key={item.id} className="flex items-start justify-between gap-3 rounded-xl border border-border p-3">
