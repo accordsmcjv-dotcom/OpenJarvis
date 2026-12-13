@@ -294,7 +294,8 @@ const writeJava = (name, body) => fs.writeFileSync(
 );
 writeJava('ShivamAttentionPlugin', plugin.slice(0, notificationStart).replace('package com.openjarvis.app;\n\n', ''));
 writeJava('ShivamNotificationListener', `import org.json.JSONArray;\nimport org.json.JSONObject;\n` + plugin.slice(notificationStart, callStart).replace('class ShivamNotificationListener', 'public class ShivamNotificationListener'));
-writeJava('ShivamCallScreeningService', `import org.json.JSONArray;
+writeJava('ShivamCallScreeningService', `import android.content.Context;
+import org.json.JSONArray;
 import org.json.JSONObject;
 ` + plugin.slice(callStart, schedulerStart).replace('class ShivamCallScreeningService', 'public class ShivamCallScreeningService'));
 writeJava('ShivamFocusScheduler', `import android.app.AlarmManager;
