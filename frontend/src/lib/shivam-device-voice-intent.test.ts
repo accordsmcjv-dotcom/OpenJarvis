@@ -8,6 +8,7 @@ describe('parseShivamDeviceVoiceIntent', () => {
     ['आवाज म्यूट कर', { type: 'volume', direction: 'mute' }],
     ['Wi-Fi सेटिंग उघड', { type: 'panel', panel: 'wifi' }],
     ['Bluetooth चालू कर', { type: 'panel', panel: 'bluetooth' }],
+    ['bluetooth chalu kar', { type: 'panel', panel: 'bluetooth' }],
     ['इंटरनेट सेटिंग उघडा', { type: 'panel', panel: 'internet' }],
     ['display settings open', { type: 'panel', panel: 'display' }],
     ['notifications settings उघड', { type: 'panel', panel: 'notifications' }],
