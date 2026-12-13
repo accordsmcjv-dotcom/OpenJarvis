@@ -159,8 +159,15 @@ class ShivamFocusScheduler {
     manager.cancel(pending(context, 101, true));
     manager.cancel(pending(context, 102, false));
     if (!p.getBoolean("schedule_enabled", false)) return;
-    scheduleOne(context, manager, p.getString("focus_start", "22:00"), true, 101);
-    scheduleOne(context, manager, p.getString("focus_end", "07:00"), false, 102);
+    String start = p.getString("focus_start", "22:00");
+    String end = p.getString("focus_end", "07:00");
+    String now = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.ROOT).format(new java.util.Date());
+    boolean active = start.compareTo(end) < 0
+      ? now.compareTo(start) >= 0 && now.compareTo(end) < 0
+      : now.compareTo(start) >= 0 || now.compareTo(end) < 0;
+    p.edit().putBoolean("focus_mode", active).apply();
+    scheduleOne(context, manager, start, true, 101);
+    scheduleOne(context, manager, end, false, 102);
   }
   private static PendingIntent pending(Context c, int id, boolean enabled) {
     Intent i = new Intent(c, ShivamFocusScheduleReceiver.class);
@@ -210,7 +217,7 @@ const writeJava = (name, body) => fs.writeFileSync(
   path.join(javaRoot, name + '.java'),
   'package com.openjarvis.app;\\n' + body.trim() + '\\n'
 );
-writeJava('ShivamAttentionPlugin', plugin.slice(0, notificationStart));
+writeJava('ShivamAttentionPlugin', plugin.slice(0, notificationStart).replace(/^package com\\.openjarvis\\.app;\\s*/, ''));
 writeJava('ShivamNotificationListener', plugin.slice(notificationStart, callStart).replace('class ShivamNotificationListener', 'public class ShivamNotificationListener'));
 writeJava('ShivamCallScreeningService', `import org.json.JSONArray;
 import org.json.JSONObject;
