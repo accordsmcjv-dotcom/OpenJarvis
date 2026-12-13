@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - personal-jarvis
+      - feature/smart-time-optimizer-completion
   workflow_dispatch:
 
 permissions:
@@ -25,7 +26,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile Python files
-        run: python -m py_compile api_server.py jarvis.py tools_engine.py snooze.py
+        run: python -m py_compile api_server.py jarvis.py tools_engine.py snooze.py time_optimizer.py test_time_optimizer.py
+      - name: Run Smart Time Optimizer unit tests
+        run: python -m unittest test_time_optimizer.py
 
   frontend-checks:
     name: Frontend tests and TypeScript build
