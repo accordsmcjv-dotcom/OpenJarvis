@@ -15,6 +15,9 @@ type NativeStatusPayload = {
   notificationsJson: string;
   lastCall: string;
   vipNumbersJson: string;
+  hideNotifications: boolean;
+  vipRingBoost: boolean;
+  vipRingVolume: number;
 };
 type NativeStatus = Omit<NativeStatusPayload, 'notificationsJson' | 'vipNumbersJson'> & {
   notifications: NativeNotification[];
@@ -24,6 +27,9 @@ type NativeAttentionPlugin = {
   getStatus(): Promise<NativeStatusPayload>;
   openNotificationAccessSettings(): Promise<void>;
   clearNotifications(): Promise<void>;
+  saveFilterRules(options: { vipKeywords: string[]; mutedKeywords: string[]; urgentKeywords: string[] }): Promise<void>;
+  setHideNotifications(options: { enabled: boolean }): Promise<void>;
+  saveCallPrioritySettings(options: { enabled: boolean; ringVolume: number }): Promise<void>;
   requestCallScreeningRole(): Promise<void>;
   saveVipNumbers(options: { numbers: string[] }): Promise<void>;
   setFocusMode(options: { enabled: boolean }): Promise<void>;
@@ -56,6 +62,9 @@ export const androidAttention = {
   },
   openNotificationAccessSettings: () => getPlugin().openNotificationAccessSettings(),
   clearNotifications: () => getPlugin().clearNotifications(),
+  saveFilterRules: (options: { vipKeywords: string[]; mutedKeywords: string[]; urgentKeywords: string[] }) => getPlugin().saveFilterRules(options),
+  setHideNotifications: (enabled: boolean) => getPlugin().setHideNotifications({ enabled }),
+  saveCallPrioritySettings: (enabled: boolean, ringVolume: number) => getPlugin().saveCallPrioritySettings({ enabled, ringVolume }),
   requestCallScreeningRole: () => getPlugin().requestCallScreeningRole(),
   saveVipNumbers: (numbers: string[]) => getPlugin().saveVipNumbers({ numbers }),
   setFocusMode: (enabled: boolean) => getPlugin().setFocusMode({ enabled }),
