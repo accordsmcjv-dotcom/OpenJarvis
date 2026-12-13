@@ -148,8 +148,7 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
             len(messages),
         )
         has_mid_history_system = any(
-            message.role == Role.SYSTEM
-            for message in messages[first_non_system_index:]
+            message.role == Role.SYSTEM for message in messages[first_non_system_index:]
         )
         is_named_memory_context = any(
             message.name == "memory_context" for message in system_messages
@@ -173,11 +172,7 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
             exc_info=True,
         )
 
-    caller_system_parts = [
-        message.text
-        for message in system_messages
-        if message.text
-    ]
+    caller_system_parts = [message.text for message in system_messages if message.text]
     adaptive_parts = [
         part
         for part in system_parts
