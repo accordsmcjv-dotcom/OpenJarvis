@@ -13,6 +13,9 @@ import android.graphics.Matrix;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import android.database.Cursor;
+import android.provider.OpenableColumns;
 import java.util.ArrayList;
 import java.util.List;
 import android.graphics.pdf.PdfRenderer;
@@ -118,6 +121,28 @@ public class ScreenUnderstandingPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void pickTextFileAndRead(PluginCall call) {
+        if (pendingCall != null) {
+            call.reject("दुसरी वाचन विनंती आधीच सुरू आहे.");
+            return;
+        }
+        pendingCall = call;
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("*/*");
+        picker.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                "text/plain", "text/csv", "text/markdown", "text/tab-separated-values",
+                "application/json", "application/xml", "text/xml"
+        });
+        try {
+            startActivityForResult(call, picker, "textFileDocumentResult");
+        } catch (Exception e) {
+            pendingCall = null;
+            call.reject("मजकूर फाइल निवडता आली नाही: " + e.getMessage());
+        }
+    }
+
+    @PluginMethod
     public void pickImageAndDescribe(PluginCall call) {
         if (pendingCall != null) {
             call.reject("दुसरी वाचन विनंती आधीच सुरू आहे.");
@@ -137,7 +162,9 @@ public class ScreenUnderstandingPlugin extends Plugin {
 
     @PluginMethod
     public void pickPdfAndRead(PluginCall call) {
-        openPdfPicker(call, false);
+        // Include representative page images so scanned/image-only PDFs can
+        // still be understood by the vision model when OCR returns no text.
+        openPdfPicker(call, true);
     }
 
     @PluginMethod
@@ -164,6 +191,69 @@ public class ScreenUnderstandingPlugin extends Plugin {
             pendingCall = null;
             capturePdfPageImages = false;
             call.reject("PDF निवडता आला नाही: " + e.getMessage());
+        }
+    }
+
+    @ActivityCallback
+    private void textFileDocumentResult(PluginCall call, ActivityResult result) {
+        if (pendingCall == null) return;
+        if (result == null || result.getResultCode() != android.app.Activity.RESULT_OK
+                || result.getData() == null || result.getData().getData() == null) {
+            finishWithError("फाइल निवडणे रद्द केले.");
+            return;
+        }
+        Uri uri = result.getData().getData();
+        String filename = "निवडलेली फाइल";
+        try {
+            Cursor cursor = getContext().getContentResolver().query(
+                    uri, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (cursor != null) {
+                try {
+                    if (cursor.moveToFirst()) {
+                        int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        if (column >= 0) filename = cursor.getString(column);
+                    }
+                } finally {
+                    cursor.close();
+                }
+            }
+            String lowerName = filename.toLowerCase(java.util.Locale.ROOT);
+            if (!(lowerName.endsWith(".txt") || lowerName.endsWith(".csv")
+                    || lowerName.endsWith(".tsv") || lowerName.endsWith(".md")
+                    || lowerName.endsWith(".json") || lowerName.endsWith(".xml")
+                    || lowerName.endsWith(".log"))) {
+                finishWithError("या टप्प्यावर TXT, CSV, TSV, Markdown, JSON, XML आणि LOG फाइल समर्थित आहेत. PDF साठी PDF वाचा वापरा.");
+                return;
+            }
+            try (InputStream input = getContext().getContentResolver().openInputStream(uri);
+                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                if (input == null) throw new IllegalStateException("फाइल उघडता आली नाही.");
+                byte[] buffer = new byte[8192];
+                int count;
+                int total = 0;
+                while ((count = input.read(buffer)) != -1) {
+                    total += count;
+                    if (total > 2 * 1024 * 1024) {
+                        throw new IllegalStateException("फाइल 2 MB पेक्षा मोठी आहे. कृपया लहान फाइल निवडा.");
+                    }
+                    output.write(buffer, 0, count);
+                }
+                String text = new String(output.toByteArray(), StandardCharsets.UTF_8);
+                if (text.startsWith("\uFEFF")) text = text.substring(1);
+                if (text.indexOf('\0') >= 0) {
+                    throw new IllegalStateException("ही मजकूर फाइल नाही किंवा तिचे encoding समर्थित नाही.");
+                }
+                if (text.trim().isEmpty()) throw new IllegalStateException("फाइलमध्ये वाचण्यासारखा मजकूर नाही.");
+                JSObject response = new JSObject();
+                response.put("text", text);
+                response.put("filename", filename);
+                response.put("message", "फाइल वाचली: " + filename);
+                PluginCall pending = pendingCall;
+                pendingCall = null;
+                pending.resolve(response);
+            }
+        } catch (Exception e) {
+            finishWithError("फाइल वाचता आली नाही: " + e.getMessage());
         }
     }
 
@@ -213,8 +303,8 @@ public class ScreenUnderstandingPlugin extends Plugin {
             closePdfResources();
             PluginCall call = pendingCall;
             pendingCall = null;
-            if (result.isEmpty()) {
-                call.reject("PDF मधून वाचता येण्याजोगा मजकूर मिळाला नाही.");
+            if (result.isEmpty() && (!capturePdfPageImages || pdfPageImages.isEmpty())) {
+                call.reject("PDF मधून वाचता येण्याजोगा मजकूर किंवा प्रतिमा मिळाली नाही.");
                 return;
             }
             JSObject response = new JSObject();
