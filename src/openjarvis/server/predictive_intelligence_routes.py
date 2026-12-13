@@ -1,11 +1,10 @@
-"""API routes for the independent predictive intelligence feature."""
-
+"""API routes for the independent, opt-in predictive intelligence feature."""
 from __future__ import annotations
 
 import os
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from openjarvis.predictive_intelligence import PredictiveStore
@@ -45,12 +44,18 @@ def add_signal(body: SignalRequest, request: Request):
     return {"signal": signal.__dict__}
 
 
+@router.get("/signals")
+def get_signals(
+    request: Request, limit: int = Query(default=50, ge=1, le=200)
+):
+    return {"signals": _store(request).signals(limit)}
+
+
 @router.get("/suggestions")
-def get_suggestions(request: Request, limit: int = 10):
-    try:
-        return {"suggestions": _store(request).suggestions(limit)}
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+def get_suggestions(
+    request: Request, limit: int = Query(default=10, ge=1, le=50)
+):
+    return {"suggestions": _store(request).suggestions(limit)}
 
 
 @router.delete("/signals/{signal_id}")
