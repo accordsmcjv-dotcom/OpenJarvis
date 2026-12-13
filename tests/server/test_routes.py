@@ -2151,7 +2151,6 @@ class TestConfiguredModelOrdering:
         assert returned == self._MODELS
 
 
-
 def test_agent_chat_receives_adaptive_conversation_guidance():
     agent = _make_agent()
     client = TestClient(
@@ -2167,9 +2166,7 @@ def test_agent_chat_receives_adaptive_conversation_guidance():
         "/v1/chat/completions",
         json={
             "model": "test-model",
-            "messages": [
-                {"role": "user", "content": "Please keep it short."}
-            ],
+            "messages": [{"role": "user", "content": "Please keep it short."}],
         },
     )
 
