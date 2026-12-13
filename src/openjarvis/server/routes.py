@@ -125,19 +125,33 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
     if prompt:
         system_parts.append(prompt)
 
-    # Add request-local guidance without replacing caller-provided instructions.
-    # The marker also prevents duplicate injection after memory-context
-    # messages are converted back through the OpenAI-compatible request model.
+    # Add request-local guidance after a leading caller prompt. Preserve
+    # mid-history system messages and explicitly named memory-context messages.
+    # The marker prevents duplicate injection after context is normalized.
     try:
         from openjarvis.server.conversation_intelligence import (
             adaptive_conversation_guidance,
         )
 
+        first_system_index = next(
+            (
+                index
+                for index, message in enumerate(messages)
+                if message.role == Role.SYSTEM
+            ),
+            len(messages),
+        )
+        has_mid_history_system = any(
+            message.role != Role.SYSTEM for message in messages[:first_system_index]
+        )
+        is_named_memory_context = any(
+            message.name == "memory_context" for message in system_messages
+        )
         already_adapted = any(
             "[OpenJarvis adaptive conversation guidance]" in message.text
             for message in system_messages
         )
-        if not caller_supplied_system and not already_adapted:
+        if not has_mid_history_system and not is_named_memory_context and not already_adapted:
             adaptive_guidance = adaptive_conversation_guidance(messages)
             if adaptive_guidance:
                 system_parts.append(adaptive_guidance)
@@ -147,7 +161,21 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
             exc_info=True,
         )
 
-    system_parts.extend(message.text for message in system_messages if message.text)
+    caller_system_parts = [
+        message.text for message in system_messages if message.text
+    ]
+    adaptive_parts = [
+        part
+        for part in system_parts
+        if "[OpenJarvis adaptive conversation guidance]" in part
+    ]
+    system_parts = [
+        part
+        for part in system_parts
+        if "[OpenJarvis adaptive conversation guidance]" not in part
+    ]
+    system_parts.extend(caller_system_parts)
+    system_parts.extend(adaptive_parts)
     non_system_messages = [
         message for message in messages if message.role != Role.SYSTEM
     ]
