@@ -16,7 +16,7 @@ export function parseShivamDeviceVoiceIntent(text: string): ShivamDeviceVoiceInt
     return { type: 'volume', direction: 'mute' };
   }
 
-  const requestsSettings = /(सेटिंग|settings?|पॅनेल|panel|उघड|उघडा|open|चालू कर|बंद कर|सुरू कर|start|on|off|dakhav|दाखव)/.test(value);
+  const requestsSettings = /(सेटिंग|settings?|पॅनेल|panel|उघड|उघडा|open|चालू कर|बंद कर|सुरू कर|start|on|off|dakhav|दाखव|chalu kar|suru kar|open kar|ughad|band kar)/.test(value);
   if (!requestsSettings) return null;
 
   if (/(bluetooth|ब्लूटूथ|ब्लुटूथ)/.test(value)) return { type: 'panel', panel: 'bluetooth' };
