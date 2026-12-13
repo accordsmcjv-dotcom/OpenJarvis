@@ -1,0 +1,68 @@
+name: Smart App & Device Control CI
+
+on:
+  pull_request:
+    branches:
+      - shivam-reactor-final-layout
+    paths:
+      - "frontend/src/lib/shivam-device-control.ts"
+      - "frontend/src/lib/shivam-app-drawer.ts"
+      - "frontend/android/app/src/main/java/com/openjarvis/app/ShivamDevicePlugin.java"
+      - "frontend/android/app/src/main/java/com/openjarvis/app/ShivamAppDrawerPlugin.java"
+      - "frontend/android/app/src/main/java/com/openjarvis/app/MainActivity.java"
+      - "frontend/src/pages/AppDrawerPage.tsx"
+      - ".github/workflows/smart-app-device-control-ci.yml"
+  push:
+    branches:
+      - feature/smart-app-device-control
+    paths:
+      - "frontend/src/lib/shivam-device-control.ts"
+      - "frontend/src/lib/shivam-app-drawer.ts"
+      - "frontend/android/app/src/main/java/com/openjarvis/app/ShivamDevicePlugin.java"
+      - "frontend/android/app/src/main/java/com/openjarvis/app/ShivamAppDrawerPlugin.java"
+      - "frontend/android/app/src/main/java/com/openjarvis/app/MainActivity.java"
+      - "frontend/src/pages/AppDrawerPage.tsx"
+      - ".github/workflows/smart-app-device-control-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Smart App & Device Control checks (no APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Update npm
+        run: npm install -g npm@11.19.0
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --include=dev
+
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm test
+
+      - name: TypeScript and production build
+        working-directory: frontend
+        run: npm run build
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compile Android Java sources only (no APK)
+        working-directory: frontend/android
+        run: ./gradlew :app:compileDebugJavaWithJavac --no-daemon
