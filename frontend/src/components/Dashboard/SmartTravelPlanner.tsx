@@ -20,6 +20,11 @@ export function SmartTravelPlanner() {
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
   const [date, setDate] = useState("");
+  const [returnDate, setReturnDate] = useState("");
+  const [budget, setBudget] = useState("");
+  const [accommodation, setAccommodation] = useState("");
+  const [stops, setStops] = useState("");
+  const [companions, setCompanions] = useState("");
   const [mode, setMode] = useState<Mode>("car");
   const [notes, setNotes] = useState("");
   const [packing, setPacking] = useState("");
@@ -61,10 +66,12 @@ export function SmartTravelPlanner() {
     try {
       await addShivamTravelPlan({
         origin: origin.trim(), destination: destination.trim(), date, mode,
-        notes: notes.trim(),
+        notes: notes.trim(), return_date: returnDate, budget: budget ? Number(budget) : 0,
+        accommodation: accommodation.trim(), stops: stops.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
+        companions: companions.trim(),
         checklist: packing.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
       });
-      setOrigin(""); setDestination(""); setDate(""); setNotes(""); setPacking("");
+      setOrigin(""); setDestination(""); setDate(""); setReturnDate(""); setBudget(""); setAccommodation(""); setStops(""); setCompanions(""); setNotes(""); setPacking("");
       setMode("car");
       setStatus("प्रवासाचे नियोजन जतन झाले.");
       await refresh();
@@ -87,11 +94,20 @@ export function SmartTravelPlanner() {
         placeholder="कोठे जाणार?" className="w-full rounded-lg border bg-transparent p-2 text-sm" />
       <input type="date" value={date} onChange={e => setDate(e.target.value)}
         className="w-full rounded-lg border bg-transparent p-2 text-sm" />
+      <input type="date" value={returnDate} min={date || undefined} onChange={e => setReturnDate(e.target.value)}
+        className="w-full rounded-lg border bg-transparent p-2 text-sm" aria-label="परतीची तारीख" />
+      <input type="number" min="0" max="100000000" value={budget} onChange={e => setBudget(e.target.value)}
+        placeholder="अंदाजे बजेट (₹)" className="w-full rounded-lg border bg-transparent p-2 text-sm" />
+      <input value={accommodation} onChange={e => setAccommodation(e.target.value)}
+        placeholder="हॉटेल / राहण्याचे ठिकाण" className="w-full rounded-lg border bg-transparent p-2 text-sm" />
+      <input value={companions} onChange={e => setCompanions(e.target.value)}
+        placeholder="सोबत येणारे प्रवासी" className="w-full rounded-lg border bg-transparent p-2 text-sm" />
       <select value={mode} onChange={e => setMode(e.target.value as Mode)}
         className="w-full rounded-lg border bg-transparent p-2 text-sm">
         {modes.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
       </select>
     </div>
+    <textarea value={stops} onChange={e => setStops(e.target.value)} placeholder={"मधली ठिकाणे (प्रत्येक नवीन ओळीत)"} rows={2} className="w-full rounded-lg border bg-transparent p-2 text-sm" />
     <textarea value={notes} onChange={e => setNotes(e.target.value)}
       placeholder="प्रवासाच्या टिपा..." rows={2}
       className="w-full rounded-lg border bg-transparent p-2 text-sm" />
@@ -114,8 +130,11 @@ export function SmartTravelPlanner() {
       </div>
       {trips.map(t => <article key={t.id} className="rounded-lg border p-3 space-y-1">
         <p className="font-medium text-sm break-words">{t.origin} → {t.destination}</p>
-        <p className="text-xs opacity-70">{t.date} · {modes.find(m => m.value === t.mode)?.label || t.mode}</p>
+        <p className="text-xs opacity-70">{t.date}{t.return_date ? ` ते ${t.return_date}` : ""} · {modes.find(m => m.value === t.mode)?.label || t.mode}{t.budget ? ` · बजेट ₹${Number(t.budget).toLocaleString("en-IN")}` : ""}</p>
         {t.notes && <p className="text-sm whitespace-pre-wrap">{t.notes}</p>}
+        {t.accommodation && <p className="text-xs opacity-75">राहण्याचे ठिकाण: {t.accommodation}</p>}
+        {t.companions && <p className="text-xs opacity-75">प्रवासी: {t.companions}</p>}
+        {t.stops?.length > 0 && <p className="text-xs opacity-75">मधली ठिकाणे: {t.stops.join(" → ")}</p>}
         <button type="button" onClick={() => void navigate(t.destination, t.mode)} className="mt-2 rounded-lg border border-cyan-400/50 px-3 py-1.5 text-xs">या ठिकाणी Navigation सुरू करा</button>
         {t.checklist?.length > 0 && <div className="text-xs space-y-1">
           <p className="font-medium">सामानाची यादी</p>
