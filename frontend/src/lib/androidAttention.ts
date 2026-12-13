@@ -19,6 +19,7 @@ type NativeStatus = {
 type NativeAttentionPlugin = {
   getStatus(): Promise<NativeStatus>;
   openNotificationAccessSettings(): Promise<void>;
+  clearNotifications(): Promise<void>;
   requestCallScreeningRole(): Promise<void>;
   saveVipNumbers(options: { numbers: string[] }): Promise<void>;
   setFocusMode(options: { enabled: boolean }): Promise<void>;
@@ -34,6 +35,7 @@ export const androidAttention = {
   isNative: () => window.Capacitor?.isNativePlatform?.() === true && window.Capacitor?.getPlatform?.() === 'android',
   getStatus: () => getPlugin().getStatus(),
   openNotificationAccessSettings: () => getPlugin().openNotificationAccessSettings(),
+  clearNotifications: () => getPlugin().clearNotifications(),
   requestCallScreeningRole: () => getPlugin().requestCallScreeningRole(),
   saveVipNumbers: (numbers: string[]) => getPlugin().saveVipNumbers({ numbers }),
   setFocusMode: (enabled: boolean) => getPlugin().setFocusMode({ enabled }),
