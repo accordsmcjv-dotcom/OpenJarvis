@@ -127,7 +127,9 @@ case "$ARCHIVE_TYPE" in
         if command -v unzip >/dev/null 2>&1; then
             unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
         elif command -v powershell.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
-            powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath \"$(cygpath -w "$ARCHIVE_FILE")\" -DestinationPath \"$(cygpath -w "$OLLAMA_TMP_DIR")\" -Force"
+            ARCHIVE_ZIP="$OLLAMA_TMP_DIR/ollama-archive.zip"
+            cp "$ARCHIVE_FILE" "$ARCHIVE_ZIP"
+            powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath \"$(cygpath -w "$ARCHIVE_ZIP")\" -DestinationPath \"$(cygpath -w "$OLLAMA_TMP_DIR")\" -Force"
         else
             echo "ZIP extraction requires unzip or Windows PowerShell Expand-Archive."
             exit 1
