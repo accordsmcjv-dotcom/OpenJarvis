@@ -198,7 +198,46 @@ class ShivamAttentionBootReceiver extends android.content.BroadcastReceiver {
 }
 `;
 
-fs.writeFileSync(path.join(javaRoot, 'ShivamAttentionPlugin.java'), plugin);
+const notificationStart = plugin.indexOf('class ShivamNotificationListener');
+const callStart = plugin.indexOf('class ShivamCallScreeningService');
+const schedulerStart = plugin.indexOf('class ShivamFocusScheduler');
+const receiverStart = plugin.indexOf('class ShivamFocusScheduleReceiver');
+const bootStart = plugin.indexOf('class ShivamAttentionBootReceiver');
+if ([notificationStart, callStart, schedulerStart, receiverStart, bootStart].some((index) => index < 0)) {
+  throw new Error('Native Attention class boundary सापडली नाही.');
+}
+const writeJava = (name, body) => fs.writeFileSync(
+  path.join(javaRoot, name + '.java'),
+  'package com.openjarvis.app;\\n' + body.trim() + '\\n'
+);
+writeJava('ShivamAttentionPlugin', plugin.slice(0, notificationStart));
+writeJava('ShivamNotificationListener', `public class ShivamNotificationListener extends android.service.notification.NotificationListenerService {
+${plugin.slice(notificationStart, callStart).replace('class ShivamNotificationListener', 'public class ShivamNotificationListener').trim()}
+`);
+writeJava('ShivamCallScreeningService', `import org.json.JSONArray;
+import org.json.JSONObject;
+public class ShivamCallScreeningService extends android.telecom.CallScreeningService {
+${plugin.slice(callStart, schedulerStart).replace('class ShivamCallScreeningService', 'public class ShivamCallScreeningService').trim()}
+`);
+writeJava('ShivamFocusScheduler', `import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+public class ShivamFocusScheduler {
+${plugin.slice(schedulerStart, receiverStart).replace('class ShivamFocusScheduler', 'public class ShivamFocusScheduler').trim()}
+`);
+writeJava('ShivamFocusScheduleReceiver', `import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+public class ShivamFocusScheduleReceiver extends android.content.BroadcastReceiver {
+${plugin.slice(receiverStart, bootStart).replace('class ShivamFocusScheduleReceiver', 'public class ShivamFocusScheduleReceiver').trim()}
+`);
+writeJava('ShivamAttentionBootReceiver', `import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+public class ShivamAttentionBootReceiver extends android.content.BroadcastReceiver {
+${plugin.slice(bootStart).replace('class ShivamAttentionBootReceiver', 'public class ShivamAttentionBootReceiver').trim()}
+`);
 
 let manifest = fs.readFileSync(manifestPath, 'utf8');
 const permissions = [
