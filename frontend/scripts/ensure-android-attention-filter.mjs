@@ -230,9 +230,9 @@ if ([notificationStart, callStart, schedulerStart, receiverStart, bootStart].som
 }
 const writeJava = (name, body) => fs.writeFileSync(
   path.join(javaRoot, name + '.java'),
-  'package com.openjarvis.app;\\n' + body.trim() + '\\n'
+  'package com.openjarvis.app;\n' + body.trim() + '\n'
 );
-writeJava('ShivamAttentionPlugin', plugin.slice(0, notificationStart).replace('package com.openjarvis.app;\\n\\n', ''));
+writeJava('ShivamAttentionPlugin', plugin.slice(0, notificationStart).replace('package com.openjarvis.app;\n\n', ''));
 writeJava('ShivamNotificationListener', plugin.slice(notificationStart, callStart).replace('class ShivamNotificationListener', 'public class ShivamNotificationListener'));
 writeJava('ShivamCallScreeningService', `import org.json.JSONArray;
 import org.json.JSONObject;
