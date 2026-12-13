@@ -31,7 +31,9 @@ class AttentionFilterStore:
         self._conn = sqlite3.connect(db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute(
-            "CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL)"
+            """CREATE TABLE IF NOT EXISTS settings (
+                id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL
+            )"""
         )
         self._conn.execute(
             "INSERT OR IGNORE INTO settings (id, value) VALUES (1, ?)",
@@ -58,7 +60,11 @@ class AttentionFilterStore:
                 raise ValueError(f"{key} must be a list of at most 50 phrases")
             cleaned = []
             for phrase in value:
-                if not isinstance(phrase, str) or not phrase.strip() or len(phrase) > 80:
+                if (
+                    not isinstance(phrase, str)
+                    or not phrase.strip()
+                    or len(phrase) > 80
+                ):
                     raise ValueError(f"{key} contains an invalid phrase")
                 cleaned.append(phrase.strip())
             current[key] = list(dict.fromkeys(cleaned))
@@ -78,7 +84,9 @@ class AttentionFilterStore:
             raise ValueError("sender must be at most 180 characters")
         settings = self.get_settings()
         text = " ".join((title, body, sender)).casefold()
-        urgent = [word for word in settings["urgent_keywords"] if word.casefold() in text]
+        urgent = [
+            word for word in settings["urgent_keywords"] if word.casefold() in text
+        ]
         vip = [word for word in settings["vip_keywords"] if word.casefold() in text]
         muted = [word for word in settings["muted_keywords"] if word.casefold() in text]
 
