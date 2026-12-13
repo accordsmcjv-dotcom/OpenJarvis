@@ -3,6 +3,7 @@
 Only explicitly submitted signals are considered. This module does not inspect
 chat history, collect activity in the background, train models, or take actions.
 """
+
 from __future__ import annotations
 
 import math
