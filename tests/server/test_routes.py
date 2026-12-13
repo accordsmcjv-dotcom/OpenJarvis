@@ -1027,6 +1027,7 @@ class TestIdentityPromptInjection:
         msgs = engine.generate.call_args.args[0]
         assert msgs[0].role.value == "system"
         assert "OpenJarvis" in msgs[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in msgs[0].content
 
     def test_direct_no_double_injection_when_client_supplies_system(self):
         captured: list = []
