@@ -18,7 +18,9 @@ def test_store_forecasts_repeated_signal_cadence(tmp_path, monkeypatch):
             lambda day=day: day * 86400.0,
         )
         store.add_signal("travel", detail, 0.9)
-    monkeypatch.setattr("openjarvis.predictive_intelligence.store.time.time", lambda: now)
+    monkeypatch.setattr(
+        "openjarvis.predictive_intelligence.store.time.time", lambda: now
+    )
 
     suggestion = store.suggestions()[0]
     assert suggestion["category"] == "travel"
@@ -59,7 +61,9 @@ def test_signal_delete_and_clear(tmp_path, monkeypatch):
 
 def test_signal_list_is_newest_first_and_limited(tmp_path, monkeypatch):
     now = [1000.0]
-    monkeypatch.setattr("openjarvis.predictive_intelligence.store.time.time", lambda: now[0])
+    monkeypatch.setattr(
+        "openjarvis.predictive_intelligence.store.time.time", lambda: now[0]
+    )
     store = PredictiveStore(tmp_path / "predictive.sqlite3")
     store.add_signal("work", "first", 0.5)
     now[0] += 10
