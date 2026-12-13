@@ -29,6 +29,23 @@
     },
     {
       "lockfile": "uv.lock",
+      "package": "orjson",
+      "version": "3.11.7",
+      "only_parents": {
+        "dspy": "3.5.0",
+        "lmnr": "0.7.42"
+      },
+      "advisories": [
+        "PYSEC-2026-4403",
+        "PYSEC-2026-4405",
+        "PYSEC-2026-4406"
+      ],
+      "reason": "No fixed orjson release is available: the published 3.13.0 release is also affected. This exact version is pulled only by the optional DSPy and Laminar integrations, not imported by the OpenJarvis core. Keep the finding explicitly tracked with a short expiry and remove this exception immediately after upstream publishes a patched release.",
+      "upstream": "https://osv.dev/vulnerability/PYSEC-2026-4403",
+      "expires": "2026-12-16"
+    },
+    {
+      "lockfile": "uv.lock",
       "package": "setuptools",
       "version": "80.10.2",
       "advisories": [
