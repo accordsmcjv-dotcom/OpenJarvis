@@ -314,7 +314,8 @@ import android.content.Intent;
 let manifest = fs.readFileSync(manifestPath, 'utf8');
 const permissions = [
   'android.permission.RECEIVE_BOOT_COMPLETED',
-  'android.permission.WAKE_LOCK'
+  'android.permission.WAKE_LOCK',
+  'android.permission.MODIFY_AUDIO_SETTINGS'
 ];
 for (const permission of permissions) {
   if (!manifest.includes(permission)) manifest = manifest.replace(/(<manifest[^>]*>)/, '$1\n    <uses-permission android:name="' + permission + '" />');
