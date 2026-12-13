@@ -735,7 +735,7 @@ public class ScreenUnderstandingPlugin extends Plugin {
                     if (!value.isEmpty()) values.add((reference.isEmpty() ? "" : reference + ": ") + value);
                 }
                 if (!values.isEmpty()) {
-                    result.append(String.join(" | ", values)).append("\n");
+                    result.append(android.text.TextUtils.join(" | ", values)).append("\n");
                 }
                 if (result.length() > 50000) return result.substring(0, 50000);
             }
