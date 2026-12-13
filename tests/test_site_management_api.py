@@ -73,7 +73,7 @@ class SiteManagementCrudTests(unittest.TestCase):
                 self.assertEqual(data["sites"], [], label)
 
                 status, data = request("POST", "/v1/sites", site)
-                self.assertEqual(status, 201, label)
+                self.assertEqual(status, 201, "%s: %s" % (label, data))
                 created = data["site"]
                 self.assertTrue(created["id"], label)
                 site_id = created["id"]
