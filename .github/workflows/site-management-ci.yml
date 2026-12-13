@@ -11,6 +11,7 @@ on:
       - "frontend/src/pages/SiteManagementPage.tsx"
       - ".github/workflows/site-management-ci.yml"
       - ".github/workflows/android-apk.yml"
+      - "tests/test_site_management_api.py"
   pull_request:
     branches:
       - shivam-reactor-final-layout
@@ -21,6 +22,7 @@ on:
       - "frontend/src/pages/SiteManagementPage.tsx"
       - ".github/workflows/site-management-ci.yml"
       - ".github/workflows/android-apk.yml"
+      - "tests/test_site_management_api.py"
 
 permissions:
   contents: read
@@ -39,6 +41,8 @@ jobs:
       - name: Python syntax checks
         run: |
           python -m py_compile api_server.py frontend/android/app/src/main/python/api_server.py
+      - name: Site Management API CRUD integration tests
+        run: python -m unittest discover -s tests -p 'test_site_management_api.py' -v
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
