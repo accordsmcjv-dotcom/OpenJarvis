@@ -215,7 +215,7 @@ class ShivamFocusScheduleReceiver extends android.content.BroadcastReceiver {
 
 class ShivamAttentionBootReceiver extends android.content.BroadcastReceiver {
   @Override public void onReceive(Context context, Intent intent) {
-    if (intent != null && Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) ShivamFocusScheduler.schedule(context);
+    if (intent != null && (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction()) || Intent.ACTION_TIME_CHANGED.equals(intent.getAction()) || Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction()))) ShivamFocusScheduler.schedule(context);
   }
 }
 `;
@@ -263,7 +263,7 @@ const declarations = [
   '<service android:name=".ShivamNotificationListener" android:label="SHIVAM Notification Access" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>',
   '<service android:name=".ShivamCallScreeningService" android:label="SHIVAM Call Priority" android:permission="android.permission.BIND_SCREENING_SERVICE" android:exported="true"><intent-filter><action android:name="android.telecom.CallScreeningService" /></intent-filter></service>',
   '<receiver android:name=".ShivamFocusScheduleReceiver" android:exported="false" />',
-  '<receiver android:name=".ShivamAttentionBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter></receiver>'
+  '<receiver android:name=".ShivamAttentionBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.TIME_SET" /><action android:name="android.intent.action.TIMEZONE_CHANGED" /></intent-filter></receiver>'
 ];
 for (const declaration of declarations) {
   const name = declaration.match(/android:name="([^"]+)"/)[1];
