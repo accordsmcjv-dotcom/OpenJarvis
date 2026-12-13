@@ -1,23 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { Building2, MapPin, Plus, Search, Trash2, Pencil, ClipboardList, CalendarDays, RefreshCw } from "lucide-react";
-import { createSiteVisit, fetchSiteVisits, type SiteVisit } from "../lib/api";
+import { createSite, createSiteVisit, deleteSite, fetchSites, fetchSiteVisits, updateSite, type ManagedSite, type SiteVisit } from "../lib/api";
 
-type Site = { id:string; name:string; client:string; location:string; phone:string; status:"active"|"on-hold"|"completed"; startDate:string; targetDate:string; notes:string; updatedAt:number };
-const KEY="shivam-site-register-v1";
-const readSites=():Site[]=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(v)?v:[]}catch{return[]}};
+type Site = ManagedSite;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;};
 type SiteForm = { name:string; client:string; location:string; phone:string; status:Site["status"]; startDate:string; targetDate:string; notes:string };
 const blank=():SiteForm=>({name:"",client:"",location:"",phone:"",status:"active",startDate:today(),targetDate:"",notes:""});
 export function SiteManagementPage(){
- const [sites,setSites]=useState<Site[]>(readSites),[form,setForm]=useState(blank),[editing,setEditing]=useState<string|null>(null),[query,setQuery]=useState(""),[error,setError]=useState("");
+ const [sites,setSites]=useState<Site[]>([]),[form,setForm]=useState(blank),[editing,setEditing]=useState<string|null>(null),[query,setQuery]=useState(""),[error,setError]=useState("");
  const [visits,setVisits]=useState<SiteVisit[]>([]),[visitSite,setVisitSite]=useState(""),[visitTitle,setVisitTitle]=useState(""),[visitDate,setVisitDate]=useState(today()),[observations,setObservations]=useState(""),[nextAction,setNextAction]=useState(""),[busy,setBusy]=useState(false),[visitBusy,setVisitBusy]=useState(false);
- const persist=(next:Site[])=>{setSites(next);localStorage.setItem(KEY,JSON.stringify(next));};
  const refreshVisits=async()=>{setVisitBusy(true);try{setVisits(await fetchSiteVisits());}catch(e){setError(e instanceof Error?e.message:"साइट भेटी मिळाल्या नाहीत.");}finally{setVisitBusy(false);}};
- useEffect(()=>{void refreshVisits();},[]);
+ useEffect(()=>{void (async()=>{try{let remote=await fetchSites();if(!remote.length){let legacy:Site[]=[];try{const raw=localStorage.getItem("shivam-site-register-v1");const parsed=raw?JSON.parse(raw):[];if(Array.isArray(parsed))legacy=parsed;}catch{}for(const old of legacy){const {name,client,location,phone,status,startDate,targetDate,notes}=old;await createSite({name,client,location,phone,status,startDate,targetDate,notes});}if(legacy.length)remote=await fetchSites();}setSites(remote);}catch(e){setError(e instanceof Error?e.message:"साइट नोंदी मिळाल्या नाहीत.");}})();void refreshVisits();},[]);
  const filtered=useMemo(()=>sites.filter(s=>(s.name+" "+s.client+" "+s.location).toLocaleLowerCase().includes(query.toLocaleLowerCase())),[sites,query]);
- const saveSite=(e:React.FormEvent)=>{e.preventDefault();if(!form.name.trim()||!form.client.trim()){setError("साइटचे नाव आणि क्लायंटचे नाव आवश्यक आहे.");return;}const item:Site={...form,id:editing||`site-${Date.now()}`,name:form.name.trim(),client:form.client.trim(),location:form.location.trim(),phone:form.phone.trim(),notes:form.notes.trim(),updatedAt:Date.now()};persist(editing?sites.map(s=>s.id===editing?item:s):[item,...sites]);setForm(blank());setEditing(null);setError("");};
+ const saveSite=async(e:React.FormEvent)=>{e.preventDefault();if(!form.name.trim()||!form.client.trim()){setError("साइटचे नाव आणि क्लायंटचे नाव आवश्यक आहे.");return;}setBusy(true);setError("");try{const payload={...form,name:form.name.trim(),client:form.client.trim(),location:form.location.trim(),phone:form.phone.trim(),notes:form.notes.trim()};const saved=editing?await updateSite(editing,payload):await createSite(payload);setSites(current=>editing?current.map(s=>s.id===editing?saved:s):[saved,...current]);setForm(blank());setEditing(null);}catch(e){setError(e instanceof Error?e.message:"साइट जतन करता आली नाही.");}finally{setBusy(false);}};
  const edit=(s:Site)=>{setEditing(s.id);setForm({name:s.name,client:s.client,location:s.location,phone:s.phone,status:s.status,startDate:s.startDate,targetDate:s.targetDate,notes:s.notes});};
- const remove=(s:Site)=>{if(!window.confirm(`"${s.name}" साइटची नोंद हटवायची?`))return;persist(sites.filter(x=>x.id!==s.id));if(editing===s.id){setEditing(null);setForm(blank());}};
+ const remove=async(s:Site)=>{if(!window.confirm(`"${s.name}" साइटची नोंद हटवायची?`))return;setBusy(true);setError("");try{await deleteSite(s.id);setSites(current=>current.filter(x=>x.id!==s.id));if(editing===s.id){setEditing(null);setForm(blank());}}catch(e){setError(e instanceof Error?e.message:"साइट हटवता आली नाही.");}finally{setBusy(false);}};
  const saveVisit=async(e:React.FormEvent)=>{e.preventDefault();if(!visitSite||!visitTitle.trim()||!observations.trim()){setError("साइट, भेटीचे शीर्षक आणि निरीक्षणे भरा.");return;}setVisitBusy(true);setError("");try{const saved=await createSiteVisit({title:visitTitle.trim(),site:visitSite,visit_date:visitDate,observations:observations.trim(),next_action:nextAction.trim()});setVisits(v=>[saved,...v]);setVisitTitle("");setObservations("");setNextAction("");}catch(e){setError(e instanceof Error?e.message:"भेटीची नोंद जतन झाली नाही.");}finally{setVisitBusy(false);}};
  const statusLabel=(s:Site["status"])=>s==="active"?"सुरू":s==="on-hold"?"तात्पुरते थांबले":"पूर्ण";
  return <div className="h-full min-h-0 overflow-y-auto p-4 md:p-6 flex flex-col gap-5" style={{color:"var(--color-text)"}}>
@@ -34,7 +31,7 @@ export function SiteManagementPage(){
     <label className="text-xs flex flex-col gap-1" style={{color:"var(--color-text-secondary)"}}>अपेक्षित पूर्ण तारीख<input type="date" value={form.targetDate} onChange={e=>setForm({...form,targetDate:e.target.value})} className="rounded-lg px-3 py-2 bg-transparent border text-sm" style={{color:"var(--color-text)",borderColor:"var(--color-border)"}}/></label>
     <select value={form.status} onChange={e=>setForm({...form,status:e.target.value as Site["status"]})} className="rounded-lg px-3 py-2 bg-transparent border text-sm" style={{borderColor:"var(--color-border)"}}><option value="active">सुरू</option><option value="on-hold">तात्पुरते थांबले</option><option value="completed">पूर्ण</option></select>
     <textarea maxLength={4000} rows={2} value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} placeholder="कामाची व्याप्ती / महत्त्वाच्या नोंदी" className="rounded-lg px-3 py-2 bg-transparent border text-sm sm:col-span-2" style={{borderColor:"var(--color-border)"}}/>
-    <div className="flex gap-2 justify-end sm:col-span-2"><button type="submit" className="rounded-lg px-4 py-2 text-sm" style={{background:"var(--color-accent)",color:"var(--color-on-accent)"}}>{editing?"बदल जतन करा":"साइट जतन करा"}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setForm(blank());}} className="rounded-lg px-4 py-2 text-sm border" style={{borderColor:"var(--color-border)"}}>रद्द</button>}</div>
+    <div className="flex gap-2 justify-end sm:col-span-2"><button type="submit" className="rounded-lg px-4 py-2 text-sm" style={{background:"var(--color-accent)",color:"var(--color-on-accent)"}}>{busy?"जतन होत आहे...":editing?"बदल जतन करा":"साइट जतन करा"}</button>{editing&&<button type="button" onClick={()=>{setEditing(null);setForm(blank());}} className="rounded-lg px-4 py-2 text-sm border" style={{borderColor:"var(--color-border)"}}>रद्द</button>}</div>
    </form>
   </section>
   <section className="flex flex-col gap-3"><div className="flex items-center justify-between gap-2"><h2 className="font-semibold">साइट नोंदवही</h2><span className="text-xs" style={{color:"var(--color-text-secondary)"}}>{filtered.length} नोंदी</span></div><div className="relative"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="साइट, क्लायंट किंवा ठिकाण शोधा" className="w-full rounded-lg pl-9 pr-3 py-2 bg-transparent border text-sm" style={{borderColor:"var(--color-border)"}}/></div>
@@ -56,6 +53,6 @@ export function SiteManagementPage(){
    {!visitBusy&&!visits.length&&<p className="text-xs" style={{color:"var(--color-text-secondary)"}}>अजून भेटींची नोंद नाही.</p>}
   </section>
   {error&&<p role="alert" className="text-sm" style={{color:"var(--color-error)"}}>{error}</p>}
-  <p className="text-[11px]" style={{color:"var(--color-text-tertiary)"}}>साइटची मूलभूत माहिती या फोनवरील SHIVAM मध्ये जतन होते. साइट भेटींच्या नोंदी SHIVAM स्थानिक सर्व्हरमध्ये जतन होतात.</p>
+  <p className="text-[11px]" style={{color:"var(--color-text-tertiary)"}}>साइटची मूलभूत माहिती आणि साइट भेटींच्या नोंदी SHIVAM सर्व्हरमध्ये जतन होतात.</p>
  </div>;
 }
