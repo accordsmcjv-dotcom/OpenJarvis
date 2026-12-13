@@ -725,8 +725,28 @@ def _handle_agent(
     """
     from openjarvis.agents._stubs import AgentContext
 
-    # Build context from prior messages
+    # Build context from prior messages and request-local adaptation.
     ctx = AgentContext()
+    try:
+        from openjarvis.server.conversation_intelligence import (
+            adaptive_conversation_guidance,
+        )
+
+        guidance = adaptive_conversation_guidance(_to_messages(req.messages))
+        if guidance:
+            ctx.conversation.add(
+                Message(
+                    role=Role.SYSTEM,
+                    content=guidance,
+                    metadata={"adaptive_conversation_guidance": True},
+                )
+            )
+    except Exception:
+        logging.getLogger("openjarvis.server").debug(
+            "Adaptive agent conversation guidance failed",
+            exc_info=True,
+        )
+
     if len(req.messages) > 1:
         prior = _to_messages(req.messages[:-1])
         for m in prior:
