@@ -376,4 +376,83 @@ public class ShivamDevicePlugin extends Plugin {
         }
     }
 
+
+    // Opens Android-owned control panels. Android 10+ restricts apps from
+    // silently toggling Wi-Fi/Bluetooth, so SHIVAM opens the official panel.
+    @PluginMethod
+    public void openControlPanel(PluginCall call) {
+        String panel = call.getString("panel", "").trim().toLowerCase(java.util.Locale.ROOT);
+        Intent intent;
+        switch (panel) {
+            case "internet":
+            case "wifi":
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    intent = new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY);
+                } else {
+                    intent = new Intent(Settings.ACTION_WIFI_SETTINGS);
+                }
+                break;
+            case "bluetooth":
+                intent = new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+                break;
+            case "volume":
+            case "sound":
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    intent = new Intent(Settings.Panel.ACTION_VOLUME);
+                } else {
+                    intent = new Intent(Settings.ACTION_SOUND_SETTINGS);
+                }
+                break;
+            case "display":
+                intent = new Intent(Settings.ACTION_DISPLAY_SETTINGS);
+                break;
+            case "notifications":
+                intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                intent.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+                break;
+            default:
+                call.reject("ही नियंत्रण सेटिंग उपलब्ध नाही.");
+                return;
+        }
+        try {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            JSObject result = new JSObject();
+            result.put("opened", true);
+            result.put("panel", panel);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("फोनची सेटिंग उघडता आली नाही.", error);
+        }
+    }
+
+    // Changes only the media stream volume; it does not change call/alarm volume.
+    @PluginMethod
+    public void adjustMediaVolume(PluginCall call) {
+        String direction = call.getString("direction", "").trim().toLowerCase(java.util.Locale.ROOT);
+        if (!"up".equals(direction) && !"down".equals(direction) && !"mute".equals(direction)) {
+            call.reject("आवाज वाढवा, कमी करा किंवा बंद करा असे सांगा.");
+            return;
+        }
+        try {
+            AudioManager audio = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+            if (audio == null) {
+                call.reject("आवाज नियंत्रण उपलब्ध नाही.");
+                return;
+            }
+            int current = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+            int maximum = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int next = "up".equals(direction) ? Math.min(maximum, current + 1)
+                : "down".equals(direction) ? Math.max(0, current - 1) : 0;
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, next, AudioManager.FLAG_SHOW_UI);
+            JSObject result = new JSObject();
+            result.put("volume", next);
+            result.put("maximum", maximum);
+            result.put("muted", next == 0);
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("माध्यमांचा आवाज बदलता आला नाही.", error);
+        }
+    }
+
 }
