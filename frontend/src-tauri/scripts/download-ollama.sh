@@ -128,7 +128,10 @@ case "$ARCHIVE_TYPE" in
             unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
         elif command -v powershell.exe &>/dev/null && command -v cygpath &>/dev/null; then
             # GitHub's Windows ARM64 runner does not include unzip by default.
-            archive_win="$(cygpath -w "$ARCHIVE_FILE")"
+            # Expand-Archive requires a .zip extension; the downloaded temp file has none.
+            archive_zip="$OLLAMA_TMP_DIR/ollama-archive.zip"
+            cp "$ARCHIVE_FILE" "$archive_zip"
+            archive_win="$(cygpath -w "$archive_zip")"
             output_win="$(cygpath -w "$OLLAMA_TMP_DIR")"
             powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$archive_win' -DestinationPath '$output_win' -Force"
         else
