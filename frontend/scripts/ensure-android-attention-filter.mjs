@@ -42,6 +42,7 @@ public class ShivamAttentionPlugin extends Plugin {
     out.put("focusEnd", p.getString("focus_end", "07:00"));
     out.put("notifications", new JSArray(p.getString("notifications", "[]")));
     out.put("lastCall", p.getString("last_call", ""));
+    out.put("vipNumbers", new JSArray(p.getString("vip_numbers", "[]")));
     call.resolve(out);
   }
 
@@ -92,6 +93,13 @@ public class ShivamAttentionPlugin extends Plugin {
     ShivamFocusScheduler.schedule(c);
     JSObject out = new JSObject(); out.put("enabled", enabled); out.put("start", start); out.put("end", end);
     call.resolve(out);
+  }
+
+  @PluginMethod public void setFocusMode(PluginCall call) {
+    Boolean enabled = call.getBoolean("enabled");
+    if (enabled == null) { call.reject("Focus Mode स्थिती द्या."); return; }
+    getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("focus_mode", enabled).apply();
+    call.resolve();
   }
 
   @PluginMethod public void getRecentCalls(PluginCall call) {
