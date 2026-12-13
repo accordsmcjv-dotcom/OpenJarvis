@@ -55,6 +55,11 @@ public class ShivamAttentionPlugin extends Plugin {
     } catch (Exception e) { call.reject("सूचना प्रवेश सेटिंग उघडता आली नाही.", e); }
   }
 
+  @PluginMethod public void clearNotifications(PluginCall call) {
+    getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("notifications", "[]").apply();
+    call.resolve();
+  }
+
   @PluginMethod public void requestCallScreeningRole(PluginCall call) {
     if (Build.VERSION.SDK_INT < 29) { call.reject("फोन कॉल प्राधान्यासाठी Android 10 किंवा पुढील आवृत्ती आवश्यक आहे."); return; }
     try {
