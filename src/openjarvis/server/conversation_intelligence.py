@@ -47,14 +47,26 @@ def adaptive_conversation_guidance(messages: Iterable[Any]) -> str:
     latest = user_turns[-1]
     guidance = [
         _ADAPTATION_MARKER,
-        "Use the language of the user's latest message unless they explicitly request another language.",
-        "Use the supplied conversation history to preserve context and corrections; do not ask the user to repeat details already provided.",
+        (
+            "Use the language of the user's latest message unless they explicitly "
+            "request another language."
+        ),
+        (
+            "Use the supplied conversation history to preserve context and "
+            "corrections; do not ask the user to repeat details already provided."
+        ),
     ]
 
     if _CONCISE_CUES.search(latest):
-        guidance.append("The user requested a concise response; lead with the answer and omit unnecessary explanation.")
+        guidance.append(
+            "The user requested a concise response; lead with the answer and "
+            "omit unnecessary explanation."
+        )
     elif _DETAILED_CUES.search(latest):
-        guidance.append("The user requested detail; explain the reasoning clearly and organize multi-step work in numbered steps.")
+        guidance.append(
+            "The user requested detail; explain the reasoning clearly and "
+            "organize multi-step work in numbered steps."
+        )
 
     return "\n".join(guidance)
 
