@@ -12,12 +12,23 @@ import android.graphics.Rect;
 import android.graphics.Matrix;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import android.database.Cursor;
 import android.provider.OpenableColumns;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.w3c.dom.Document;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 import android.graphics.pdf.PdfRenderer;
 import android.os.ParcelFileDescriptor;
 import com.google.mlkit.vision.label.ImageLabel;
@@ -132,7 +143,9 @@ public class ScreenUnderstandingPlugin extends Plugin {
         picker.setType("*/*");
         picker.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
                 "text/plain", "text/csv", "text/markdown", "text/tab-separated-values",
-                "application/json", "application/xml", "text/xml"
+                "application/json", "application/xml", "text/xml",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         });
         try {
             startActivityForResult(call, picker, "textFileDocumentResult");
@@ -218,11 +231,14 @@ public class ScreenUnderstandingPlugin extends Plugin {
                 }
             }
             String lowerName = filename.toLowerCase(java.util.Locale.ROOT);
-            if (!(lowerName.endsWith(".txt") || lowerName.endsWith(".csv")
+            boolean wordFile = lowerName.endsWith(".docx");
+            boolean excelFile = lowerName.endsWith(".xlsx");
+            boolean textFile = lowerName.endsWith(".txt") || lowerName.endsWith(".csv")
                     || lowerName.endsWith(".tsv") || lowerName.endsWith(".md")
                     || lowerName.endsWith(".json") || lowerName.endsWith(".xml")
-                    || lowerName.endsWith(".log"))) {
-                finishWithError("या टप्प्यावर TXT, CSV, TSV, Markdown, JSON, XML आणि LOG फाइल समर्थित आहेत. PDF साठी PDF वाचा वापरा.");
+                    || lowerName.endsWith(".log");
+            if (!(wordFile || excelFile || textFile)) {
+                finishWithError("TXT, CSV, TSV, Markdown, JSON, XML, LOG, DOCX आणि XLSX फाइल समर्थित आहेत. PDF साठी PDF वाचा वापरा.");
                 return;
             }
             try (InputStream input = getContext().getContentResolver().openInputStream(uri);
@@ -233,17 +249,25 @@ public class ScreenUnderstandingPlugin extends Plugin {
                 int total = 0;
                 while ((count = input.read(buffer)) != -1) {
                     total += count;
-                    if (total > 2 * 1024 * 1024) {
-                        throw new IllegalStateException("फाइल 2 MB पेक्षा मोठी आहे. कृपया लहान फाइल निवडा.");
+                    if (total > 5 * 1024 * 1024) {
+                        throw new IllegalStateException("फाइल 5 MB पेक्षा मोठी आहे. कृपया लहान फाइल निवडा.");
                     }
                     output.write(buffer, 0, count);
                 }
-                String text = new String(output.toByteArray(), StandardCharsets.UTF_8);
-                if (text.startsWith("\uFEFF")) text = text.substring(1);
-                if (text.indexOf('\0') >= 0) {
-                    throw new IllegalStateException("ही मजकूर फाइल नाही किंवा तिचे encoding समर्थित नाही.");
+                byte[] fileBytes = output.toByteArray();
+                String text;
+                if (wordFile) {
+                    text = extractDocxText(fileBytes);
+                } else if (excelFile) {
+                    text = extractXlsxText(fileBytes);
+                } else {
+                    text = new String(fileBytes, StandardCharsets.UTF_8);
+                    if (text.startsWith("\uFEFF")) text = text.substring(1);
+                    if (text.indexOf('\0') >= 0) {
+                        throw new IllegalStateException("ही मजकूर फाइल नाही किंवा तिचे encoding समर्थित नाही.");
+                    }
                 }
-                if (text.trim().isEmpty()) throw new IllegalStateException("फाइलमध्ये वाचण्यासारखा मजकूर नाही.");
+                if (text.trim().isEmpty()) throw new IllegalStateException("फाइलमध्ये वाचण्यासारखा मजकूर नाही किंवा फाइल रिकामी आहे.");
                 JSObject response = new JSObject();
                 response.put("text", text);
                 response.put("filename", filename);
@@ -617,6 +641,106 @@ public class ScreenUnderstandingPlugin extends Plugin {
         IntentFilter filter = new IntentFilter(ShivamScreenCaptureService.ACTION_RESULT);
         if (Build.VERSION.SDK_INT >= 33) getContext().registerReceiver(resultReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else getContext().registerReceiver(resultReceiver, filter);
+    }
+
+    private Map<String, byte[]> unzipOfficeFile(byte[] bytes) throws Exception {
+        Map<String, byte[]> entries = new HashMap<>();
+        int total = 0;
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+            ZipEntry entry;
+            byte[] buffer = new byte[8192];
+            while ((entry = zip.getNextEntry()) != null) {
+                if (entry.isDirectory()) continue;
+                ByteArrayOutputStream output = new ByteArrayOutputStream();
+                int count;
+                while ((count = zip.read(buffer)) != -1) {
+                    total += count;
+                    if (total > 15 * 1024 * 1024) {
+                        throw new IllegalStateException("Office फाइलचा उघडलेला आकार 15 MB पेक्षा मोठा आहे.");
+                    }
+                    output.write(buffer, 0, count);
+                }
+                entries.put(entry.getName(), output.toByteArray());
+            }
+        }
+        return entries;
+    }
+
+    private Document parseOfficeXml(byte[] bytes) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        factory.setExpandEntityReferences(false);
+        try { factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true); } catch (Exception ignored) {}
+        try { factory.setFeature("http://xml.org/sax/features/external-general-entities", false); } catch (Exception ignored) {}
+        try { factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false); } catch (Exception ignored) {}
+        return factory.newDocumentBuilder().parse(new ByteArrayInputStream(bytes));
+    }
+
+    private String extractDocxText(byte[] bytes) throws Exception {
+        Map<String, byte[]> entries = unzipOfficeFile(bytes);
+        byte[] documentXml = entries.get("word/document.xml");
+        if (documentXml == null) throw new IllegalStateException("Word कागदपत्राचा मुख्य मजकूर सापडला नाही.");
+        Document document = parseOfficeXml(documentXml);
+        NodeList paragraphs = document.getElementsByTagNameNS("*", "p");
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < paragraphs.getLength(); i++) {
+            NodeList words = ((org.w3c.dom.Element) paragraphs.item(i)).getElementsByTagNameNS("*", "t");
+            StringBuilder line = new StringBuilder();
+            for (int j = 0; j < words.getLength(); j++) line.append(words.item(j).getTextContent());
+            if (line.length() > 0) {
+                if (result.length() > 0) result.append("\n");
+                result.append(line);
+            }
+            if (result.length() > 50000) break;
+        }
+        return result.toString();
+    }
+
+    private String extractXlsxText(byte[] bytes) throws Exception {
+        Map<String, byte[]> entries = unzipOfficeFile(bytes);
+        List<String> sharedStrings = new ArrayList<>();
+        byte[] sharedXml = entries.get("xl/sharedStrings.xml");
+        if (sharedXml != null) {
+            NodeList items = parseOfficeXml(sharedXml).getElementsByTagNameNS("*", "si");
+            for (int i = 0; i < items.getLength(); i++) sharedStrings.add(items.item(i).getTextContent());
+        }
+        List<String> sheets = new ArrayList<>();
+        for (String name : entries.keySet()) {
+            if (name.matches("xl/worksheets/sheet[0-9]+\\.xml")) sheets.add(name);
+        }
+        Collections.sort(sheets);
+        StringBuilder result = new StringBuilder();
+        for (int sheetIndex = 0; sheetIndex < sheets.size(); sheetIndex++) {
+            if (result.length() > 0) result.append("\n");
+            result.append("Sheet ").append(sheetIndex + 1).append("\n");
+            Document sheet = parseOfficeXml(entries.get(sheets.get(sheetIndex)));
+            NodeList rows = sheet.getElementsByTagNameNS("*", "row");
+            for (int rowIndex = 0; rowIndex < rows.getLength(); rowIndex++) {
+                NodeList cells = ((org.w3c.dom.Element) rows.item(rowIndex)).getElementsByTagNameNS("*", "c");
+                List<String> values = new ArrayList<>();
+                for (int cellIndex = 0; cellIndex < cells.getLength(); cellIndex++) {
+                    org.w3c.dom.Element cell = (org.w3c.dom.Element) cells.item(cellIndex);
+                    String reference = cell.getAttribute("r");
+                    String type = cell.getAttribute("t");
+                    NodeList valueNodes = cell.getElementsByTagNameNS("*", "v");
+                    String value = valueNodes.getLength() > 0 ? valueNodes.item(0).getTextContent() : "";
+                    if ("s".equals(type) && !value.isEmpty()) {
+                        try {
+                            int sharedIndex = Integer.parseInt(value);
+                            value = sharedIndex >= 0 && sharedIndex < sharedStrings.size() ? sharedStrings.get(sharedIndex) : "";
+                        } catch (NumberFormatException ignored) { value = ""; }
+                    } else if ("inlineStr".equals(type)) {
+                        value = cell.getTextContent();
+                    }
+                    if (!value.isEmpty()) values.add((reference.isEmpty() ? "" : reference + ": ") + value);
+                }
+                if (!values.isEmpty()) {
+                    result.append(String.join(" | ", values)).append("\n");
+                }
+                if (result.length() > 50000) return result.substring(0, 50000);
+            }
+        }
+        return result.toString();
     }
 
     private String encodeSelectedImage(Uri uri) throws Exception {
