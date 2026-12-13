@@ -40,9 +40,9 @@ public class ShivamAttentionPlugin extends Plugin {
     out.put("focusScheduleEnabled", p.getBoolean("schedule_enabled", false));
     out.put("focusStart", p.getString("focus_start", "22:00"));
     out.put("focusEnd", p.getString("focus_end", "07:00"));
-    out.put("notifications", new JSArray(p.getString("notifications", "[]")));
+    out.put("notificationsJson", p.getString("notifications", "[]"));
     out.put("lastCall", p.getString("last_call", ""));
-    out.put("vipNumbers", new JSArray(p.getString("vip_numbers", "[]")));
+    out.put("vipNumbersJson", p.getString("vip_numbers", "[]"));
     call.resolve(out);
   }
 
@@ -233,7 +233,7 @@ const writeJava = (name, body) => fs.writeFileSync(
   'package com.openjarvis.app;\n' + body.trim() + '\n'
 );
 writeJava('ShivamAttentionPlugin', plugin.slice(0, notificationStart).replace('package com.openjarvis.app;\n\n', ''));
-writeJava('ShivamNotificationListener', plugin.slice(notificationStart, callStart).replace('class ShivamNotificationListener', 'public class ShivamNotificationListener'));
+writeJava('ShivamNotificationListener', `import org.json.JSONArray;\nimport org.json.JSONObject;\n` + plugin.slice(notificationStart, callStart).replace('class ShivamNotificationListener', 'public class ShivamNotificationListener'));
 writeJava('ShivamCallScreeningService', `import org.json.JSONArray;
 import org.json.JSONObject;
 ` + plugin.slice(callStart, schedulerStart).replace('class ShivamCallScreeningService', 'public class ShivamCallScreeningService'));
