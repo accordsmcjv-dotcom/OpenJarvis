@@ -93,7 +93,7 @@ export function AdaptiveLearningPage() {
           </label>
           <label className="block space-y-1 text-sm" style={{ color: 'var(--color-text-secondary)' }}>
             गुण: {rating}/5
-            <input type="range" min="1" max="5" value={rating} onChange={event => setRating(Number(event.target.value))} className="w-full" />
+            <input type="range" min="1" max="5" value={rating} onChange={event => setRating(Number(event.target.value))} aria-label="गुण" className="w-full" />
           </label>
         </div>
         <label className="block space-y-1 text-sm" style={{ color: 'var(--color-text-secondary)' }}>
