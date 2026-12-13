@@ -38,6 +38,9 @@ export function AttentionFilterPanel() {
   const [focusEnd, setFocusEnd] = useState('07:00');
   const [scheduleEnabled, setScheduleEnabled] = useState(false);
   const [nativeStatus, setNativeStatus] = useState<NativeStatus | null>(null);
+  const [hideNativeNotifications, setHideNativeNotifications] = useState(false);
+  const [vipRingBoost, setVipRingBoost] = useState(false);
+  const [vipRingVolume, setVipRingVolume] = useState(10);
   const [items, setItems] = useState<Notice[]>([]);
   const [suppressed, setSuppressed] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -54,6 +57,13 @@ export function AttentionFilterPanel() {
     setSettings(nextSettings);
     setVipText((nextSettings.vip_keywords ?? []).join(', '));
     setMutedText((nextSettings.muted_keywords ?? []).join(', '));
+    if (androidAttention.isNative()) {
+      await androidAttention.saveFilterRules({
+        vipKeywords: nextSettings.vip_keywords ?? [],
+        mutedKeywords: nextSettings.muted_keywords ?? [],
+        urgentKeywords: nextSettings.urgent_keywords ?? [],
+      });
+    }
 
     let combined: Notice[] = nextNotices.items ?? [];
     let hidden = nextNotices.suppressed_count ?? 0;
@@ -63,6 +73,9 @@ export function AttentionFilterPanel() {
       setFocusStart(status.focusStart || '22:00');
       setFocusEnd(status.focusEnd || '07:00');
       setScheduleEnabled(status.focusScheduleEnabled);
+      setHideNativeNotifications(status.hideNotifications);
+      setVipRingBoost(status.vipRingBoost);
+      setVipRingVolume(status.vipRingVolume || 10);
       setPhoneText((status.vipNumbers ?? []).join(', '));
       const classified = await Promise.all(status.notifications.map(async (notice) => {
         try {
@@ -180,6 +193,31 @@ export function AttentionFilterPanel() {
     }
   };
 
+  const saveNativeNotificationPreference = async (enabled: boolean) => {
+    setBusy(true);
+    try {
+      await androidAttention.setHideNotifications(enabled);
+      setHideNativeNotifications(enabled);
+      toast.success(enabled ? 'निवडलेल्या सूचना Android सूचना-पटलातूनही लपवल्या जातील.' : 'Android सूचना-पटलातील सूचना लपवणे बंद केले.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'सूचना सेटिंग जतन झाली नाही.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveNativeCallPreference = async () => {
+    setBusy(true);
+    try {
+      await androidAttention.saveCallPrioritySettings(vipRingBoost, vipRingVolume);
+      toast.success(vipRingBoost ? 'VIP कॉलसाठी रिंग आवाजाची पातळी जतन झाली.' : 'VIP Ring Boost बंद झाले.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'VIP कॉल सेटिंग जतन झाले नाही.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const requestNotificationAccess = async () => {
     try {
       await androidAttention.openNotificationAccessSettings();
@@ -261,6 +299,21 @@ export function AttentionFilterPanel() {
             <button type="button" disabled={busy} onClick={() => void savePhoneNumbers()} className="rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted">VIP नंबर जतन करा</button>
           </label>
           {lastCall && <p className="text-xs text-muted-foreground">शेवटचा कॉल: {lastCall.number || 'नंबर उपलब्ध नाही'} · {lastCall.vip ? 'VIP' : 'सामान्य'} (कॉल ब्लॉक केलेला नाही)</p>}
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" checked={hideNativeNotifications} disabled={busy} onChange={(e) => void saveNativeNotificationPreference(e.target.checked)} />
+            <span><strong>फिल्टर केलेल्या सूचना Android सूचना-पटलातून लपवा</strong><span className="block text-xs text-muted-foreground">Muted शब्दांच्या सूचना लपतील; Focus Mode मध्ये VIP आणि तातडीच्या सूचना दिसतील.</span></span>
+          </label>
+          <div className="space-y-2 rounded-lg border border-border p-2">
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" checked={vipRingBoost} disabled={busy} onChange={(e) => setVipRingBoost(e.target.checked)} />
+              <span><strong>VIP कॉलचा रिंग आवाज वाढवा</strong><span className="block text-xs text-muted-foreground">फक्त VIP नंबरचा कॉल आल्यावर फोनचा Ring volume निवडलेल्या पातळीवर बदलेल.</span></span>
+            </label>
+            <label className="block space-y-1 text-xs text-muted-foreground">VIP Ring Volume: {vipRingVolume}/15
+              <input type="range" min="1" max="15" value={vipRingVolume} onChange={(e) => setVipRingVolume(Number(e.target.value))} className="w-full" />
+            </label>
+            <p className="text-xs text-muted-foreground">हा बदल फोनच्या रिंग आवाजावर लागू होईल आणि आपोआप पूर्ववत होणार नाही; नंतर फोनच्या आवाज सेटिंगमधून कमी करू शकता.</p>
+            <button type="button" disabled={busy} onClick={() => void saveNativeCallPreference()} className="rounded-lg border border-border px-3 py-2 text-xs hover:bg-muted">VIP कॉल सेटिंग जतन करा</button>
+          </div>
         </div>
       )}
 
