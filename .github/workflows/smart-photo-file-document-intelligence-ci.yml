@@ -3,7 +3,7 @@ name: Smart Photo, File & Document Intelligence CI
 on:
   pull_request:
     branches:
-      - shivam-reactor-final-layout
+      - feature/smart-app-device-control
     paths:
       - "frontend/src/components/Chat/InputArea.tsx"
       - "frontend/android/app/src/main/java/com/openjarvis/app/ScreenUnderstandingPlugin.java"
