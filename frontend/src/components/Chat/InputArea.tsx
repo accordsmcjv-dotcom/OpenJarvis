@@ -1364,9 +1364,9 @@ export function InputArea() {
               ? await ShivamScreenUnderstanding.pickDrawingPdfAndRead()
               : await ShivamScreenUnderstanding.pickImageAndDescribe();
       const text = (result.text || '').trim();
-      if (kind === 'pdf' || kind === 'drawing-pdf' || kind === 'drawing-image') setPendingDrawingImages(result.pageImages ?? []);
+      if (kind === 'pdf' || kind === 'drawing-pdf' || kind === 'drawing-image' || kind === 'image-text' || kind === 'image-describe') setPendingDrawingImages(result.pageImages ?? []);
       const hasPageImages = (result.pageImages?.length ?? 0) > 0;
-      if (!text && !((kind === 'pdf' || kind === 'drawing-pdf' || kind === 'drawing-image') && hasPageImages)) throw new Error('वाचता येण्याजोगी माहिती मिळाली नाही.');
+      if (!text && !((kind === 'pdf' || kind === 'drawing-pdf' || kind === 'drawing-image' || kind === 'image-text' || kind === 'image-describe') && hasPageImages)) throw new Error('वाचता येण्याजोगी माहिती मिळाली नाही.');
       const drawingPrompt = 'तुम्ही माझे बांधकाम साइट आणि Drawing Assistant आहात. उपलब्ध Drawing PDF किंवा फोटोच्या प्रतिमा प्रत्यक्ष पाहून Plan layout, भिंती, दरवाजे, खिडक्या, grid, dimensions, levels, symbols, section आणि elevation यांचे निरीक्षण करा. प्रतिमेत स्पष्ट दिसणारी माहिती आणि अंदाज/अस्पष्ट माहिती वेगळी सांगा. प्रतिमेत न दिसणारे तपशील गृहीत धरू नका.  Drawing मधील उपलब्ध मजकूर आणि माहिती सोप्या, स्पष्ट मराठीत समजावून सांगा. उत्तर या क्रमाने द्या: (1) Drawing चा प्रकार — Plan, Elevation, Section, Architectural की Structural; (2) दिसणाऱ्या खोल्या, जागा, grid, levels आणि notes; (3) स्पष्ट वाचता येणारी मोजमापे आणि त्यांची units; (4) या Drawing नुसार साइटवर कोणते काम समजते आणि कामाचा साधारण क्रम; (5) साइटवर प्रत्यक्ष तपासायच्या गोष्टी; (6) अस्पष्ट किंवा पडताळणी आवश्यक असलेली माहिती. प्रत्येक माप Drawing मध्ये जसे दिसते तसेच लिहा; scale वरून अंदाजे माप काढू नका. OCR मध्ये अक्षरे/अंक चुकीचे असण्याची शक्यता असल्यास ते स्पष्ट सांगा. मजकूर नसलेली चिन्हे किंवा तपशील स्वतःहून ओळखल्याचा दावा करू नका. Structural Drawing मध्ये beam, column, footing, slab, steel किंवा reinforcement चे अंतिम design/size/safety ठरवू नका; त्यासाठी मंजूर Drawing आणि structural engineer ची पडताळणी आवश्यक आहे. माहिती अपुरी असल्यास नेमका कोणता भाग स्पष्ट फोटो किंवा पूर्ण Drawing मध्ये हवा ते सांगा.\\n\\nOCR मधून मिळालेला मजकूर (मजकूर उपलब्ध नसल्यास प्रतिमा पाहून विश्लेषण करा):\\n';
       const prefix = kind === 'drawing-pdf' || kind === 'drawing-image' ? drawingPrompt
         : kind === 'screen' ? 'माझ्या स्क्रीनवरील माहिती समजावून सांगा:'
@@ -1375,7 +1375,9 @@ export function InputArea() {
         : kind === 'image-text' ? 'या फोटोतील मजकूर वाचा आणि समजावून सांगा:' : 'या फोटोतील वस्तू आणि दृश्य ओळखा:';
       const drawingText = text || (kind === 'pdf' || kind === 'drawing-pdf'
         ? 'PDF मधील मजकूर OCR ने वाचता आला नाही. जोडलेल्या पृष्ठांच्या प्रतिमा पाहून विश्लेषण करा.'
-        : 'फोटोतील मजकूर OCR ने वाचता आला नाही. कृपया जोडलेली प्रतिमा पाहून विश्लेषण करा.');
+        : kind === 'image-describe'
+          ? 'फोटोची प्रतिमा प्रत्यक्ष पाहून वस्तू, दृश्य, संदर्भ आणि महत्त्वाचे तपशील समजावून सांगा.'
+          : 'फोटोतील मजकूर OCR ने वाचता आला नाही. जोडलेली प्रतिमा पाहून मजकूर वाचा आणि समजावून सांगा.');
       setInput(current => current ? current + '\n\n' + prefix + '\n' + drawingText : prefix + '\n' + drawingText);
       toast.success(kind === 'pdf' || kind === 'drawing-pdf' ? `PDF वाचला: ${result.pagesRead}/${result.totalPages} पाने` : result.message || 'माहिती चॅटमध्ये जोडली.');
     } catch (error) {
