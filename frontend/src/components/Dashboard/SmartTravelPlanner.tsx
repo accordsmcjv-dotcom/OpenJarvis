@@ -9,6 +9,7 @@ type Mode = "car" | "bike" | "bus" | "train" | "flight" | "walk";
 type Trip = {
   id: string; origin: string; destination: string; date: string;
   mode: Mode; notes: string; checklist: string[]; created_at: string;
+  return_date?: string; budget?: number; accommodation?: string; stops?: string[]; companions?: string;
 };
 const modes: { value: Mode; label: string }[] = [
   { value: "car", label: "कार" }, { value: "bike", label: "दुचाकी" },
