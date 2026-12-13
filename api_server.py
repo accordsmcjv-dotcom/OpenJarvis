@@ -17,7 +17,7 @@ import urllib.parse
 import hmac
 import mimetypes
 from tools_engine import execute_tool, get_available_tools
-from time_optimizer import build_time_optimizer
+from time_optimizer import build_time_optimizer, validate_reschedule_timestamps
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -3348,15 +3348,12 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     self.send_json(403, {"success": False, "error": "वेळ बदलण्यासाठी स्पष्ट संमती आवश्यक आहे."})
                     return
                 text = str(data.get("text", "")).strip()
-                if isinstance(data.get("old_due"), bool) or isinstance(data.get("new_due"), bool):
+                if not text:
                     self.send_json(400, {"success": False, "error": "आठवण किंवा नवीन वेळ योग्य नाही."})
                     return
-                old_due = float(data.get("old_due", 0))
-                new_due = float(data.get("new_due", 0))
-                if (not text or not math.isfinite(old_due) or not math.isfinite(new_due)
-                        or old_due <= 0 or new_due <= datetime.datetime.now().timestamp()):
-                    self.send_json(400, {"success": False, "error": "आठवण किंवा नवीन वेळ योग्य नाही."})
-                    return
+                old_due, new_due = validate_reschedule_timestamps(
+                    data.get("old_due"), data.get("new_due")
+                )
                 reminders = load_reminders_data()
                 if not isinstance(reminders, list):
                     reminders = []
