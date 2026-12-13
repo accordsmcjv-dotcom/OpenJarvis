@@ -1328,3 +1328,75 @@ export async function fetchTraceHistory(options: { limit?: number; query?: strin
   if (options.outcome?.trim()) params.set('outcome', options.outcome.trim());
   return readFeatureResponse(`/v1/traces/history?${params.toString()}`);
 }
+
+  
+// ---------------------------------------------------------------------------
+// Predictive Intelligence — explicit signals and cadence forecasts
+// ---------------------------------------------------------------------------
+
+export interface PredictiveSignal {
+  id: string;
+  category: string;
+  detail: string;
+  confidence: number;
+  created_at: number;
+}
+
+export interface PredictiveSuggestion {
+  category: string;
+  occurrences: number;
+  confidence: number;
+  regularity: number;
+  cadence_days: number;
+  last_seen: number;
+  next_expected_at: number;
+  window_start: number;
+  window_end: number;
+  days_until: number;
+  trend: 'increasing' | 'decreasing' | 'stable';
+  recent_details: string[];
+  suggestion: string;
+}
+
+export async function fetchPredictiveSignals(limit = 50): Promise<PredictiveSignal[]> {
+  const data = await readFeatureResponse<{ signals: PredictiveSignal[] }>(
+    `/v1/predictive-intelligence/signals?limit=${limit}`,
+  );
+  return data.signals;
+}
+
+export async function fetchPredictiveSuggestions(limit = 10): Promise<PredictiveSuggestion[]> {
+  const data = await readFeatureResponse<{ suggestions: PredictiveSuggestion[] }>(
+    `/v1/predictive-intelligence/suggestions?limit=${limit}`,
+  );
+  return data.suggestions;
+}
+
+export async function addPredictiveSignal(input: {
+  category: string;
+  detail: string;
+  confidence: number;
+}): Promise<PredictiveSignal> {
+  const response = await apiFetch('/v1/predictive-intelligence/signals', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Save failed: ${response.status}`);
+  const data = await response.json();
+  return data.signal as PredictiveSignal;
+}
+
+export async function deletePredictiveSignal(id: string): Promise<void> {
+  const response = await apiFetch(`/v1/predictive-intelligence/signals/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Delete failed: ${response.status}`);
+}
+
+export async function clearPredictiveSignals(): Promise<number> {
+  const response = await apiFetch('/v1/predictive-intelligence/signals', { method: 'DELETE' });
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Clear failed: ${response.status}`);
+  const data = await response.json();
+  return Number(data.deleted ?? 0);
+}
