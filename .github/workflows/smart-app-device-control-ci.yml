@@ -57,6 +57,10 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+      - name: Generate Capacitor Android plugin files
+        working-directory: frontend
+        run: npx cap sync android
+
       - name: Set up JDK
         uses: actions/setup-java@v4
         with:
