@@ -1078,7 +1078,9 @@ class TestIdentityPromptInjection:
             Role.ASSISTANT,
             Role.USER,
         ]
-        assert messages[0].content == "First instruction.\n\nSecond instruction."
+        assert "First instruction." in messages[0].content
+        assert "Second instruction." in messages[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in messages[0].content
         assert [message.content for message in messages[1:]] == [
             "before",
             "reply",
@@ -1114,7 +1116,9 @@ class TestIdentityPromptInjection:
             Role.ASSISTANT,
             Role.USER,
         ]
-        assert messages[0].content == "First instruction.\n\nSecond instruction."
+        assert "First instruction." in messages[0].content
+        assert "Second instruction." in messages[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in messages[0].content
         assert [message.content for message in messages[1:]] == [
             "before",
             "reply",
@@ -1455,7 +1459,9 @@ class TestIdentityPromptInjection:
             Role.ASSISTANT,
             Role.USER,
         ]
-        assert messages[0].content == "First instruction.\n\nSecond instruction."
+        assert "First instruction." in messages[0].content
+        assert "Second instruction." in messages[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in messages[0].content
         assert [message.content for message in messages[1:]] == [
             "before",
             "reply",
@@ -1501,7 +1507,8 @@ class TestIdentityPromptInjection:
 
         assert result[0].role == Role.SYSTEM
         assert result[0].content == "First instruction.\n\nSecond instruction."
-        assert result[0].metadata == {"source": "first"}
+        assert result[0].metadata["source"] == "first"
+        assert result[0].metadata["openjarvis_mid_history_systems_normalized"] is True
         assert result[1:] == [first_user, assistant, final_user]
 
     def test_caller_system_prompt_cannot_impersonate_memory_context(self):
