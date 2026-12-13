@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  fetchBusinessFollowups, createBusinessFollowup, completeBusinessFollowup,
+  fetchBusinessFollowups, createBusinessFollowup, completeBusinessFollowup, updateBusinessFollowup,
   type BusinessFollowup,
 } from "../../lib/api";
 
@@ -38,6 +38,12 @@ export function SmartBusinessAssistant() {
       await refresh();
     } catch (e: any) { setError(e?.message || "जतन करता आले नाही."); }
     finally { setBusy(false); }
+  };
+
+  const start = async (id: string) => {
+    setError("");
+    try { await updateBusinessFollowup({ id, status: "in_progress", priority: "normal" }); await refresh(); }
+    catch (e: any) { setError(e?.message || "फॉलो-अप सुरू करता आला नाही."); }
   };
 
   const complete = async (id: string) => {
@@ -85,8 +91,10 @@ export function SmartBusinessAssistant() {
               <p className="text-sm text-slate-300">{item.note}</p>
               {(item.phone || item.email) && <p className="text-xs text-slate-400">{[item.phone, item.email].filter(Boolean).join(" · ")}</p>}
               <p className="text-xs text-cyan-300">{item.category || "सामान्य"} · {item.priority === "high" ? "तातडीचे" : item.priority === "low" ? "कमी" : "सामान्य"}</p>
-              <p className="text-xs text-slate-400">{item.due_date || "तारीख निश्चित नाही"} · {item.status === "completed" ? "पूर्ण" : "बाकी"}</p>
+              <p className="text-xs text-slate-400">{item.due_date || "तारीख निश्चित नाही"} · {item.status === "completed" ? "पूर्ण" : item.status === "in_progress" ? "काम सुरू" : "बाकी"}</p>
             </div>
+            {item.status === "pending" && <button onClick={() => void start(item.id)}
+              className="shrink-0 self-center rounded-lg border border-amber-500/40 px-3 py-2 text-xs text-amber-300">काम सुरू</button>}
             {item.status !== "completed" && (
               <button onClick={() => void complete(item.id)}
                 className="shrink-0 self-center rounded-lg border border-cyan-500/40 px-3 py-2 text-xs text-cyan-300">
