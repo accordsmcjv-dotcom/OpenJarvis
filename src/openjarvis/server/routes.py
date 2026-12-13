@@ -137,7 +137,7 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
             "[OpenJarvis adaptive conversation guidance]" in message.text
             for message in system_messages
         )
-        if not already_adapted:
+        if not caller_supplied_system and not already_adapted:
             adaptive_guidance = adaptive_conversation_guidance(messages)
             if adaptive_guidance:
                 system_parts.append(adaptive_guidance)
@@ -171,8 +171,8 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
     else:
         combined_system = Message(
             role=Role.SYSTEM,
-            content=prompt,
-            metadata={"openjarvis_identity_prompt": True},
+            content="\n\n".join(system_parts),
+            metadata={"openjarvis_identity_prompt": bool(prompt)},
         )
 
     return [combined_system, *non_system_messages]
