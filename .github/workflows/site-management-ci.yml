@@ -10,6 +10,7 @@ on:
       - "frontend/src/lib/api.ts"
       - "frontend/src/pages/SiteManagementPage.tsx"
       - ".github/workflows/site-management-ci.yml"
+      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
