@@ -84,7 +84,7 @@ class SiteManagementCrudTests(unittest.TestCase):
 
                 updated_input = dict(site, name="Updated CI Site", status="on-hold")
                 status, data = request("PUT", "/v1/sites/" + site_id, updated_input)
-                self.assertEqual(status, 200, label)
+                self.assertEqual(status, 200, "%s: %s" % (label, data))
                 self.assertEqual(data["site"]["name"], "Updated CI Site", label)
                 self.assertEqual(data["site"]["status"], "on-hold", label)
 
