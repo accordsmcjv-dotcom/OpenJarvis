@@ -1,4 +1,5 @@
 import { ChatArea } from '../components/Chat/ChatArea';
+import { AttentionFilterPanel } from '../components/Chat/AttentionFilterPanel';
 import { FollowUpsPanel } from '../components/Chat/FollowUpsPanel';
 import { WhatsAppSharePanel } from '../components/Chat/WhatsAppSharePanel';
 import { DeviceActionsPanel } from '../components/Chat/DeviceActionsPanel';
@@ -23,6 +24,7 @@ export function ChatPage() {
         <WorkspaceReflectionPanel />
         <WorkspaceAssistPanel />
         <WorkspaceDecisionPanel />
+        <AttentionFilterPanel />
       </div>
       {systemPanelOpen && <SystemPanel />}
     </div>
