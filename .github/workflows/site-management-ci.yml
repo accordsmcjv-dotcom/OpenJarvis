@@ -1,6 +1,16 @@
 name: Site Management CI
 
 on:
+  push:
+    branches:
+      - feature/site-management-server-storage
+    paths:
+      - "api_server.py"
+      - "frontend/android/app/src/main/python/api_server.py"
+      - "frontend/src/lib/api.ts"
+      - "frontend/src/pages/SiteManagementPage.tsx"
+      - ".github/workflows/site-management-ci.yml"
+      - ".github/workflows/android-apk.yml"
   pull_request:
     branches:
       - shivam-reactor-final-layout
