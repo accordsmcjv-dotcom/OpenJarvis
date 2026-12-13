@@ -8,7 +8,9 @@ from openjarvis.server.predictive_intelligence_routes import router
 
 def test_store_forecasts_repeated_signal_cadence(tmp_path, monkeypatch):
     now = 14 * 86400.0
-    monkeypatch.setattr("openjarvis.predictive_intelligence.store.time.time", lambda: now)
+    monkeypatch.setattr(
+        "openjarvis.predictive_intelligence.store.time.time", lambda: now
+    )
     store = PredictiveStore(tmp_path / "predictive.sqlite3")
     for day, detail in ((0, "first trip"), (7, "second trip"), (14, "third trip")):
         monkeypatch.setattr(
@@ -29,7 +31,9 @@ def test_store_forecasts_repeated_signal_cadence(tmp_path, monkeypatch):
 
 
 def test_store_requires_repeated_signals_and_isolates_databases(tmp_path, monkeypatch):
-    monkeypatch.setattr("openjarvis.predictive_intelligence.store.time.time", lambda: 1000.0)
+    monkeypatch.setattr(
+        "openjarvis.predictive_intelligence.store.time.time", lambda: 1000.0
+    )
     first = PredictiveStore(tmp_path / "first.sqlite3")
     second = PredictiveStore(tmp_path / "second.sqlite3")
     first.add_signal("work", "Only one explicit signal", 0.7)
@@ -39,7 +43,9 @@ def test_store_requires_repeated_signals_and_isolates_databases(tmp_path, monkey
 
 def test_signal_delete_and_clear(tmp_path, monkeypatch):
     now = [1000.0]
-    monkeypatch.setattr("openjarvis.predictive_intelligence.store.time.time", lambda: now[0])
+    monkeypatch.setattr(
+        "openjarvis.predictive_intelligence.store.time.time", lambda: now[0]
+    )
     store = PredictiveStore(tmp_path / "predictive.sqlite3")
     signal = store.add_signal("health", "User-entered note", 0.5)
     assert store.delete_signal(signal.id) is True
@@ -75,8 +81,11 @@ def test_api_records_lists_and_forecasts_explicit_signals(tmp_path, monkeypatch)
         )
         assert response.status_code == 200
         now[0] += 86400 * 5
-    assert client.get("/v1/predictive-intelligence/signals").json()["signals"][0]["detail"] == "second"
-    suggestions = client.get("/v1/predictive-intelligence/suggestions").json()["suggestions"]
+    signal_list = client.get("/v1/predictive-intelligence/signals").json()["signals"]
+    assert signal_list[0]["detail"] == "second"
+    suggestions = client.get(
+        "/v1/predictive-intelligence/suggestions"
+    ).json()["suggestions"]
     assert suggestions[0]["category"] == "calendar"
     assert suggestions[0]["cadence_days"] == 5
 
@@ -91,5 +100,9 @@ def test_api_rejects_invalid_confidence_and_limits(tmp_path):
         json={"category": "calendar", "detail": "invalid", "confidence": 1.5},
     )
     assert invalid.status_code == 422
-    assert client.get("/v1/predictive-intelligence/signals?limit=201").status_code == 422
-    assert client.get("/v1/predictive-intelligence/suggestions?limit=0").status_code == 422
+    assert client.get(
+        "/v1/predictive-intelligence/signals?limit=201"
+    ).status_code == 422
+    assert client.get(
+        "/v1/predictive-intelligence/suggestions?limit=0"
+    ).status_code == 422
