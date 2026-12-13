@@ -6,6 +6,7 @@ on:
       - feature/smart-photo-file-document-intelligence
     paths:
       - "api_server.py"
+      - "frontend/android/app/src/main/python/api_server.py"
       - "frontend/src/lib/api.ts"
       - "frontend/src/components/Dashboard/SmartBusinessAssistant.tsx"
       - "frontend/src/components/Dashboard/SmartTravelPlanner.tsx"
