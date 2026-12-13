@@ -133,16 +133,17 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
             adaptive_conversation_guidance,
         )
 
-        first_system_index = next(
+        first_non_system_index = next(
             (
                 index
                 for index, message in enumerate(messages)
-                if message.role == Role.SYSTEM
+                if message.role != Role.SYSTEM
             ),
             len(messages),
         )
-        has_mid_history_system = first_system_index < len(messages) and any(
-            message.role != Role.SYSTEM for message in messages[:first_system_index]
+        has_mid_history_system = any(
+            message.role == Role.SYSTEM
+            for message in messages[first_non_system_index:]
         )
         is_named_memory_context = any(
             message.name == "memory_context" for message in system_messages
@@ -166,7 +167,9 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
         )
 
     caller_system_parts = [
-        message.text for message in system_messages if message.text
+        message.text
+        for message in system_messages
+        if message.text
     ]
     adaptive_parts = [
         part
