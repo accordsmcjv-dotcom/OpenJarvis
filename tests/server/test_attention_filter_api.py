@@ -66,10 +66,13 @@ def test_settings_validation_and_persistence(tmp_path, monkeypatch):
     )
     client = make_client()
     try:
-        assert client.put(
-            "/v1/attention-filter/settings",
-            json={"focus_mode": True, "urgent_keywords": ["तातडीचे"]},
-        ).status_code == 200
+        assert (
+            client.put(
+                "/v1/attention-filter/settings",
+                json={"focus_mode": True, "urgent_keywords": ["तातडीचे"]},
+            ).status_code
+            == 200
+        )
         assert client.get("/v1/attention-filter/settings").json()["focus_mode"] is True
         invalid = client.put(
             "/v1/attention-filter/settings",
