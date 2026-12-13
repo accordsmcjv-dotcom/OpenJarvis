@@ -135,7 +135,7 @@ export function SmartTravelPlanner() {
         {t.notes && <p className="text-sm whitespace-pre-wrap">{t.notes}</p>}
         {t.accommodation && <p className="text-xs opacity-75">राहण्याचे ठिकाण: {t.accommodation}</p>}
         {t.companions && <p className="text-xs opacity-75">प्रवासी: {t.companions}</p>}
-        {t.stops?.length > 0 && <p className="text-xs opacity-75">मधली ठिकाणे: {t.stops.join(" → ")}</p>}
+        {(t.stops?.length ?? 0) > 0 && <p className="text-xs opacity-75">मधली ठिकाणे: {t.stops.join(" → ")}</p>}
         <button type="button" onClick={() => void navigate(t.destination, t.mode)} className="mt-2 rounded-lg border border-cyan-400/50 px-3 py-1.5 text-xs">या ठिकाणी Navigation सुरू करा</button>
         {t.checklist?.length > 0 && <div className="text-xs space-y-1">
           <p className="font-medium">सामानाची यादी</p>
