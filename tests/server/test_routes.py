@@ -965,7 +965,8 @@ class TestIdentityPromptInjection:
         msgs = captured[-1]
         system_msgs = [m for m in msgs if m.role.value == "system"]
         assert len(system_msgs) == 1
-        assert system_msgs[0].content == "Be terse."
+        assert "Be terse." in system_msgs[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in system_msgs[0].content
 
     def test_stream_uses_grounded_agent_result_without_replay(self):
         """Regression for #734: web streaming emits the agent's final answer."""
