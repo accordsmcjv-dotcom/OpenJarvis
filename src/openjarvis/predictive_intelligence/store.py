@@ -126,8 +126,13 @@ class PredictiveStore:
                 continue
             deviations = [abs(interval - cadence_days) for interval in intervals]
             mean_deviation = sum(deviations) / len(deviations)
-            regularity = max(0.0, min(1.0, 1.0 - mean_deviation / max(cadence_days, 1.0)))
-            average_confidence = sum(float(entry["confidence"]) for entry in entries) / len(entries)
+            regularity = max(
+                0.0,
+                min(1.0, 1.0 - mean_deviation / max(cadence_days, 1.0)),
+            )
+            average_confidence = sum(
+                float(entry["confidence"]) for entry in entries
+            ) / len(entries)
             last_seen = timestamps[-1]
             age_days = max(0.0, (now - last_seen) / _SECONDS_PER_DAY)
             freshness = math.exp(-age_days / max(cadence_days * 2, 7.0))
