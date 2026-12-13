@@ -1,4 +1,5 @@
 """Tests for opt-in predictive signals, forecasts, and API behavior."""
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
