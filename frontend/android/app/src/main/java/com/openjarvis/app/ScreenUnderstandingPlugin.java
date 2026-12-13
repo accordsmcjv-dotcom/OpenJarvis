@@ -459,8 +459,9 @@ public class ScreenUnderstandingPlugin extends Plugin {
             finishWithError("फोटो निवडणे रद्द केले.");
             return;
         }
+        Uri selectedUri = result.getData().getData();
         try {
-            InputImage image = InputImage.fromFilePath(getContext(), result.getData().getData());
+            InputImage image = InputImage.fromFilePath(getContext(), selectedUri);
             imageLabeler = ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS);
             timeout = () -> finishWithError("फोटोचे विश्लेषण करण्यासाठी वेळ लागला. पुन्हा प्रयत्न करा.");
             handler.postDelayed(timeout, 20000);
@@ -475,17 +476,24 @@ public class ScreenUnderstandingPlugin extends Plugin {
                                         .append(Math.round(label.getConfidence() * 100)).append("%)");
                             }
                         }
+                        String selectedImage = null;
+                        try { selectedImage = encodeSelectedImage(selectedUri); } catch (Exception ignored) {}
                         closeImageLabeler();
                         PluginCall pending = pendingCall;
                         pendingCall = null;
                         if (pending == null) return;
-                        if (description.length() == 0) {
+                        if (description.length() == 0 && selectedImage == null) {
                             pending.reject("फोटोतील वस्तू किंवा दृश्य ओळखता आले नाही.");
                             return;
                         }
                         JSObject response = new JSObject();
-                        response.put("text", description.toString());
-                        response.put("message", "फोटोतील दृश्याचे विश्लेषण पूर्ण.");
+                        response.put("text", description.length() == 0 ? "फोटो प्रतिमा प्रत्यक्ष पाहून विश्लेषण करा." : description.toString());
+                        response.put("message", "फोटोचे दृश्य आणि प्रतिमा विश्लेषणासाठी जोडली.");
+                        if (selectedImage != null) {
+                            JSArray images = new JSArray();
+                            images.put(selectedImage);
+                            response.put("pageImages", images);
+                        }
                         pending.resolve(response);
                     })
                     .addOnFailureListener(error -> finishWithError("फोटोचे विश्लेषण करता आले नाही: " + error.getMessage()));
@@ -527,28 +535,25 @@ public class ScreenUnderstandingPlugin extends Plugin {
                 PluginCall pending = pendingCall;
                 pendingCall = null;
                 if (pending == null) return;
-                if ((!success[0] || text.isEmpty()) && !captureSelectedDrawingImage) {
-                    pending.reject("फोटोमध्ये वाचता येण्याजोगा मजकूर आढळला नाही.");
+                String selectedImage = null;
+                try { selectedImage = encodeSelectedImage(uri); } catch (Exception ignored) {}
+                boolean isDrawing = captureSelectedDrawingImage;
+                captureSelectedDrawingImage = false;
+                if ((!success[0] || text.isEmpty()) && selectedImage == null) {
+                    pending.reject("फोटोमध्ये वाचता येण्याजोगा मजकूर किंवा प्रतिमा मिळाली नाही.");
+                    return;
+                }
+                if (isDrawing && selectedImage == null) {
+                    pending.reject("Drawing प्रतिमा तयार करता आली नाही. कमी आकाराचा फोटो निवडा.");
                     return;
                 }
                 JSObject response = new JSObject();
                 response.put("text", text);
-                response.put("message", captureSelectedDrawingImage ? "Drawing फोटो वाचला; प्रतिमा विश्लेषणासाठी जोडली." : "फोटोवरील मजकूर वाचला.");
-                if (captureSelectedDrawingImage) {
-                    captureSelectedDrawingImage = false;
-                    try (InputStream stream = getContext().getContentResolver().openInputStream(uri)) {
-                        Bitmap drawingBitmap = BitmapFactory.decodeStream(stream);
-                        if (drawingBitmap == null) throw new IllegalStateException("Drawing फोटो उघडता आला नाही.");
-                        String drawingImage = encodePdfPageImage(drawingBitmap);
-                        drawingBitmap.recycle();
-                        if (drawingImage == null) throw new IllegalStateException("फोटो खूप मोठा आहे किंवा प्रतिमा तयार करता आली नाही. कमी आकाराचा फोटो निवडा.");
-                        JSArray images = new JSArray();
-                        images.put(drawingImage);
-                        response.put("pageImages", images);
-                    } catch (Exception imageError) {
-                        pending.reject("Drawing प्रतिमा तयार करता आली नाही: " + imageError.getMessage());
-                        return;
-                    }
+                response.put("message", isDrawing ? "Drawing फोटो वाचला; प्रतिमा विश्लेषणासाठी जोडली." : "फोटोवरील मजकूर व प्रतिमा विश्लेषणासाठी जोडली.");
+                if (selectedImage != null) {
+                    JSArray images = new JSArray();
+                    images.put(selectedImage);
+                    response.put("pageImages", images);
                 }
                 pending.resolve(response);
             };
@@ -612,6 +617,20 @@ public class ScreenUnderstandingPlugin extends Plugin {
         IntentFilter filter = new IntentFilter(ShivamScreenCaptureService.ACTION_RESULT);
         if (Build.VERSION.SDK_INT >= 33) getContext().registerReceiver(resultReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else getContext().registerReceiver(resultReceiver, filter);
+    }
+
+    private String encodeSelectedImage(Uri uri) throws Exception {
+        if (uri == null) return null;
+        try (InputStream stream = getContext().getContentResolver().openInputStream(uri)) {
+            if (stream == null) return null;
+            Bitmap bitmap = BitmapFactory.decodeStream(stream);
+            if (bitmap == null) return null;
+            try {
+                return encodePdfPageImage(bitmap);
+            } finally {
+                bitmap.recycle();
+            }
+        }
     }
 
     private void closeImageLabeler() {
