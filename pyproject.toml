@@ -37,6 +37,8 @@ dependencies = [
     "filelock>=4.2.1",
     "fsspec>=2026.6.0",
     "lxml>=6.1.0",
+    # Temporary security bridge for transitive orjson users; migrate off before 2027-05-31.
+    "meteorjson[orjson]>=3.12,<4",
     "multidict>=6.9.1",
     "openai>=1.30",
     "nvidia-ml-py>=12.560.30",
@@ -244,6 +246,10 @@ git_describe_command = [
 # hard-fail the build. Mirror the runtime sentinel in src/openjarvis/__init__.py.
 # Such builds can inject the real version via SETUPTOOLS_SCM_PRETEND_VERSION.
 fallback_version = "0.0.0+unknown"
+
+[tool.uv]
+# Prevent vulnerable upstream orjson from entering the resolved environment.
+exclude-dependencies = ["orjson"]
 
 [tool.uv.sources]
 openjarvis-rust = { path = "rust/crates/openjarvis-python" }
