@@ -73,7 +73,7 @@ jobs:
           java-version: "21"
       - uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
       - name: Update npm to the supported version
         run: npm install --global npm@11.19.0
       - name: Check Android generator script syntax
@@ -88,7 +88,7 @@ jobs:
         working-directory: frontend
         run: |
           npx tsc -b
-          npx vite build --outDir dist
+          npx vite build
       - name: Generate Android project
         working-directory: frontend
         run: |
