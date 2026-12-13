@@ -103,8 +103,12 @@ export function AttentionFilterPanel() {
   useEffect(() => {
     void refresh().catch(() => undefined);
     const onFocus = () => void refresh().catch(() => undefined);
+    const interval = window.setInterval(() => void refresh().catch(() => undefined), 30000);
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
   }, [refresh]);
 
   const save = async (changes: Partial<Settings>) => {
@@ -180,6 +184,7 @@ export function AttentionFilterPanel() {
     }
   };
 
+  const focusModeActive = nativeStatus?.focusScheduleEnabled ? nativeStatus.focusMode : settings.focus_mode;
   let lastCall: { number?: string; vip?: boolean } | null = null;
   if (nativeStatus?.lastCall) {
     try { lastCall = JSON.parse(nativeStatus.lastCall); } catch { lastCall = null; }
@@ -200,10 +205,10 @@ export function AttentionFilterPanel() {
           <p className="text-sm font-semibold">Focus Mode</p>
           <p className="text-xs text-muted-foreground">सामान्य सूचना थांबवा; VIP आणि तातडीच्या सूचना दिसू द्या.</p>
         </div>
-        <button type="button" disabled={busy} aria-pressed={settings.focus_mode}
-          onClick={() => void save({ focus_mode: !settings.focus_mode })}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${settings.focus_mode ? 'bg-cyan-600 text-white' : 'border border-border hover:bg-muted'}`}>
-          {settings.focus_mode ? 'सुरू आहे' : 'बंद आहे'}
+        <button type="button" disabled={busy} aria-pressed={focusModeActive}
+          onClick={() => void save({ focus_mode: !focusModeActive })}
+          className={`rounded-lg px-4 py-2 text-sm font-medium ${focusModeActive ? 'bg-cyan-600 text-white' : 'border border-border hover:bg-muted'}`}>
+          {focusModeActive ? 'सुरू आहे' : 'बंद आहे'}
         </button>
       </div>
 
