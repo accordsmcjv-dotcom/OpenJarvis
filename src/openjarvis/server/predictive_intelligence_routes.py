@@ -1,4 +1,5 @@
 """API routes for the independent, opt-in predictive intelligence feature."""
+
 from __future__ import annotations
 
 import os
