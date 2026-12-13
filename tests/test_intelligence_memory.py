@@ -7,9 +7,20 @@ from openjarvis.tools.intelligence_memory import IntelligenceMemoryStore
 
 def test_knowledge_create_search_update_delete(tmp_path):
     store = IntelligenceMemoryStore(str(tmp_path / "intel.sqlite"))
-    item = store.save_knowledge("Trip plan", "Visit Pune museum", "travel", ["Pune", "museum"])
+    item = store.save_knowledge(
+        "Trip plan",
+        "Visit Pune museum",
+        "travel",
+        ["Pune", "museum"],
+    )
     assert store.search("pune museum")[0]["id"] == item["id"]
-    updated = store.save_knowledge("Trip plan revised", "Visit Pune museum", "travel", ["Pune"], item["id"])
+    updated = store.save_knowledge(
+        "Trip plan revised",
+        "Visit Pune museum",
+        "travel",
+        ["Pune"],
+        item["id"],
+    )
     assert updated["title"] == "Trip plan revised"
     assert store.delete_knowledge(item["id"])
     assert store.search("pune") == []
