@@ -25,18 +25,8 @@ type NativeAttentionPlugin = {
   saveFocusSchedule(options: { enabled: boolean; start: string; end: string }): Promise<{ enabled: boolean; start: string; end: string }>;
   getRecentCalls(): Promise<{ lastCall: string }>;
 };
-type CapacitorBridge = {
-  isNativePlatform?: () => boolean;
-  getPlatform?: () => string;
-  Plugins?: { ShivamAttention?: NativeAttentionPlugin };
-};
-declare global {
-  interface Window {
-    Capacitor?: CapacitorBridge;
-  }
-}
 const getPlugin = (): NativeAttentionPlugin => {
-  const plugin = window.Capacitor?.Plugins?.ShivamAttention;
+  const plugin = window.Capacitor?.Plugins?.ShivamAttention as NativeAttentionPlugin | undefined;
   if (!plugin) throw new Error('SHIVAM Android Attention सेवा उपलब्ध नाही.');
   return plugin;
 };
