@@ -14,6 +14,8 @@ import {
 import { MicButton } from './MicButton';
 import { useTtsStore } from '../../lib/tts';
 import { useSpeech } from '../../hooks/useSpeech';
+import { ShivamDeviceControl } from '../../lib/shivam-device-control';
+import { parseShivamDeviceVoiceIntent } from '../../lib/shivam-device-voice-intent';
 
 function normalizeShivamVoiceText(text: string): string {
   let value = String(text ?? '')
@@ -469,6 +471,32 @@ export function InputArea() {
         speakCallReply(parts.join(' ') || 'फोनची माहिती सध्या मिळाली नाही.');
       } catch (error) {
         speakCallReply(error instanceof Error ? error.message : 'फोनची माहिती मिळवता आली नाही.');
+      }
+      return;
+    }
+
+    const deviceControlIntent = parseShivamDeviceVoiceIntent(normalized);
+    if (deviceControlIntent && Capacitor.isNativePlatform()) {
+      try {
+        if (deviceControlIntent.type === 'volume') {
+          const result = await ShivamDeviceControl.adjustMediaVolume({ direction: deviceControlIntent.direction });
+          const percent = result.maximum > 0 ? Math.round((result.volume / result.maximum) * 100) : 0;
+          const reply = deviceControlIntent.direction === 'up'
+            ? `माध्यमांचा आवाज वाढवला आहे. सध्याचा आवाज ${percent} टक्के आहे.`
+            : deviceControlIntent.direction === 'down'
+              ? `माध्यमांचा आवाज कमी केला आहे. सध्याचा आवाज ${percent} टक्के आहे.`
+              : 'माध्यमांचा आवाज बंद केला आहे.';
+          speakCallReply(reply);
+        } else {
+          await ShivamDeviceControl.openControlPanel({ panel: deviceControlIntent.panel });
+          const labels: Record<string, string> = {
+            internet: 'इंटरनेट आणि Wi-Fi', wifi: 'Wi-Fi', bluetooth: 'Bluetooth',
+            volume: 'आवाज', sound: 'ध्वनी', display: 'डिस्प्ले', notifications: 'सूचना',
+          };
+          speakCallReply(`${labels[deviceControlIntent.panel] ?? 'फोनची'} सेटिंग उघडत आहे. Android च्या अधिकृत पॅनेलमधून बदल करा.`);
+        }
+      } catch (error) {
+        speakCallReply(error instanceof Error ? error.message : 'फोनचे नियंत्रण उघडता किंवा बदलता आले नाही.');
       }
       return;
     }
