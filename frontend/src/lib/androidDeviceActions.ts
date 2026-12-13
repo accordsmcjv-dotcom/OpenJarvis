@@ -10,7 +10,7 @@ type DeviceActionsPlugin = {
 type CapacitorBridge = {
   isNativePlatform?: () => boolean;
   getPlatform?: () => string;
-  Plugins?: { ShivamDeviceActions?: DeviceActionsPlugin };
+  Plugins?: Record<string, unknown>;
 };
 
 declare global {
@@ -20,7 +20,7 @@ declare global {
 }
 
 const getPlugin = (): DeviceActionsPlugin => {
-  const plugin = window.Capacitor?.Plugins?.ShivamDeviceActions;
+  const plugin = window.Capacitor?.Plugins?.ShivamDeviceActions as DeviceActionsPlugin | undefined;
   if (!plugin) throw new Error('SHIVAM Android native plugin उपलब्ध नाही.');
   return plugin;
 };
