@@ -45,16 +45,12 @@ def add_signal(body: SignalRequest, request: Request):
 
 
 @router.get("/signals")
-def get_signals(
-    request: Request, limit: int = Query(default=50, ge=1, le=200)
-):
+def get_signals(request: Request, limit: int = Query(default=50, ge=1, le=200)):
     return {"signals": _store(request).signals(limit)}
 
 
 @router.get("/suggestions")
-def get_suggestions(
-    request: Request, limit: int = Query(default=10, ge=1, le=50)
-):
+def get_suggestions(request: Request, limit: int = Query(default=10, ge=1, le=50)):
     return {"suggestions": _store(request).suggestions(limit)}
 
 
