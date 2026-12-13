@@ -127,7 +127,13 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
 
     # Add request-local guidance after a leading caller prompt. Preserve
     # mid-history system messages and explicitly named memory-context messages.
-    # The marker prevents duplicate injection after context is normalized.
+    # Metadata keeps that decision intact if normalized messages pass through
+    # this helper again (for example, after memory-context injection).
+    has_mid_history_system = False
+    preserve_mid_history_systems = any(
+        message.metadata.get("openjarvis_mid_history_systems_normalized")
+        for message in system_messages
+    )
     try:
         from openjarvis.server.conversation_intelligence import (
             adaptive_conversation_guidance,
@@ -154,6 +160,7 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
         )
         if (
             not has_mid_history_system
+            and not preserve_mid_history_systems
             and not is_named_memory_context
             and not already_adapted
         ):
@@ -198,6 +205,8 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
             # server-built identity so BaseAgent does not build it a second
             # time if this normalized conversation later reaches agent code.
             metadata["openjarvis_identity_prompt"] = True
+        if has_mid_history_system:
+            metadata["openjarvis_mid_history_systems_normalized"] = True
         combined_system = replace(
             first_system,
             content="\n\n".join(system_parts),
