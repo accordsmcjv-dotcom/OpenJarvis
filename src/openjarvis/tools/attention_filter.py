@@ -13,8 +13,15 @@ _DEFAULTS = {
     "vip_keywords": [],
     "muted_keywords": ["promotion", "advertisement", "जाहिरात"],
     "urgent_keywords": [
-        "urgent", "emergency", "otp", "fraud", "payment failed",
-        "आपत्कालीन", "तातडीचे", "ओटीपी", "फसवणूक",
+        "urgent",
+        "emergency",
+        "otp",
+        "fraud",
+        "payment failed",
+        "आपत्कालीन",
+        "तातडीचे",
+        "ओटीपी",
+        "फसवणूक",
     ],
     "focus_mode": False,
 }
