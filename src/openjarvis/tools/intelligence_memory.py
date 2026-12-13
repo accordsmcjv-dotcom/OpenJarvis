@@ -1,4 +1,4 @@
-"""Local persistence for Group 3 memory search, adaptive feedback, and knowledge base."""
+"""Local Group 3 memory, adaptive feedback, and knowledge persistence."""
 
 from __future__ import annotations
 
