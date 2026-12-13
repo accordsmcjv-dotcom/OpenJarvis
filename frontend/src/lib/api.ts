@@ -1683,6 +1683,17 @@ export async function createBusinessFollowup(input: {
   return data.item;
 }
 
+export async function updateBusinessFollowup(input: {id: string; status: "pending" | "in_progress" | "completed"; priority: "low" | "normal" | "high"}): Promise<void> {
+  const res = await apiFetch("/v1/business-followups", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "update", ...input }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || "फॉलो-अप अद्ययावत करता आला नाही.");
+  }
+}
+
 export async function completeBusinessFollowup(id: string): Promise<void> {
   const res = await apiFetch("/v1/business-followups", {
     method: "POST", headers: { "Content-Type": "application/json" },
