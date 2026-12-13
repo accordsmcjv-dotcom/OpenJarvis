@@ -65,4 +65,4 @@ jobs:
 
       - name: Compile Android Java sources only (no APK)
         working-directory: frontend/android
-        run: ./gradlew :app:compileDebugJavaWithJavac --no-daemon
+        run: bash ./gradlew :app:compileDebugJavaWithJavac --no-daemon
