@@ -1671,6 +1671,7 @@ export async function fetchBusinessFollowups(): Promise<BusinessFollowup[]> {
 
 export async function createBusinessFollowup(input: {
   client: string; project: string; due_date: string; note: string;
+  phone?: string; email?: string; category?: string; priority?: "low" | "normal" | "high";
 }): Promise<BusinessFollowup> {
   const res = await apiFetch("/v1/business-followups", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -1736,6 +1737,8 @@ export async function addShivamTravelPlan(input: {
   mode: "car" | "bike" | "bus" | "train" | "flight" | "walk";
   notes: string;
   checklist: string[];
+  return_date?: string; budget?: number; accommodation?: string;
+  stops?: string[]; companions?: string;
 }) {
   const r = await apiFetch("/v1/travel-plans", {
     method: "POST",
