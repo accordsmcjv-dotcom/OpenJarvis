@@ -1512,7 +1512,7 @@ export function InputArea() {
               <button type="button" onClick={() => void runScreenTool('pdf')} disabled={!!documentAction || streamState.isStreaming} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }} title="PDF मधील मजकूर वाचा">
                 <FileText size={12} /> PDF वाचा
               </button>
-              <button type="button" onClick={() => void runScreenTool('text-file')} disabled={!!documentAction || streamState.isStreaming} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }} title="TXT, CSV, JSON आणि इतर मजकूर फाइल वाचा">
+              <button type="button" onClick={() => void runScreenTool('text-file')} disabled={!!documentAction || streamState.isStreaming} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }} title="TXT, CSV, JSON, DOCX आणि XLSX फाइल वाचा">
                 <FileText size={12} /> फाइल वाचा
               </button>
               <button type="button" onClick={() => void runScreenTool('image-text')} disabled={!!documentAction || streamState.isStreaming} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }} title="फोटोतील मजकूर वाचा">
