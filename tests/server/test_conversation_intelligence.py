@@ -43,9 +43,10 @@ def test_adapts_to_explicit_step_by_step_request():
 
 
 def test_ignores_non_user_messages_and_empty_history():
-    assert adaptive_conversation_guidance(
-        [_message("assistant", "Please be brief.")]
-    ) == ""
+    assert (
+        adaptive_conversation_guidance([_message("assistant", "Please be brief.")])
+        == ""
+    )
     assert adaptive_conversation_guidance([]) == ""
 
 
