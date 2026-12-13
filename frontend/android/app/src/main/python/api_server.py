@@ -38,6 +38,7 @@ NOTES_FILE = os.path.join(BASE_DIR, "notes.json")
 TASKS_FILE = os.path.join(BASE_DIR, "tasks.json")
 REMINDERS_FILE = os.path.join(BASE_DIR, "reminders.json")
 SITE_VISITS_FILE = os.path.join(BASE_DIR, "site_visits.json")
+SITE_REGISTER_FILE = os.path.join(BASE_DIR, "sites.json")
 TOOL_CREDENTIALS_FILE = os.path.join(BASE_DIR, "tool_credentials.json")
 SELF_LEARNING_FILE = os.path.join(BASE_DIR, "self_learning.json")
 EMAIL_DRAFTS_FILE = os.path.join(BASE_DIR, "email_drafts.json")
@@ -2057,7 +2058,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
             kind = str(params.get("type", ["all"])[0]).strip().lower()
             allowed_data = {
                 "memory.json", "chat_history.json", "notes.json",
-                "tasks.json", "reminders.json", "site_visits.json",
+                "tasks.json", "reminders.json", "site_visits.json", "sites.json",
                 "email_drafts.json", "calendar_events.json",
                 "finance_records.json", "business_followups.json"
             }
@@ -2778,6 +2779,18 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "high": sum(x["level"] == "high" for x in items),
                 "total": len(items), "items": items[:30]
             })
+            return
+
+        if route == "/v1/sites":
+            sites = load_json(SITE_REGISTER_FILE, [])
+            if not isinstance(sites, list):
+                sites = []
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("q", [""])[0].strip().casefold()
+            sites = [site for site in sites if isinstance(site, dict)]
+            if query:
+                sites = [site for site in sites if query in " ".join(str(site.get(k, "")) for k in ("name", "client", "location", "phone", "notes", "status")).casefold()]
+            sites.sort(key=lambda site: str(site.get("updatedAt", "")), reverse=True)
+            self.send_json(200, {"sites": sites[:1000]})
             return
 
         if route == "/v1/site-visits":
@@ -3832,6 +3845,47 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(200, {"success": True})
             except Exception:
                 self.send_json(400, {"error": "Tavily Credential सेव्ह करता आली नाही"})
+            return
+
+        if self.path.split("?", 1)[0] == "/v1/sites":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if length <= 0 or length > 12000:
+                    self.send_json(400, {"error": "साइट माहितीचा आकार अवैध आहे."})
+                    return
+                data = json.loads(self.rfile.read(length))
+                if not isinstance(data, dict):
+                    raise ValueError("साइट माहिती अवैध आहे.")
+                fields = ("name", "client", "location", "phone", "status", "startDate", "targetDate", "notes")
+                if not all(isinstance(data.get(key, ""), str) for key in fields):
+                    raise ValueError("साइटची सर्व माहिती मजकूर स्वरूपात द्या.")
+                name, client = data.get("name", "").strip(), data.get("client", "").strip()
+                status = data.get("status", "active")
+                if not name or not client:
+                    raise ValueError("साइटचे आणि क्लायंटचे नाव आवश्यक आहे.")
+                if status not in ("active", "on-hold", "completed"):
+                    raise ValueError("साइटची स्थिती अवैध आहे.")
+                limits = {"name": 140, "client": 120, "location": 240, "phone": 30, "startDate": 10, "targetDate": 10, "notes": 4000}
+                if any(len(data.get(key, "")) > limit for key, limit in limits.items()):
+                    raise ValueError("साइटमधील काही माहिती खूप मोठी आहे.")
+                for key in ("startDate", "targetDate"):
+                    if data.get(key, "").strip():
+                        date.fromisoformat(data[key].strip())
+                now = int(time.time() * 1000)
+                site = {"id": str(uuid.uuid4()), "name": name, "client": client,
+                    "location": data.get("location", "").strip(), "phone": data.get("phone", "").strip(),
+                    "status": status, "startDate": data.get("startDate", "").strip(),
+                    "targetDate": data.get("targetDate", "").strip(), "notes": data.get("notes", "").strip(),
+                    "updatedAt": now}
+                sites = load_json(SITE_REGISTER_FILE, [])
+                if not isinstance(sites, list): sites = []
+                sites.append(site)
+                save_json(SITE_REGISTER_FILE, sites[-1000:])
+                try: os.chmod(SITE_REGISTER_FILE, 0o600)
+                except OSError: pass
+                self.send_json(201, {"site": site})
+            except Exception as exc:
+                self.send_json(400, {"error": "साइट जतन करता आली नाही: " + str(exc)[:160]})
             return
 
         if self.path == "/v1/site-visits":
@@ -5189,6 +5243,38 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 pass
 
     def do_PUT(self):
+        site_match = re.fullmatch(r"/v1/sites/([0-9a-fA-F-]{36})", self.path.split("?", 1)[0])
+        if site_match:
+            try:
+                site_id = str(uuid.UUID(site_match.group(1)))
+                length = int(self.headers.get("Content-Length", 0))
+                if length <= 0 or length > 12000:
+                    self.send_json(400, {"error": "साइट माहितीचा आकार अवैध आहे"}); return
+                data = json.loads(self.rfile.read(length))
+                fields = ("name", "client", "location", "phone", "status", "startDate", "targetDate", "notes")
+                if not isinstance(data, dict) or not all(isinstance(data.get(key, ""), str) for key in fields):
+                    raise ValueError("साइट माहिती अवैध आहे.")
+                if not data.get("name", "").strip() or not data.get("client", "").strip():
+                    raise ValueError("साइटचे आणि क्लायंटचे नाव आवश्यक आहे.")
+                if data.get("status", "active") not in ("active", "on-hold", "completed"):
+                    raise ValueError("साइटची स्थिती अवैध आहे.")
+                limits = {"name": 140, "client": 120, "location": 240, "phone": 30, "startDate": 10, "targetDate": 10, "notes": 4000}
+                if any(len(data.get(key, "")) > limit for key, limit in limits.items()):
+                    raise ValueError("साइटमधील काही माहिती खूप मोठी आहे.")
+                for key in ("startDate", "targetDate"):
+                    if data.get(key, "").strip(): date.fromisoformat(data[key].strip())
+                sites = load_json(SITE_REGISTER_FILE, [])
+                if not isinstance(sites, list): sites = []
+                site = next((item for item in sites if isinstance(item, dict) and item.get("id") == site_id), None)
+                if site is None:
+                    self.send_json(404, {"error": "साइट सापडली नाही"}); return
+                for key in fields: site[key] = data.get(key, "").strip()
+                site["updatedAt"] = int(time.time() * 1000)
+                save_json(SITE_REGISTER_FILE, sites)
+                self.send_json(200, {"site": site})
+            except Exception as exc:
+                self.send_json(400, {"error": "साइट बदलता आली नाही: " + str(exc)[:160]})
+            return
         match = re.fullmatch(r"/v1/notes/([0-9a-fA-F-]{36})", self.path.split("?", 1)[0])
         if not match:
             self.send_json(404, {"error": "नोंद सापडली नाही"})
@@ -5223,6 +5309,20 @@ class JarvisAPI(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         route = self.path.split("?", 1)[0]
+        site_match = re.fullmatch(r"/v1/sites/([0-9a-fA-F-]{36})", route)
+        if site_match:
+            try:
+                site_id = str(uuid.UUID(site_match.group(1)))
+                sites = load_json(SITE_REGISTER_FILE, [])
+                if not isinstance(sites, list): sites = []
+                remaining = [site for site in sites if not isinstance(site, dict) or site.get("id") != site_id]
+                if len(remaining) == len(sites):
+                    self.send_json(404, {"error": "साइट सापडली नाही"}); return
+                save_json(SITE_REGISTER_FILE, remaining)
+                self.send_json(200, {"success": True, "deleted_id": site_id})
+            except Exception as exc:
+                self.send_json(400, {"error": "साइट हटवता आली नाही: " + str(exc)[:160]})
+            return
         if route == "/v1/tools/openrouter/credentials/OPENROUTER_API_KEY":
             try:
                 credentials = load_tool_credentials()
