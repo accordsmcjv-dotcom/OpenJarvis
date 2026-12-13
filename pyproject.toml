@@ -37,7 +37,8 @@ dependencies = [
     "filelock>=4.2.1",
     "fsspec>=2026.6.0",
     "lxml>=6.1.0",
-    # Temporary security bridge for transitive orjson users; migrate off before 2027-05-31.
+    # Temporary security bridge for transitive orjson users; CI verifies the import shim and lock exclusion.
+    # Migrate off the compatibility shim before its 2027-05-31 maintenance deadline.
     "meteorjson[orjson]>=3.12,<4",
     "multidict>=6.9.1",
     "openai>=1.30",
