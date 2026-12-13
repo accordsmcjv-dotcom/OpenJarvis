@@ -43,6 +43,9 @@ public class ShivamAttentionPlugin extends Plugin {
     out.put("notificationsJson", p.getString("notifications", "[]"));
     out.put("lastCall", p.getString("last_call", ""));
     out.put("vipNumbersJson", p.getString("vip_numbers", "[]"));
+    out.put("hideNotifications", p.getBoolean("hide_notifications", false));
+    out.put("vipRingBoost", p.getBoolean("vip_ring_boost", false));
+    out.put("vipRingVolume", p.getInt("vip_ring_volume", 10));
     call.resolve(out);
   }
 
@@ -53,6 +56,34 @@ public class ShivamAttentionPlugin extends Plugin {
       getContext().startActivity(i);
       call.resolve();
     } catch (Exception e) { call.reject("सूचना प्रवेश सेटिंग उघडता आली नाही.", e); }
+  }
+
+  @PluginMethod public void saveFilterRules(PluginCall call) {
+    JSArray vip = call.getArray("vipKeywords");
+    JSArray muted = call.getArray("mutedKeywords");
+    JSArray urgent = call.getArray("urgentKeywords");
+    android.content.SharedPreferences.Editor edit = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
+    edit.putString("vip_keywords", vip == null ? "[]" : vip.toString());
+    edit.putString("muted_keywords", muted == null ? "[]" : muted.toString());
+    edit.putString("urgent_keywords", urgent == null ? "[]" : urgent.toString());
+    edit.apply();
+    call.resolve();
+  }
+
+  @PluginMethod public void setHideNotifications(PluginCall call) {
+    Boolean enabled = call.getBoolean("enabled");
+    if (enabled == null) { call.reject("सूचना लपवण्याची स्थिती द्या."); return; }
+    getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("hide_notifications", enabled).apply();
+    call.resolve();
+  }
+
+  @PluginMethod public void saveCallPrioritySettings(PluginCall call) {
+    Boolean enabled = call.getBoolean("enabled");
+    Integer level = call.getInt("ringVolume");
+    if (enabled == null || level == null || level < 1 || level > 15) { call.reject("VIP Ring Volume 1 ते 15 दरम्यान द्या."); return; }
+    getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+      .putBoolean("vip_ring_boost", enabled).putInt("vip_ring_volume", level).apply();
+    call.resolve();
   }
 
   @PluginMethod public void clearNotifications(PluginCall call) {
@@ -137,7 +168,25 @@ class ShivamNotificationListener extends android.service.notification.Notificati
       rows.put(item);
       while (rows.length() > 100) rows.remove(0);
       p.edit().putString("notifications", rows.toString()).apply();
+      if (p.getBoolean("hide_notifications", false)) {
+        String searchable = (title + " " + body).toLowerCase(java.util.Locale.ROOT);
+        boolean vip = containsAny(searchable, p.getString("vip_keywords", "[]"));
+        boolean urgent = containsAny(searchable, p.getString("urgent_keywords", "[]"));
+        boolean muted = containsAny(searchable, p.getString("muted_keywords", "[]"));
+        boolean focus = p.getBoolean("focus_mode", false);
+        if (muted || (focus && !vip && !urgent)) cancelNotification(sbn.getKey());
+      }
     } catch (Exception ignored) { }
+  }
+  private boolean containsAny(String text, String json) {
+    try {
+      JSONArray values = new JSONArray(json);
+      for (int i = 0; i < values.length(); i++) {
+        String term = values.optString(i, "").trim().toLowerCase(java.util.Locale.ROOT);
+        if (!term.isEmpty() && text.contains(term)) return true;
+      }
+    } catch (Exception ignored) { }
+    return false;
   }
 }
 
@@ -159,6 +208,17 @@ class ShivamCallScreeningService extends android.telecom.CallScreeningService {
       last.put("receivedAt", System.currentTimeMillis());
       getSharedPreferences("shivam_attention_filter", MODE_PRIVATE).edit().putString("last_call", last.toString()).apply();
     } catch (Exception ignored) { }
+    if (vip) {
+      android.content.SharedPreferences prefs = getSharedPreferences("shivam_attention_filter", MODE_PRIVATE);
+      if (prefs.getBoolean("vip_ring_boost", false)) {
+        android.media.AudioManager audio = (android.media.AudioManager)getSystemService(Context.AUDIO_SERVICE);
+        if (audio != null) {
+          int maximum = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_RING);
+          int target = Math.max(1, Math.min(maximum, prefs.getInt("vip_ring_volume", 10)));
+          audio.setStreamVolume(android.media.AudioManager.STREAM_RING, target, android.media.AudioManager.FLAG_SHOW_UI);
+        }
+      }
+    }
     CallResponse response = new CallResponse.Builder()
       .setDisallowCall(false).setRejectCall(false).setSkipCallLog(false)
       .setSkipNotification(false).setSilenceCall(false).build();
