@@ -73,7 +73,9 @@ def test_signal_list_is_newest_first_and_limited(tmp_path, monkeypatch):
 
 def test_api_records_lists_and_forecasts_explicit_signals(tmp_path, monkeypatch):
     now = [0.0]
-    monkeypatch.setattr("openjarvis.predictive_intelligence.store.time.time", lambda: now[0])
+    monkeypatch.setattr(
+        "openjarvis.predictive_intelligence.store.time.time", lambda: now[0]
+    )
     app = FastAPI()
     app.include_router(router)
     app.state.predictive_intelligence_store = PredictiveStore(tmp_path / "api.sqlite3")
