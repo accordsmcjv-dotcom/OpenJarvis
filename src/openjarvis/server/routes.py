@@ -268,7 +268,9 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
     # context is disabled. Server-agent requests keep their own prompt path.
     if not use_server_agent:
         try:
-            messages = _ensure_identity_prompt(_to_messages(request_body.messages), config)
+            messages = _ensure_identity_prompt(
+                _to_messages(request_body.messages), config
+            )
             from openjarvis.server.models import ChatMessage
 
             request_body.messages = [
