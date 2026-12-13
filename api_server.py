@@ -5233,7 +5233,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 if any(len(data.get(key, "")) > limit for key, limit in limits.items()):
                     raise ValueError("साइटमधील काही माहिती खूप मोठी आहे.")
                 for key in ("startDate", "targetDate"):
-                    if data.get(key, "").strip(): datetime.date.fromisoformat(data[key].strip())
+                    if data.get(key, "").strip(): __import__("datetime").date.fromisoformat(data[key].strip())
                 sites = load_json(SITE_REGISTER_FILE, [])
                 if not isinstance(sites, list): sites = []
                 site = next((item for item in sites if isinstance(item, dict) and item.get("id") == site_id), None)
