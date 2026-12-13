@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Activity, Clock3, Plus, RefreshCw, Trash2, TrendingUp } from 'lucide-react';
 import {
   addPredictiveSignal,
@@ -54,7 +54,7 @@ export function PredictiveIntelligencePage() {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const save = async (event: React.FormEvent<HTMLFormElement>) => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!category.trim() || !detail.trim()) {
       setError('विभाग आणि नोंद दोन्ही भरा.');
