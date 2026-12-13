@@ -23,6 +23,7 @@ on:
       - "frontend/android/app/src/main/java/com/openjarvis/app/ShivamAppDrawerPlugin.java"
       - "frontend/android/app/src/main/java/com/openjarvis/app/MainActivity.java"
       - "frontend/src/pages/AppDrawerPage.tsx"
+      - "frontend/capacitor.config.ts"
       - ".github/workflows/smart-app-device-control-ci.yml"
 
 permissions:
