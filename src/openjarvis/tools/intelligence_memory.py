@@ -93,7 +93,9 @@ class IntelligenceMemoryStore:
         if not isinstance(tags, list) or len(tags) > 30:
             raise ValueError("tags must contain at most 30 items")
         clean_tags = list(
-            dict.fromkeys(str(tag).strip().lower() for tag in tags if str(tag).strip())
+            dict.fromkeys(
+                str(tag).strip().lower() for tag in tags if str(tag).strip()
+            )
         )
         if any(len(tag) > 50 for tag in clean_tags):
             raise ValueError("each tag must be at most 50 characters")
