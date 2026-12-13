@@ -2149,3 +2149,37 @@ class TestConfiguredModelOrdering:
         returned = [m["id"] for m in resp.json()["data"]]
         assert "not-installed" not in returned
         assert returned == self._MODELS
+
+
+
+def test_agent_chat_receives_adaptive_conversation_guidance():
+    agent = _make_agent()
+    client = TestClient(
+        create_app(
+            _make_engine(),
+            "test-model",
+            agent=agent,
+            config=_test_config(),
+        )
+    )
+
+    response = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "test-model",
+            "messages": [
+                {"role": "user", "content": "Please keep it short."}
+            ],
+        },
+    )
+
+    assert response.status_code == 200
+    context = agent.run.call_args.kwargs["context"]
+    system_messages = [
+        message
+        for message in context.conversation.messages
+        if message.role == Role.SYSTEM
+    ]
+    assert len(system_messages) == 1
+    assert "[OpenJarvis adaptive conversation guidance]" in system_messages[0].content
+    assert "requested a concise response" in system_messages[0].content
