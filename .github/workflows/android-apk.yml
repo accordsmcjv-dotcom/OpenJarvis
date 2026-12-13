@@ -51,7 +51,7 @@ jobs:
         working-directory: frontend
         run: |
           npx tsc -b
-          npx vite build --outDir dist
+          npx vite build
 
       - name: Generate Android platform
         working-directory: frontend
