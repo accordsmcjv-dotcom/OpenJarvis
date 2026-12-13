@@ -34,7 +34,12 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Reject unaccepted advisories in every locked Python extra/platform
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+      - name: Resolve the supported optional dependency graph
+        run: uv lock
+      - name: Reject unaccepted advisories in every supported Python extra/platform
         run: >-
           python scripts/security/audit_dependencies.py python
           --lockfile uv.lock --output python-lock-audit.json
