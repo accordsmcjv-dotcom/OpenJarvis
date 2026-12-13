@@ -1047,7 +1047,8 @@ class TestIdentityPromptInjection:
         msgs = engine.generate.call_args.args[0]
         system_msgs = [m for m in msgs if m.role.value == "system"]
         assert len(system_msgs) == 1
-        assert system_msgs[0].content == "Be terse."
+        assert "Be terse." in system_msgs[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in system_msgs[0].content
 
     def test_direct_normalizes_mid_history_system_messages(self):
         captured: list = []
