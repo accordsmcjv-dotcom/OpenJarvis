@@ -44,9 +44,7 @@ def classify_notification(body: ClassifyNotificationRequest):
     from openjarvis.tools.attention_filter import get_attention_filter_store
 
     try:
-        return get_attention_filter_store().classify(
-            body.title, body.body, body.sender
-        )
+        return get_attention_filter_store().classify(body.title, body.body, body.sender)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
