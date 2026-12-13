@@ -68,7 +68,8 @@ public class ShivamAttentionPlugin extends Plugin {
   }
 
   @PluginMethod public void saveVipNumbers(PluginCall call) {
-    JSArray values = call.getArray("numbers", new JSArray());
+    JSArray values = call.getArray("numbers");
+    if (values == null) values = new JSArray();
     JSONArray cleaned = new JSONArray();
     for (int i = 0; i < values.length(); i++) {
       String value = values.optString(i, "").replaceAll("[^0-9+]", "");
@@ -83,8 +84,8 @@ public class ShivamAttentionPlugin extends Plugin {
     boolean enabled = call.getBoolean("enabled", false);
     String start = call.getString("start", "22:00");
     String end = call.getString("end", "07:00");
-    if (!start.matches("([01][0-9]|2[0-3]):[0-5][0-9]") || !end.matches("([01][0-9]|2[0-3]):[0-5][0-9]")) {
-      call.reject("Focus Mode साठी वेळ HH:mm स्वरूपात द्या."); return;
+    if (!start.matches("([01][0-9]|2[0-3]):[0-5][0-9]") || !end.matches("([01][0-9]|2[0-3]):[0-5][0-9]") || start.equals(end)) {
+      call.reject("Focus Mode साठी वेगवेगळ्या वेळा HH:mm स्वरूपात द्या."); return;
     }
     Context c = getContext();
     c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -113,7 +114,8 @@ class ShivamNotificationListener extends android.service.notification.Notificati
     if (sbn == null || getPackageName().equals(sbn.getPackageName())) return;
     android.app.Notification n = sbn.getNotification();
     if (n == null || n.extras == null) return;
-    String title = String.valueOf(n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE, ""));
+    CharSequence titleValue = n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE);
+    String title = titleValue == null ? "" : titleValue.toString();
     CharSequence textValue = n.extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT);
     if (textValue == null) textValue = n.extras.getCharSequence(android.app.Notification.EXTRA_TEXT);
     String body = textValue == null ? "" : textValue.toString();
