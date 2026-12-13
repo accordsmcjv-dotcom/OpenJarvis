@@ -1,0 +1,51 @@
+name: Smart Business & Travel Planner CI
+
+on:
+  pull_request:
+    branches:
+      - feature/smart-photo-file-document-intelligence
+    paths:
+      - "api_server.py"
+      - "frontend/src/lib/api.ts"
+      - "frontend/src/components/Dashboard/SmartBusinessAssistant.tsx"
+      - "frontend/src/components/Dashboard/SmartTravelPlanner.tsx"
+      - ".github/workflows/smart-business-travel-planner-ci.yml"
+  push:
+    branches:
+      - feature/smart-business-travel-planner
+    paths:
+      - "api_server.py"
+      - "frontend/src/lib/api.ts"
+      - "frontend/src/components/Dashboard/SmartBusinessAssistant.tsx"
+      - "frontend/src/components/Dashboard/SmartTravelPlanner.tsx"
+      - ".github/workflows/smart-business-travel-planner-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Business and travel checks (no APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python syntax
+        run: python -m py_compile api_server.py frontend/android/app/src/main/python/api_server.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install -g npm@11.19.0
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --include=dev
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm test
+      - name: TypeScript and production build
+        working-directory: frontend
+        run: npm run build
