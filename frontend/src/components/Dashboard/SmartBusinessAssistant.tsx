@@ -10,6 +10,10 @@ export function SmartBusinessAssistant() {
   const [project, setProject] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [note, setNote] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [category, setCategory] = useState("सामान्य");
+  const [priority, setPriority] = useState<"low" | "normal" | "high">("normal");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -26,9 +30,11 @@ export function SmartBusinessAssistant() {
     try {
       await createBusinessFollowup({
         client: client.trim(), project: project.trim(),
-        due_date: dueDate, note: note.trim(),
+        due_date: dueDate, note: note.trim(), phone: phone.trim(),
+        email: email.trim(), category, priority,
       });
       setClient(""); setProject(""); setDueDate(""); setNote("");
+      setPhone(""); setEmail(""); setCategory("सामान्य"); setPriority("normal");
       await refresh();
     } catch (e: any) { setError(e?.message || "जतन करता आले नाही."); }
     finally { setBusy(false); }
@@ -56,6 +62,12 @@ export function SmartBusinessAssistant() {
           className="rounded-lg bg-slate-800 p-3 text-sm" />
         <input required value={note} onChange={e => setNote(e.target.value)}
           placeholder="पुढील फॉलो-अप / काम" className="rounded-lg bg-slate-800 p-3 text-sm" />
+        <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="फोन (ऐच्छिक)" className="rounded-lg bg-slate-800 p-3 text-sm" />
+        <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="ईमेल (ऐच्छिक)" className="rounded-lg bg-slate-800 p-3 text-sm" />
+        <input value={category} onChange={e => setCategory(e.target.value)} placeholder="व्यवसाय प्रकार" className="rounded-lg bg-slate-800 p-3 text-sm" />
+        <select value={priority} onChange={e => setPriority(e.target.value as typeof priority)} className="rounded-lg bg-slate-800 p-3 text-sm">
+          <option value="low">कमी प्राधान्य</option><option value="normal">सामान्य</option><option value="high">तातडीचे</option>
+        </select>
         <button disabled={busy} className="rounded-lg bg-cyan-700 px-4 py-2 text-sm font-medium disabled:opacity-50">
           {busy ? "जतन होत आहे..." : "फॉलो-अप जतन करा"}
         </button>
@@ -71,6 +83,8 @@ export function SmartBusinessAssistant() {
             <div className="min-w-0">
               <p className="font-medium">{item.client} · {item.project}</p>
               <p className="text-sm text-slate-300">{item.note}</p>
+              {(item.phone || item.email) && <p className="text-xs text-slate-400">{[item.phone, item.email].filter(Boolean).join(" · ")}</p>}
+              <p className="text-xs text-cyan-300">{item.category || "सामान्य"} · {item.priority === "high" ? "तातडीचे" : item.priority === "low" ? "कमी" : "सामान्य"}</p>
               <p className="text-xs text-slate-400">{item.due_date || "तारीख निश्चित नाही"} · {item.status === "completed" ? "पूर्ण" : "बाकी"}</p>
             </div>
             {item.status !== "completed" && (
