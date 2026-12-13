@@ -89,9 +89,9 @@ def test_api_records_lists_and_forecasts_explicit_signals(tmp_path, monkeypatch)
         now[0] += 86400 * 5
     signal_list = client.get("/v1/predictive-intelligence/signals").json()["signals"]
     assert signal_list[0]["detail"] == "second"
-    suggestions = client.get(
-        "/v1/predictive-intelligence/suggestions"
-    ).json()["suggestions"]
+    suggestions = client.get("/v1/predictive-intelligence/suggestions").json()[
+        "suggestions"
+    ]
     assert suggestions[0]["category"] == "calendar"
     assert suggestions[0]["cadence_days"] == 5
 
@@ -106,9 +106,9 @@ def test_api_rejects_invalid_confidence_and_limits(tmp_path):
         json={"category": "calendar", "detail": "invalid", "confidence": 1.5},
     )
     assert invalid.status_code == 422
-    assert client.get(
-        "/v1/predictive-intelligence/signals?limit=201"
-    ).status_code == 422
-    assert client.get(
-        "/v1/predictive-intelligence/suggestions?limit=0"
-    ).status_code == 422
+    assert (
+        client.get("/v1/predictive-intelligence/signals?limit=201").status_code == 422
+    )
+    assert (
+        client.get("/v1/predictive-intelligence/suggestions?limit=0").status_code == 422
+    )
