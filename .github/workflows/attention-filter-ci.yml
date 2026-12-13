@@ -1,0 +1,53 @@
+name: Intelligent Attention Filter CI
+
+on:
+  pull_request:
+    paths:
+      - "src/openjarvis/tools/attention_filter.py"
+      - "src/openjarvis/server/attention_filter_routes.py"
+      - "src/openjarvis/server/api_routes.py"
+      - "tests/server/test_attention_filter_api.py"
+      - "frontend/src/components/Chat/AttentionFilterPanel.tsx"
+      - "frontend/src/pages/ChatPage.tsx"
+      - ".github/workflows/attention-filter-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+      - name: Install server and test dependencies
+        run: uv sync --extra dev --extra server
+      - name: Check changed Python files
+        run: |
+          uv run ruff check src/openjarvis/tools/attention_filter.py src/openjarvis/server/attention_filter_routes.py src/openjarvis/server/api_routes.py tests/server/test_attention_filter_api.py
+          uv run ruff format --check src/openjarvis/tools/attention_filter.py src/openjarvis/server/attention_filter_routes.py src/openjarvis/server/api_routes.py tests/server/test_attention_filter_api.py
+      - name: Run focused API tests
+        run: uv run pytest tests/server/test_attention_filter_api.py -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm ci
+      - name: Run frontend tests and type check
+        run: |
+          npm test
+          npx tsc --noEmit
+          npm run build
