@@ -23,9 +23,7 @@ class IntelligenceMemoryStore:
         default_path = get_config_dir() / "intelligence_memory.db"
         path = Path(db_path or default_path).expanduser()
         path.parent.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(
-            str(path), timeout=10, check_same_thread=False
-        )
+        self._db = sqlite3.connect(str(path), timeout=10, check_same_thread=False)
         self._db.row_factory = sqlite3.Row
         self._db.executescript(
             """
@@ -95,11 +93,7 @@ class IntelligenceMemoryStore:
         if not isinstance(tags, list) or len(tags) > 30:
             raise ValueError("tags must contain at most 30 items")
         clean_tags = list(
-            dict.fromkeys(
-                str(tag).strip().lower()
-                for tag in tags
-                if str(tag).strip()
-            )
+            dict.fromkeys(str(tag).strip().lower() for tag in tags if str(tag).strip())
         )
         if any(len(tag) > 50 for tag in clean_tags):
             raise ValueError("each tag must be at most 50 characters")
@@ -153,9 +147,7 @@ class IntelligenceMemoryStore:
         return result
 
     def delete_knowledge(self, item_id: str) -> bool:
-        cursor = self._db.execute(
-            "DELETE FROM knowledge_items WHERE id=?", (item_id,)
-        )
+        cursor = self._db.execute("DELETE FROM knowledge_items WHERE id=?", (item_id,))
         self._db.commit()
         return cursor.rowcount == 1
 
