@@ -23,6 +23,9 @@ on:
     branches:
       - feature/smart-app-device-control
     paths:
+      - "frontend/src/lib/shivam-device-voice-intent.ts"
+      - "frontend/src/lib/shivam-device-voice-intent.test.ts"
+      - "frontend/src/components/Chat/InputArea.tsx"
       - "frontend/src/lib/shivam-device-control.ts"
       - "frontend/src/lib/shivam-app-drawer.ts"
       - "frontend/android/app/src/main/java/com/openjarvis/app/ShivamDevicePlugin.java"
