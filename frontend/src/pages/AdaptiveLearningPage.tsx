@@ -98,7 +98,7 @@ export function AdaptiveLearningPage() {
         </div>
         <label className="block space-y-1 text-sm" style={{ color: 'var(--color-text-secondary)' }}>
           नोंद (ऐच्छिक)
-          <textarea value={note} onChange={event => setNote(event.target.value)} maxLength={2000} rows={3} className="w-full rounded-lg border px-3 py-2" style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} placeholder="काय चांगले झाले किंवा काय सुधारावे?" />
+          <textarea value={note} onChange={event => setNote(event.target.value)} maxLength={2000} rows={3} aria-label="नोंद (ऐच्छिक)" className="w-full rounded-lg border px-3 py-2" style={{ borderColor: 'var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} placeholder="काय चांगले झाले किंवा काय सुधारावे?" />
         </label>
         <button disabled={saving} className="rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50" style={{ background: 'var(--color-accent)', color: 'white' }}>{saving ? 'जतन करत आहे...' : 'अभिप्राय जतन करा'}</button>
       </form>
