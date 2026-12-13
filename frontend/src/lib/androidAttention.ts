@@ -5,19 +5,23 @@ type NativeNotification = {
   body: string;
   postedAt: number;
 };
-type NativeStatus = {
+type NativeStatusPayload = {
   notificationAccess: boolean;
   callScreeningRole: boolean;
   focusMode: boolean;
   focusScheduleEnabled: boolean;
   focusStart: string;
   focusEnd: string;
-  notifications: NativeNotification[];
+  notificationsJson: string;
   lastCall: string;
+  vipNumbersJson: string;
+};
+type NativeStatus = Omit<NativeStatusPayload, 'notificationsJson' | 'vipNumbersJson'> & {
+  notifications: NativeNotification[];
   vipNumbers: string[];
 };
 type NativeAttentionPlugin = {
-  getStatus(): Promise<NativeStatus>;
+  getStatus(): Promise<NativeStatusPayload>;
   openNotificationAccessSettings(): Promise<void>;
   clearNotifications(): Promise<void>;
   requestCallScreeningRole(): Promise<void>;
@@ -31,9 +35,25 @@ const getPlugin = (): NativeAttentionPlugin => {
   if (!plugin) throw new Error('SHIVAM Android Attention सेवा उपलब्ध नाही.');
   return plugin;
 };
+const parseArray = <T,>(value: string): T[] => {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed as T[] : [];
+  } catch {
+    return [];
+  }
+};
 export const androidAttention = {
   isNative: () => window.Capacitor?.isNativePlatform?.() === true && window.Capacitor?.getPlatform?.() === 'android',
-  getStatus: () => getPlugin().getStatus(),
+  getStatus: async (): Promise<NativeStatus> => {
+    const status = await getPlugin().getStatus();
+    const { notificationsJson, vipNumbersJson, ...rest } = status;
+    return {
+      ...rest,
+      notifications: parseArray<NativeNotification>(notificationsJson),
+      vipNumbers: parseArray<string>(vipNumbersJson),
+    };
+  },
   openNotificationAccessSettings: () => getPlugin().openNotificationAccessSettings(),
   clearNotifications: () => getPlugin().clearNotifications(),
   requestCallScreeningRole: () => getPlugin().requestCallScreeningRole(),
