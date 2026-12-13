@@ -141,7 +141,7 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
             ),
             len(messages),
         )
-        has_mid_history_system = any(
+        has_mid_history_system = first_system_index < len(messages) and any(
             message.role != Role.SYSTEM for message in messages[:first_system_index]
         )
         is_named_memory_context = any(
@@ -151,7 +151,11 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
             "[OpenJarvis adaptive conversation guidance]" in message.text
             for message in system_messages
         )
-        if not has_mid_history_system and not is_named_memory_context and not already_adapted:
+        if (
+            not has_mid_history_system
+            and not is_named_memory_context
+            and not already_adapted
+        ):
             adaptive_guidance = adaptive_conversation_guidance(messages)
             if adaptive_guidance:
                 system_parts.append(adaptive_guidance)
