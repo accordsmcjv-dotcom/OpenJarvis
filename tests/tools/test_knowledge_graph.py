@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import sqlite3
 
+import pytest
+
 from openjarvis.tools.storage.knowledge_graph import (
     Entity,
     KnowledgeGraphMemory,
@@ -155,7 +157,9 @@ class TestKnowledgeGraph:
         kg.add_entity(Entity(entity_id="a", entity_type="concept", name="A"))
 
         try:
-            kg.add_relation(Relation(source_id="a", target_id="missing", relation_type="uses"))
+            kg.add_relation(
+                Relation(source_id="a", target_id="missing", relation_type="uses")
+            )
         except sqlite3.IntegrityError:
             pass
         else:
@@ -174,7 +178,7 @@ class TestKnowledgeGraph:
 
     def test_neighbors_reject_invalid_direction_and_limit(self, tmp_path):
         kg = self._make_kg(tmp_path)
-        with __import__("pytest").raises(ValueError):
+        with pytest.raises(ValueError):
             kg.neighbors("a", direction="sideways")
         with __import__("pytest").raises(ValueError):
             kg.neighbors("a", limit=0)
