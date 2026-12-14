@@ -1,0 +1,53 @@
+name: Regenerate lock without vulnerable DSPy extra
+
+on:
+  push:
+    branches:
+      - fix/disable-dspy-orjson-audit
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dspy-lock-remediation
+  cancel-in-progress: false
+
+jobs:
+  regenerate-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/disable-dspy-orjson-audit
+          token: ${{ github.token }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Temporarily disable optional DSPy integration and regenerate lock
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("pyproject.toml")
+          content = path.read_text()
+          old = 'learning-dspy = ["dspy>=3.5.0"]'
+          new = '# Temporarily disabled: upstream DSPy requires vulnerable orjson; restore after upstream fix.'
+          if old not in content:
+              raise SystemExit("Expected learning-dspy extra not found; refusing an ambiguous edit")
+          path.write_text(content.replace(old, new, 1))
+          PY
+          uv lock
+          if grep -q '^name = "orjson"$' uv.lock; then
+            echo "::error::orjson remains in the resolved lockfile; refusing to commit"
+            exit 1
+          fi
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pyproject.toml uv.lock
+          if git diff --cached --quiet; then
+            echo "No dependency changes to commit."
+            exit 0
+          fi
+          git commit -m "Temporarily disable DSPy pending orjson security fix"
+          git push origin HEAD:fix/disable-dspy-orjson-audit
