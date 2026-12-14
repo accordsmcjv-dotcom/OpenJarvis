@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: dspy-lock-remediation
@@ -26,6 +27,7 @@ jobs:
       - name: Temporarily disable optional DSPy integration and regenerate lock
         shell: bash
         run: |
+          set -euo pipefail
           python - <<'PY'
           from pathlib import Path
           path = Path("pyproject.toml")
@@ -36,9 +38,13 @@ jobs:
               raise SystemExit("Expected learning-dspy extra not found; refusing an ambiguous edit")
           path.write_text(content.replace(old, new, 1))
           PY
-          uv lock
+          if ! uv lock -v > /tmp/uv-lock.log 2>&1; then
+            cat /tmp/uv-lock.log
+            exit 1
+          fi
           if grep -q '^name = "orjson"$' uv.lock; then
             echo "::error::orjson remains in the resolved lockfile; refusing to commit"
+            grep -n -B 4 -A 12 '^name = "orjson"$' uv.lock
             exit 1
           fi
           git diff --check
@@ -51,3 +57,10 @@ jobs:
           fi
           git commit -m "Temporarily disable DSPy pending orjson security fix"
           git push origin HEAD:fix/disable-dspy-orjson-audit
+      - name: Preserve resolver diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dspy-lock-resolver-log
+          path: /tmp/uv-lock.log
+          if-no-files-found: ignore
