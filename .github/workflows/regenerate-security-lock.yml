@@ -1,0 +1,35 @@
+name: Regenerate Security Lock
+on:
+  push:
+    branches:
+      - fix/remove-orjson-optional-integrations
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/remove-orjson-optional-integrations
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: astral-sh/setup-uv@v5
+      - name: Regenerate lockfile
+        run: |
+          uv lock --verbose
+          if grep -qE '^name = "orjson"$' uv.lock; then
+            echo "::error::orjson is still present in uv.lock"
+            exit 1
+          fi
+      - name: Commit regenerated lockfile
+        run: |
+          if git diff --quiet -- uv.lock; then
+            echo "uv.lock is already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add uv.lock
+          git commit -m "Regenerate lockfile without vulnerable orjson dependency"
+          git push
