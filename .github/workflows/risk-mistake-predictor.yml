@@ -24,6 +24,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: uv sync --extra dev --no-install-project
+      - run: uv sync --extra dev --extra server --no-install-project
       - run: uv run ruff check src/openjarvis/risk_mistake_predictor src/openjarvis/server/risk_mistake_routes.py tests/risk_mistake_predictor
       - run: uv run pytest -q tests/risk_mistake_predictor
