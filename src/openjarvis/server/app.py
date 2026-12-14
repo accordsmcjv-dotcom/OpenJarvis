@@ -25,9 +25,9 @@ from openjarvis.server.connectors_router import create_connectors_router
 from openjarvis.server.dashboard import dashboard_router
 from openjarvis.server.digest_routes import create_digest_router
 from openjarvis.server.research_router import router as research_router
+from openjarvis.server.risk_mistake_routes import router as risk_mistake_router
 from openjarvis.server.routes import router
 from openjarvis.server.upload_router import router as upload_router
-from openjarvis.server.risk_mistake_routes import router as risk_mistake_router
 
 logger = logging.getLogger(__name__)
 _MANAGED_SHUTDOWN_GRACE_SECONDS = 0.25
