@@ -188,7 +188,9 @@ class TestLearningOrchestrator:
         # The orchestrator imports the getter inside run(), so patch its source module.
         import openjarvis.learning.learning_log as learning_log_module
 
-        monkeypatch.setattr(learning_log_module, "get_learning_log_store", lambda: log_store)
+        monkeypatch.setattr(
+            learning_log_module, "get_learning_log_store", lambda: log_store
+        )
         result = LearningOrchestrator(
             trace_store=trace_store,
             config_dir=tmp_path / "configs",
