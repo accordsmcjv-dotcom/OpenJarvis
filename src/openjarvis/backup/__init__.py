@@ -63,6 +63,7 @@ def _safe_member(name: str) -> PurePosixPath:
     if (
         not name
         or member.is_absolute()
+        or not member.parts
         or any(part in {"", ".", ".."} for part in member.parts)
         or "\\" in name
         or ":" in member.parts[0]
@@ -154,7 +155,9 @@ class BackupManager:
             with zipfile.ZipFile(archive_path, "r") as bundle:
                 names = bundle.namelist()
                 if len(names) != len(set(names)) or _MANIFEST not in names:
-                    raise BackupError("Backup manifest is missing or archive has duplicate paths.")
+                    raise BackupError(
+                        "Backup manifest is missing or archive has duplicate paths."
+                    )
                 raw = bundle.read(_MANIFEST)
                 manifest = json.loads(raw)
                 if (
@@ -165,16 +168,24 @@ class BackupManager:
                     raise BackupError("Unsupported or invalid backup manifest.")
                 expected: dict[str, dict[str, Any]] = {}
                 for item in manifest["files"]:
+                    if not isinstance(item, dict):
+                        raise BackupError("Manifest file entries must be objects.")
                     name = item.get("path")
+                    if not isinstance(name, str):
+                        raise BackupError("Manifest file paths must be strings.")
                     member = _safe_member(name)
-                    if not isinstance(item, dict) or name in expected or name not in names:
-                        raise BackupError("Manifest contains invalid, duplicate, or missing files.")
+                    if name in expected or name not in names:
+                        raise BackupError("Manifest contains duplicate or missing files.")
                     if not isinstance(item.get("size"), int) or item["size"] < 0:
                         raise BackupError("Invalid file size in backup manifest.")
-                    if (not isinstance(item.get("sha256"), str) or len(item["sha256"]) != 64
-                        or any(char not in "0123456789abcdef" for char in item["sha256"])):
+                    if (
+                        not isinstance(item.get("sha256"), str)
+                        or len(item["sha256"]) != 64
+                        or any(char not in "0123456789abcdef" for char in item["sha256"])
+                    ):
                         raise BackupError("Invalid file digest in backup manifest.")
-                    if not isinstance(item.get("mode", 0o600), int):
+                    mode = item.get("mode", 0o600)
+                    if not isinstance(mode, int) or mode < 0 or mode > 0o777:
                         raise BackupError("Invalid file mode in backup manifest.")
                     expected[member.as_posix()] = item
                 if set(names) != set(expected) | {_MANIFEST}:
@@ -182,7 +193,8 @@ class BackupManager:
                 total = 0
                 for name, item in expected.items():
                     info = bundle.getinfo(name)
-                    if info.is_dir() or (info.external_attr >> 16) & 0o170000 == stat.S_IFLNK:
+                    file_type = (info.external_attr >> 16) & 0o170000
+                    if info.is_dir() or file_type not in {0, stat.S_IFREG}:
                         raise BackupError(f"Non-regular archive member: {name}")
                     hasher = hashlib.sha256()
                     size = 0
@@ -222,7 +234,9 @@ class BackupManager:
             return RestoreReport(target, report.file_count, report.total_bytes, False)
 
         target.parent.mkdir(parents=True, exist_ok=True)
-        staging = Path(tempfile.mkdtemp(prefix=f".{target.name}.restore-", dir=target.parent))
+        staging = Path(
+            tempfile.mkdtemp(prefix=f".{target.name}.restore-", dir=target.parent)
+        )
         try:
             with zipfile.ZipFile(report.archive, "r") as bundle:
                 manifest = json.loads(bundle.read(_MANIFEST))
@@ -244,3 +258,6 @@ class BackupManager:
             shutil.rmtree(staging, ignore_errors=True)
             raise
         return RestoreReport(target, report.file_count, report.total_bytes, True)
+
+
+__all__ = ["BackupError", "BackupManager", "BackupReport", "RestoreReport"]
