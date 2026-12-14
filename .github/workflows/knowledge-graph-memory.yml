@@ -1,0 +1,58 @@
+name: Knowledge Graph Memory
+
+on:
+  push:
+    branches:
+      - feature/knowledge-graph-memory-completion
+    paths:
+      - "src/openjarvis/tools/storage/knowledge_graph.py"
+      - "tests/tools/test_knowledge_graph.py"
+      - "rust/crates/openjarvis-tools/src/storage/knowledge_graph.rs"
+      - "rust/crates/openjarvis-tools/Cargo.toml"
+      - "rust/Cargo.toml"
+      - ".github/workflows/knowledge-graph-memory.yml"
+  pull_request:
+    paths:
+      - "src/openjarvis/tools/storage/knowledge_graph.py"
+      - "tests/tools/test_knowledge_graph.py"
+      - "rust/crates/openjarvis-tools/src/storage/knowledge_graph.rs"
+      - "rust/crates/openjarvis-tools/Cargo.toml"
+      - "rust/Cargo.toml"
+      - ".github/workflows/knowledge-graph-memory.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  python-knowledge-graph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --extra dev --extra server
+      - name: Ruff check
+        run: uv run ruff check src/openjarvis/tools/storage/knowledge_graph.py tests/tools/test_knowledge_graph.py
+      - name: Ruff format
+        run: uv run ruff format --check src/openjarvis/tools/storage/knowledge_graph.py tests/tools/test_knowledge_graph.py
+      - name: Knowledge Graph tests
+        run: uv run pytest tests/tools/test_knowledge_graph.py -q
+
+  rust-knowledge-graph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Rust format
+        run: cargo fmt --all -- --check
+        working-directory: rust
+      - name: Knowledge Graph Rust tests
+        run: cargo test -p openjarvis-tools storage::knowledge_graph
+        working-directory: rust
