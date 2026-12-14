@@ -167,12 +167,15 @@ class BackupManager:
                 for item in manifest["files"]:
                     name = item.get("path")
                     member = _safe_member(name)
-                    if name in expected or name not in names:
-                        raise BackupError("Manifest contains duplicate or missing files.")
+                    if not isinstance(item, dict) or name in expected or name not in names:
+                        raise BackupError("Manifest contains invalid, duplicate, or missing files.")
                     if not isinstance(item.get("size"), int) or item["size"] < 0:
                         raise BackupError("Invalid file size in backup manifest.")
-                    if not isinstance(item.get("sha256"), str):
+                    if (not isinstance(item.get("sha256"), str) or len(item["sha256"]) != 64
+                        or any(char not in "0123456789abcdef" for char in item["sha256"])):
                         raise BackupError("Invalid file digest in backup manifest.")
+                    if not isinstance(item.get("mode", 0o600), int):
+                        raise BackupError("Invalid file mode in backup manifest.")
                     expected[member.as_posix()] = item
                 if set(names) != set(expected) | {_MANIFEST}:
                     raise BackupError("Archive contains unlisted files.")
