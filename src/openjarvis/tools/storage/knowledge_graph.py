@@ -61,6 +61,7 @@ class KnowledgeGraphMemory:
         self._db_path = Path(db_path)
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(str(self._db_path), check_same_thread=False)
+        self._conn.execute("PRAGMA foreign_keys = ON")
         self._create_tables()
 
     def _create_tables(self) -> None:
@@ -118,6 +119,8 @@ class KnowledgeGraphMemory:
 
     def search(self, query: str, top_k: int = 5, **kwargs: Any) -> List[Dict[str, Any]]:
         """Search entities by name/type/content (MemoryBackend interface)."""
+        if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 0:
+            raise ValueError("top_k must be a non-negative integer")
         rows = self._conn.execute(
             "SELECT entity_id, entity_type, name, properties, created_at "
             "FROM entities "
@@ -161,10 +164,13 @@ class KnowledgeGraphMemory:
         """Add or update an entity."""
         ts = entity.created_at or time.time()
         self._conn.execute(
-            "INSERT OR REPLACE INTO entities"
+            "INSERT INTO entities"
             " (entity_id, entity_type, name,"
             " properties, created_at) "
-            "VALUES (?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT(entity_id) DO UPDATE SET "
+            "entity_type = excluded.entity_type, name = excluded.name, "
+            "properties = excluded.properties, created_at = excluded.created_at",
             (
                 entity.entity_id,
                 entity.entity_type,
@@ -220,6 +226,10 @@ class KnowledgeGraphMemory:
         limit: int = 50,
     ) -> List[Entity]:
         """Get neighboring entities connected by relations."""
+        if direction not in ("out", "in", "both"):
+            raise ValueError("direction must be one of: out, in, both")
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+            raise ValueError("limit must be a positive integer")
         results: List[Entity] = []
 
         if direction in ("out", "both"):
