@@ -1,4 +1,5 @@
 """REST API for the Automatic Work Organizer."""
+
 from __future__ import annotations
 
 import os
