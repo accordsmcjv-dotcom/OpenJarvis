@@ -29,6 +29,10 @@ print(review)
   JSON-serializable output. Host checks can be omitted with
   `include_host=False`.
 
+## Dependency safety
+
+The project excludes upstream `orjson` because its currently published releases have unpatched security advisories. Transitive imports are temporarily redirected through Trail of Bits' `meteorjson[orjson]` compatibility extra, and the lockfile excludes the vulnerable upstream package. This is a temporary mitigation: Trail of Bits states that maintenance is committed through May 31, 2027, so the project must plan a further migration before then. See [meteorjson on PyPI](https://pypi.org/project/meteorjson/) and the [Trail of Bits advisory](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/).
+
 ## Safety and scope
 
 The configuration audit inspects configuration, environment-variable presence,
