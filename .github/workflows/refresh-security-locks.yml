@@ -1,22 +1,19 @@
 name: Refresh audited dependency lockfiles
 
 on:
-  push:
-    branches:
-      - fix/deep-research-citations
+  pull_request:
+    branches: [main]
     paths:
-      - .github/workflows/refresh-security-locks.yml
+      - '.github/workflows/refresh-security-locks.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   refresh-lockfiles:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.ref_name }}
       - uses: astral-sh/setup-uv@v6
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -29,14 +26,11 @@ jobs:
       - name: Refresh desktop yanked serde versions
         working-directory: frontend/src-tauri
         run: cargo update -p serde
-      - name: Commit refreshed lockfiles
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add uv.lock rust/Cargo.lock frontend/src-tauri/Cargo.lock
-          if git diff --cached --quiet; then
-            echo "No lockfile changes required"
-            exit 0
-          fi
-          git commit -m "fix: refresh vulnerable dependency lockfiles"
-          git push
+      - uses: actions/upload-artifact@v7
+        with:
+          name: refreshed-security-lockfiles
+          path: |
+            uv.lock
+            rust/Cargo.lock
+            frontend/src-tauri/Cargo.lock
+          if-no-files-found: error
