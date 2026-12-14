@@ -27,6 +27,7 @@ from openjarvis.server.digest_routes import create_digest_router
 from openjarvis.server.research_router import router as research_router
 from openjarvis.server.routes import router
 from openjarvis.server.upload_router import router as upload_router
+from openjarvis.server.risk_mistake_routes import router as risk_mistake_router
 
 logger = logging.getLogger(__name__)
 _MANAGED_SHUTDOWN_GRACE_SECONDS = 0.25
@@ -483,6 +484,7 @@ def create_app(
     app.include_router(research_router)
     app.include_router(analytics_router)
     include_all_routes(app)
+    app.include_router(risk_mistake_router)
     from openjarvis.server.long_term_memory_routes import (
         router as long_term_memory_router,
     )
