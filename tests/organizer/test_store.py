@@ -76,7 +76,9 @@ def test_plan_prioritizes_urgent_and_due_work(store):
         "due_at": f"{date.today().isoformat()}T12:00:00",
         "estimate_minutes": 60,
     })
-    plan = store.plan_day(date.today().isoformat(), start_hour=9, end_hour=12, break_minutes=0)
+    plan = store.plan_day(
+        date.today().isoformat(), start_hour=9, end_hour=12, break_minutes=0
+    )
 
     assert [entry["id"] for entry in plan["scheduled"]] == [urgent["id"], low["id"]]
     assert plan["scheduled"][0]["start"].startswith("09:00")
@@ -85,9 +87,15 @@ def test_plan_prioritizes_urgent_and_due_work(store):
 
 
 def test_plan_defers_items_that_do_not_fit(store):
-    first = store.create({"title": "Long task", "priority": "urgent", "estimate_minutes": 90})
-    second = store.create({"title": "Short task", "priority": "low", "estimate_minutes": 30})
-    plan = store.plan_day(date.today().isoformat(), start_hour=9, end_hour=10, break_minutes=0)
+    first = store.create({
+        "title": "Long task", "priority": "urgent", "estimate_minutes": 90
+    })
+    second = store.create({
+        "title": "Short task", "priority": "low", "estimate_minutes": 30
+    })
+    plan = store.plan_day(
+        date.today().isoformat(), start_hour=9, end_hour=10, break_minutes=0
+    )
 
     assert [entry["id"] for entry in plan["scheduled"]] == [first["id"]]
     assert [entry["id"] for entry in plan["deferred"]] == [second["id"]]
