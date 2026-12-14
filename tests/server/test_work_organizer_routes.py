@@ -1,4 +1,5 @@
 """HTTP tests for the Automatic Work Organizer routes."""
+
 from datetime import date
 
 from fastapi import FastAPI
