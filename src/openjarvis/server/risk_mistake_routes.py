@@ -29,8 +29,12 @@ class StatusRequest(BaseModel):
 def _store(request: Request) -> RiskStore:
     store = getattr(request.app.state, "risk_mistake_store", None)
     if store is None:
-        path = Path(os.environ.get("OPENJARVIS_RISK_MISTAKE_DB",
-                    str(Path.home() / ".openjarvis" / "risk_mistake_predictor.sqlite3")))
+        path = Path(
+            os.environ.get(
+                "OPENJARVIS_RISK_MISTAKE_DB",
+                str(Path.home() / ".openjarvis" / "risk_mistake_predictor.sqlite3"),
+            )
+        )
         store = RiskStore(path)
         request.app.state.risk_mistake_store = store
     return store
