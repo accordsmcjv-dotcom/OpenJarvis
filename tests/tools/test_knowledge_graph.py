@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sqlite3
+
 from openjarvis.tools.storage.knowledge_graph import (
     Entity,
     KnowledgeGraphMemory,
@@ -132,4 +134,56 @@ class TestKnowledgeGraph:
         assert kg.entity_count() == 0
         kg.add_entity(Entity(entity_id="a", entity_type="test", name="A"))
         assert kg.entity_count() == 1
+        kg.close()
+
+
+    def test_updating_entity_preserves_existing_relations(self, tmp_path):
+        kg = self._make_kg(tmp_path)
+        kg.add_entity(Entity(entity_id="a", entity_type="concept", name="A"))
+        kg.add_entity(Entity(entity_id="b", entity_type="concept", name="B"))
+        kg.add_relation(Relation(source_id="a", target_id="b", relation_type="uses"))
+
+        kg.add_entity(Entity(entity_id="a", entity_type="concept", name="A updated"))
+
+        assert kg.relation_count() == 1
+        assert [entity.name for entity in kg.neighbors("a", direction="out")] == ["B"]
+        assert kg.get_entity("a").name == "A updated"
+        kg.close()
+
+    def test_relation_requires_existing_entities(self, tmp_path):
+        kg = self._make_kg(tmp_path)
+        kg.add_entity(Entity(entity_id="a", entity_type="concept", name="A"))
+
+        try:
+            kg.add_relation(Relation(source_id="a", target_id="missing", relation_type="uses"))
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            raise AssertionError("relation with a missing endpoint must be rejected")
+        kg.close()
+
+    def test_delete_entity_removes_connected_relations(self, tmp_path):
+        kg = self._make_kg(tmp_path)
+        kg.add_entity(Entity(entity_id="a", entity_type="concept", name="A"))
+        kg.add_entity(Entity(entity_id="b", entity_type="concept", name="B"))
+        kg.add_relation(Relation(source_id="a", target_id="b", relation_type="uses"))
+
+        assert kg.delete("a") is True
+        assert kg.relation_count() == 0
+        kg.close()
+
+    def test_neighbors_reject_invalid_direction_and_limit(self, tmp_path):
+        kg = self._make_kg(tmp_path)
+        with __import__("pytest").raises(ValueError):
+            kg.neighbors("a", direction="sideways")
+        with __import__("pytest").raises(ValueError):
+            kg.neighbors("a", limit=0)
+        kg.close()
+
+    def test_search_rejects_invalid_top_k(self, tmp_path):
+        kg = self._make_kg(tmp_path)
+        with __import__("pytest").raises(ValueError):
+            kg.search("anything", top_k=-1)
+        with __import__("pytest").raises(ValueError):
+            kg.search("anything", top_k=True)
         kg.close()
