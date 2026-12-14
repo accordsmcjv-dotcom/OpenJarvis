@@ -98,4 +98,4 @@ jobs:
         working-directory: frontend/android
         run: |
           chmod +x gradlew
-          ./gradlew :app:compileDebugJavaWithJavac
+          ./gradlew :app:compileFullDebugJavaWithJavac :app:compileSafeDebugJavaWithJavac
