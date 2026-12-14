@@ -32,11 +32,15 @@ class RiskStore:
                 impact INTEGER NOT NULL CHECK(impact BETWEEN 1 AND 5),
                 owner TEXT NOT NULL DEFAULT '', deadline TEXT NOT NULL DEFAULT '',
                 budget TEXT NOT NULL DEFAULT '', dependencies TEXT NOT NULL DEFAULT '',
-                backup_plan TEXT NOT NULL DEFAULT '', confirmation TEXT NOT NULL DEFAULT '',
+                backup_plan TEXT NOT NULL DEFAULT '',
+                confirmation TEXT NOT NULL DEFAULT '',
                 status TEXT NOT NULL DEFAULT 'open',
                 created_at REAL NOT NULL, updated_at REAL NOT NULL
             )""")
-            db.execute("CREATE INDEX IF NOT EXISTS idx_risk_created ON risk_assessments(created_at DESC)")
+            db.execute(
+                "CREATE INDEX IF NOT EXISTS idx_risk_created "
+                "ON risk_assessments(created_at DESC)"
+            )
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.database_path, timeout=10)
@@ -47,7 +51,14 @@ class RiskStore:
     def _evaluate(row: dict) -> dict:
         likelihood, impact = int(row["likelihood"]), int(row["impact"])
         score = likelihood * impact
-        level = "critical" if score >= 20 else "high" if score >= 12 else "medium" if score >= 6 else "low"
+        if score >= 20:
+            level = "critical"
+        elif score >= 12:
+            level = "high"
+        elif score >= 6:
+            level = "medium"
+        else:
+            level = "low"
         omissions = [
             {"field": key, "message": message, "severity": severity}
             for key, message, severity in _CHECKS if not str(row.get(key, "")).strip()
@@ -72,9 +83,17 @@ class RiskStore:
             raise ValueError("title must contain 1 to 160 characters")
         if len(details) > 2000:
             raise ValueError("details must be at most 2000 characters")
-        if isinstance(likelihood, bool) or not isinstance(likelihood, int) or not 1 <= likelihood <= 5:
+        if (
+            isinstance(likelihood, bool)
+            or not isinstance(likelihood, int)
+            or not 1 <= likelihood <= 5
+        ):
             raise ValueError("likelihood must be an integer from 1 to 5")
-        if isinstance(impact, bool) or not isinstance(impact, int) or not 1 <= impact <= 5:
+        if (
+            isinstance(impact, bool)
+            or not isinstance(impact, int)
+            or not 1 <= impact <= 5
+        ):
             raise ValueError("impact must be an integer from 1 to 5")
         values = {k: str(v or "").strip() for k, v in {
             "owner": owner, "deadline": deadline, "budget": budget,
@@ -96,13 +115,19 @@ class RiskStore:
 
     def get(self, item_id: str) -> dict | None:
         with self._connect() as db:
-            row = db.execute("SELECT * FROM risk_assessments WHERE id=?", (item_id,)).fetchone()
+            row = db.execute(
+                "SELECT * FROM risk_assessments WHERE id=?", (item_id,)
+            ).fetchone()
         return self._evaluate(dict(row)) if row else None
 
     def list(self, status: str = "all", limit: int = 100) -> list[dict]:
         if status not in ("all", "open", "reviewed", "resolved"):
             raise ValueError("status must be all, open, reviewed, or resolved")
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 200
+        ):
             raise ValueError("limit must be between 1 and 200")
         query = "SELECT * FROM risk_assessments"
         params: tuple = ()
@@ -118,8 +143,10 @@ class RiskStore:
         if status not in ("open", "reviewed", "resolved"):
             raise ValueError("invalid status")
         with self._connect() as db:
-            cur = db.execute("UPDATE risk_assessments SET status=?, updated_at=? WHERE id=?",
-                             (status, time.time(), item_id))
+            cur = db.execute(
+                "UPDATE risk_assessments SET status=?, updated_at=? WHERE id=?",
+                (status, time.time(), item_id),
+            )
         return cur.rowcount > 0
 
     def delete(self, item_id: str) -> bool:
