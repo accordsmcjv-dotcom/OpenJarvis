@@ -27,7 +27,8 @@ impl KnowledgeGraphMemory {
         })?;
 
         conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS entities (
+            "PRAGMA foreign_keys = ON;
+            CREATE TABLE IF NOT EXISTS entities (
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
                 entity_type TEXT DEFAULT '',
@@ -208,6 +209,13 @@ impl MemoryBackend for KnowledgeGraphMemory {
 
     fn delete(&self, doc_id: &str) -> Result<bool, OpenJarvisError> {
         let conn = self.conn.lock();
+        conn.execute(
+            "DELETE FROM relations WHERE source_id = ?1 OR target_id = ?1",
+            rusqlite::params![doc_id],
+        )
+        .map_err(|e| {
+            OpenJarvisError::Io(std::io::Error::other(e.to_string()))
+        })?;
         let changes = conn
             .execute(
                 "DELETE FROM entities WHERE id = ?1",
@@ -259,5 +267,22 @@ mod tests {
         let neighbors = kg.neighbors(&e1).unwrap();
         assert_eq!(neighbors.len(), 1);
         assert_eq!(neighbors[0].0, "Systems Programming");
+    }
+
+    #[test]
+    fn test_relation_rejects_missing_entity() {
+        let kg = KnowledgeGraphMemory::in_memory().unwrap();
+        let result = kg.add_relation("missing", "also-missing", "related_to", None);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_delete_entity_removes_relations() {
+        let kg = KnowledgeGraphMemory::in_memory().unwrap();
+        let e1 = kg.add_entity("Rust", "language", None).unwrap();
+        let e2 = kg.add_entity("Systems Programming", "concept", None).unwrap();
+        kg.add_relation(&e1, &e2, "used_for", None).unwrap();
+        assert!(kg.delete(&e1).unwrap());
+        assert!(kg.neighbors(&e2).unwrap().is_empty());
     }
 }
