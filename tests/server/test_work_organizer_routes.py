@@ -2,7 +2,6 @@
 from datetime import date
 
 from fastapi import FastAPI
-
 from fastapi.testclient import TestClient
 
 from openjarvis.server.work_organizer_routes import router
