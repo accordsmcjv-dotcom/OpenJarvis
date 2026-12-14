@@ -1,12 +1,11 @@
-name: Refresh vulnerable dependency locks
+name: Refresh audited dependency lockfiles
 
 on:
   push:
     branches:
-      - fix/security-audit-dependency-updates
+      - fix/deep-research-citations
     paths:
       - .github/workflows/refresh-security-locks.yml
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -19,28 +18,18 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
       - uses: astral-sh/setup-uv@v6
-      - name: Update Python filelock
-        run: uv lock --upgrade-package filelock
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.97.0
-      - name: Update backend Rust advisories
+      - name: Update Python security advisories
+        run: uv lock --upgrade-package orjson
+      - name: Refresh backend yanked serde versions
         working-directory: rust
-        run: |
-          cargo update -p url --precise 2.5.9
-          cargo update -p serde_json --precise 1.0.157
-          cargo update -p curve25519-dalek --precise 5.1.0
-          cargo update -p pin-project-lite
-      - name: Update desktop Rust advisories
+        run: cargo update -p serde
+      - name: Refresh desktop yanked serde versions
         working-directory: frontend/src-tauri
-        run: |
-          cargo update -p url --precise 2.5.9
-          cargo update -p serde_json --precise 1.0.157
-          cargo update -p cookie --precise 0.18.3
-          cargo update -p pin-project-lite
+        run: cargo update -p serde
       - name: Commit refreshed lockfiles
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -49,5 +38,5 @@ jobs:
             echo "No lockfile changes required"
             exit 0
           fi
-          git commit -m "fix: update vulnerable dependency lockfiles"
+          git commit -m "fix: refresh vulnerable dependency lockfiles"
           git push
