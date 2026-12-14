@@ -61,7 +61,8 @@ class RiskStore:
             level = "low"
         omissions = [
             {"field": key, "message": message, "severity": severity}
-            for key, message, severity in _CHECKS if not str(row.get(key, "")).strip()
+            for key, message, severity in _CHECKS
+            if not str(row.get(key, "")).strip()
         ]
         if len(omissions) >= 4 and level in ("low", "medium"):
             level = "high"
@@ -74,10 +75,20 @@ class RiskStore:
             "recommendations": [item["message"] for item in omissions],
         }
 
-    def create(self, *, title: str, details: str = "", likelihood: int = 3,
-               impact: int = 3, owner: str = "", deadline: str = "",
-               budget: str = "", dependencies: str = "", backup_plan: str = "",
-               confirmation: str = "") -> dict:
+    def create(
+        self,
+        *,
+        title: str,
+        details: str = "",
+        likelihood: int = 3,
+        impact: int = 3,
+        owner: str = "",
+        deadline: str = "",
+        budget: str = "",
+        dependencies: str = "",
+        backup_plan: str = "",
+        confirmation: str = "",
+    ) -> dict:
         title, details = title.strip(), details.strip()
         if not title or len(title) > 160:
             raise ValueError("title must contain 1 to 160 characters")
@@ -95,22 +106,42 @@ class RiskStore:
             or not 1 <= impact <= 5
         ):
             raise ValueError("impact must be an integer from 1 to 5")
-        values = {k: str(v or "").strip() for k, v in {
-            "owner": owner, "deadline": deadline, "budget": budget,
-            "dependencies": dependencies, "backup_plan": backup_plan,
-            "confirmation": confirmation,
-        }.items()}
+        values = {
+            k: str(v or "").strip()
+            for k, v in {
+                "owner": owner,
+                "deadline": deadline,
+                "budget": budget,
+                "dependencies": dependencies,
+                "backup_plan": backup_plan,
+                "confirmation": confirmation,
+            }.items()
+        }
         if any(len(v) > 300 for v in values.values()):
             raise ValueError("checklist fields must be at most 300 characters")
         now, item_id = time.time(), uuid.uuid4().hex
         with self._connect() as db:
-            db.execute("""INSERT INTO risk_assessments
+            db.execute(
+                """INSERT INTO risk_assessments
                 (id,title,details,likelihood,impact,owner,deadline,budget,dependencies,
                  backup_plan,confirmation,status,created_at,updated_at)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,'open',?,?)""",
-                (item_id,title,details,likelihood,impact,values["owner"],values["deadline"],
-                 values["budget"],values["dependencies"],values["backup_plan"],
-                 values["confirmation"],now,now))
+                (
+                    item_id,
+                    title,
+                    details,
+                    likelihood,
+                    impact,
+                    values["owner"],
+                    values["deadline"],
+                    values["budget"],
+                    values["dependencies"],
+                    values["backup_plan"],
+                    values["confirmation"],
+                    now,
+                    now,
+                ),
+            )
         return self.get(item_id)
 
     def get(self, item_id: str) -> dict | None:
