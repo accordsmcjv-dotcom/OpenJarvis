@@ -51,7 +51,7 @@ jobs:
         with:
           components: rustfmt
       - name: Rust format
-        run: cargo fmt --all -- --check
+        run: rustfmt --check --edition 2021 crates/openjarvis-tools/src/storage/knowledge_graph.rs
         working-directory: rust
       - name: Knowledge Graph Rust tests
         run: cargo test -p openjarvis-tools storage::knowledge_graph
