@@ -3,6 +3,7 @@
 The guardian composes existing checks; it does not claim to monitor network
 traffic, inspect private stores, or certify provider retention policies.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -141,9 +142,7 @@ class PrivacyGuardian:
         """Return one JSON-safe review assembled from available check layers."""
         host_results = self.scan_host(quick=quick_host) if include_host else []
         boundary = (
-            self.audit_configuration(config, root)
-            if config is not None
-            else None
+            self.audit_configuration(config, root) if config is not None else None
         )
         host_summary = {
             status: sum(1 for item in host_results if item.status == status)
