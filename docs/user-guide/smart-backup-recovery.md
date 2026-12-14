@@ -41,3 +41,7 @@ This first version backs up files only; it does not snapshot databases while
 they are being written, capture OS settings, or guarantee application-level
 consistency for live databases. Stop writers or use the application's own
 consistent export before backing up live database files.
+
+### Dependency security note
+
+The optional DSPy/GEPA learning integrations historically pull in upstream `orjson`. That package has publicly disclosed critical vulnerabilities with no upstream fix. The project therefore installs the API-compatible `meteorjson` fork and excludes the vulnerable `orjson` distribution from uv resolution. This is a temporary compatibility bridge maintained by Trail of Bits through 2027-05-31; re-evaluate and migrate before that date.
