@@ -1,0 +1,41 @@
+name: Temporary dependency lock refresh
+
+on:
+  push:
+    branches:
+      - feature/smart-backup-recovery
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-lockfiles:
+    if: contains(github.event.head_commit.message, 'temporary lock refresh runner')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Regenerate Python lockfile
+        run: uv lock
+      - name: Replace yanked serde in backend lockfile
+        run: cargo update --manifest-path rust/Cargo.toml -p serde
+      - name: Replace yanked serde in desktop lockfile
+        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p serde
+      - name: Commit refreshed lockfiles
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add uv.lock rust/Cargo.lock frontend/src-tauri/Cargo.lock
+          if git diff --cached --quiet; then
+            echo "Lockfiles already current"
+            exit 0
+          fi
+          git commit -m "security: refresh Python and Rust dependency lockfiles"
+          git push origin "HEAD:${BRANCH}"
