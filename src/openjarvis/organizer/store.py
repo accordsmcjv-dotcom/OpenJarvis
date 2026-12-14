@@ -65,7 +65,11 @@ class WorkOrganizerStore:
         data = dict(payload)
         if creating and not str(data.get("title", "")).strip():
             raise WorkOrganizerError("title is required")
-        for field in ("title", "description", "status", "priority", "estimate_minutes", "tags", "project"):
+        required_fields = (
+            "title", "description", "status", "priority",
+            "estimate_minutes", "tags", "project",
+        )
+        for field in required_fields:
             if field in data and data[field] is None:
                 raise WorkOrganizerError(f"{field} cannot be null")
         if "title" in data:
@@ -73,7 +77,9 @@ class WorkOrganizerStore:
             if not data["title"]:
                 raise WorkOrganizerError("title cannot be empty")
         if "status" in data and data["status"] not in _STATUSES:
-            raise WorkOrganizerError("status must be todo, in_progress, done, or cancelled")
+            raise WorkOrganizerError(
+                "status must be todo, in_progress, done, or cancelled"
+            )
         if "priority" in data and data["priority"] not in _PRIORITIES:
             raise WorkOrganizerError("priority must be urgent, high, medium, or low")
         if "estimate_minutes" in data:
@@ -104,7 +110,8 @@ class WorkOrganizerStore:
         }
         unknown = set(data) - allowed
         if unknown:
-            raise WorkOrganizerError(f"unsupported fields: {', '.join(sorted(unknown))}")
+            names = ", ".join(sorted(unknown))
+            raise WorkOrganizerError(f"unsupported fields: {names}")
         return data
 
     @staticmethod
@@ -205,7 +212,9 @@ class WorkOrganizerStore:
         except ValueError as exc:
             raise WorkOrganizerError("day must be YYYY-MM-DD") from exc
         if not (0 <= start_hour < end_hour <= 24):
-            raise WorkOrganizerError("working hours must satisfy 0 <= start_hour < end_hour <= 24")
+            raise WorkOrganizerError(
+                "working hours must satisfy 0 <= start_hour < end_hour <= 24"
+            )
         if not (0 <= break_minutes <= 120):
             raise WorkOrganizerError("break_minutes must be between 0 and 120")
 
