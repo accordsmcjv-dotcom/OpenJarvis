@@ -182,6 +182,7 @@ class TestLearningOrchestrator:
     ) -> None:
         """A real orchestrator run writes a concise, privacy-safe Learning Log row."""
         from openjarvis.learning.learning_log import LearningLogStore
+
         trace_store = TraceStore(tmp_path / "traces.db")
         _populate_store(trace_store, count=10)
         log_store = LearningLogStore(str(tmp_path / "learning-log.db"))
