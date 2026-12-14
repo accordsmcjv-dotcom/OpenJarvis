@@ -1,4 +1,5 @@
 """Tests for persistent work organization and automatic daily planning."""
+
 from __future__ import annotations
 
 from datetime import date
@@ -16,13 +17,15 @@ def store(tmp_path):
 
 
 def test_create_update_filter_and_delete(store):
-    item = store.create({
-        "title": "  Prepare proposal  ",
-        "priority": "high",
-        "estimate_minutes": 45,
-        "tags": ["client", "client", " urgent "],
-        "project": "Acme",
-    })
+    item = store.create(
+        {
+            "title": "  Prepare proposal  ",
+            "priority": "high",
+            "estimate_minutes": 45,
+            "tags": ["client", "client", " urgent "],
+            "project": "Acme",
+        }
+    )
     assert item["title"] == "Prepare proposal"
     assert item["tags"] == ["client", "urgent"]
     assert store.list_items(project="Acme")[0]["id"] == item["id"]
@@ -65,17 +68,21 @@ def test_rejects_invalid_work_items(store, payload):
 
 
 def test_plan_prioritizes_urgent_and_due_work(store):
-    low = store.create({
-        "title": "Low priority",
-        "priority": "low",
-        "estimate_minutes": 30,
-    })
-    urgent = store.create({
-        "title": "Urgent deadline",
-        "priority": "urgent",
-        "due_at": f"{date.today().isoformat()}T12:00:00",
-        "estimate_minutes": 60,
-    })
+    low = store.create(
+        {
+            "title": "Low priority",
+            "priority": "low",
+            "estimate_minutes": 30,
+        }
+    )
+    urgent = store.create(
+        {
+            "title": "Urgent deadline",
+            "priority": "urgent",
+            "due_at": f"{date.today().isoformat()}T12:00:00",
+            "estimate_minutes": 60,
+        }
+    )
     plan = store.plan_day(
         date.today().isoformat(), start_hour=9, end_hour=12, break_minutes=0
     )
@@ -87,12 +94,12 @@ def test_plan_prioritizes_urgent_and_due_work(store):
 
 
 def test_plan_defers_items_that_do_not_fit(store):
-    first = store.create({
-        "title": "Long task", "priority": "urgent", "estimate_minutes": 90
-    })
-    second = store.create({
-        "title": "Short task", "priority": "low", "estimate_minutes": 30
-    })
+    first = store.create(
+        {"title": "Long task", "priority": "urgent", "estimate_minutes": 90}
+    )
+    second = store.create(
+        {"title": "Short task", "priority": "low", "estimate_minutes": 30}
+    )
     plan = store.plan_day(
         date.today().isoformat(), start_hour=9, end_hour=10, break_minutes=0
     )
