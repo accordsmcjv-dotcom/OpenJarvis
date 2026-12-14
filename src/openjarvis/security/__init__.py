@@ -168,7 +168,10 @@ _LAZY_EXPORTS = {
     "GuardrailsEngine": ("openjarvis.security.guardrails", "GuardrailsEngine"),
     "PIIScanner": ("openjarvis.security.scanner", "PIIScanner"),
     "PrivacyGuardian": ("openjarvis.security.privacy_guardian", "PrivacyGuardian"),
-    "PrivacyTextFinding": ("openjarvis.security.privacy_guardian", "PrivacyTextFinding"),
+    "PrivacyTextFinding": (
+        "openjarvis.security.privacy_guardian",
+        "PrivacyTextFinding",
+    ),
     "PrivacyTextReport": ("openjarvis.security.privacy_guardian", "PrivacyTextReport"),
     "RedactionMode": ("openjarvis.security.types", "RedactionMode"),
     "ScanFinding": ("openjarvis.security.types", "ScanFinding"),
