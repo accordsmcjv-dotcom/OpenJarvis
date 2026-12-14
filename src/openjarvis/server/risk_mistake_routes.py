@@ -1,4 +1,5 @@
 """API for the user-controlled Risk & Mistake Predictor."""
+
 from __future__ import annotations
 
 import os
@@ -10,7 +11,6 @@ from pydantic import BaseModel, Field
 from openjarvis.risk_mistake_predictor import RiskStore
 
 router = APIRouter(prefix="/v1/risk-mistake-predictor", tags=["risk-mistake-predictor"])
-
 
 
 class AssessmentRequest(BaseModel):
@@ -26,10 +26,8 @@ class AssessmentRequest(BaseModel):
     confirmation: str = Field(default="", max_length=300)
 
 
-
 class StatusRequest(BaseModel):
     status: str = Field(pattern="^(open|reviewed|resolved)$")
-
 
 
 def _store(request: Request) -> RiskStore:
@@ -45,12 +43,14 @@ def _store(request: Request) -> RiskStore:
         request.app.state.risk_mistake_store = store
     return store
 
+
 @router.post("/assessments")
 def create_assessment(body: AssessmentRequest, request: Request):
     try:
         return {"assessment": _store(request).create(**body.model_dump())}
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
 
 @router.get("/assessments")
 def list_assessments(
@@ -64,6 +64,7 @@ def list_assessments(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+
 @router.patch("/assessments/{item_id}")
 def update_assessment_status(item_id: str, body: StatusRequest, request: Request):
     try:
@@ -73,11 +74,13 @@ def update_assessment_status(item_id: str, body: StatusRequest, request: Request
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"updated": True, "id": item_id, "status": body.status}
 
+
 @router.delete("/assessments/{item_id}")
 def delete_assessment(item_id: str, request: Request):
     if not _store(request).delete(item_id):
         raise HTTPException(status_code=404, detail="Assessment not found")
     return {"deleted": True, "id": item_id}
+
 
 @router.delete("/assessments")
 def clear_assessments(request: Request):
