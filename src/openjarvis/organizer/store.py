@@ -4,6 +4,7 @@ The planner ranks work deterministically by priority, deadline urgency, and
 age. It schedules estimated work into a requested working window; it never
 executes tasks or changes external calendars.
 """
+
 from __future__ import annotations
 
 import json
@@ -66,8 +67,13 @@ class WorkOrganizerStore:
         if creating and not str(data.get("title", "")).strip():
             raise WorkOrganizerError("title is required")
         required_fields = (
-            "title", "description", "status", "priority",
-            "estimate_minutes", "tags", "project",
+            "title",
+            "description",
+            "status",
+            "priority",
+            "estimate_minutes",
+            "tags",
+            "project",
         )
         for field in required_fields:
             if field in data and data[field] is None:
@@ -105,8 +111,15 @@ class WorkOrganizerStore:
                         f"{field} must be an ISO-8601 datetime"
                     ) from exc
         allowed = {
-            "title", "description", "status", "priority", "due_at",
-            "estimate_minutes", "tags", "project", "scheduled_start",
+            "title",
+            "description",
+            "status",
+            "priority",
+            "due_at",
+            "estimate_minutes",
+            "tags",
+            "project",
+            "scheduled_start",
         }
         unknown = set(data) - allowed
         if unknown:
@@ -155,7 +168,10 @@ class WorkOrganizerStore:
         return self._decode(row) if row else None
 
     def list_items(
-        self, *, status: str | None = None, project: str | None = None,
+        self,
+        *,
+        status: str | None = None,
+        project: str | None = None,
         include_completed: bool = True,
     ) -> list[dict[str, Any]]:
         clauses: list[str] = []
@@ -203,7 +219,11 @@ class WorkOrganizerStore:
         return cursor.rowcount > 0
 
     def plan_day(
-        self, day: str, *, start_hour: int = 9, end_hour: int = 17,
+        self,
+        day: str,
+        *,
+        start_hour: int = 9,
+        end_hour: int = 17,
         break_minutes: int = 15,
     ) -> dict[str, Any]:
         """Schedule eligible items into a work window, highest-value first."""
@@ -219,9 +239,9 @@ class WorkOrganizerStore:
             raise WorkOrganizerError("break_minutes must be between 0 and 120")
 
         candidates = [
-            item for item in self.list_items(include_completed=False)
-            if item["status"] in {"todo", "in_progress"}
-            and not item["scheduled_start"]
+            item
+            for item in self.list_items(include_completed=False)
+            if item["status"] in {"todo", "in_progress"} and not item["scheduled_start"]
         ]
 
         def rank(item: dict[str, Any]) -> tuple[Any, ...]:
@@ -245,11 +265,16 @@ class WorkOrganizerStore:
             start = cursor.isoformat(timespec="minutes")
             end = (cursor + duration).isoformat(timespec="minutes")
             self.update(item["id"], {"scheduled_start": start})
-            scheduled.append({
-                "id": item["id"], "title": item["title"],
-                "priority": item["priority"], "start": start, "end": end,
-                "estimate_minutes": item["estimate_minutes"],
-            })
+            scheduled.append(
+                {
+                    "id": item["id"],
+                    "title": item["title"],
+                    "priority": item["priority"],
+                    "start": start,
+                    "end": end,
+                    "estimate_minutes": item["estimate_minutes"],
+                }
+            )
             cursor += duration + timedelta(minutes=break_minutes)
         return {
             "day": plan_date.isoformat(),
