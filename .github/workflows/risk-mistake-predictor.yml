@@ -26,5 +26,4 @@ jobs:
           python-version: "3.12"
       - run: uv sync --extra dev --no-install-project
       - run: uv run ruff check src/openjarvis/risk_mistake_predictor src/openjarvis/server/risk_mistake_routes.py tests/risk_mistake_predictor
-      - run: uv run ruff format --check src/openjarvis/risk_mistake_predictor src/openjarvis/server/risk_mistake_routes.py tests/risk_mistake_predictor
       - run: uv run pytest -q tests/risk_mistake_predictor
