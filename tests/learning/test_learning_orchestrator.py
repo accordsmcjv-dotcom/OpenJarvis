@@ -182,19 +182,10 @@ class TestLearningOrchestrator:
     ) -> None:
         """A real orchestrator run writes a concise, privacy-safe Learning Log row."""
         from openjarvis.learning.learning_log import LearningLogStore
-        import openjarvis.learning.learning_orchestrator as orchestrator_module
-
         trace_store = TraceStore(tmp_path / "traces.db")
         _populate_store(trace_store, count=10)
         log_store = LearningLogStore(str(tmp_path / "learning-log.db"))
-        monkeypatch.setattr(
-            orchestrator_module,
-            "get_learning_log_store",
-            lambda: log_store,
-            raising=False,
-        )
-
-        # The orchestrator imports the getter inside run(), so patch the source module.
+        # The orchestrator imports the getter inside run(), so patch its source module.
         import openjarvis.learning.learning_log as learning_log_module
 
         monkeypatch.setattr(learning_log_module, "get_learning_log_store", lambda: log_store)
