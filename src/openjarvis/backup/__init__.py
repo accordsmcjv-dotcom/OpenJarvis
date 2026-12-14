@@ -177,13 +177,18 @@ class BackupManager:
                         raise BackupError("Manifest file paths must be strings.")
                     member = _safe_member(name)
                     if name in expected or name not in names:
-                        raise BackupError("Manifest contains duplicate or missing files.")
+                        raise BackupError(
+                            "Manifest contains duplicate or missing files."
+                        )
                     if not isinstance(item.get("size"), int) or item["size"] < 0:
                         raise BackupError("Invalid file size in backup manifest.")
                     if (
                         not isinstance(item.get("sha256"), str)
                         or len(item["sha256"]) != 64
-                        or any(char not in "0123456789abcdef" for char in item["sha256"])
+                        or any(
+                            char not in "0123456789abcdef"
+                            for char in item["sha256"]
+                        )
                     ):
                         raise BackupError("Invalid file digest in backup manifest.")
                     mode = item.get("mode", 0o600)
@@ -211,7 +216,9 @@ class BackupManager:
                     manifest.get("file_count") != len(expected)
                     or manifest.get("total_bytes") != total
                 ):
-                    raise BackupError("Backup manifest totals do not match its contents.")
+                    raise BackupError(
+                        "Backup manifest totals do not match its contents."
+                    )
         except (zipfile.BadZipFile, json.JSONDecodeError, KeyError, TypeError) as exc:
             raise BackupError("Backup archive is corrupt or malformed.") from exc
         return BackupReport(
@@ -246,11 +253,14 @@ class BackupManager:
                     relative = _safe_member(item["path"])
                     output = staging.joinpath(*relative.parts)
                     output.parent.mkdir(parents=True, exist_ok=True)
-                    with bundle.open(relative.as_posix()) as source, output.open("xb") as dest:
+                    with (
+                        bundle.open(relative.as_posix()) as source,
+                        output.open("xb") as dest,
+                    ):
                         while chunk := source.read(_CHUNK_SIZE):
                             dest.write(chunk)
                     os.chmod(output, int(item.get("mode", 0o600)) & 0o777)
-            # The target must remain absent; rename publishes the complete tree atomically.
+            # Keep the target absent until the complete staged tree is ready to publish.
             if target.exists():
                 raise BackupError("Restore destination appeared during restore.")
             os.replace(staging, target)
