@@ -11,6 +11,8 @@ from openjarvis.risk_mistake_predictor import RiskStore
 
 router = APIRouter(prefix="/v1/risk-mistake-predictor", tags=["risk-mistake-predictor"])
 
+
+
 class AssessmentRequest(BaseModel):
     title: str = Field(min_length=1, max_length=160)
     details: str = Field(default="", max_length=2000)
@@ -23,8 +25,12 @@ class AssessmentRequest(BaseModel):
     backup_plan: str = Field(default="", max_length=300)
     confirmation: str = Field(default="", max_length=300)
 
+
+
 class StatusRequest(BaseModel):
     status: str = Field(pattern="^(open|reviewed|resolved)$")
+
+
 
 def _store(request: Request) -> RiskStore:
     store = getattr(request.app.state, "risk_mistake_store", None)
@@ -47,8 +53,11 @@ def create_assessment(body: AssessmentRequest, request: Request):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 @router.get("/assessments")
-def list_assessments(request: Request, status: str = Query(default="all"),
-                     limit: int = Query(default=100, ge=1, le=200)):
+def list_assessments(
+    request: Request,
+    status: str = Query(default="all"),
+    limit: int = Query(default=100, ge=1, le=200),
+):
     try:
         items = _store(request).list(status=status, limit=limit)
         return {"assessments": items, "count": len(items)}
