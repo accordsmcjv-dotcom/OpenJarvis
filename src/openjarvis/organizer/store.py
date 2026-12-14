@@ -65,6 +65,9 @@ class WorkOrganizerStore:
         data = dict(payload)
         if creating and not str(data.get("title", "")).strip():
             raise WorkOrganizerError("title is required")
+        for field in ("title", "description", "status", "priority", "estimate_minutes", "tags", "project"):
+            if field in data and data[field] is None:
+                raise WorkOrganizerError(f"{field} cannot be null")
         if "title" in data:
             data["title"] = str(data["title"]).strip()
             if not data["title"]:
