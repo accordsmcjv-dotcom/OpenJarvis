@@ -1,0 +1,30 @@
+name: Risk & Mistake Predictor
+on:
+  push:
+    paths:
+      - "src/openjarvis/risk_mistake_predictor/**"
+      - "src/openjarvis/server/risk_mistake_routes.py"
+      - "tests/risk_mistake_predictor/**"
+      - ".github/workflows/risk-mistake-predictor.yml"
+  pull_request:
+    paths:
+      - "src/openjarvis/risk_mistake_predictor/**"
+      - "src/openjarvis/server/risk_mistake_routes.py"
+      - "tests/risk_mistake_predictor/**"
+      - ".github/workflows/risk-mistake-predictor.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python-risk-mistake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: uv sync --extra dev --no-install-project
+      - run: uv run ruff check src/openjarvis/risk_mistake_predictor src/openjarvis/server/risk_mistake_routes.py tests/risk_mistake_predictor
+      - run: uv run ruff format --check src/openjarvis/risk_mistake_predictor src/openjarvis/server/risk_mistake_routes.py tests/risk_mistake_predictor
+      - run: uv run pytest -q tests/risk_mistake_predictor
