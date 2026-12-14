@@ -366,7 +366,31 @@ export function InputArea() {
               message: `Deep Research error: ${msg}`,
             });
             toast.error(msg, { duration: 8000 });
+          } else if (ev.type === 'final_sources') {
+            // The server sends the canonical, renumbered citation list after
+            // synthesis. Preserve it so Markdown citations resolve in the UI.
+            for (const src of ev.sources ?? []) {
+              if (src && typeof src.ref === 'number') {
+                researchSourcesByRef.set(src.ref, src);
+              }
+            }
+            updateLastAssistant(
+              convId,
+              accumulatedContent,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              [...researchTraces],
+              flushSources(),
+            );
           } else if (ev.type === 'done') {
+            // Also accept sources on the terminal event for compatible servers.
+            for (const src of ev.sources ?? []) {
+              if (src && typeof src.ref === 'number') {
+                researchSourcesByRef.set(src.ref, src);
+              }
+            }
             if (ev.usage) {
               usage = {
                 prompt_tokens: ev.usage.prompt_tokens ?? 0,
