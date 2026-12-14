@@ -138,7 +138,6 @@ class TestKnowledgeGraph:
         assert kg.entity_count() == 1
         kg.close()
 
-
     def test_updating_entity_preserves_existing_relations(self, tmp_path):
         kg = self._make_kg(tmp_path)
         kg.add_entity(Entity(entity_id="a", entity_type="concept", name="A"))
@@ -180,14 +179,14 @@ class TestKnowledgeGraph:
         kg = self._make_kg(tmp_path)
         with pytest.raises(ValueError):
             kg.neighbors("a", direction="sideways")
-        with __import__("pytest").raises(ValueError):
+        with pytest.raises(ValueError):
             kg.neighbors("a", limit=0)
         kg.close()
 
     def test_search_rejects_invalid_top_k(self, tmp_path):
         kg = self._make_kg(tmp_path)
-        with __import__("pytest").raises(ValueError):
+        with pytest.raises(ValueError):
             kg.search("anything", top_k=-1)
-        with __import__("pytest").raises(ValueError):
+        with pytest.raises(ValueError):
             kg.search("anything", top_k=True)
         kg.close()
