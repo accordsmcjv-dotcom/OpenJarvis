@@ -160,6 +160,8 @@ class BackupManager:
                     )
                 raw = bundle.read(_MANIFEST)
                 manifest = json.loads(raw)
+                if not isinstance(manifest, dict):
+                    raise BackupError("Backup manifest must be a JSON object.")
                 if (
                     manifest.get("format") != _FORMAT
                     or manifest.get("version") != _VERSION
