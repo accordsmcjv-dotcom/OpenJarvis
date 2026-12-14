@@ -186,8 +186,7 @@ class BackupManager:
                         not isinstance(item.get("sha256"), str)
                         or len(item["sha256"]) != 64
                         or any(
-                            char not in "0123456789abcdef"
-                            for char in item["sha256"]
+                            char not in "0123456789abcdef" for char in item["sha256"]
                         )
                     ):
                         raise BackupError("Invalid file digest in backup manifest.")
