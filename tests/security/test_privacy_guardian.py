@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from openjarvis.core.config import JarvisConfig
 from openjarvis.security.privacy_guardian import PrivacyGuardian
 
 
@@ -64,9 +63,9 @@ def test_review_omits_host_scan_when_requested():
 
 
 def test_configuration_audit_uses_redacted_paths(tmp_path: Path):
-    config = JarvisConfig()
-    config.analytics.enabled = False
-    config.traces.enabled = False
+    config = type("Config", (), {})()
+    config.analytics = type("Analytics", (), {"enabled": False})()
+    config.traces = type("Traces", (), {"enabled": False})()
     report = PrivacyGuardian().audit_configuration(config, tmp_path)
 
     payload = report.to_dict(show_paths=False)
