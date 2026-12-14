@@ -88,14 +88,14 @@ def test_plan_prioritizes_urgent_and_due_work(store):
     )
 
     assert [entry["id"] for entry in plan["scheduled"]] == [urgent["id"], low["id"]]
-    assert plan["scheduled"][0]["start"].startswith("09:00")
-    assert plan["scheduled"][0]["end"].startswith("10:00")
+    assert plan["scheduled"][0]["start"].split("T", 1)[1].startswith("09:00")
+    assert plan["scheduled"][0]["end"].split("T", 1)[1].startswith("10:00")
     assert store.get(urgent["id"])["scheduled_start"] == plan["scheduled"][0]["start"]
 
 
 def test_plan_defers_items_that_do_not_fit(store):
     first = store.create(
-        {"title": "Long task", "priority": "urgent", "estimate_minutes": 90}
+        {"title": "Long task", "priority": "urgent", "estimate_minutes": 60}
     )
     second = store.create(
         {"title": "Short task", "priority": "low", "estimate_minutes": 30}
