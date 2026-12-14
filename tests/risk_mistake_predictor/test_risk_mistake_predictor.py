@@ -62,8 +62,14 @@ def test_api_create_list_status_delete_and_clear(tmp_path):
     assert client.get("/v1/risk-mistake-predictor/assessments").json()["count"] == 1
     assert client.patch(f"/v1/risk-mistake-predictor/assessments/{item_id}",
                         json={"status": "reviewed"}).status_code == 200
-    assert client.delete(f"/v1/risk-mistake-predictor/assessments/{item_id}").status_code == 200
-    assert client.delete("/v1/risk-mistake-predictor/assessments").json()["deleted"] == 0
+    assert (
+        client.delete(f"/v1/risk-mistake-predictor/assessments/{item_id}").status_code
+        == 200
+    )
+    assert (
+        client.delete("/v1/risk-mistake-predictor/assessments").json()["deleted"]
+        == 0
+    )
 
 
 def test_api_rejects_invalid_payload_and_unknown_status(tmp_path):
@@ -73,4 +79,7 @@ def test_api_rejects_invalid_payload_and_unknown_status(tmp_path):
     client = TestClient(app)
     assert client.post("/v1/risk-mistake-predictor/assessments",
                        json={"title": "Bad", "impact": 9}).status_code == 422
-    assert client.get("/v1/risk-mistake-predictor/assessments?status=unknown").status_code == 422
+    assert (
+        client.get("/v1/risk-mistake-predictor/assessments?status=unknown").status_code
+        == 422
+    )
