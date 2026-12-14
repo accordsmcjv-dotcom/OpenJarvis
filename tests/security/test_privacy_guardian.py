@@ -36,7 +36,9 @@ def test_scan_text_redacts_secret_and_pii_without_echoing_values():
     assert "private.user@example.com" not in report.redacted_text
     assert secret not in report.redacted_text
     assert all(secret not in str(item) for item in payload["findings"])
-    assert all("private.user@example.com" not in str(item) for item in payload["findings"])
+    assert all(
+        "private.user@example.com" not in str(item) for item in payload["findings"]
+    )
     assert {item["scanner"] for item in payload["findings"]} == {"secrets", "pii"}
 
 
