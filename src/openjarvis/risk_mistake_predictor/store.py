@@ -3,6 +3,7 @@
 Only plans explicitly submitted by the user are evaluated. No chat scraping,
 background monitoring, model training, or automatic actions are performed.
 """
+
 from __future__ import annotations
 
 import sqlite3
@@ -18,6 +19,7 @@ _CHECKS = (
     ("backup_plan", "पर्यायी किंवा बॅकअप योजना नाही", "high"),
     ("confirmation", "महत्त्वाची माहिती/परवानगी पुष्टी केलेली नाही", "high"),
 )
+
 
 class RiskStore:
     """Owns an isolated SQLite risk register."""
