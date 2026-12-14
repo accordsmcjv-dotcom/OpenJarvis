@@ -124,7 +124,16 @@ case "$ARCHIVE_TYPE" in
         fi
         ;;
     zip)
-        unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        # Git Bash on Windows does not guarantee an unzip executable. The
+        # desktop CI has already created the project environment with uv.
+        if command -v uv &>/dev/null; then
+            uv run --no-sync python -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$ARCHIVE_FILE" "$OLLAMA_TMP_DIR"
+        elif command -v python &>/dev/null; then
+            python -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$ARCHIVE_FILE" "$OLLAMA_TMP_DIR"
+        else
+            echo "Python is required to extract the Windows Ollama ZIP archive."
+            exit 1
+        fi
         ;;
 esac
 
