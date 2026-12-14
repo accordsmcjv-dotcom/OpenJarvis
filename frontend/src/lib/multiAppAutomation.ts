@@ -10,7 +10,7 @@ export function buildLaunchSequence(
     if (seen.has(id)) return [];
     seen.add(id);
     const app = byId.get(id);
-    if (!app || !/^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(app.packageName)) return [];
+    if (!app || !/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(app.packageName)) return [];
     return [app];
   });
 }
