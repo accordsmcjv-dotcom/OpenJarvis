@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from openjarvis.security.privacy_guardian import PrivacyGuardian
+from openjarvis.security import PrivacyGuardian
 
 
 class _HostResult:
