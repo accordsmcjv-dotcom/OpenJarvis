@@ -31,7 +31,9 @@ def test_create_verify_and_restore_round_trip(tmp_path):
     restored = manager.restore(archive, tmp_path / "restored", confirm=True)
     assert restored.restored
     assert (tmp_path / "restored" / "notes.txt").read_text() == "hello"
-    assert (tmp_path / "restored" / "nested" / "data.bin").read_bytes() == b"\x00\x01\xff"
+    assert (
+        tmp_path / "restored" / "nested" / "data.bin"
+    ).read_bytes() == b"\x00\x01\xff"
 
 
 def test_verification_detects_modified_archive_content(tmp_path):
