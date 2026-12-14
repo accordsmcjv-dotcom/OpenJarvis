@@ -1,5 +1,7 @@
 """HTTP tests for the Automatic Work Organizer routes."""
 from fastapi import FastAPI
+from datetime import date
+
 from fastapi.testclient import TestClient
 
 from openjarvis.server.work_organizer_routes import router
@@ -31,7 +33,7 @@ def test_work_organizer_api_lifecycle(tmp_path, monkeypatch):
 
     planned = client.post(
         "/v1/work-organizer/plan",
-        json={"day": "2026-12-14", "start_hour": 9, "end_hour": 10},
+        json={"day": date.today().isoformat(), "start_hour": 9, "end_hour": 10},
     )
     assert planned.status_code == 200
     assert planned.json()["scheduled"][0]["id"] == item_id
