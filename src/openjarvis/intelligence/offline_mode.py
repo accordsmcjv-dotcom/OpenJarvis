@@ -1,4 +1,4 @@
-"""Safe online/offline inference selection for personal-device assistants.
+""""Safe online/offline inference selection for personal-device assistants.
 
 The host application supplies its current internet-connectivity signal. This
 keeps platform-specific connectivity APIs (Android, desktop, etc.) out of the
@@ -138,9 +138,7 @@ class OfflineIntelligenceMode:
                 "Start a local engine and install that model."
             )
 
-        selected_model = (
-            model or self._config.intelligence.default_model
-        ).strip()
+        selected_model = (model or self._config.intelligence.default_model).strip()
         for key, engine in engines:
             if not selected_model:
                 return EngineSelection(key, engine, "", False)
