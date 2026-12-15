@@ -142,7 +142,15 @@ class OfflineIntelligenceMode:
             model or self._config.intelligence.default_model
         ).strip()
         for key, engine in engines:
-            if not selected_model or engine.can_serve(selected_model):
+            if not selected_model:
+                return EngineSelection(key, engine, "", False)
+            if engine.is_cloud and engine.can_serve(selected_model):
+                return EngineSelection(key, engine, selected_model, False)
+            if (
+                not engine.is_cloud
+                and engine.can_serve(selected_model)
+                and selected_model in self._available_models(engine)
+            ):
                 return EngineSelection(key, engine, selected_model, False)
         raise OfflineModelUnavailable(
             f"No healthy inference engine is available for {selected_model!r}."
