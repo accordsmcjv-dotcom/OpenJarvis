@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import io
 import logging
 import uuid
@@ -105,6 +106,92 @@ def _get_store() -> KnowledgeStore:
     """Return a KnowledgeStore pointing at the default knowledge DB."""
     db_path = DEFAULT_CONFIG_DIR / "knowledge.db"
     return KnowledgeStore(db_path=db_path)
+
+
+# PDF analysis is deliberately bounded: render at most eight pages and keep
+# each image small enough for a single multimodal chat request.
+_PDF_ANALYSIS_MAX_BYTES = 12 * 1024 * 1024
+_PDF_ANALYSIS_MAX_PAGES = 8
+_PDF_ANALYSIS_MAX_IMAGE_BYTES = 2 * 1024 * 1024
+
+
+def _render_pdf_for_analysis(data: bytes) -> dict:
+    """Extract PDF text and render each page as a PNG data URL for vision models."""
+    try:
+        import pdfplumber  # type: ignore[import-untyped]
+    except ImportError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="PDF analysis needs the optional PDF package. Install OpenJarvis with the pdf extra.",
+        ) from exc
+
+    pages_out = []
+    text_parts = []
+    try:
+        with pdfplumber.open(io.BytesIO(data)) as pdf:
+            total_pages = len(pdf.pages)
+            if total_pages == 0:
+                raise HTTPException(status_code=400, detail="PDF मध्ये कोणतेही पान नाही.")
+            if total_pages > _PDF_ANALYSIS_MAX_PAGES:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"PDF मध्ये {total_pages} पाने आहेत. एका वेळी जास्तीत जास्त {_PDF_ANALYSIS_MAX_PAGES} पाने विश्लेषित करता येतील.",
+                )
+
+            for index, page in enumerate(pdf.pages):
+                page_text = (page.extract_text() or "").strip()
+                if page_text:
+                    text_parts.append(f"पान {index + 1}:\n{page_text[:8000]}")
+
+                rendered = page.to_image(resolution=100).original
+                # Bound pixel dimensions before encoding to protect memory and
+                # avoid oversized multimodal requests.
+                max_width = 1280
+                if rendered.width > max_width:
+                    ratio = max_width / rendered.width
+                    rendered = rendered.resize(
+                        (max_width, max(1, int(rendered.height * ratio)))
+                    )
+                image_buffer = io.BytesIO()
+                rendered.save(image_buffer, format="PNG", optimize=True)
+                image_bytes = image_buffer.getvalue()
+                if len(image_bytes) > _PDF_ANALYSIS_MAX_IMAGE_BYTES:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"PDF पान {index + 1} ची प्रतिमा खूप मोठी आहे. कमी आकाराचा PDF वापरा.",
+                    )
+                pages_out.append({
+                    "page": index + 1,
+                    "text": page_text[:8000],
+                    "image_url": "data:image/png;base64,"
+                    + base64.b64encode(image_bytes).decode("ascii"),
+                })
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.warning("PDF analysis rendering failed: %s", exc)
+        raise HTTPException(status_code=400, detail="PDF वाचता किंवा render करता आला नाही.") from exc
+
+    return {
+        "total_pages": len(pages_out),
+        "extracted_text": "\n\n".join(text_parts)[:50_000],
+        "pages": pages_out,
+    }
+
+
+@router.post("/analyze-pdf")
+async def analyze_pdf(file: UploadFile = File(...)) -> dict:
+    """Return bounded page text and rendered images for multimodal PDF analysis."""
+    filename = file.filename or "document.pdf"
+    if not filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="फक्त PDF फाइल निवडा.")
+    data = await file.read(_PDF_ANALYSIS_MAX_BYTES + 1)
+    if len(data) > _PDF_ANALYSIS_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="PDF फाइल 12 MB पेक्षा लहान असावी.")
+    if not data.startswith(b"%PDF-"):
+        raise HTTPException(status_code=400, detail="ही वैध PDF फाइल नाही.")
+    result = _render_pdf_for_analysis(data)
+    return {"filename": filename, **result}
 
 
 # ---------------------------------------------------------------------------
