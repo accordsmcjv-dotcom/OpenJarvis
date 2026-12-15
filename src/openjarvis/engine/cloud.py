@@ -21,7 +21,6 @@ from openjarvis.core.types import Message
 from openjarvis.engine._base import (
     EngineConnectionError,
     InferenceEngine,
-    messages_to_dicts,
     messages_to_openai_dicts,
 )
 from openjarvis.engine._stubs import StreamChunk
