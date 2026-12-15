@@ -39,7 +39,9 @@ def _page(text):
 
 
 def test_render_pdf_extracts_text_and_page_images(monkeypatch):
-    _mock_pdfplumber(monkeypatch, [_page("Invoice total: 1200"), _page("Signature page")])
+    _mock_pdfplumber(
+        monkeypatch, [_page("Invoice total: 1200"), _page("Signature page")]
+    )
 
     result = _render_pdf_for_analysis(b"%PDF-test")
 
