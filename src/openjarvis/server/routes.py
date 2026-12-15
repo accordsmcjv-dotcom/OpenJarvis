@@ -33,15 +33,49 @@ from openjarvis.server.models import (
 router = APIRouter()
 
 
+def _content_text(content: Any) -> str:
+    """Extract text parts from a string or OpenAI multimodal content list."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(
+            part.get("text", "")
+            for part in content
+            if isinstance(part, dict) and part.get("type") == "text"
+        )
+    return ""
+
+
 def _to_messages(chat_messages) -> list[Message]:
-    """Convert Pydantic ChatMessage objects to core Message objects."""
+    """Convert OpenAI chat messages, including base64 image parts, to core messages."""
     messages = []
     for m in chat_messages:
         role = Role(m.role) if m.role in {r.value for r in Role} else Role.USER
+        content = _content_text(m.content)
+        images = []
+        image_mime_types = []
+        if isinstance(m.content, list):
+            for part in m.content:
+                if not isinstance(part, dict) or part.get("type") != "image_url":
+                    continue
+                image_url = part.get("image_url", {})
+                image_url = image_url.get("url", "") if isinstance(image_url, dict) else image_url
+                if not isinstance(image_url, str) or not image_url.startswith("data:image/") or ";base64," not in image_url:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="Vision साठी प्रतिमा data URL स्वरूपात पाठवा.",
+                    )
+                header, encoded = image_url.split(",", 1)
+                mime_type = header[5:].split(";", 1)[0]
+                if mime_type not in {"image/png", "image/jpeg", "image/webp"}:
+                    raise HTTPException(status_code=400, detail="PNG, JPEG किंवा WebP प्रतिमा समर्थित आहेत.")
+                images.append(encoded)
+                image_mime_types.append(mime_type)
+
         messages.append(
             Message(
                 role=role,
-                content=m.content or "",
+                content=content,
                 name=m.name,
                 tool_calls=[
                     ToolCall(
@@ -53,6 +87,8 @@ def _to_messages(chat_messages) -> list[Message]:
                 ]
                 or None,
                 tool_call_id=m.tool_call_id,
+                images=images or None,
+                metadata={"image_mime_types": image_mime_types} if images else {},
             )
         )
     return messages
@@ -185,7 +221,7 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
             query_text = ""
             for m in reversed(request_body.messages):
                 if m.role == "user" and m.content:
-                    query_text = m.content
+                    query_text = _content_text(m.content)
                     break
 
             if query_text:
@@ -246,7 +282,7 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
     query_text_for_complexity = ""
     for m in reversed(request_body.messages):
         if m.role == "user" and m.content:
-            query_text_for_complexity = m.content
+            query_text_for_complexity = _content_text(m.content)
             break
     if query_text_for_complexity:
         try:
