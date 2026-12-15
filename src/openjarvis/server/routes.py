@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import threading
 import uuid
@@ -69,6 +70,10 @@ def _to_messages(chat_messages) -> list[Message]:
                 mime_type = header[5:].split(";", 1)[0]
                 if mime_type not in {"image/png", "image/jpeg", "image/webp"}:
                     raise HTTPException(status_code=400, detail="PNG, JPEG किंवा WebP प्रतिमा समर्थित आहेत.")
+                try:
+                    base64.b64decode(encoded, validate=True)
+                except (ValueError, base64.binascii.Error) as exc:
+                    raise HTTPException(status_code=400, detail="प्रतिमा data अवैध आहे.") from exc
                 images.append(encoded)
                 image_mime_types.append(mime_type)
 
@@ -710,7 +715,7 @@ def _handle_agent(
             ctx.conversation.add(m)
 
     # Last message is the input
-    input_text = req.messages[-1].content if req.messages else ""
+    input_text = _content_text(req.messages[-1].content) if req.messages else ""
 
     # Override agent model for this request if the caller specified one.
     # Locked for the full override-run-restore cycle (#759): only the
@@ -790,7 +795,7 @@ async def _handle_agent_stream(
     query_text = ""
     for message in reversed(req.messages):
         if message.role == "user" and message.content:
-            query_text = message.content
+            query_text = _content_text(message.content)
             break
 
     async def generate():
@@ -906,7 +911,7 @@ async def _handle_stream_tools(
     query_text = ""
     for _m in reversed(req.messages):
         if _m.role == "user" and _m.content:
-            query_text = _m.content
+            query_text = _content_text(_m.content)
             break
 
     async def generate():
