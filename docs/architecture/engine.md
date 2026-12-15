@@ -430,3 +430,43 @@ try:
 except EngineConnectionError as exc:
     print(f"Engine unavailable: {exc}")
 ```
+
+
+---
+
+## Offline Intelligence Mode
+
+The host application owns internet-connectivity detection and passes the current
+signal to OfflineIntelligenceMode. This avoids unreliable DNS-only checks and
+keeps Android/desktop APIs outside the inference core.
+
+Configure an explicitly installed local fallback model:
+
+~~~toml
+[intelligence]
+default_model = "gemini-2.5-flash"
+fallback_model = "qwen3:1.7b"
+~~~
+
+The local fallback must appear in the selected local engine's model list.
+When internet is unavailable, the selector ignores every cloud engine and
+uses only that exact local fallback. If the fallback is missing, it raises
+OfflineModelUnavailable rather than silently sending a request to a cloud
+provider or pretending offline inference is ready.
+
+~~~python
+from openjarvis.core.config import load_config
+from openjarvis.intelligence import OfflineIntelligenceMode
+
+offline = OfflineIntelligenceMode(load_config())
+status = offline.inspect(internet_available=False)
+if status.local_fallback_ready:
+    selection = offline.select_engine(internet_available=False)
+    # selection.engine, selection.engine_key, selection.model
+~~~
+
+The UI can display status.mode, status.message, local/cloud engine lists,
+and status.local_fallback_ready. The Android connectivity callback must
+update internet_available whenever connectivity changes. Python unit tests
+cover routing and failure behavior; an Android device test is still required
+to validate the platform callback and real offline inference end to end.
