@@ -4633,6 +4633,7 @@ dependencies = [
     { name = "multidict" },
     { name = "nvidia-ml-py" },
     { name = "openai" },
+    { name = "pdfplumber", marker = "extra == 'desktop'", specifier = ">=0.10" },
     { name = "posthog" },
     { name = "psutil" },
     { name = "pygments" },
@@ -4707,11 +4708,11 @@ dashboard = [
 ]
 desktop = [
     { name = "av" },
-    { name = "pdfplumber" },
     { name = "fastapi" },
     { name = "faster-whisper" },
     { name = "numpy" },
     { name = "onnxruntime", marker = "platform_machine == 'x86_64' and sys_platform == 'darwin'" },
+    { name = "pdfplumber" },
     { name = "pydantic" },
     { name = "python-multipart" },
     { name = "sounddevice" },
@@ -4800,7 +4801,6 @@ memory-faiss = [
     { name = "sentence-transformers" },
 ]
 memory-pdf = [
-    { name = "pdfplumber" },
 ]
 mining-pearl-vllm = [
     { name = "docker" },
@@ -4814,7 +4814,6 @@ orchestrator-training = [
     { name = "transformers" },
 ]
 pdf = [
-    { name = "pdfplumber" },
 ]
 sandbox-docker = [
     { name = "docker" },
@@ -4948,7 +4947,6 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5" },
     { name = "pytest-xdist", marker = "extra == 'dev'", specifier = ">=3" },
     { name = "python-multipart", marker = "extra == 'desktop'", specifier = ">=0.0.9" },
-    { name = "pdfplumber", marker = "extra == 'desktop'", specifier = ">=0.10" },
     { name = "python-multipart", marker = "extra == 'server'", specifier = ">=0.0.9" },
     { name = "python-telegram-bot", specifier = ">=22.8" },
     { name = "python-telegram-bot", marker = "extra == 'channel-telegram'", specifier = ">=21.0" },
