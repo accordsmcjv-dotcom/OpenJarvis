@@ -588,19 +588,17 @@ class CloudEngine(InferenceEngine):
                 image_blocks = []
                 mime_types = m.metadata.get("image_mime_types", [])
                 for index, image in enumerate(m.images or []):
-                    media_type = (
-                        mime_types[index]
-                        if index < len(mime_types)
-                        else "image/png"
+                    media_type = mime_types[index] if index < len(mime_types) else "image/png"
+                    image_blocks.append(
+                        {
+                            "type": "image",
+                            "source": {
+                                "type": "base64",
+                                "media_type": media_type,
+                                "data": image,
+                            },
+                        }
                     )
-                    image_blocks.append({
-                        "type": "image",
-                        "source": {
-                            "type": "base64",
-                            "media_type": media_type,
-                            "data": image,
-                        },
-                    })
                 if image_blocks:
                     content_blocks = []
                     if m.content:
@@ -987,12 +985,14 @@ class CloudEngine(InferenceEngine):
                         if index < len(mime_types)
                         else "image/png"
                     )
-                    parts.append({
-                        "inline_data": {
-                            "mime_type": media_type,
-                            "data": base64.b64decode(image, validate=True),
+                    parts.append(
+                        {
+                            "inline_data": {
+                                "mime_type": media_type,
+                                "data": base64.b64decode(image, validate=True),
+                            }
                         }
-                    })
+                    )
                 contents.append({"role": "model", "parts": parts or [{"text": ""}]})
             else:
                 parts = [{"text": m.content}] if m.content else []
