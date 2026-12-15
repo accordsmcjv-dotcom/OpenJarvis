@@ -589,9 +589,7 @@ class CloudEngine(InferenceEngine):
                 mime_types = m.metadata.get("image_mime_types", [])
                 for index, image in enumerate(m.images or []):
                     media_type = (
-                        mime_types[index]
-                        if index < len(mime_types)
-                        else "image/png"
+                        mime_types[index] if index < len(mime_types) else "image/png"
                     )
                     image_blocks.append(
                         {
@@ -985,9 +983,7 @@ class CloudEngine(InferenceEngine):
                 mime_types = m.metadata.get("image_mime_types", [])
                 for index, image in enumerate(m.images or []):
                     media_type = (
-                        mime_types[index]
-                        if index < len(mime_types)
-                        else "image/png"
+                        mime_types[index] if index < len(mime_types) else "image/png"
                     )
                     parts.append(
                         {
@@ -1003,16 +999,16 @@ class CloudEngine(InferenceEngine):
                 mime_types = m.metadata.get("image_mime_types", [])
                 for index, image in enumerate(m.images or []):
                     media_type = (
-                        mime_types[index]
-                        if index < len(mime_types)
-                        else "image/png"
+                        mime_types[index] if index < len(mime_types) else "image/png"
                     )
-                    parts.append({
-                        "inline_data": {
-                            "mime_type": media_type,
-                            "data": base64.b64decode(image, validate=True),
+                    parts.append(
+                        {
+                            "inline_data": {
+                                "mime_type": media_type,
+                                "data": base64.b64decode(image, validate=True),
+                            }
                         }
-                    })
+                    )
                 contents.append({"role": "user", "parts": parts or [{"text": ""}]})
 
         from google.genai import types as genai_types
