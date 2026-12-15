@@ -5,7 +5,8 @@ import { apiFetch } from '../../lib/api';
 import { useAppStore } from '../../lib/store';
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-const ACCEPTED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
+const MAX_PDF_BYTES = 12 * 1024 * 1024;
+const ACCEPTED_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'application/pdf']);
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -40,11 +41,12 @@ export function VisualScreenIntelligencePanel() {
   const chooseFile = (candidate?: File) => {
     if (!candidate) return;
     if (!ACCEPTED_TYPES.has(candidate.type)) {
-      toast.error('PNG, JPG किंवा WebP प्रतिमा निवडा.');
+      toast.error('PNG, JPG, WebP किंवा PDF फाइल निवडा.');
       return;
     }
-    if (candidate.size > MAX_IMAGE_BYTES) {
-      toast.error('प्रतिमा 8 MB पेक्षा लहान असावी.');
+    const isPdf = candidate.type === 'application/pdf';
+    if (candidate.size > (isPdf ? MAX_PDF_BYTES : MAX_IMAGE_BYTES)) {
+      toast.error(isPdf ? 'PDF 12 MB पेक्षा लहान असावी.' : 'प्रतिमा 8 MB पेक्षा लहान असावी.');
       return;
     }
     setFile(candidate);
@@ -60,20 +62,48 @@ export function VisualScreenIntelligencePanel() {
     setBusy(true);
     setAnswer('');
     try {
-      const imageUrl = await readAsDataUrl(file);
+      let multimodalContent: Array<Record<string, unknown>>;
+      if (file.type === 'application/pdf') {
+        const form = new FormData();
+        form.append('file', file);
+        const pdfResponse = await apiFetch('/v1/connectors/upload/analyze-pdf', {
+          method: 'POST',
+          body: form,
+        });
+        const pdf = await pdfResponse.json().catch(() => ({}));
+        if (!pdfResponse.ok) {
+          const detail = pdf?.detail ?? pdf?.message;
+          throw new Error(typeof detail === 'string' ? detail : 'PDF वाचता आला नाही.');
+        }
+        const pageImages = Array.isArray(pdf.pages) ? pdf.pages : [];
+        if (!pageImages.length) throw new Error('PDF मधील पाने render करता आली नाहीत.');
+        const extractedText = typeof pdf.extracted_text === 'string' ? pdf.extracted_text : '';
+        multimodalContent = [{
+          type: 'text',
+          text: [
+            question.trim() || 'या PDF चे सविस्तर विश्लेषण करा.',
+            `PDF: ${pdf.filename || file.name} (${pdf.total_pages || pageImages.length} पाने)`,
+            extractedText ? `मजकूर काढणी:\\n${extractedText}` : 'PDF मधून निवडण्याजोगा मजकूर मिळाला नाही; पानांच्या प्रतिमा तपासा.',
+            'खालील प्रत्येक प्रतिमा PDF मधील त्याच क्रमांकाच्या पानाची आहे. मजकूर, तक्ते, आकृत्या आणि दृश्य माहिती एकत्र समजावून सांगा.',
+          ].join('\\n\\n'),
+        }, ...pageImages.map((page: { page: number; image_url: string }) => ({
+          type: 'image_url',
+          image_url: { url: page.image_url, detail: 'high' },
+        }))];
+      } else {
+        const imageUrl = await readAsDataUrl(file);
+        multimodalContent = [
+          { type: 'text', text: question.trim() || 'या प्रतिमेचे वर्णन करा आणि दिसणारा मजकूर वाचा.' },
+          { type: 'image_url', image_url: { url: imageUrl, detail: 'high' } },
+        ];
+      }
       const response = await apiFetch('/v1/chat/completions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: selectedModel,
           stream: false,
-          messages: [{
-            role: 'user',
-            content: [
-              { type: 'text', text: question.trim() || 'या प्रतिमेचे वर्णन करा आणि दिसणारा मजकूर वाचा.' },
-              { type: 'image_url', image_url: { url: imageUrl, detail: 'high' } },
-            ],
-          }],
+          messages: [{ role: 'user', content: multimodalContent }],
         }),
       });
       const payload = await response.json().catch(() => ({}));
@@ -106,13 +136,13 @@ export function VisualScreenIntelligencePanel() {
         <span className="ml-auto text-xs opacity-70">प्रतिमा विश्लेषण</span>
       </div>
       <p className="mb-3 text-sm opacity-75">
-        स्क्रीनशॉट निवडा. प्रतिमा निवडल्यानंतरच ती विश्लेषणासाठी तुमच्या OpenJarvis सर्व्हरकडे पाठवली जाईल.
+        प्रतिमा / PDF निवडा. प्रतिमा निवडल्यानंतरच ती विश्लेषणासाठी तुमच्या OpenJarvis सर्व्हरकडे पाठवली जाईल.
         प्रतिमा या पॅनेलमध्ये कायमस्वरूपी साठवली जात नाही.
       </p>
       <input
         ref={inputRef}
         type="file"
-        accept="image/png,image/jpeg,image/webp"
+        accept="image/png,image/jpeg,image/webp,application/pdf,.pdf"
         className="hidden"
         onChange={(event) => chooseFile(event.target.files?.[0])}
       />
