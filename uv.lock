@@ -4707,6 +4707,7 @@ dashboard = [
 ]
 desktop = [
     { name = "av" },
+    { name = "pdfplumber" },
     { name = "fastapi" },
     { name = "faster-whisper" },
     { name = "numpy" },
@@ -4947,6 +4948,7 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=5" },
     { name = "pytest-xdist", marker = "extra == 'dev'", specifier = ">=3" },
     { name = "python-multipart", marker = "extra == 'desktop'", specifier = ">=0.0.9" },
+    { name = "pdfplumber", marker = "extra == 'desktop'", specifier = ">=0.10" },
     { name = "python-multipart", marker = "extra == 'server'", specifier = ">=0.0.9" },
     { name = "python-telegram-bot", specifier = ">=22.8" },
     { name = "python-telegram-bot", marker = "extra == 'channel-telegram'", specifier = ">=21.0" },
