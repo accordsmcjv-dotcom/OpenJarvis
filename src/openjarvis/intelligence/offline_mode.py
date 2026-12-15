@@ -1,4 +1,4 @@
-""""Safe online/offline inference selection for personal-device assistants.
+"""Safe online/offline inference selection for personal-device assistants.
 
 The host application supplies its current internet-connectivity signal. This
 keeps platform-specific connectivity APIs (Android, desktop, etc.) out of the
