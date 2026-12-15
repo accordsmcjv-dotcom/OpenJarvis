@@ -1,7 +1,5 @@
 """Tests for multimodal content accepted by the chat API."""
 
-import base64
-
 import pytest
 from fastapi import HTTPException
 
