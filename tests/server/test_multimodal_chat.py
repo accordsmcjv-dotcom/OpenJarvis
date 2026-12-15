@@ -34,10 +34,12 @@ def test_chat_message_accepts_openai_image_content_parts():
 def test_chat_message_rejects_remote_image_urls():
     message = ChatMessage(
         role="user",
-        content=[{
-            "type": "image_url",
-            "image_url": {"url": "https://example.com/image.png"},
-        }],
+        content=[
+            {
+                "type": "image_url",
+                "image_url": {"url": "https://example.com/image.png"},
+            }
+        ],
     )
 
     with pytest.raises(HTTPException) as exc:
@@ -49,10 +51,12 @@ def test_chat_message_rejects_remote_image_urls():
 def test_chat_message_rejects_invalid_base64():
     message = ChatMessage(
         role="user",
-        content=[{
-            "type": "image_url",
-            "image_url": {"url": "data:image/png;base64,not-base64!"},
-        }],
+        content=[
+            {
+                "type": "image_url",
+                "image_url": {"url": "data:image/png;base64,not-base64!"},
+            }
+        ],
     )
 
     with pytest.raises(HTTPException) as exc:
