@@ -1903,7 +1903,6 @@ server = [
     { name = "uvicorn" },
     { name = "watchfiles" },
     { name = "websockets" },
-    { name = "pdfplumber" },
 ]
 
 [[package]]
@@ -9017,3 +9016,4 @@ sdist = { url = "https://files.pythonhosted.org/packages/53/74/3fbf8dab5035724f3
 wheels = [
     { url = "https://files.pythonhosted.org/packages/58/41/0507da59eae2ebb4641895a189eb6438b76610c06c65aa06310b755d3aa7/zulip-0.9.1-py3-none-any.whl", hash = "sha256:37682bad54714a53f9286586a534c2e13217b2bbddf0b4e71c60ef67d43b9043", size = 332200, upload-time = "2025-09-30T22:01:40.154Z" },
 ]
+    { name = "pdfplumber" },
