@@ -107,6 +107,9 @@ trap 'rm -rf "$OLLAMA_TMP_DIR"' EXIT
 
 echo "Downloading: $ASSET_URL"
 ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive"
+if [ "$ARCHIVE_TYPE" = "zip" ]; then
+    ARCHIVE_FILE="${ARCHIVE_FILE}.zip"
+fi
 curl -fSL --progress-bar "$ASSET_URL" -o "$ARCHIVE_FILE"
 
 echo "Extracting..."
@@ -124,7 +127,22 @@ case "$ARCHIVE_TYPE" in
         fi
         ;;
     zip)
-        unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        if command -v unzip &>/dev/null; then
+            unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        elif command -v powershell.exe &>/dev/null && command -v cygpath &>/dev/null; then
+            # PowerShell cannot resolve Git Bash /tmp paths. Translate both
+            # paths to native Windows form before invoking Expand-Archive.
+            ARCHIVE_FILE_WIN="$(cygpath -w "$ARCHIVE_FILE")"
+            OLLAMA_TMP_DIR_WIN="$(cygpath -w "$OLLAMA_TMP_DIR")"
+            powershell.exe -NoProfile -NonInteractive -Command \
+                "Expand-Archive -LiteralPath '$ARCHIVE_FILE_WIN' -DestinationPath '$OLLAMA_TMP_DIR_WIN' -Force"
+        elif command -v powershell.exe &>/dev/null; then
+            echo "cygpath is required to translate Git Bash paths for PowerShell"
+            exit 1
+        else
+            echo "Neither unzip nor PowerShell Expand-Archive is available"
+            exit 1
+        fi
         ;;
 esac
 
