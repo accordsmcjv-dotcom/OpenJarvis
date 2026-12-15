@@ -134,9 +134,7 @@ def _render_pdf_for_analysis(data: bytes) -> dict:
         with pdfplumber.open(io.BytesIO(data)) as pdf:
             total_pages = len(pdf.pages)
             if total_pages == 0:
-                raise HTTPException(
-                    status_code=400, detail="PDF मध्ये कोणतेही पान नाही."
-                )
+                raise HTTPException(status_code=400, detail="PDF मध्ये कोणतेही पान नाही.")
             if total_pages > _PDF_ANALYSIS_MAX_PAGES:
                 raise HTTPException(
                     status_code=413,
@@ -171,12 +169,14 @@ def _render_pdf_for_analysis(data: bytes) -> dict:
                             "कमी आकाराचा PDF वापरा."
                         ),
                     )
-                pages_out.append({
-                    "page": index + 1,
-                    "text": page_text[:8000],
-                    "image_url": "data:image/png;base64,"
-                    + base64.b64encode(image_bytes).decode("ascii"),
-                })
+                pages_out.append(
+                    {
+                        "page": index + 1,
+                        "text": page_text[:8000],
+                        "image_url": "data:image/png;base64,"
+                        + base64.b64encode(image_bytes).decode("ascii"),
+                    }
+                )
     except HTTPException:
         raise
     except Exception as exc:
