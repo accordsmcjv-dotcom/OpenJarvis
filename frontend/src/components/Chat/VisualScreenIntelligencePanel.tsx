@@ -83,9 +83,9 @@ export function VisualScreenIntelligencePanel() {
           text: [
             question.trim() || 'या PDF चे सविस्तर विश्लेषण करा.',
             `PDF: ${pdf.filename || file.name} (${pdf.total_pages || pageImages.length} पाने)`,
-            extractedText ? `मजकूर काढणी:\\n${extractedText}` : 'PDF मधून निवडण्याजोगा मजकूर मिळाला नाही; पानांच्या प्रतिमा तपासा.',
+            extractedText ? `मजकूर काढणी:\n${extractedText}` : 'PDF मधून निवडण्याजोगा मजकूर मिळाला नाही; पानांच्या प्रतिमा तपासा.',
             'खालील प्रत्येक प्रतिमा PDF मधील त्याच क्रमांकाच्या पानाची आहे. मजकूर, तक्ते, आकृत्या आणि दृश्य माहिती एकत्र समजावून सांगा.',
-          ].join('\\n\\n'),
+          ].join('\n\n'),
         }, ...pageImages.map((page: { page: number; image_url: string }) => ({
           type: 'image_url',
           image_url: { url: page.image_url, detail: 'high' },
@@ -150,7 +150,7 @@ export function VisualScreenIntelligencePanel() {
         <button type="button" onClick={() => inputRef.current?.click()}
           className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
           style={{ borderColor: 'var(--color-border)' }}>
-          <ImagePlus size={16} /> स्क्रीनशॉट निवडा
+          <ImagePlus size={16} /> प्रतिमा / PDF निवडा
         </button>
         {file && <button type="button" onClick={() => { setFile(null); setAnswer(''); if (inputRef.current) inputRef.current.value = ''; }}
           className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
@@ -160,8 +160,14 @@ export function VisualScreenIntelligencePanel() {
       </div>
       {preview && (
         <div className="mt-3">
-          <img src={preview} alt="विश्लेषणासाठी निवडलेला स्क्रीनशॉट" className="max-h-72 max-w-full rounded-lg border object-contain"
-            style={{ borderColor: 'var(--color-border)' }} />
+          {file?.type === 'application/pdf' ? (
+            <div className="rounded-lg border p-4 text-sm" style={{ borderColor: 'var(--color-border)' }}>
+              PDF दस्तऐवज निवडला आहे — प्रत्येक पानाचा मजकूर आणि प्रतिमा विश्लेषित केली जाईल.
+            </div>
+          ) : (
+            <img src={preview} alt="विश्लेषणासाठी निवडलेला स्क्रीनशॉट" className="max-h-72 max-w-full rounded-lg border object-contain"
+              style={{ borderColor: 'var(--color-border)' }} />
+          )}
           <p className="mt-1 text-xs opacity-65">{file?.name} · {Math.ceil((file?.size ?? 0) / 1024)} KB</p>
         </div>
       )}
