@@ -588,7 +588,11 @@ class CloudEngine(InferenceEngine):
                 image_blocks = []
                 mime_types = m.metadata.get("image_mime_types", [])
                 for index, image in enumerate(m.images or []):
-                    media_type = mime_types[index] if index < len(mime_types) else "image/png"
+                    media_type = (
+                        mime_types[index]
+                        if index < len(mime_types)
+                        else "image/png"
+                    )
                     image_blocks.append(
                         {
                             "type": "image",
