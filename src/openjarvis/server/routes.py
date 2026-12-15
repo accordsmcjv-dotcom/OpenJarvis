@@ -60,8 +60,16 @@ def _to_messages(chat_messages) -> list[Message]:
                 if not isinstance(part, dict) or part.get("type") != "image_url":
                     continue
                 image_url = part.get("image_url", {})
-                image_url = image_url.get("url", "") if isinstance(image_url, dict) else image_url
-                if not isinstance(image_url, str) or not image_url.startswith("data:image/") or ";base64," not in image_url:
+                image_url = (
+                    image_url.get("url", "")
+                    if isinstance(image_url, dict)
+                    else image_url
+                )
+                if (
+                    not isinstance(image_url, str)
+                    or not image_url.startswith("data:image/")
+                    or ";base64," not in image_url
+                ):
                     raise HTTPException(
                         status_code=400,
                         detail="Vision साठी प्रतिमा data URL स्वरूपात पाठवा.",
@@ -69,11 +77,16 @@ def _to_messages(chat_messages) -> list[Message]:
                 header, encoded = image_url.split(",", 1)
                 mime_type = header[5:].split(";", 1)[0]
                 if mime_type not in {"image/png", "image/jpeg", "image/webp"}:
-                    raise HTTPException(status_code=400, detail="PNG, JPEG किंवा WebP प्रतिमा समर्थित आहेत.")
+                    raise HTTPException(
+                        status_code=400,
+                        detail="PNG, JPEG किंवा WebP प्रतिमा समर्थित आहेत.",
+                    )
                 try:
                     base64.b64decode(encoded, validate=True)
                 except (ValueError, base64.binascii.Error) as exc:
-                    raise HTTPException(status_code=400, detail="प्रतिमा data अवैध आहे.") from exc
+                    raise HTTPException(
+                        status_code=400, detail="प्रतिमा data अवैध आहे."
+                    ) from exc
                 images.append(encoded)
                 image_mime_types.append(mime_type)
 
