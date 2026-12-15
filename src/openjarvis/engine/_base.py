@@ -111,13 +111,15 @@ def messages_to_openai_dicts(messages: Sequence[Message]) -> List[Dict[str, Any]
         mime_types = message.metadata.get("image_mime_types", [])
         for index, image in enumerate(message.images or []):
             mime_type = mime_types[index] if index < len(mime_types) else "image/png"
-            parts.append({
-                "type": "image_url",
-                "image_url": {
-                    "url": "data:" + mime_type + ";base64," + image,
-                    "detail": "high",
-                },
-            })
+            parts.append(
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": "data:" + mime_type + ";base64," + image,
+                        "detail": "high",
+                    },
+                }
+            )
         payload["content"] = parts
     return out
 
