@@ -102,3 +102,13 @@ def test_online_uses_configured_model_and_available_engine(config):
     assert selected.engine_key == "cloud"
     assert selected.model == "gemini-2.5-flash"
     assert selected.offline is False
+
+
+def test_online_cloud_model_does_not_route_to_local_engine(config):
+    local = _Engine(cloud=False, models=["qwen3:1.7b"])
+    cloud = _Engine(cloud=True, models=["gemini-2.5-flash"])
+    selected = _mode(config, [("ollama", local), ("cloud", cloud)]).select_engine(
+        internet_available=True
+    )
+    assert selected.engine_key == "cloud"
+    assert selected.model == "gemini-2.5-flash"
