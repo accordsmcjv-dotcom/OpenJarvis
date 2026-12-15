@@ -122,7 +122,10 @@ def _render_pdf_for_analysis(data: bytes) -> dict:
     except ImportError as exc:
         raise HTTPException(
             status_code=503,
-            detail="PDF analysis needs the optional PDF package. Install OpenJarvis with the pdf extra.",
+            detail=(
+                "PDF analysis needs pdfplumber. Install OpenJarvis with the "
+                "server or desktop extra."
+            ),
         ) from exc
 
     pages_out = []
@@ -131,11 +134,16 @@ def _render_pdf_for_analysis(data: bytes) -> dict:
         with pdfplumber.open(io.BytesIO(data)) as pdf:
             total_pages = len(pdf.pages)
             if total_pages == 0:
-                raise HTTPException(status_code=400, detail="PDF मध्ये कोणतेही पान नाही.")
+                raise HTTPException(
+                    status_code=400, detail="PDF मध्ये कोणतेही पान नाही."
+                )
             if total_pages > _PDF_ANALYSIS_MAX_PAGES:
                 raise HTTPException(
                     status_code=413,
-                    detail=f"PDF मध्ये {total_pages} पाने आहेत. एका वेळी जास्तीत जास्त {_PDF_ANALYSIS_MAX_PAGES} पाने विश्लेषित करता येतील.",
+                    detail=(
+                        f"PDF मध्ये {total_pages} पाने आहेत. एका वेळी जास्तीत "
+                        f"जास्त {_PDF_ANALYSIS_MAX_PAGES} पाने विश्लेषित करता येतील."
+                    ),
                 )
 
             for index, page in enumerate(pdf.pages):
@@ -158,7 +166,10 @@ def _render_pdf_for_analysis(data: bytes) -> dict:
                 if len(image_bytes) > _PDF_ANALYSIS_MAX_IMAGE_BYTES:
                     raise HTTPException(
                         status_code=413,
-                        detail=f"PDF पान {index + 1} ची प्रतिमा खूप मोठी आहे. कमी आकाराचा PDF वापरा.",
+                        detail=(
+                            f"PDF पान {index + 1} ची प्रतिमा खूप मोठी आहे. "
+                            "कमी आकाराचा PDF वापरा."
+                        ),
                     )
                 pages_out.append({
                     "page": index + 1,
@@ -170,7 +181,10 @@ def _render_pdf_for_analysis(data: bytes) -> dict:
         raise
     except Exception as exc:
         logger.warning("PDF analysis rendering failed: %s", exc)
-        raise HTTPException(status_code=400, detail="PDF वाचता किंवा render करता आला नाही.") from exc
+        raise HTTPException(
+            status_code=400,
+            detail="PDF वाचता किंवा render करता आला नाही.",
+        ) from exc
 
     return {
         "total_pages": len(pages_out),
