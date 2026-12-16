@@ -26,8 +26,8 @@ describe('device telemetry warning thresholds', () => {
 
   it('uses the greater of 5 GB or 10% as the low-storage threshold', () => {
     expect(getDeviceTelemetryWarnings({ storageFreeGb: 5, storageTotalGb: 128 }).lowStorage).toBe(true);
-    expect(getDeviceTelemetryWarnings({ storageFreeGb: 5.1, storageTotalGb: 128 }).lowStorage).toBe(false);
-    expect(getDeviceTelemetryWarnings({ storageFreeGb: 8, storageTotalGb: 64 }).lowStorage).toBe(true);
+    expect(getDeviceTelemetryWarnings({ storageFreeGb: 5.1, storageTotalGb: 32 }).lowStorage).toBe(false);
+    expect(getDeviceTelemetryWarnings({ storageFreeGb: 6.4, storageTotalGb: 64 }).lowStorage).toBe(true);
   });
 
   it('uses the greater of 0.8 GB or 10% as the low-memory threshold', () => {
