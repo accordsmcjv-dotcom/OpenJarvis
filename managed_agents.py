@@ -95,6 +95,10 @@ class AgentStore:
             agent = next((a for a in data["agents"] if a.get("id") == agent_id), None)
             if agent is None:
                 return None
+            if "status" in changes:
+                if changes["status"] not in _VALID_STATUSES:
+                    raise ValueError("Invalid agent status")
+                agent["status"] = changes["status"]
             if "name" in changes:
                 name = changes["name"]
                 if not isinstance(name, str) or not name.strip() or len(name.strip()) > 120:
