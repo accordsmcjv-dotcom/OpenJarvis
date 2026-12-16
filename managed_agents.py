@@ -128,7 +128,7 @@ class AgentStore:
                     raise ValueError("Config must be an object")
                 agent["config"] = changes["config"]
                 agent["learning_enabled"] = bool(changes["config"].get("learning_enabled", False))
-            for key in ("summary_memory", "last_run_at", "last_scheduled_at", "last_schedule_minute", "last_error"):
+            for key in ("summary_memory", "last_run_at", "last_scheduled_at", "last_schedule_minute", "last_error", "total_runs", "total_tokens", "total_cost"):
                 if key in changes:
                     agent[key] = changes[key]
             agent["updated_at"] = _now()
