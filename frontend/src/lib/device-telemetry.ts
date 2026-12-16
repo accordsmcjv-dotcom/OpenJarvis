@@ -47,7 +47,7 @@ export function getDeviceTelemetryWarnings(info: DeviceTelemetry) {
   return {
     lowBattery: typeof info.batteryPercent === 'number'
       && info.batteryPercent <= 20 && info.charging === false,
-    batteryFull: info.batteryPercent === 100 && info.charging === true,
+    batteryFull: typeof info.batteryPercent === 'number' && info.batteryPercent >= 100 && info.charging === true,
     batteryHot: typeof info.batteryTemperatureC === 'number'
       && info.batteryTemperatureC >= 45,
     lowStorage: validStorage
