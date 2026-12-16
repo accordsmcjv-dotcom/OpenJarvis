@@ -169,6 +169,27 @@ class AgentStoreTests(unittest.TestCase):
                     "status": "idle", "created_at": local.timestamp() - 120}
         self.assertTrue(managed_agents._schedule_due(interval, local.timestamp()))
 
+    def test_run_endpoint_executes_pending_task_and_returns_answer(self):
+        agent = self.store.create_agent("Agent", config={"instruction": "काम करा"})
+        task = self.store.create_task(agent["id"], "चाचणी काम")
+        handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/run", "POST")
+        result = {"answer": "पूर्ण", "trace": {"outcome": "success"}}
+        with patch("managed_agents.AgentStore", return_value=self.store), patch("managed_agents._execute_agent", return_value=result):
+            managed_agents.handle_managed_agent_request(handler, "POST")
+        self.assertEqual(handler.status, 200)
+        self.assertEqual(handler.payload["answer"], "पूर्ण")
+
+    def test_recovery_requeues_latest_failed_task(self):
+        agent = self.store.create_agent("Agent")
+        task = self.store.create_task(agent["id"], "पुन्हा करा")
+        self.store.update_task(task["id"], {"status": "failed", "error": "temporary"})
+        handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/recover", "POST")
+        with patch("managed_agents.AgentStore", return_value=self.store):
+            managed_agents.handle_managed_agent_request(handler, "POST")
+        self.assertTrue(handler.payload["recovered"])
+        self.assertEqual(self.store.list_tasks(agent["id"])[0]["status"], "pending")
+        self.assertEqual(self.store.get_agent(agent["id"])["status"], "idle")
+
     def test_messages_endpoint_runs_and_persists_both_sides(self):
         agent = self.store.create_agent("Agent")
         body = json.dumps({"content": "नमस्कार", "mode": "immediate", "stream": False}).encode()
