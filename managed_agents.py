@@ -12,6 +12,7 @@ import threading
 import time
 import uuid
 from urllib.parse import urlsplit, parse_qs
+from telegram_connector import handle_telegram_request, send_message as telegram_send_message, start_polling as start_telegram_polling
 
 _STORE_LOCK = threading.RLock()
 _RUN_LOCKS = {}
@@ -473,6 +474,59 @@ def _scheduled_run(store, agent_id, task_id, prompt):
         pass
 
 
+def _process_telegram_message(directory, message):
+    if not isinstance(message, dict) or not isinstance(message.get("chat"), dict):
+        return
+    sender = message.get("from") if isinstance(message.get("from"), dict) else {}
+    if sender.get("is_bot"):
+        return
+    chat_id = str(message["chat"].get("id", "")).strip()
+    content = message.get("text")
+    if not chat_id or not isinstance(content, str) or not content.strip():
+        return
+    store = AgentStore(directory)
+    candidates = []
+    for candidate in store.list_agents():
+        for binding in store.list_records("channels", candidate.get("id"), 100):
+            if str(binding.get("channel_type", "")).casefold() != "telegram":
+                continue
+            config = binding.get("config") if isinstance(binding.get("config"), dict) else {}
+            if config.get("enabled", True) is False:
+                continue
+            configured_chat = str(config.get("chat_id", "")).strip()
+            if configured_chat and configured_chat != chat_id:
+                continue
+            candidates.append((candidate, bool(configured_chat)))
+    exact = [item for item in candidates if item[1]]
+    selected = exact if exact else [item for item in candidates if not item[1]]
+    if len(selected) != 1:
+        print("[SHIVAM Telegram] Message ignored: no unique Agent channel binding.")
+        return
+    agent = selected[0][0]
+    agent_id = agent.get("id")
+    user_record = {"id": _id(), "agent_id": agent_id, "direction": "user_to_agent",
+                   "channel": "telegram", "chat_id": chat_id, "content": content.strip(),
+                   "status": "delivered", "created_at": _now()}
+    store.add_record("messages", user_record)
+    task = store.create_task(agent_id, content.strip())
+    try:
+        result = _execute_agent(store, agent_id, content.strip(),
+                                task_id=task.get("id") if task else None, source="telegram")
+        answer = result["answer"]
+        assistant_record = {"id": _id(), "agent_id": agent_id, "direction": "agent_to_user",
+                            "channel": "telegram", "chat_id": chat_id, "content": answer,
+                            "status": "sent", "created_at": _now()}
+        store.add_record("messages", assistant_record)
+        telegram_send_message(directory, chat_id, answer)
+    except Exception as exc:
+        error_text = "SHIVAM कडून उत्तर तयार करता आले नाही. कृपया पुन्हा प्रयत्न करा."
+        try:
+            telegram_send_message(directory, chat_id, error_text)
+        except Exception:
+            pass
+        print("[SHIVAM Telegram] Agent response failed:", str(exc)[:180])
+
+
 def start_scheduler(directory=None):
     global _SCHEDULER_STARTED
     with _SCHEDULER_LOCK:
@@ -481,9 +535,13 @@ def start_scheduler(directory=None):
         _SCHEDULER_STARTED = True
     target = directory or os.path.dirname(os.path.abspath(__file__))
     threading.Thread(target=_scheduler_loop, args=(target,), name="shivam-agent-scheduler", daemon=True).start()
+    start_telegram_polling(target, _process_telegram_message)
 
 
 def handle_managed_agent_request(handler, method):
+    directory = os.path.dirname(os.path.abspath(__file__))
+    if handle_telegram_request(handler, method, directory):
+        return True
     route = urlsplit(handler.path).path
     params = parse_qs(urlsplit(handler.path).query)
     if route == "/v1/templates" and method == "GET":
