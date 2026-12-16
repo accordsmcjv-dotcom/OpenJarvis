@@ -1683,7 +1683,7 @@ export async function createBusinessFollowup(input: {
   return data.item;
 }
 
-export async function updateBusinessFollowup(input: {id: string; status: "pending" | "in_progress" | "completed"; priority: "low" | "normal" | "high"}): Promise<void> {
+export async function updateBusinessFollowup(input: {id: string; status?: "pending" | "in_progress" | "completed"; priority?: "low" | "normal" | "high"}): Promise<void> {
   const res = await apiFetch("/v1/business-followups", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action: "update", ...input }),
