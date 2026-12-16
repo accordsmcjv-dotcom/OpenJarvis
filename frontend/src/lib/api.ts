@@ -1658,7 +1658,8 @@ export async function createSmartDocument(input:{format:"word"|"excel";title:str
 
 export interface BusinessFollowup {
   id: string; client: string; project: string; due_date: string;
-  note: string; status: "pending" | "completed";
+  note: string; status: "pending" | "in_progress" | "completed";
+  phone?: string; email?: string; category?: string; priority?: "low" | "normal" | "high";
   created_at: string; updated_at: string;
 }
 
@@ -1671,6 +1672,7 @@ export async function fetchBusinessFollowups(): Promise<BusinessFollowup[]> {
 
 export async function createBusinessFollowup(input: {
   client: string; project: string; due_date: string; note: string;
+  phone?: string; email?: string; category?: string; priority?: "low" | "normal" | "high";
 }): Promise<BusinessFollowup> {
   const res = await apiFetch("/v1/business-followups", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -1679,6 +1681,17 @@ export async function createBusinessFollowup(input: {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "फॉलो-अप जतन करता आला नाही.");
   return data.item;
+}
+
+export async function updateBusinessFollowup(input: {id: string; status?: "pending" | "in_progress" | "completed"; priority?: "low" | "normal" | "high"}): Promise<void> {
+  const res = await apiFetch("/v1/business-followups", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "update", ...input }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || "फॉलो-अप अद्ययावत करता आला नाही.");
+  }
 }
 
 export async function completeBusinessFollowup(id: string): Promise<void> {
@@ -1736,6 +1749,8 @@ export async function addShivamTravelPlan(input: {
   mode: "car" | "bike" | "bus" | "train" | "flight" | "walk";
   notes: string;
   checklist: string[];
+  return_date?: string; budget?: number; accommodation?: string;
+  stops?: string[]; companions?: string;
 }) {
   const r = await apiFetch("/v1/travel-plans", {
     method: "POST",

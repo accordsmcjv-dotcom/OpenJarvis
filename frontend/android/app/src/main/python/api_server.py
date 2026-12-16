@@ -3066,11 +3066,26 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     mode = data.get("mode", "car")
                     notes = data.get("notes", "")
                     checklist = data.get("checklist", [])
-                    if not all(isinstance(x, str) for x in (origin, destination, date_value, mode, notes)):
+                    return_date = data.get("return_date", "")
+                    budget = data.get("budget", 0)
+                    accommodation = data.get("accommodation", "")
+                    stops = data.get("stops", [])
+                    companions = data.get("companions", "")
+                    if not all(isinstance(x, str) for x in (origin, destination, date_value, mode, notes, return_date, accommodation, companions)):
                         raise ValueError("प्रवासाची माहिती मजकूर स्वरूपात द्या.")
                     if not origin.strip() or not destination.strip() or not date_value.strip():
                         raise ValueError("सुरुवात, गंतव्य आणि तारीख आवश्यक आहे.")
                     datetime.date.fromisoformat(date_value.strip())
+                    if return_date.strip():
+                        datetime.date.fromisoformat(return_date.strip())
+                        if return_date.strip() < date_value.strip():
+                            raise ValueError("परतीची तारीख निघण्याच्या तारखेपूर्वी असू शकत नाही.")
+                    if not isinstance(budget, (int, float)) or isinstance(budget, bool) or budget < 0 or budget > 100000000:
+                        raise ValueError("प्रवासाचे बजेट वैध असावे.")
+                    if len(accommodation) > 300 or len(companions) > 500:
+                        raise ValueError("राहण्याची किंवा सहप्रवाशांची माहिती खूप मोठी आहे.")
+                    if not isinstance(stops, list) or len(stops) > 30 or not all(isinstance(x, str) and len(x) <= 200 for x in stops):
+                        raise ValueError("मधली ठिकाणे अवैध आहेत.")
                     if mode not in ("car", "bike", "bus", "train", "flight", "walk"):
                         raise ValueError("प्रवासाचा प्रकार वैध नाही.")
                     if len(origin) > 250 or len(destination) > 250 or len(notes) > 3000:
@@ -3084,6 +3099,11 @@ class JarvisAPI(BaseHTTPRequestHandler):
                         "destination": destination.strip(), "date": date_value.strip(),
                         "mode": mode, "notes": notes.strip(),
                         "checklist": [x.strip() for x in checklist if x.strip()],
+                        "return_date": return_date.strip(),
+                        "budget": round(float(budget), 2),
+                        "accommodation": accommodation.strip(),
+                        "stops": [x.strip() for x in stops if x.strip()],
+                        "companions": companions.strip(),
                         "created_at": now
                     }
                     items.append(item)
@@ -3152,11 +3172,25 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 if not isinstance(items, list): items = []
                 action = data.get("action", "create")
                 now = datetime.datetime.now().astimezone().isoformat()
-                if action == "complete":
+                if action in ("complete", "update"):
                     item = next((x for x in items if isinstance(x, dict) and x.get("id") == data.get("id")), None)
                     if not item:
                         self.send_json(404, {"error": "फॉलो-अप सापडला नाही."}); return
-                    item["status"] = "completed"
+                    if action == "complete":
+                        item["status"] = "completed"
+                    else:
+                        status = data.get("status", item.get("status", "pending"))
+                        priority = data.get("priority", item.get("priority", "normal"))
+                        if status not in ("pending", "in_progress", "completed"):
+                            raise ValueError("फॉलो-अप स्थिती अवैध आहे.")
+                        if priority not in ("low", "normal", "high"):
+                            raise ValueError("प्राधान्य अवैध आहे.")
+                        item["status"], item["priority"] = status, priority
+                        for field, limit in (("phone", 40), ("email", 160), ("category", 80)):
+                            value = data.get(field, item.get(field, ""))
+                            if not isinstance(value, str) or len(value) > limit:
+                                raise ValueError("क्लायंटची संपर्क माहिती अवैध आहे.")
+                            item[field] = value.strip()
                     item["updated_at"] = now
                     save_json(path, items)
                     try: os.chmod(path, 0o600)
@@ -3172,10 +3206,21 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     raise ValueError("क्लायंट, प्रकल्प आणि फॉलो-अप नोंद आवश्यक आहे.")
                 if len(client) > 160 or len(project) > 180 or len(due_date) > 20 or len(note) > 3000:
                     raise ValueError("माहितीची मर्यादा ओलांडली आहे.")
+                priority = data.get("priority", "normal")
+                if priority not in ("low", "normal", "high"):
+                    raise ValueError("प्राधान्य low, normal किंवा high असावे.")
+                for field, limit in (("phone", 40), ("email", 160), ("category", 80)):
+                    value = data.get(field, "")
+                    if not isinstance(value, str) or len(value) > limit:
+                        raise ValueError("क्लायंटची संपर्क माहिती अवैध आहे.")
                 if due_date.strip(): date.fromisoformat(due_date.strip())
                 item = {"id": str(uuid.uuid4()), "client": client.strip(),
                     "project": project.strip(), "due_date": due_date.strip(),
                     "note": note.strip(), "status": "pending",
+                    "phone": data.get("phone", "").strip(),
+                    "email": data.get("email", "").strip(),
+                    "category": data.get("category", "सामान्य").strip(),
+                    "priority": priority,
                     "created_at": now, "updated_at": now}
                 items.append(item)
                 save_json(path, items[-1000:])
