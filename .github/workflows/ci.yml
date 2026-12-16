@@ -14,6 +14,50 @@ permissions:
   contents: read
 
 jobs:
+  dependency-lock-regeneration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+      - name: Replace vulnerable orjson with the maintained compatibility shim
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("pyproject.toml")
+          s = p.read_text()
+          marker = '    "multidict>=6.9.1",\n'
+          if '"meteorjson[orjson]"' not in s:
+              assert marker in s
+              s = s.replace(marker, marker + '    "meteorjson[orjson]",\n', 1)
+          uv_marker = "[tool.uv.sources]\n"
+          if 'exclude-dependencies = ["orjson"]' not in s:
+              assert uv_marker in s
+              s = s.replace(uv_marker, '[tool.uv]\nexclude-dependencies = ["orjson"]\n\n' + uv_marker, 1)
+          p.write_text(s)
+          PY
+          uv lock
+          uv tree --frozen --invert --package meteorjson
+          python - <<'PY'
+          import tomllib
+          from pathlib import Path
+          lock = tomllib.loads(Path("uv.lock").read_text())
+          names = {p["name"].lower().replace("_", "-") for p in lock["package"]}
+          assert "meteorjson" in names, "meteorjson missing from uv.lock"
+          assert "orjson" not in names, "vulnerable orjson remains in uv.lock"
+          print("PASS: meteorjson present; orjson absent")
+          PY
+      - name: Upload regenerated dependency files
+        uses: actions/upload-artifact@v7
+        with:
+          name: voice-command-security-locks
+          path: |
+            pyproject.toml
+            uv.lock
+          if-no-files-found: error
+
   security:
     uses: ./.github/workflows/security-sast.yml
 
