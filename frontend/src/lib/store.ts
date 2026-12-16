@@ -18,7 +18,6 @@ import type { ManagedAgent } from './api';
 import { isEmbedOnlyModel } from './model-capabilities';
 import { serializeToolCallArguments } from './tool-call';
 import { parseConversationStore, serializeConversationStore } from './chat-quality';
-type ConversationStore = ReturnType<typeof parseConversationStore>;
 
 export interface CachedConnector {
   connector_id: string;
