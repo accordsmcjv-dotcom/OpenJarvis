@@ -17,6 +17,7 @@ import urllib.parse
 import hmac
 import mimetypes
 from tools_engine import execute_tool, get_available_tools
+from managed_agents import handle_managed_agent_request
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -2020,6 +2021,8 @@ class JarvisAPI(BaseHTTPRequestHandler):
         self.send_json(200, {"status": "ok"})
 
     def do_GET(self):
+        if handle_managed_agent_request(self, "GET"):
+            return
         route = self.path.split("?", 1)[0]
         params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
         document_match = re.fullmatch(r"/v1/documents/download/([a-f0-9-]{36})", route)
@@ -2960,6 +2963,8 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(500, {"error": "Static file read failed"})
 
     def do_POST(self):
+        if handle_managed_agent_request(self, "POST"):
+            return
 
         if self.path.split("?",1)[0] in ("/v1/email-drafts", "/v1/calendar-events", "/v1/finance", "/v1/travel-plans", "/v1/quick-capture", "/v1/workflows"):
             route = self.path.split("?",1)[0]
@@ -5221,7 +5226,14 @@ class JarvisAPI(BaseHTTPRequestHandler):
         except Exception as exc:
             self.send_json(400, {"error": "नोंद बदलता आली नाही: " + str(exc)[:180]})
 
+    def do_PATCH(self):
+        if handle_managed_agent_request(self, "PATCH"):
+            return
+        self.send_json(404, {"detail": "Route not found"})
+
     def do_DELETE(self):
+        if handle_managed_agent_request(self, "DELETE"):
+            return
         route = self.path.split("?", 1)[0]
         if route == "/v1/tools/openrouter/credentials/OPENROUTER_API_KEY":
             try:
