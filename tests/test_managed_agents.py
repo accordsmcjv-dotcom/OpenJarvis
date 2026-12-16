@@ -115,7 +115,8 @@ class AgentStoreTests(unittest.TestCase):
         task = self.store.create_task(agent["id"], "नमुना काम")
         self.store.update_task(task["id"], {"status": "completed", "result": "काम पूर्ण"})
         handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/learning/run", "POST")
-        self.assertTrue(managed_agents.handle_managed_agent_request(handler, "POST"))
+        with patch("managed_agents.AgentStore", return_value=self.store):
+            self.assertTrue(managed_agents.handle_managed_agent_request(handler, "POST"))
         self.assertEqual(handler.status, 200)
         self.assertIn("नमुना काम", self.store.get_agent(agent["id"])["summary_memory"])
         self.assertEqual(len(self.store.list_records("learning_log", agent["id"])), 1)
@@ -123,7 +124,8 @@ class AgentStoreTests(unittest.TestCase):
     def test_learning_requires_enabled_flag_and_completed_history(self):
         agent = self.store.create_agent("Agent")
         handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/learning/run", "POST")
-        managed_agents.handle_managed_agent_request(handler, "POST")
+        with patch("managed_agents.AgentStore", return_value=self.store):
+            managed_agents.handle_managed_agent_request(handler, "POST")
         self.assertEqual(handler.status, 409)
 
     def test_scheduler_supports_daily_cron_and_interval(self):
@@ -139,7 +141,7 @@ class AgentStoreTests(unittest.TestCase):
         agent = self.store.create_agent("Agent")
         body = json.dumps({"content": "नमस्कार", "mode": "immediate", "stream": False}).encode()
         handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/messages", "POST", body)
-        with patch("managed_agents._execute_agent", return_value={"answer": "नमस्कार!", "usage": {}, "trace": {}}):
+        with patch("managed_agents.AgentStore", return_value=self.store), patch("managed_agents._execute_agent", return_value={"answer": "नमस्कार!", "usage": {}, "trace": {}}):
             managed_agents.handle_managed_agent_request(handler, "POST")
         self.assertEqual(handler.status, 200)
         self.assertEqual(handler.payload["content"], "नमस्कार!")
