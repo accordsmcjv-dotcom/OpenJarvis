@@ -85,7 +85,7 @@ class AgentStore:
         with _STORE_LOCK:
             return next((a for a in self._read()["agents"] if a.get("id") == agent_id), None)
 
-    def create_agent(self, name, agent_type="assistant", config=None):
+    def create_agent(self, name, agent_type="assistant", config=None, template_id=None):
         name = name.strip() if isinstance(name, str) else ""
         if not name or len(name) > 120:
             raise ValueError("Agent name must contain 1 to 120 characters")
@@ -94,6 +94,7 @@ class AgentStore:
         now = _now()
         agent = {
             "id": _id(), "name": name,
+            "template_id": template_id if isinstance(template_id, str) and len(template_id) <= 100 else None,
             "agent_type": agent_type if isinstance(agent_type, str) and len(agent_type) <= 80 else "assistant",
             "config": config, "status": "idle", "summary_memory": "",
             "created_at": now, "updated_at": now, "total_runs": 0,
@@ -486,7 +487,14 @@ def handle_managed_agent_request(handler, method):
     route = urlsplit(handler.path).path
     params = parse_qs(urlsplit(handler.path).query)
     if route == "/v1/templates" and method == "GET":
-        handler.send_json(200, {"templates": []})
+        handler.send_json(200, {"templates": [
+            {"id": "daily-briefing", "name": "Daily Briefing", "description": "Daily email, calendar and weather summary.", "source": "built-in", "agent_type": "assistant"},
+            {"id": "research-monitor", "name": "Research Monitor", "description": "Track a topic and summarize useful findings.", "source": "built-in", "agent_type": "research"},
+            {"id": "code-reviewer", "name": "Code Reviewer", "description": "Review changes for bugs, security and quality.", "source": "built-in", "agent_type": "developer"},
+            {"id": "meeting-prep", "name": "Meeting Prep", "description": "Prepare context and talking points for meetings.", "source": "built-in", "agent_type": "assistant"},
+            {"id": "personal_deep_research", "name": "Personal Deep Research", "description": "Research a question across connected personal sources.", "source": "built-in", "agent_type": "research"},
+            {"id": "inbox_triager", "name": "Inbox Triager", "description": "Prioritize and summarize incoming messages.", "source": "built-in", "agent_type": "assistant"}
+        ]})
         return True
     if not route.startswith("/v1/managed-agents"):
         return False
@@ -498,7 +506,7 @@ def handle_managed_agent_request(handler, method):
         elif method == "POST":
             try:
                 body = _read_optional_body(handler)
-                handler.send_json(201, store.create_agent(body.get("name"), body.get("agent_type", "assistant"), body.get("config")))
+                handler.send_json(201, store.create_agent(body.get("name"), body.get("agent_type", "assistant"), body.get("config"), body.get("template_id")))
             except (ValueError, json.JSONDecodeError) as exc:
                 handler.send_json(400, {"detail": str(exc)})
         else:
