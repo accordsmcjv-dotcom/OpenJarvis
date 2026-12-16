@@ -107,4 +107,17 @@ jobs:
         working-directory: frontend/android
         run: |
           chmod +x gradlew
-          ./gradlew :app:compileFullDebugJavaWithJavac
+          # Maven Central can briefly rate-limit GitHub-hosted runners (HTTP 429).
+          # Retry the same compile with bounded backoff; no APK task is invoked.
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon --max-workers=2 :app:compileFullDebugJavaWithJavac; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Android Java compile failed after 3 attempts."
+              exit 1
+            fi
+            delay=$((attempt * 45))
+            echo "Gradle dependency/compile attempt $attempt failed; retrying in ${delay}s."
+            sleep "$delay"
+          done
