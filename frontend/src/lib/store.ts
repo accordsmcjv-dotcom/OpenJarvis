@@ -55,27 +55,31 @@ function generateId(): string {
 }
 
 function loadConversations(): ConversationStore {
-  const parsed = parseConversationStore(localStorage.getItem(CONVERSATIONS_KEY));
-  let repaired = false;
-  for (const conversation of Object.values(parsed.conversations)) {
-    for (const message of conversation.messages ?? []) {
-      for (const toolCall of message.toolCalls ?? []) {
-        const argumentsText = serializeToolCallArguments(toolCall.arguments);
-        if (argumentsText !== toolCall.arguments) {
-          toolCall.arguments = argumentsText;
-          repaired = true;
+  try {
+    const parsed = parseConversationStore(localStorage.getItem(CONVERSATIONS_KEY));
+    let repaired = false;
+    for (const conversation of Object.values(parsed.conversations)) {
+      for (const message of conversation.messages ?? []) {
+        for (const toolCall of message.toolCalls ?? []) {
+          const argumentsText = serializeToolCallArguments(toolCall.arguments);
+          if (argumentsText !== toolCall.arguments) {
+            toolCall.arguments = argumentsText;
+            repaired = true;
+          }
         }
       }
     }
-  }
-  if (repaired) {
-    try {
-      localStorage.setItem(CONVERSATIONS_KEY, serializeConversationStore(parsed));
-    } catch {
-      // Keep repaired history usable in memory if storage is unavailable or full.
+    if (repaired) {
+      try {
+        localStorage.setItem(CONVERSATIONS_KEY, serializeConversationStore(parsed));
+      } catch {
+        // Keep repaired history usable in memory if storage is unavailable or full.
+      }
     }
+    return parsed;
+  } catch {
+    return { version: 1, conversations: {}, activeId: null };
   }
-  return parsed;
 }
 
 function saveConversations(store: ConversationStore): void {
