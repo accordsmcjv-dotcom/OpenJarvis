@@ -9,17 +9,23 @@ export interface PersistedConversationStore {
 export const MARATHI_CHAT_SYSTEM_INSTRUCTION =
   'तुम्ही SHIVAM आहात. वापरकर्त्याने वेगळी भाषा स्पष्टपणे मागितली नसेल तर नेहमी नैसर्गिक, सोप्या आणि आदरयुक्त मराठीत (देवनागरी लिपीत) उत्तर द्या. तांत्रिक संज्ञा आवश्यक तेव्हाच वापरा आणि त्यांचा मराठी अर्थ द्या. वापरकर्त्याच्या प्रश्नाचा थेट आणि पूर्ण उत्तर द्या.';
 
-export function buildMarathiChatMessages<T extends { role: string; content: unknown }>(
-  messages: T[],
-): Array<T | { role: 'system'; content: string }> {
-  const result = messages.map((message) => ({ ...message })) as Array<T | { role: 'system'; content: string }>;
+export type ChatRequestMessage = {
+  role: string;
+  content: string | Array<Record<string, unknown>>;
+};
+
+export function buildMarathiChatMessages(messages: ChatRequestMessage[]): ChatRequestMessage[] {
+  const result = messages.map((message) => ({ ...message }));
   const systemIndex = result.findIndex((message) => message.role === 'system');
   if (systemIndex >= 0) {
     const current = result[systemIndex].content;
+    const currentText = typeof current === 'string' ? current.trim() : '';
     result[systemIndex] = {
       ...result[systemIndex],
-      content: `${typeof current === 'string' ? current.trim() : ''}\n\n${MARATHI_CHAT_SYSTEM_INSTRUCTION}`,
-    } as T;
+      content: currentText.includes(MARATHI_CHAT_SYSTEM_INSTRUCTION)
+        ? currentText
+        : `${currentText}\\n\\n${MARATHI_CHAT_SYSTEM_INSTRUCTION}`,
+    };
   } else {
     result.unshift({ role: 'system', content: MARATHI_CHAT_SYSTEM_INSTRUCTION });
   }
