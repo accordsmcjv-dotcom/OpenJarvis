@@ -14,6 +14,11 @@ const MODE_COPY: Record<ReactorMode, { label: string; detail: string }> = {
   executing: { label: 'EXECUTING', detail: 'Running an action' },
 };
 
+const VOICE_COPY: Record<string, string> = {
+  idle: 'READY',
+  recording: 'LISTENING',
+  transcribing: 'TRANSCRIBING',
+};
 
 export function ReactorConsole() {
   const streamState = useAppStore((s) => s.streamState);
@@ -40,13 +45,15 @@ export function ReactorConsole() {
   const mode = useMemo(() => resolveReactorMode({
     voiceState,
     streaming: streamState.isStreaming,
-    speaking: ttsState === 'speaking' || ttsState === 'loading',
+    speaking: ttsState === 'speaking',
     activeTools: streamState.activeToolCalls.length,
   }), [voiceState, streamState.isStreaming, streamState.activeToolCalls.length, ttsState]);
 
   const copy = MODE_COPY[mode];
   const modelName = selectedModel || serverInfo?.model || 'MODEL NOT SELECTED';
   const apiStatus = serverInfo ? 'CONNECTED' : 'CHECKING';
+  const voiceLabel = VOICE_COPY[voiceState] || 'READY';
+  const outputLabel = ttsState === 'speaking' ? 'ACTIVE' : ttsState === 'loading' ? 'PREPARING' : 'STANDBY';
 
   return (
     <section className={`reactor-console reactor-${mode}`} aria-label="SHIVAM futuristic reactor interface">
@@ -55,11 +62,15 @@ export function ReactorConsole() {
           <span className="reactor-brand-mark"><Sparkles size={15} /></span>
           <span>SHIVAM <span className="reactor-muted">/ BEYOND JARVIS</span></span>
         </div>
-        <div className="reactor-clock"><span className="reactor-live-dot" /> REACTOR ACTIVE <span>{clock.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span></div>
+        <div className="reactor-clock">
+          <span className={`reactor-live-dot reactor-link-${serverInfo ? 'connected' : 'checking'}`} />
+          {serverInfo ? 'SYSTEM CONNECTED' : 'SYSTEM CHECKING'}
+          <span>{clock.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+        </div>
       </div>
 
       <div className="reactor-main">
-        <div className="reactor-side-metric">
+        <div className="reactor-side-metric" aria-label={`Neural engine: ${modelName}`}>
           <div className="reactor-metric-icon"><Cpu size={16} /></div>
           <span className="reactor-metric-label">NEURAL ENGINE</span>
           <strong title={modelName}>{modelName}</strong>
@@ -79,18 +90,18 @@ export function ReactorConsole() {
           </div>
         </div>
 
-        <div className="reactor-side-metric reactor-side-right">
+        <div className="reactor-side-metric reactor-side-right" aria-label={`System link: ${apiStatus}`}>
           <div className="reactor-metric-icon"><Network size={16} /></div>
           <span className="reactor-metric-label">SYSTEM LINK</span>
           <strong>{apiStatus}</strong>
-          <small>{streamState.isStreaming ? 'LIVE RESPONSE' : 'SECURE SESSION'}</small>
+          <small>{streamState.isStreaming ? 'LIVE RESPONSE' : 'SESSION READY'}</small>
         </div>
       </div>
 
-      <div className="reactor-footer">
-        <div className="reactor-footer-item"><Radio size={13} /><span>VOICE</span><b>{voiceState === 'recording' ? 'LISTENING' : 'READY'}</b></div>
+      <div className="reactor-footer" aria-label="Live system activity">
+        <div className="reactor-footer-item"><Radio size={13} /><span>VOICE</span><b>{voiceLabel}</b></div>
         <div className="reactor-footer-item"><Activity size={13} /><span>PROCESS</span><b>{mode.toUpperCase()}</b></div>
-        <div className="reactor-footer-item"><AudioLines size={13} /><span>OUTPUT</span><b>{ttsState === 'speaking' ? 'ACTIVE' : 'STANDBY'}</b></div>
+        <div className="reactor-footer-item"><AudioLines size={13} /><span>OUTPUT</span><b>{outputLabel}</b></div>
       </div>
     </section>
   );
