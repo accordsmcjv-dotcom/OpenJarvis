@@ -16,6 +16,8 @@ permissions:
 jobs:
   dependency-lock-regeneration:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3
@@ -57,6 +59,30 @@ jobs:
             pyproject.toml
             uv.lock
           if-no-files-found: error
+      - name: Commit regenerated dependency files to this PR branch
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const branch = context.payload.pull_request?.head?.ref || context.ref.replace('refs/heads/', '');
+            for (const path of ['pyproject.toml', 'uv.lock']) {
+              const current = await github.rest.repos.getContent({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                path,
+                ref: branch
+              });
+              const result = await github.rest.repos.createOrUpdateFileContents({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                path,
+                message: 'security: replace vulnerable orjson with meteorjson',
+                content: fs.readFileSync(path, 'base64'),
+                sha: current.data.sha,
+                branch
+              });
+              core.info('Committed ' + path + ' at ' + result.data.commit.sha);
+            }
 
   security:
     uses: ./.github/workflows/security-sast.yml
