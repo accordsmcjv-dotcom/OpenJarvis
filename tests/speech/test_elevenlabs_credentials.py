@@ -146,7 +146,10 @@ def test_default_voice_is_swapnil_j_marathi(monkeypatch):
         return_value=httpx.Response(
             200,
             content=b"audio",
-            request=httpx.Request("POST", "https://api.elevenlabs.io/v1/text-to-speech/sY45IbgHsqwL3lqU9fLk"),
+            request=httpx.Request(
+                "POST",
+                "https://api.elevenlabs.io/v1/text-to-speech/sY45IbgHsqwL3lqU9fLk",
+            ),
         )
     )
     monkeypatch.setattr(elevenlabs_tts.httpx, "post", post)
