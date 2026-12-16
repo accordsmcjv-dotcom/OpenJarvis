@@ -35,7 +35,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile Python files
-        run: python -m py_compile api_server.py jarvis.py tools_engine.py snooze.py
+        run: python -m py_compile api_server.py jarvis.py tools_engine.py snooze.py managed_agents.py frontend/android/app/src/main/python/api_server.py frontend/android/app/src/main/python/managed_agents.py
+          python -m unittest discover -s tests -p "test_managed_agents.py" -v
 
   frontend-checks:
     name: Frontend tests and TypeScript build
