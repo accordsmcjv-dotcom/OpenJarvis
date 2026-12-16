@@ -5,13 +5,22 @@ on:
     branches:
       - personal-jarvis
       - shivam-reactor-final-layout
+  pull_request:
+    branches:
+      - personal-jarvis
+      - shivam-reactor-final-layout
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: shivam-quality-${{ github.ref }}
+  group: shivam-quality-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
