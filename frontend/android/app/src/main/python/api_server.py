@@ -17,7 +17,7 @@ import urllib.parse
 import hmac
 import mimetypes
 from tools_engine import execute_tool, get_available_tools
-from managed_agents import handle_managed_agent_request
+from managed_agents import handle_managed_agent_request, start_scheduler
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -5313,6 +5313,7 @@ def _shivam_marathi_quality_wrapper():
 build_system_prompt = _shivam_marathi_quality_wrapper
 
 if __name__ == "__main__":
+    start_scheduler(BASE_DIR)
     server = ThreadingHTTPServer((HOST, PORT), JarvisAPI)
     print(f"SHIVAM API Server: http://{HOST}:{PORT}")
     print("Health Check: http://127.0.0.1:8000/health")
