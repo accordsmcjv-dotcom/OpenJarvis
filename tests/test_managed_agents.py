@@ -42,6 +42,31 @@ class AgentStoreTests(unittest.TestCase):
             persisted = json.load(stream)
         self.assertEqual(persisted["agents"][0]["id"], agent["id"])
 
+    def test_agent_template_id_is_persisted(self):
+        agent = self.store.create_agent("Research", config={}, template_id="research-monitor")
+        self.assertEqual(self.store.get_agent(agent["id"])["template_id"], "research-monitor")
+
+    def test_templates_endpoint_returns_built_in_templates(self):
+        handler = FakeHandler("/v1/templates")
+        self.assertTrue(managed_agents.handle_managed_agent_request(handler, "GET"))
+        ids = {item["id"] for item in handler.payload["templates"]}
+        self.assertIn("daily-briefing", ids)
+        self.assertIn("research-monitor", ids)
+
+    def test_channel_binding_create_and_delete(self):
+        agent = self.store.create_agent("Agent")
+        body = json.dumps({"channel_type": "sendblue", "config": {"enabled": True}}).encode()
+        handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/channels", "POST", body)
+        with patch("managed_agents.AgentStore", return_value=self.store):
+            managed_agents.handle_managed_agent_request(handler, "POST")
+        binding_id = handler.payload["id"]
+        self.assertEqual(len(self.store.list_records("channels", agent["id"])), 1)
+        delete_handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/channels/{binding_id}", "DELETE")
+        with patch("managed_agents.AgentStore", return_value=self.store):
+            managed_agents.handle_managed_agent_request(delete_handler, "DELETE")
+        self.assertTrue(delete_handler.payload["success"])
+        self.assertEqual(self.store.list_records("channels", agent["id"]), [])
+
     def test_update_agent_preserves_unmodified_fields(self):
         agent = self.store.create_agent("Agent")
         updated = self.store.update_agent(agent["id"], {"name": "Updated"})
