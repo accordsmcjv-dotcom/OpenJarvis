@@ -1,8 +1,29 @@
+import datetime
+import io
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 
+import managed_agents
 from managed_agents import AgentStore
+
+
+class FakeHandler:
+    def __init__(self, path, method="GET", body=None):
+        self.path = path
+        self.headers = {"Content-Length": str(len(body or b""))}
+        self.rfile = io.BytesIO(body or b"")
+        self.status = None
+        self.payload = None
+        self.wfile = io.BytesIO()
+
+    def send_json(self, status, payload):
+        self.status = status
+        self.payload = payload
+
+    def send_cors_headers(self):
+        pass
 
 
 class AgentStoreTests(unittest.TestCase):
@@ -46,12 +67,86 @@ class AgentStoreTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.store.create_task(agent["id"], description)
 
-    def test_delete_agent_removes_its_task_history(self):
+    def test_delete_agent_removes_related_history(self):
         agent = self.store.create_agent("Agent")
-        self.store.create_task(agent["id"], "Task")
+        task = self.store.create_task(agent["id"], "Task")
+        self.store.add_record("messages", {"id": "m1", "agent_id": agent["id"]})
+        self.store.add_record("traces", {"id": "t1", "agent_id": agent["id"]})
         self.assertTrue(self.store.delete_agent(agent["id"]))
         self.assertIsNone(self.store.get_agent(agent["id"]))
         self.assertEqual(self.store.list_agents(), [])
+        self.assertIsNone(self.store.list_tasks(agent["id"]))
+
+    @patch("managed_agents._gemini_generate", return_value=("काम पूर्ण झाले", {"totalTokenCount": 18}, "gemini-2.5-flash"))
+    def test_agent_run_persists_result_trace_and_token_usage(self, _mock):
+        agent = self.store.create_agent("Agent", config={"instruction": "काम करा"})
+        task = self.store.create_task(agent["id"], "नमुना काम")
+        result = managed_agents._execute_agent(self.store, agent["id"], task["description"], task["id"])
+        saved_task = self.store.list_tasks(agent["id"])[0]
+        saved_agent = self.store.get_agent(agent["id"])
+        traces = self.store.list_records("traces", agent["id"])
+        self.assertEqual(result["answer"], "काम पूर्ण झाले")
+        self.assertEqual(saved_task["status"], "completed")
+        self.assertEqual(saved_task["result"], "काम पूर्ण झाले")
+        self.assertEqual(saved_agent["status"], "idle")
+        self.assertEqual(saved_agent["total_runs"], 1)
+        self.assertEqual(saved_agent["total_tokens"], 18)
+        self.assertEqual(traces[0]["outcome"], "success")
+
+    @patch("managed_agents._gemini_generate", side_effect=RuntimeError("Gemini key missing"))
+    def test_agent_run_failure_is_recorded_not_marked_success(self, _mock):
+        agent = self.store.create_agent("Agent")
+        task = self.store.create_task(agent["id"], "काम")
+        with self.assertRaises(RuntimeError):
+            managed_agents._execute_agent(self.store, agent["id"], "काम", task["id"])
+        self.assertEqual(self.store.list_tasks(agent["id"])[0]["status"], "failed")
+        self.assertEqual(self.store.get_agent(agent["id"])["status"], "error")
+        self.assertEqual(self.store.list_records("traces", agent["id"])[0]["outcome"], "error")
+
+    def test_paused_agent_is_not_changed_to_error(self):
+        agent = self.store.create_agent("Agent")
+        self.store.set_status(agent["id"], "paused")
+        with self.assertRaises(RuntimeError):
+            managed_agents._execute_agent(self.store, agent["id"], "काम")
+        self.assertEqual(self.store.get_agent(agent["id"])["status"], "paused")
+
+    def test_learning_compacts_completed_task_history(self):
+        agent = self.store.create_agent("Agent", config={"learning_enabled": True})
+        task = self.store.create_task(agent["id"], "नमुना काम")
+        self.store.update_task(task["id"], {"status": "completed", "result": "काम पूर्ण"})
+        handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/learning/run", "POST")
+        self.assertTrue(managed_agents.handle_managed_agent_request(handler, "POST"))
+        self.assertEqual(handler.status, 200)
+        self.assertIn("नमुना काम", self.store.get_agent(agent["id"])["summary_memory"])
+        self.assertEqual(len(self.store.list_records("learning_log", agent["id"])), 1)
+
+    def test_learning_requires_enabled_flag_and_completed_history(self):
+        agent = self.store.create_agent("Agent")
+        handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/learning/run", "POST")
+        managed_agents.handle_managed_agent_request(handler, "POST")
+        self.assertEqual(handler.status, 409)
+
+    def test_scheduler_supports_daily_cron_and_interval(self):
+        local = datetime.datetime(2026, 12, 16, 9, 0).astimezone()
+        daily = {"config": {"schedule_type": "daily", "schedule_value": "0 9 * * *"},
+                 "status": "idle", "created_at": local.timestamp() - 86400}
+        self.assertTrue(managed_agents._schedule_due(daily, local.timestamp()))
+        interval = {"config": {"schedule_type": "interval", "schedule_value": "60"},
+                    "status": "idle", "created_at": local.timestamp() - 120}
+        self.assertTrue(managed_agents._schedule_due(interval, local.timestamp()))
+
+    def test_messages_endpoint_runs_and_persists_both_sides(self):
+        agent = self.store.create_agent("Agent")
+        body = json.dumps({"content": "नमस्कार", "mode": "immediate", "stream": False}).encode()
+        handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/messages", "POST", body)
+        with patch("managed_agents._execute_agent", return_value={"answer": "नमस्कार!", "usage": {}, "trace": {}}):
+            managed_agents.handle_managed_agent_request(handler, "POST")
+        self.assertEqual(handler.status, 200)
+        self.assertEqual(handler.payload["content"], "नमस्कार!")
+        messages = self.store.list_records("messages", agent["id"], 10)
+        self.assertEqual(len(messages), 2)
+        self.assertEqual(messages[0]["direction"], "agent_to_user")
+        self.assertEqual(messages[1]["direction"], "user_to_agent")
 
 
 if __name__ == "__main__":
