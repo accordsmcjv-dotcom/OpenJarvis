@@ -128,7 +128,7 @@ class AgentStore:
                     raise ValueError("Config must be an object")
                 agent["config"] = changes["config"]
                 agent["learning_enabled"] = bool(changes["config"].get("learning_enabled", False))
-            for key in ("summary_memory", "last_run_at", "last_scheduled_at", "last_error"):
+            for key in ("summary_memory", "last_run_at", "last_scheduled_at", "last_schedule_minute", "last_error"):
                 if key in changes:
                     agent[key] = changes[key]
             agent["updated_at"] = _now()
@@ -383,6 +383,12 @@ def _schedule_due(agent, now):
     config = agent.get("config") if isinstance(agent.get("config"), dict) else {}
     schedule_type = config.get("schedule_type", "manual")
     value = str(config.get("schedule_value") or "").strip()
+    if schedule_type == "daily":
+        schedule_type, value = "cron", (value if len(value.split()) == 5 else "0 9 * * *")
+    elif schedule_type == "weekly":
+        schedule_type, value = "cron", (value if len(value.split()) == 5 else "0 9 * * 1")
+    elif schedule_type == "hourly":
+        schedule_type, value = "interval", (value if value else "3600")
     if schedule_type == "manual" or not value or agent.get("status") in ("paused", "archived", "running"):
         return False
     dt = datetime.datetime.fromtimestamp(now).astimezone()
