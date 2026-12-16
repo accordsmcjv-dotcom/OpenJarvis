@@ -2867,6 +2867,11 @@ class JarvisAPI(BaseHTTPRequestHandler):
             self.send_json(200, {
                 "OPENROUTER_API_KEY": bool(get_openrouter_api_key())
             })
+        elif route == "/v1/tools/gemini/credentials/status":
+            credentials = load_tool_credentials()
+            gemini = credentials.get("gemini", {}) if isinstance(credentials, dict) else {}
+            has_key = isinstance(gemini, dict) and bool(gemini.get("GEMINI_API_KEY"))
+            self.send_json(200, {"GEMINI_API_KEY": has_key})
         elif route == "/v1/tools/web_search/credentials/status":
             credentials = load_tool_credentials().get("web_search", {})
             self.send_json(200, {
@@ -3816,6 +3821,27 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(200, {"success": True})
             except Exception:
                 self.send_json(400, {"error": "OpenRouter Credential सेव्ह करता आली नाही"})
+            return
+
+        if self.path == "/v1/tools/gemini/credentials":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if length <= 0 or length > 5000:
+                    self.send_json(400, {"error": "Credential request आकार अवैध आहे"})
+                    return
+                data = json.loads(self.rfile.read(length))
+                key = data.get("GEMINI_API_KEY") if isinstance(data, dict) and set(data) == {"GEMINI_API_KEY"} else None
+                if not isinstance(key, str) or not key.strip() or len(key.strip()) > 500:
+                    self.send_json(400, {"error": "Gemini API Key अवैध आहे"})
+                    return
+                credentials = load_tool_credentials()
+                if not isinstance(credentials.get("gemini"), dict):
+                    credentials["gemini"] = {}
+                credentials["gemini"]["GEMINI_API_KEY"] = key.strip()
+                save_tool_credentials(credentials)
+                self.send_json(200, {"success": True})
+            except Exception:
+                self.send_json(400, {"error": "Gemini Credential सेव्ह करता आली नाही"})
             return
 
         if self.path == "/v1/tools/web_search/credentials":
@@ -5247,6 +5273,19 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(200, {"success": True})
             except Exception:
                 self.send_json(500, {"error": "OpenRouter Credential हटवता आली नाही"})
+            return
+        if route == "/v1/tools/gemini/credentials/GEMINI_API_KEY":
+            try:
+                credentials = load_tool_credentials()
+                gemini = credentials.get("gemini", {})
+                if isinstance(gemini, dict):
+                    gemini.pop("GEMINI_API_KEY", None)
+                    if not gemini:
+                        credentials.pop("gemini", None)
+                save_tool_credentials(credentials)
+                self.send_json(200, {"success": True})
+            except Exception:
+                self.send_json(500, {"error": "Gemini Credential हटवता आली नाही"})
             return
         if route == "/v1/tools/web_search/credentials/TAVILY_API_KEY":
             try:
