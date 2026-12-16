@@ -300,16 +300,18 @@ def _execute_agent(store, agent_id, prompt, task_id=None, source="manual"):
     lock = _run_lock(agent_id)
     if not lock.acquire(blocking=False):
         raise RuntimeError("हा Agent आधीपासून काम करत आहे.")
+    agent = store.get_agent(agent_id)
+    if agent is None:
+        lock.release()
+        raise RuntimeError("Agent सापडला नाही.")
+    if agent.get("status") == "paused":
+        lock.release()
+        raise RuntimeError("Agent paused आहे. आधी Resume करा.")
     started = _now()
     trace = {"id": _id(), "agent_id": agent_id, "outcome": "running",
              "started_at": started, "duration": 0, "steps": [],
              "metadata": {"source": source}}
     try:
-        agent = store.get_agent(agent_id)
-        if agent is None:
-            raise RuntimeError("Agent सापडला नाही.")
-        if agent.get("status") == "paused":
-            raise RuntimeError("Agent paused आहे. आधी Resume करा.")
         if not isinstance(prompt, str) or not prompt.strip():
             raise RuntimeError("Agent साठी Task किंवा Instruction आवश्यक आहे.")
         if task_id:
