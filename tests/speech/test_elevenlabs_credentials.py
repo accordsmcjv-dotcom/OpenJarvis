@@ -138,3 +138,21 @@ def test_malformed_voice_entries_are_rejected(monkeypatch, payload):
     monkeypatch.setattr(elevenlabs_tts.httpx, "get", Mock(return_value=response))
     with pytest.raises(RuntimeError, match="ElevenLabs request failed"):
         ElevenLabsTTSBackend(api_key=_KEY).available_voices()
+
+
+def test_default_voice_is_swapnil_j_marathi(monkeypatch):
+    monkeypatch.delenv("ELEVENLABS_VOICE_ID", raising=False)
+    post = Mock(
+        return_value=httpx.Response(
+            200,
+            content=b"audio",
+            request=httpx.Request("POST", "https://api.elevenlabs.io/v1/text-to-speech/sY45IbgHsqwL3lqU9fLk"),
+        )
+    )
+    monkeypatch.setattr(elevenlabs_tts.httpx, "post", post)
+
+    backend = ElevenLabsTTSBackend(api_key=_KEY)
+    result = backend.synthesize("नमस्कार", output_format="mp3")
+
+    assert result.voice_id == "sY45IbgHsqwL3lqU9fLk"
+    assert "/text-to-speech/sY45IbgHsqwL3lqU9fLk" in post.call_args.args[0]
