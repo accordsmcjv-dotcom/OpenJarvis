@@ -128,6 +128,13 @@ class AgentStoreTests(unittest.TestCase):
             managed_agents.handle_managed_agent_request(handler, "POST")
         self.assertEqual(handler.status, 409)
 
+    def test_gemini_key_is_loaded_from_local_credentials_without_exposing_it(self):
+        path = self.store.directory + "/tool_credentials.json"
+        with open(path, "w", encoding="utf-8") as stream:
+            json.dump({"gemini": {"GEMINI_API_KEY": "test-secret"}}, stream)
+        with patch.dict("os.environ", {"GEMINI_API_KEY": ""}):
+            self.assertEqual(managed_agents._gemini_api_key(self.store.directory), "test-secret")
+
     def test_scheduler_supports_daily_cron_and_interval(self):
         local = datetime.datetime(2026, 12, 16, 9, 0).astimezone()
         daily = {"config": {"schedule_type": "daily", "schedule_value": "0 9 * * *"},
