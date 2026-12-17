@@ -12,7 +12,7 @@ import threading
 import time
 import uuid
 from urllib.parse import urlsplit, parse_qs
-from telegram_connector import handle_telegram_request, send_message as telegram_send_message, start_polling as start_telegram_polling
+from telegram_connector import handle_telegram_request, send_message as telegram_send_message, start_polling as start_telegram_polling\nimport service_connectors
 
 _STORE_LOCK = threading.RLock()
 _RUN_LOCKS = {}
