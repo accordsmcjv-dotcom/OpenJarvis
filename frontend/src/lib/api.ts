@@ -1837,3 +1837,48 @@ export async function deleteShivamWorkflow(workflow_id: string) {
   if (!r.ok) throw new Error(d.error || "Workflow हटवता आला नाही.");
   return d;
 }
+
+
+// ---------------------------------------------------------------------------
+// SHIVAM service connectors (OAuth/API-key integrations)
+// ---------------------------------------------------------------------------
+export interface ServiceConnector {
+  id: string;
+  name: string;
+  auth: string;
+  configured: boolean;
+  setup_required: boolean;
+}
+export async function fetchServiceConnectors(): Promise<ServiceConnector[]> {
+  const res = await apiFetch('/v1/connectors');
+  if (!res.ok) throw new Error(`Connector list failed: ${res.status}`);
+  const data = await res.json();
+  return data.connectors || [];
+}
+export async function startServiceConnectorOAuth(id: string): Promise<string> {
+  const redirect_uri = `${getBase()}/v1/connectors/${encodeURIComponent(id)}/oauth/callback`;
+  const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/oauth/start`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ redirect_uri }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'OAuth setup failed');
+  return data.authorization_url;
+}
+export async function saveServiceConnectorCredentials(id: string, credentials: Record<string, string>): Promise<void> {
+  const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/credentials`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(credentials),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'Credential save failed');
+}
+export async function testServiceConnector(id: string): Promise<{ success: boolean; status_code?: number; detail?: string }> {
+  const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/test`, { method: 'POST' });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'Connection test failed');
+  return data;
+}
+export async function disconnectServiceConnector(id: string): Promise<void> {
+  const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/disconnect`, { method: 'POST' });
+  if (!res.ok) throw new Error('Disconnect failed');
+}
