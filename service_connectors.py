@@ -12,7 +12,8 @@ from urllib.parse import urlencode, urlsplit, parse_qs
 
 CONNECTORS = {
     "google_gmail": {"name": "Gmail", "auth": "google", "scopes": ["https://www.googleapis.com/auth/gmail.modify"], "test_url": "https://gmail.googleapis.com/gmail/v1/users/me/profile"},
-    "google_calendar": {"name": "Google Calendar", "auth": "google", "scopes": ["https://www.googleapis.com/auth/calendar"], "test_url": "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1"},\n    "google_meet": {"name": "Google Meet", "auth": "google", "scopes": ["https://www.googleapis.com/auth/calendar.events"], "test_url": "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1"},
+    "google_calendar": {"name": "Google Calendar", "auth": "google", "scopes": ["https://www.googleapis.com/auth/calendar"], "test_url": "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1"},
+    "google_meet": {"name": "Google Meet", "auth": "google", "scopes": ["https://www.googleapis.com/auth/calendar.events"], "test_url": "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1"},
     "google_drive": {"name": "Google Drive", "auth": "google", "scopes": ["https://www.googleapis.com/auth/drive.metadata.readonly"], "test_url": "https://www.googleapis.com/drive/v3/about?fields=user"},
     "google_contacts": {"name": "Google Contacts", "auth": "google", "scopes": ["https://www.googleapis.com/auth/contacts.readonly"], "test_url": "https://people.googleapis.com/v1/people/me?personFields=names"},
     "google_tasks": {"name": "Google Tasks", "auth": "google", "scopes": ["https://www.googleapis.com/auth/tasks"], "test_url": "https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=1"},
