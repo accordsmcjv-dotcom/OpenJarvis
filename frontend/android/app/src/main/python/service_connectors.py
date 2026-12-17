@@ -1,0 +1,285 @@
+"""Unified OAuth/API-key connector registry for SHIVAM service integrations.
+
+Secrets and OAuth tokens are stored in the local protected credentials file.
+Provider client secrets belong in server environment variables, never in Git.
+"""
+import json
+import os
+import secrets
+import tempfile
+import time
+from urllib.parse import urlencode, urlsplit, parse_qs
+
+CONNECTORS = {
+    "google_gmail": {"name": "Gmail", "auth": "google", "scopes": ["https://www.googleapis.com/auth/gmail.modify"], "test_url": "https://gmail.googleapis.com/gmail/v1/users/me/profile"},
+    "google_calendar": {"name": "Google Calendar", "auth": "google", "scopes": ["https://www.googleapis.com/auth/calendar"], "test_url": "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1"},
+    "google_drive": {"name": "Google Drive", "auth": "google", "scopes": ["https://www.googleapis.com/auth/drive.metadata.readonly"], "test_url": "https://www.googleapis.com/drive/v3/about?fields=user"},
+    "google_contacts": {"name": "Google Contacts", "auth": "google", "scopes": ["https://www.googleapis.com/auth/contacts.readonly"], "test_url": "https://people.googleapis.com/v1/people/me?personFields=names"},
+    "google_tasks": {"name": "Google Tasks", "auth": "google", "scopes": ["https://www.googleapis.com/auth/tasks"], "test_url": "https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=1"},
+    "google_photos": {"name": "Google Photos", "auth": "google", "scopes": ["https://www.googleapis.com/auth/photospicker.mediaitems.readonly"], "test_url": "https://photospicker.googleapis.com/v1/sessions"},
+    "youtube": {"name": "YouTube", "auth": "google", "scopes": ["https://www.googleapis.com/auth/youtube.readonly"], "test_url": "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true"},
+    "google_maps": {"name": "Google Maps", "auth": "api_key", "credential_fields": ["api_key"], "test_url": "https://maps.googleapis.com/maps/api/geocode/json?address=Nagpur"},
+    "microsoft_outlook": {"name": "Microsoft Outlook", "auth": "microsoft", "scopes": ["User.Read", "Mail.ReadWrite", "Mail.Send"], "test_url": "https://graph.microsoft.com/v1.0/me"},
+    "microsoft_onedrive": {"name": "OneDrive", "auth": "microsoft", "scopes": ["User.Read", "Files.ReadWrite"], "test_url": "https://graph.microsoft.com/v1.0/me/drive"},
+    "slack": {"name": "Slack", "auth": "slack", "scopes": ["chat:write", "channels:read", "groups:read", "im:history"], "test_url": "https://slack.com/api/auth.test"},
+    "discord": {"name": "Discord", "auth": "discord", "scopes": ["identify", "guilds"], "test_url": "https://discord.com/api/users/@me"},
+    "notion": {"name": "Notion", "auth": "notion", "scopes": [], "test_url": "https://api.notion.com/v1/users/me"},
+    "github": {"name": "GitHub", "auth": "github", "scopes": ["repo", "read:user"], "test_url": "https://api.github.com/user"},
+    "zoom": {"name": "Zoom", "auth": "zoom", "scopes": ["user:read", "meeting:read", "meeting:write"], "test_url": "https://api.zoom.us/v2/users/me"},
+    "home_assistant": {"name": "Home Assistant", "auth": "personal_token", "credential_fields": ["base_url", "token"], "test_url": "/api/"},
+    "whatsapp": {"name": "WhatsApp Cloud API", "auth": "personal_token", "credential_fields": ["access_token", "phone_number_id"], "test_url": "https://graph.facebook.com/v21.0/{phone_number_id}"},
+}
+
+OAUTH = {
+    "google": ("https://accounts.google.com/o/oauth2/v2/auth", "https://oauth2.googleapis.com/token", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "openid email profile"),
+    "microsoft": ("https://login.microsoftonline.com/common/oauth2/v2.0/authorize", "https://login.microsoftonline.com/common/oauth2/v2.0/token", "MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET", "offline_access"),
+    "slack": ("https://slack.com/oauth/v2/authorize", "https://slack.com/api/oauth.v2.access", "SLACK_CLIENT_ID", "SLACK_CLIENT_SECRET", ""),
+    "discord": ("https://discord.com/oauth2/authorize", "https://discord.com/api/oauth2/token", "DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", ""),
+    "notion": ("https://api.notion.com/v1/oauth/authorize", "https://api.notion.com/v1/oauth/token", "NOTION_CLIENT_ID", "NOTION_CLIENT_SECRET", ""),
+    "github": ("https://github.com/login/oauth/authorize", "https://github.com/login/oauth/access_token", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", ""),
+    "zoom": ("https://zoom.us/oauth/authorize", "https://zoom.us/oauth/token", "ZOOM_CLIENT_ID", "ZOOM_CLIENT_SECRET", ""),
+}
+
+
+def _path(directory):
+    return os.path.join(directory, "tool_credentials.json")
+
+
+def _read(directory):
+    try:
+        with open(_path(directory), "r", encoding="utf-8") as stream:
+            value = json.load(stream)
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _write(directory, value):
+    os.makedirs(directory, exist_ok=True)
+    fd, temp = tempfile.mkstemp(prefix=".connector-creds-", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(value, stream, ensure_ascii=False, indent=2)
+            stream.write("\\n")
+        os.chmod(temp, 0o600)
+        os.replace(temp, _path(directory))
+        os.chmod(_path(directory), 0o600)
+    finally:
+        if os.path.exists(temp):
+            os.unlink(temp)
+
+
+def _credentials(directory):
+    data = _read(directory)
+    value = data.get("service_connectors")
+    return value if isinstance(value, dict) else {}
+
+
+def catalog(directory):
+    saved = _credentials(directory)
+    return [{"id": key, "name": item["name"], "auth": item["auth"],
+             "configured": bool(saved.get(key, {}).get("access_token") or
+                                saved.get(key, {}).get("api_key") or
+                                saved.get(key, {}).get("token")),
+             "setup_required": item["auth"] in OAUTH and not all(os.getenv(k) for k in OAUTH[item["auth"]][2:4])}
+            for key, item in CONNECTORS.items()]
+
+
+def begin_oauth(directory, connector_id, redirect_uri):
+    import hashlib
+    import base64
+    import urllib.parse
+    item = CONNECTORS.get(connector_id)
+    if not item or item["auth"] not in OAUTH:
+        raise ValueError("हा connector OAuth वापरत नाही.")
+    auth, _token, client_env, _secret_env, extra = OAUTH[item["auth"]]
+    client_id = os.getenv(client_env, "").strip()
+    if not client_id:
+        raise RuntimeError("OAuth client configuration server वर उपलब्ध नाही: " + client_env)
+    if not redirect_uri or len(redirect_uri) > 1000:
+        raise ValueError("OAuth redirect URI आवश्यक आहे.")
+    state = secrets.token_urlsafe(32)
+    verifier = secrets.token_urlsafe(48)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    data = _read(directory)
+    saved = data.setdefault("service_connectors", {})
+    saved["_oauth_pending"] = {"state": state, "verifier": verifier, "connector_id": connector_id,
+                               "redirect_uri": redirect_uri, "expires_at": time.time() + 600}
+    _write(directory, data)
+    params = {"client_id": client_id, "redirect_uri": redirect_uri, "response_type": "code",
+              "scope": " ".join(item["scopes"] + ([extra] if extra else [])),
+              "state": state, "code_challenge": challenge, "code_challenge_method": "S256"}
+    if item["auth"] == "google":
+        params["access_type"] = "offline"
+        params["prompt"] = "consent"
+    return auth + "?" + urlencode(params)
+
+
+def finish_oauth(directory, code, state):
+    import httpx
+    data = _read(directory)
+    saved = data.get("service_connectors", {})
+    pending = saved.get("_oauth_pending") if isinstance(saved, dict) else None
+    if not isinstance(pending, dict) or not secrets.compare_digest(str(pending.get("state", "")), str(state or "")):
+        raise ValueError("OAuth state जुळत नाही.")
+    if float(pending.get("expires_at", 0)) < time.time():
+        saved.pop("_oauth_pending", None)
+        _write(directory, data)
+        raise ValueError("OAuth विनंतीची मुदत संपली. पुन्हा प्रयत्न करा.")
+    connector_id = pending.get("connector_id")
+    item = CONNECTORS.get(connector_id)
+    if not item or item["auth"] not in OAUTH:
+        raise ValueError("अवैध connector OAuth state.")
+    _auth, token_url, client_env, secret_env, extra = OAUTH[item["auth"]]
+    client_id, client_secret = os.getenv(client_env, "").strip(), os.getenv(secret_env, "").strip()
+    if not client_id or not client_secret:
+        raise RuntimeError("OAuth client secret server वर configure केलेले नाही.")
+    response = httpx.post(token_url, data={"grant_type": "authorization_code", "code": code,
+        "redirect_uri": pending["redirect_uri"], "client_id": client_id, "client_secret": client_secret,
+        "code_verifier": pending["verifier"]}, headers={"Accept": "application/json"}, timeout=20)
+    if response.status_code >= 400:
+        raise RuntimeError("OAuth token exchange अयशस्वी (" + str(response.status_code) + ").")
+    token = response.json()
+    if not isinstance(token, dict) or not token.get("access_token"):
+        raise RuntimeError("OAuth provider कडून access token मिळाला नाही.")
+    saved[connector_id] = {"access_token": token["access_token"],
+        "refresh_token": token.get("refresh_token"), "token_type": token.get("token_type", "Bearer"),
+        "expires_at": time.time() + int(token.get("expires_in", 3600)),
+        "scope": token.get("scope", "")}
+    saved.pop("_oauth_pending", None)
+    data["service_connectors"] = saved
+    _write(directory, data)
+    return {"success": True, "connector": connector_id}
+
+
+def save_credentials(directory, connector_id, payload):
+    item = CONNECTORS.get(connector_id)
+    if not item or item["auth"] not in ("api_key", "personal_token"):
+        raise ValueError("हा connector manual credential स्वीकारत नाही.")
+    if not isinstance(payload, dict):
+        raise ValueError("Credential body अवैध आहे.")
+    required = item["credential_fields"]
+    if set(payload) != set(required) or any(not isinstance(payload[k], str) or not payload[k].strip() for k in required):
+        raise ValueError("आवश्यक credential fields अपूर्ण किंवा अवैध आहेत.")
+    if any(len(payload[k]) > 4096 for k in required):
+        raise ValueError("Credential खूप मोठे आहे.")
+    if connector_id == "home_assistant" and not payload["base_url"].startswith(("http://", "https://")):
+        raise ValueError("Home Assistant URL http किंवा https असणे आवश्यक आहे.")
+    data = _read(directory)
+    saved = data.setdefault("service_connectors", {})
+    saved[connector_id] = {k: v.strip() for k, v in payload.items()}
+    _write(directory, data)
+    return {"success": True, "connector": connector_id}
+
+
+def disconnect(directory, connector_id):
+    if connector_id not in CONNECTORS:
+        raise ValueError("अज्ञात connector.")
+    data = _read(directory)
+    saved = data.get("service_connectors", {})
+    if isinstance(saved, dict):
+        saved.pop(connector_id, None)
+        _write(directory, data)
+    return {"success": True, "connector": connector_id}
+
+
+def status(directory, connector_id):
+    if connector_id not in CONNECTORS:
+        raise ValueError("अज्ञात connector.")
+    item = CONNECTORS[connector_id]
+    saved = _credentials(directory).get(connector_id, {})
+    connected = bool(saved.get("access_token") or saved.get("api_key") or saved.get("token"))
+    return {"id": connector_id, "name": item["name"], "connected": connected,
+            "credential_fields": item.get("credential_fields", []),
+            "capabilities": item["scopes"], "auth": item["auth"]}
+
+
+def test_connection(directory, connector_id):
+    import httpx
+    item = CONNECTORS.get(connector_id)
+    if not item:
+        raise ValueError("अज्ञात connector.")
+    saved = _credentials(directory).get(connector_id, {})
+    headers = {"Accept": "application/json"}
+    url = item["test_url"]
+    if item["auth"] in OAUTH:
+        token = saved.get("access_token")
+        if not token:
+            raise RuntimeError("हा connector अजून authorize केलेला नाही.")
+        headers["Authorization"] = "Bearer " + token
+        if connector_id == "github":
+            headers["Accept"] = "application/vnd.github+json"
+        if connector_id == "notion":
+            headers["Notion-Version"] = "2022-06-28"
+    elif connector_id == "google_maps":
+        if not saved.get("api_key"):
+            raise RuntimeError("Google Maps API key आवश्यक आहे.")
+        url += "&key=" + saved["api_key"]
+    elif connector_id == "home_assistant":
+        if not saved.get("token"):
+            raise RuntimeError("Home Assistant token आवश्यक आहे.")
+        url = saved["base_url"].rstrip("/") + item["test_url"]
+        headers["Authorization"] = "Bearer " + saved["token"]
+    elif connector_id == "whatsapp":
+        if not saved.get("access_token") or not saved.get("phone_number_id"):
+            raise RuntimeError("WhatsApp access token आणि phone number ID आवश्यक आहेत.")
+        url = url.format(phone_number_id=saved["phone_number_id"])
+        headers["Authorization"] = "Bearer " + saved["access_token"]
+    response = httpx.get(url, headers=headers, timeout=15)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Provider ने connection नाकारले."}
+    return {"success": True, "status_code": response.status_code}
+
+
+def handle_request(handler, method, directory):
+    route = urlsplit(handler.path).path
+    prefix = "/v1/connectors"
+    if route == prefix and method == "GET":
+        handler.send_json(200, {"connectors": catalog(directory)})
+        return True
+    if not route.startswith(prefix + "/"):
+        return False
+    parts = route[len(prefix) + 1:].split("/")
+    if not parts or parts[0] not in CONNECTORS:
+        handler.send_json(404, {"detail": "Connector not found"})
+        return True
+    connector_id = parts[0]
+    action = parts[1] if len(parts) > 1 else "status"
+    try:
+        if action == "status" and method == "GET":
+            handler.send_json(200, status(directory, connector_id))
+        elif action == "oauth/start" and method == "POST":
+            body = _body(handler)
+            handler.send_json(200, {"authorization_url": begin_oauth(directory, connector_id, body.get("redirect_uri", ""))})
+        elif action == "oauth/callback" and method == "GET":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = finish_oauth(directory, query.get("code", [""])[0], query.get("state", [""])[0])
+            handler.send_json(200, result)
+        elif action == "credentials" and method == "POST":
+            handler.send_json(200, save_credentials(directory, connector_id, _body(handler)))
+        elif action == "disconnect" and method == "POST":
+            handler.send_json(200, disconnect(directory, connector_id))
+        elif action == "test" and method == "POST":
+            handler.send_json(200, test_connection(directory, connector_id))
+        else:
+            handler.send_json(405, {"detail": "Method not allowed"})
+        return True
+    except (ValueError, json.JSONDecodeError) as exc:
+        handler.send_json(400, {"detail": str(exc)})
+        return True
+    except RuntimeError as exc:
+        handler.send_json(503, {"detail": str(exc)})
+        return True
+    except Exception:
+        handler.send_json(502, {"detail": "Connector provider request failed; credentials were not returned."})
+        return True
+
+
+def _body(handler):
+    length = int(handler.headers.get("Content-Length", "0"))
+    if length <= 0 or length > 16384:
+        raise ValueError("Request body size invalid.")
+    value = json.loads(handler.rfile.read(length).decode("utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError("Request body must be an object.")
+    return value
