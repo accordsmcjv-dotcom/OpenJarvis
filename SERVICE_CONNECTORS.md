@@ -48,3 +48,13 @@ Enter credentials only in the SHIVAM app. The API stores them in the local crede
 ## Current implementation boundary
 
 This change provides the connector catalog, OAuth/API-key setup, local credential storage, disconnect, and provider connection checks. Dropbox, Asana, Spotify, Jira, GitLab, and Linear use OAuth 2.0; Twilio uses account credentials; iCloud support is limited to CalDAV connectivity. Trello's OAuth 1.0a flow and Alexa Smart Home's skill-specific account-linking/webhook model need dedicated adapters and are intentionally not represented as ready connectors. They remain outstanding items, not completed integrations. It does not yet claim every provider's full business actions (for example sending mail, editing calendar events, uploading files, or sending WhatsApp messages) are implemented. Each provider action needs its own permission-reviewed API adapter and integration tests. Live account verification requires the user's own provider credentials and consent; no real secrets are needed in GitHub CI.
+
+## Messaging and publishing actions
+
+The SHIVAM Agent Manager > Personal service connectors panel exposes these account actions after credentials are configured:
+
+- WhatsApp: send a text message with `POST /v1/connectors/whatsapp/send` and JSON `{"to":"919876543210","text":"Hello"}`. The recipient must have opted in, and WhatsApp's customer-service window/template rules still apply.
+- Facebook Pages: publish a text post with `POST /v1/connectors/facebook_pages/publish` and JSON `{"page_id":"PAGE_ID","message":"Hello"}`. The authorized user must have a Page role and publish permission.
+- Instagram Professional: publish a single image with `POST /v1/connectors/instagram_business/publish` and JSON `{"page_id":"PAGE_ID","image_url":"https://public.example/image.jpg","caption":"Hello"}`. The image URL must be publicly reachable over HTTPS; the Instagram Professional account must be linked to the selected Facebook Page. Video, carousel, stories, inbox messaging and comment moderation are not included in this action adapter.
+
+These actions make real provider API calls and can publish/send externally. They require the user's explicit action in the SHIVAM UI. Provider review, scopes, business verification, recipient opt-in, rate limits and content policies still apply. Automated tests mock provider responses; a live send/post must be verified with the user's own authorized accounts.
