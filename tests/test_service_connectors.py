@@ -1,0 +1,110 @@
+import json
+import os
+import tempfile
+import unittest
+from io import BytesIO
+from unittest.mock import patch, Mock
+
+import service_connectors as sc
+
+
+class Handler:
+    def __init__(self, path, method="GET", body=b""):
+        self.path, self.headers, self.rfile = path, {"Content-Length": str(len(body))}, BytesIO(body)
+        self.status, self.payload = None, None
+    def send_json(self, status, payload):
+        self.status, self.payload = status, payload
+
+
+class ServiceConnectorTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.directory = self.tmp.name
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_catalog_lists_all_supported_connectors_without_secrets(self):
+        items = sc.catalog(self.directory)
+        self.assertGreaterEqual(len(items), 15)
+        self.assertNotIn("token", json.dumps(items).lower())
+        self.assertIn("whatsapp", {x["id"] for x in items})
+
+    def test_manual_credentials_saved_and_status_never_returns_secret(self):
+        sc.save_credentials(self.directory, "whatsapp", {"access_token": "secret", "phone_number_id": "123"})
+        result = sc.status(self.directory, "whatsapp")
+        self.assertTrue(result["connected"])
+        self.assertNotIn("secret", json.dumps(result))
+        mode = os.stat(os.path.join(self.directory, "tool_credentials.json")).st_mode
+        self.assertEqual(mode & 0o077, 0)
+
+    def test_manual_credentials_require_exact_fields(self):
+        with self.assertRaises(ValueError):
+            sc.save_credentials(self.directory, "whatsapp", {"access_token": "x"})
+        with self.assertRaises(ValueError):
+            sc.save_credentials(self.directory, "google_maps", {"api_key": "x", "extra": "bad"})
+
+    def test_home_assistant_url_is_validated(self):
+        with self.assertRaises(ValueError):
+            sc.save_credentials(self.directory, "home_assistant", {"base_url": "file:///tmp", "token": "x"})
+
+    def test_disconnect_preserves_other_credentials(self):
+        sc.save_credentials(self.directory, "whatsapp", {"access_token": "secret", "phone_number_id": "123"})
+        with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        data["gemini"] = {"GEMINI_API_KEY": "keep"}
+        with open(os.path.join(self.directory, "tool_credentials.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        sc.disconnect(self.directory, "whatsapp")
+        with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        self.assertEqual(data["gemini"]["GEMINI_API_KEY"], "keep")
+
+    def test_oauth_start_uses_state_and_pkce_and_persists_pending_flow(self):
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "client-id"}):
+            url = sc.begin_oauth(self.directory, "google_gmail", "https://example.test/callback")
+        self.assertIn("code_challenge_method=S256", url)
+        self.assertIn("state=", url)
+        with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+            pending = json.load(f)["service_connectors"]["_oauth_pending"]
+        self.assertEqual(pending["connector_id"], "google_gmail")
+
+    def test_oauth_start_requires_client_configuration(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(RuntimeError):
+                sc.begin_oauth(self.directory, "google_calendar", "https://example.test/callback")
+
+    def test_oauth_callback_rejects_wrong_state(self):
+        with self.assertRaises(ValueError):
+            sc.finish_oauth(self.directory, "code", "wrong")
+
+    def test_oauth_callback_stores_tokens_without_exposing_them(self):
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "id", "GOOGLE_CLIENT_SECRET": "secret"}), \
+             patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"access_token": "private-token", "refresh_token": "refresh"}
+            url = sc.begin_oauth(self.directory, "google_gmail", "https://example.test/callback")
+            with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+                state = json.load(f)["service_connectors"]["_oauth_pending"]["state"]
+            result = sc.finish_oauth(self.directory, "auth-code", state)
+        self.assertTrue(result["success"])
+        self.assertNotIn("private-token", json.dumps(sc.status(self.directory, "google_gmail")))
+
+    def test_test_connection_never_reports_secret_in_error(self):
+        sc.save_credentials(self.directory, "whatsapp", {"access_token": "secret", "phone_number_id": "123"})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 401
+            result = sc.test_connection(self.directory, "whatsapp")
+        self.assertFalse(result["success"])
+        self.assertNotIn("secret", json.dumps(result))
+
+    def test_routes_return_catalog_and_status(self):
+        handler = Handler("/v1/connectors")
+        self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.status, 200)
+        handler = Handler("/v1/connectors/whatsapp/status")
+        self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.payload["connected"], False)
+
+
+if __name__ == "__main__":
+    unittest.main()
