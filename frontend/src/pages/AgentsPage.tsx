@@ -2903,6 +2903,9 @@ function ServiceConnectorsPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string,string>>({});
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
+  const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
+  const [personalWhatsAppText, setPersonalWhatsAppText] = useState('');
+  const [personalWhatsAppError, setPersonalWhatsAppError] = useState('');
   const load = useCallback(() => { fetchServiceConnectors().then(setItems).catch(() => setItems([])); }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -2949,6 +2952,35 @@ function ServiceConnectorsPanel() {
       <p style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
         Authorize accounts or enter API credentials here. Secrets are saved locally and never shown in status responses.
       </p>
+      <div style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: 11, marginBottom: 10, background: 'var(--color-bg-secondary)' }}>
+        <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Regular WhatsApp app</div>
+        <p style={{ fontSize: 10, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
+          Opens the installed WhatsApp app (or WhatsApp Web) with a recipient and draft message. You review and send it yourself; SHIVAM does not read personal chats or send in the background.
+        </p>
+        <input aria-label="WhatsApp recipient number" inputMode="tel" placeholder="Recipient number with country code, e.g. 919876543210" value={personalWhatsAppNumber} onChange={(e) => { setPersonalWhatsAppNumber(e.target.value); setPersonalWhatsAppError(''); }} style={{ display: 'block', width: '100%', marginBottom: 7, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)', boxSizing: 'border-box' }} />
+        <textarea aria-label="Regular WhatsApp draft message" placeholder="Message to review in WhatsApp" value={personalWhatsAppText} onChange={(e) => setPersonalWhatsAppText(e.target.value)} style={{ display: 'block', width: '100%', minHeight: 58, marginBottom: 7, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)', boxSizing: 'border-box' }} />
+        <button onClick={() => {
+          const number = personalWhatsAppNumber.replace(/[^0-9]/g, '');
+          if (number.length < 8 || number.length > 15) {
+            setPersonalWhatsAppError('Enter a valid international phone number (8–15 digits).');
+            return;
+          }
+          if (!personalWhatsAppText.trim() || personalWhatsAppText.length > 4096) {
+            setPersonalWhatsAppError('Enter a message between 1 and 4096 characters.');
+            return;
+          }
+          window.location.assign('https://wa.me/' + number + '?text=' + encodeURIComponent(personalWhatsAppText.trim()));
+        }} disabled={!personalWhatsAppNumber.trim() || !personalWhatsAppText.trim()} style={{ fontSize: 10, padding: '5px 10px' }}>
+          Open WhatsApp with draft
+        </button>
+        {personalWhatsAppError && <div role="alert" style={{ fontSize: 10, color: 'var(--color-error)', marginTop: 6 }}>{personalWhatsAppError}</div>}
+      </div>
+      <div style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: 11, marginBottom: 10 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>WhatsApp Business app — Coexistence</div>
+        <div style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>
+          Setup pending: Meta Tech Provider/Solution Partner eligibility, an approved Embedded Signup configuration, and a verified webhook are required before an existing Business app number can be linked alongside Cloud API. This is not shown as connected until Meta onboarding succeeds.
+        </div>
+      </div>
       <div style={{ display: 'grid', gap: 8 }}>
         {items.map((item) => {
           const manual = fields[item.id] || [];
