@@ -2890,6 +2890,100 @@ function SendBlueWizard({
   );
 }
 
+
+function ServiceConnectorsPanel() {
+  const [items, setItems] = useState<Array<{id:string;name:string;auth:string;configured:boolean;setup_required:boolean}>>([]);
+  const [values, setValues] = useState<Record<string, Record<string,string>>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Record<string,string>>({});
+  const load = useCallback(() => { fetchServiceConnectors().then(setItems).catch(() => setItems([])); }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const fields: Record<string, Array<{key:string;label:string;type?:string}>> = {
+    google_maps: [{key:'api_key',label:'Google Maps API Key',type:'password'}],
+    home_assistant: [{key:'base_url',label:'Home Assistant URL'}, {key:'token',label:'Long-lived access token',type:'password'}],
+    whatsapp: [{key:'access_token',label:'WhatsApp Cloud API access token',type:'password'}, {key:'phone_number_id',label:'Phone Number ID'}],
+  };
+  const oauth = (id:string) => async () => {
+    setBusy(id); setNotice({});
+    try { const url = await startServiceConnectorOAuth(id); window.location.assign(url); }
+    catch (e) { setNotice((p) => ({...p,[id]:(e as Error).message})); setBusy(null); }
+  };
+  const save = (id:string) => async () => {
+    setBusy(id);
+    try {
+      await saveServiceConnectorCredentials(id, values[id] || {});
+      const result = await testServiceConnector(id);
+      setNotice((p) => ({...p,[id]:result.success ? 'Connection test passed.' : 'Saved, but provider rejected the connection (' + result.status_code + ').'}));
+      load();
+    } catch(e) { setNotice((p) => ({...p,[id]:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const test = (id:string) => async () => {
+    setBusy(id);
+    try { const r = await testServiceConnector(id); setNotice((p) => ({...p,[id]:r.success ? 'Connection test passed.' : 'Provider rejected the connection (' + r.status_code + ').'})); }
+    catch(e) { setNotice((p) => ({...p,[id]:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const disconnect = (id:string) => async () => {
+    setBusy(id);
+    try { await disconnectServiceConnector(id); setNotice((p) => ({...p,[id]:'Disconnected.'})); load(); }
+    catch(e) { setNotice((p) => ({...p,[id]:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+
+  return (
+    <section style={{ marginTop: 22 }}>
+      <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8, fontWeight: 700 }}>
+        Personal service connectors
+      </div>
+      <p style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
+        Authorize accounts or enter API credentials here. Secrets are saved locally and never shown in status responses.
+      </p>
+      <div style={{ display: 'grid', gap: 8 }}>
+        {items.map((item) => {
+          const manual = fields[item.id] || [];
+          return (
+            <div key={item.id} style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: 11, background: 'var(--color-bg-secondary)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600 }}>{item.name}</div>
+                  <div style={{ fontSize: 10, color: item.configured ? 'var(--color-success)' : 'var(--color-text-tertiary)' }}>
+                    {item.configured ? 'Credentials saved' : item.setup_required ? 'Server OAuth setup required' : 'Not connected'}
+                  </div>
+                </div>
+                {item.configured && <button onClick={test(item.id)} disabled={busy === item.id} style={{ fontSize: 10, padding: '4px 8px' }}>Test</button>}
+                {item.configured && <button onClick={disconnect(item.id)} disabled={busy === item.id} style={{ fontSize: 10, padding: '4px 8px' }}>Disconnect</button>}
+                {!manual.length && !item.configured && (
+                  <button onClick={oauth(item.id)} disabled={busy === item.id || item.setup_required} style={{ fontSize: 10, padding: '4px 10px', opacity: item.setup_required ? .45 : 1 }}>
+                    {busy === item.id ? 'Opening…' : 'Connect account'}
+                  </button>
+                )}
+              </div>
+              {manual.length > 0 && !item.configured && (
+                <div style={{ display: 'grid', gap: 7, marginTop: 9 }}>
+                  {manual.map((field) => (
+                    <label key={field.key} style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>
+                      {field.label}
+                      <input type={field.type || 'text'} value={values[item.id]?.[field.key] || ''} onChange={(e) => setValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),[field.key]:e.target.value}}))}
+                        style={{ display: 'block', width: '100%', marginTop: 3, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)', boxSizing: 'border-box' }} />
+                    </label>
+                  ))}
+                  <button onClick={save(item.id)} disabled={busy === item.id || manual.some((f) => !values[item.id]?.[f.key]?.trim())} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                    {busy === item.id ? 'Saving…' : 'Save & Test'}
+                  </button>
+                </div>
+              )}
+              {notice[item.id] && <div style={{ fontSize: 10, marginTop: 7, color: 'var(--color-text-secondary)' }}>{notice[item.id]}</div>}
+            </div>
+          );
+        })}
+      </div>
+      <button onClick={load} style={{ marginTop: 8, fontSize: 10, textDecoration: 'underline' }}>Refresh connector status</button>
+    </section>
+  );
+}
+
 function MessagingTab({ agentId }: { agentId: string }) {
   const [bindings, setBindings] = useState<ChannelBinding[]>([]);
   const [setupType, setSetupType] = useState<string | null>(null);
