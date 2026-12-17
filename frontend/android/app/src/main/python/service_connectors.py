@@ -127,7 +127,7 @@ def begin_oauth(directory, connector_id, redirect_uri):
     _write(directory, data)
     params = {"client_id": client_id, "redirect_uri": redirect_uri, "response_type": "code",
               "scope": " ".join(item["scopes"] + ([extra] if extra else [])), "state": state}
-    if item["auth"] not in ("asana",):
+    if item["auth"] not in ("asana", "meta"):
         params.update({"code_challenge": challenge, "code_challenge_method": "S256"})
     if item["auth"] == "asana":
         params.pop("scope", None)
@@ -166,7 +166,7 @@ def finish_oauth(directory, code, state):
         raise RuntimeError("OAuth client secret server वर configure केलेले नाही.")
     token_data = {"grant_type": "authorization_code", "code": code,
                   "redirect_uri": pending["redirect_uri"]}
-    if item["auth"] not in ("asana",):
+    if item["auth"] not in ("asana", "meta"):
         token_data["code_verifier"] = pending["verifier"]
     token_headers = {"Accept": "application/json"}
     if item["auth"] == "meta":
