@@ -97,8 +97,11 @@ def begin_oauth(directory, connector_id, redirect_uri):
     client_id = os.getenv(client_env, "").strip()
     if not client_id:
         raise RuntimeError("OAuth client configuration server वर उपलब्ध नाही: " + client_env)
-    if not redirect_uri or len(redirect_uri) > 1000:
-        raise ValueError("OAuth redirect URI आवश्यक आहे.")
+    expected_redirect = os.getenv("SHIVAM_CONNECTOR_REDIRECT_BASE", "").rstrip("/") + "/v1/connectors/" + connector_id + "/oauth/callback"
+    if not os.getenv("SHIVAM_CONNECTOR_REDIRECT_BASE", "").strip():
+        raise RuntimeError("SHIVAM_CONNECTOR_REDIRECT_BASE server वर configure करा.")
+    if not redirect_uri or len(redirect_uri) > 1000 or redirect_uri != expected_redirect:
+        raise ValueError("OAuth redirect URI configured callback शी जुळत नाही.")
     state = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -117,7 +120,10 @@ def begin_oauth(directory, connector_id, redirect_uri):
 
 
 def finish_oauth(directory, code, state):
+    import base64
     import httpx
+    if not isinstance(code, str) or not code.strip():
+        raise ValueError("OAuth authorization code उपलब्ध नाही.")
     data = _read(directory)
     saved = data.get("service_connectors", {})
     pending = saved.get("_oauth_pending") if isinstance(saved, dict) else None
@@ -135,9 +141,18 @@ def finish_oauth(directory, code, state):
     client_id, client_secret = os.getenv(client_env, "").strip(), os.getenv(secret_env, "").strip()
     if not client_id or not client_secret:
         raise RuntimeError("OAuth client secret server वर configure केलेले नाही.")
-    response = httpx.post(token_url, data={"grant_type": "authorization_code", "code": code,
-        "redirect_uri": pending["redirect_uri"], "client_id": client_id, "client_secret": client_secret,
-        "code_verifier": pending["verifier"]}, headers={"Accept": "application/json"}, timeout=20)
+    token_data = {"grant_type": "authorization_code", "code": code,
+                  "redirect_uri": pending["redirect_uri"], "code_verifier": pending["verifier"]}
+    token_headers = {"Accept": "application/json"}
+    if item["auth"] == "notion":
+        token_headers["Authorization"] = "Basic " + base64.b64encode((client_id + ":" + client_secret).encode()).decode()
+        response = httpx.post(token_url, json=token_data, headers=token_headers, timeout=20)
+    elif item["auth"] == "zoom":
+        token_headers["Authorization"] = "Basic " + base64.b64encode((client_id + ":" + client_secret).encode()).decode()
+        response = httpx.post(token_url, data=token_data, headers=token_headers, timeout=20)
+    else:
+        token_data.update({"client_id": client_id, "client_secret": client_secret})
+        response = httpx.post(token_url, data=token_data, headers=token_headers, timeout=20)
     if response.status_code >= 400:
         raise RuntimeError("OAuth token exchange अयशस्वी (" + str(response.status_code) + ").")
     token = response.json()
@@ -195,12 +210,43 @@ def status(directory, connector_id):
             "capabilities": item["scopes"], "auth": item["auth"]}
 
 
+def _refresh_access_token(directory, connector_id, saved):
+    import httpx
+    item = CONNECTORS[connector_id]
+    if item["auth"] not in OAUTH or not saved.get("refresh_token"):
+        return saved
+    if float(saved.get("expires_at", 0) or 0) > time.time() + 60:
+        return saved
+    _auth, token_url, client_env, secret_env, _extra = OAUTH[item["auth"]]
+    client_id, client_secret = os.getenv(client_env, "").strip(), os.getenv(secret_env, "").strip()
+    if not client_id or not client_secret:
+        return saved
+    response = httpx.post(token_url, data={"grant_type": "refresh_token",
+        "refresh_token": saved["refresh_token"], "client_id": client_id,
+        "client_secret": client_secret}, headers={"Accept": "application/json"}, timeout=20)
+    if response.status_code >= 400:
+        raise RuntimeError("OAuth token refresh अयशस्वी (" + str(response.status_code) + ").")
+    token = response.json()
+    if not isinstance(token, dict) or not token.get("access_token"):
+        raise RuntimeError("OAuth refresh कडून access token मिळाला नाही.")
+    saved["access_token"] = token["access_token"]
+    saved["expires_at"] = time.time() + int(token.get("expires_in", 3600))
+    if token.get("refresh_token"):
+        saved["refresh_token"] = token["refresh_token"]
+    data = _read(directory)
+    data.setdefault("service_connectors", {})[connector_id] = saved
+    _write(directory, data)
+    return saved
+
+
 def test_connection(directory, connector_id):
     import httpx
     item = CONNECTORS.get(connector_id)
     if not item:
         raise ValueError("अज्ञात connector.")
     saved = _credentials(directory).get(connector_id, {})
+    if item["auth"] in OAUTH and saved.get("access_token"):
+        saved = _refresh_access_token(directory, connector_id, saved)
     headers = {"Accept": "application/json"}
     url = item["test_url"]
     if item["auth"] in OAUTH:
@@ -229,6 +275,12 @@ def test_connection(directory, connector_id):
     if connector_id == "google_photos":\n        response = httpx.post(url, headers=headers, json={"mediaItemsSet": True}, timeout=15)\n    else:\n        response = httpx.get(url, headers=headers, timeout=15)
     if response.status_code >= 400:
         return {"success": False, "status_code": response.status_code, "detail": "Provider ने connection नाकारले."}
+    if connector_id == "google_maps":
+        try:
+            if response.json().get("status") != "OK":
+                return {"success": False, "status_code": response.status_code, "detail": "Google Maps API key किंवा API billing तपासा."}
+        except (ValueError, AttributeError):
+            return {"success": False, "status_code": response.status_code, "detail": "Google Maps कडून अवैध प्रतिसाद."}
     return {"success": True, "status_code": response.status_code}
 
 
