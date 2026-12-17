@@ -272,7 +272,10 @@ def test_connection(directory, connector_id):
             raise RuntimeError("WhatsApp access token आणि phone number ID आवश्यक आहेत.")
         url = url.format(phone_number_id=saved["phone_number_id"])
         headers["Authorization"] = "Bearer " + saved["access_token"]
-    if connector_id == "google_photos":\n        response = httpx.post(url, headers=headers, json={"mediaItemsSet": True}, timeout=15)\n    else:\n        response = httpx.get(url, headers=headers, timeout=15)
+    if connector_id == "google_photos":
+        response = httpx.post(url, headers=headers, json={"mediaItemsSet": True}, timeout=15)
+    else:
+        response = httpx.get(url, headers=headers, timeout=15)
     if response.status_code >= 400:
         return {"success": False, "status_code": response.status_code, "detail": "Provider ने connection नाकारले."}
     if connector_id == "google_maps":
