@@ -6,6 +6,8 @@ The Agent Manager > Messaging Channels panel includes account authorization for 
 - Microsoft: Outlook (mail/calendar) and OneDrive.
 - Slack, Discord, Notion, GitHub, and Zoom.
 - Home Assistant and WhatsApp Cloud API.
+- Dropbox, Asana, Spotify, Jira, GitLab, and Linear (OAuth 2.0).
+- Twilio (Account SID/Auth Token) and iCloud CalDAV (Apple ID app-specific password).
 - Telegram remains on its existing Bot API connector.
 
 ## OAuth server configuration\n\nAlso set `SHIVAM_CONNECTOR_REDIRECT_BASE` to the public base URL of the SHIVAM API (no trailing slash). It is used to allowlist the exact OAuth callback URI and prevent redirect-code theft.
@@ -19,6 +21,12 @@ Set the following environment variables on the SHIVAM API host. Never commit val
 - Notion: `NOTION_CLIENT_ID`, `NOTION_CLIENT_SECRET`
 - GitHub: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`
 - Zoom: `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`
+- Dropbox: `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET`
+- Asana: `ASANA_CLIENT_ID`, `ASANA_CLIENT_SECRET`
+- Spotify: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`
+- Jira: `JIRA_CLIENT_ID`, `JIRA_CLIENT_SECRET`
+- GitLab: `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`
+- Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
 
 Register the exact callback URI shown by the app/API host for each provider:
 `<SHIVAM_API_BASE>/v1/connectors/<connector_id>/oauth/callback`
@@ -30,9 +38,11 @@ OAuth uses a random state and PKCE verifier with a ten-minute state lifetime. Pr
 - Google Maps: API key with the required Maps/Geocoding API enabled and billing configured.
 - Home Assistant: instance base URL and a long-lived access token.
 - WhatsApp Cloud API: Meta access token and WhatsApp Phone Number ID.
+- Twilio: Account SID and Auth Token; the connection check reads the account resource only.
+- iCloud CalDAV: Apple ID and an app-specific password; this is limited to CalDAV connectivity, not full iCloud Drive/Photos access.
 
 Enter credentials only in the SHIVAM app. The API stores them in the local credentials file with restrictive OS file permissions (0600 where supported); status and catalog endpoints never return secret values. This is file-permission protection, not encryption at rest. Protect the device and its app data accordingly.
 
 ## Current implementation boundary
 
-This change provides the connector catalog, OAuth/API-key setup, local credential storage, disconnect, and provider connection checks. It does not yet claim every provider's full business actions (for example sending mail, editing calendar events, uploading files, or sending WhatsApp messages) are implemented. Each provider action needs its own permission-reviewed API adapter and integration tests. Live account verification requires the user's own provider credentials and consent; no real secrets are needed in GitHub CI.
+This change provides the connector catalog, OAuth/API-key setup, local credential storage, disconnect, and provider connection checks. Dropbox, Asana, Spotify, Jira, GitLab, and Linear use OAuth 2.0; Twilio uses account credentials; iCloud support is limited to CalDAV connectivity. Trello's OAuth 1.0a flow and Alexa Smart Home's skill-specific account-linking/webhook model need dedicated adapters and are intentionally not represented as ready connectors. It does not yet claim every provider's full business actions (for example sending mail, editing calendar events, uploading files, or sending WhatsApp messages) are implemented. Each provider action needs its own permission-reviewed API adapter and integration tests. Live account verification requires the user's own provider credentials and consent; no real secrets are needed in GitHub CI.
