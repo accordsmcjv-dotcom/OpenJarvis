@@ -207,7 +207,7 @@ def status(directory, connector_id):
     connected = bool(saved.get("access_token") or saved.get("api_key") or saved.get("token"))
     return {"id": connector_id, "name": item["name"], "connected": connected,
             "credential_fields": item.get("credential_fields", []),
-            "capabilities": item["scopes"], "auth": item["auth"]}
+            "capabilities": item.get("scopes", []), "auth": item["auth"]}
 
 
 def _refresh_access_token(directory, connector_id, saved):
