@@ -8,7 +8,7 @@ The Agent Manager > Messaging Channels panel includes account authorization for 
 - Home Assistant and WhatsApp Cloud API.
 - Telegram remains on its existing Bot API connector.
 
-## OAuth server configuration
+## OAuth server configuration\n\nAlso set `SHIVAM_CONNECTOR_REDIRECT_BASE` to the public base URL of the SHIVAM API (no trailing slash). It is used to allowlist the exact OAuth callback URI and prevent redirect-code theft.
 
 Set the following environment variables on the SHIVAM API host. Never commit values to Git:
 
