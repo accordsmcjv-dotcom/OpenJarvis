@@ -30,6 +30,9 @@ import {
   sendblueRegisterWebhook,
   sendblueTest,
   sendblueHealth,
+  fetchTelegramStatus,
+  saveTelegramBotToken,
+  sendTelegramMessage,
 } from '../lib/api';
 import type { AgentTask, ChannelBinding, AgentTemplate, ManagedAgent, LearningLogEntry, AgentTrace, AgentTraceDetail, ToolInfo } from '../lib/api';
 import { useAgentEvents } from '../lib/useAgentEvents';
@@ -2388,6 +2391,23 @@ const MESSAGING_CHANNELS: MessagingChannelConfig[] = [
     activeLabel: () => 'Connected to Slack',
     howToUse: () => 'Open Slack and DM @OpenJarvis to talk to your agent.',
   },
+  {
+    type: 'telegram',
+    name: 'Telegram',
+    icon: '✈️',
+    description: 'Chat with your agent directly from Telegram',
+    setupSteps: [
+      '1. Open Telegram and message @BotFather. Use /newbot, follow the prompts, and copy the bot token.',
+      '2. Open your new bot and send it /start. To find your numeric chat ID, message @userinfobot and copy the ID.',
+      '3. Paste the bot token and chat ID below. The token is saved in the protected local credentials file and is never stored in the channel binding.',
+    ],
+    fields: [
+      { key: 'bot_token', label: 'Telegram Bot Token', placeholder: '123456789:AA...', type: 'password', required: true },
+      { key: 'chat_id', label: 'Your Telegram Chat ID', placeholder: '123456789', required: true },
+    ],
+    activeLabel: (cfg) => 'Connected to Telegram · Chat ' + String(cfg.chat_id || 'configured'),
+    howToUse: () => 'Send a message to your Telegram bot. SHIVAM will process it with the selected Agent and reply in the same chat.',
+  },
 ];
 
 // ---------------------------------------------------------------------------
@@ -2875,9 +2895,12 @@ function MessagingTab({ agentId }: { agentId: string }) {
   const [setupType, setSetupType] = useState<string | null>(null);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [telegramConfigured, setTelegramConfigured] = useState(false);
+  const [telegramTestBusy, setTelegramTestBusy] = useState(false);
 
   const loadBindings = useCallback(() => {
     fetchAgentChannels(agentId).then(setBindings).catch(() => setBindings([]));
+    fetchTelegramStatus().then((status) => setTelegramConfigured(status.configured)).catch(() => setTelegramConfigured(false));
   }, [agentId]);
 
   useEffect(() => { loadBindings(); }, [loadBindings]);
@@ -2896,15 +2919,27 @@ function MessagingTab({ agentId }: { agentId: string }) {
     setLoading(true);
     try {
       const config: Record<string, string> = {};
-      for (const f of ch.fields) {
-        const v = formValues[f.key]?.trim();
-        if (v) config[f.key] = v;
+      if (ch.type === 'telegram') {
+        // Bot credentials are stored separately; never put secrets in channel bindings.
+        await saveTelegramBotToken(formValues.bot_token.trim());
+        const chatId = formValues.chat_id.trim();
+        const existing = bindings.find((item) => item.channel_type === 'telegram');
+        if (existing) await unbindAgentChannel(agentId, existing.id);
+        config.enabled = 'true';
+        config.chat_id = chatId;
+      } else {
+        for (const f of ch.fields) {
+          const v = formValues[f.key]?.trim();
+          if (v) config[f.key] = v;
+        }
       }
       await bindAgentChannel(agentId, ch.type, config);
       setSetupType(null);
       setFormValues({});
       loadBindings();
-    } catch { /* */ } finally { setLoading(false); }
+    } catch (e) {
+      toast.error((e as Error).message || 'Channel connection failed');
+    } finally { setLoading(false); }
   };
 
   const handleRemove = async (bindingId: string) => {
@@ -2912,6 +2947,19 @@ function MessagingTab({ agentId }: { agentId: string }) {
       await unbindAgentChannel(agentId, bindingId);
       loadBindings();
     } catch { /* */ }
+  };
+
+  const handleTelegramTest = async (chatId: string) => {
+    if (!chatId.trim()) return;
+    setTelegramTestBusy(true);
+    try {
+      await sendTelegramMessage(chatId, 'SHIVAM Telegram Connector चाचणी यशस्वी झाली.');
+      toast.success('Telegram test message sent');
+    } catch (e) {
+      toast.error((e as Error).message || 'Telegram test message failed');
+    } finally {
+      setTelegramTestBusy(false);
+    }
   };
 
   const inputStyle: React.CSSProperties = {
@@ -2982,11 +3030,23 @@ function MessagingTab({ agentId }: { agentId: string }) {
                   fontSize: 11,
                   color: binding ? 'var(--color-success)' : 'var(--color-text-secondary)',
                 }}>
-                  {binding ? ch.activeLabel(cfg) : ch.description}
+                  {binding
+                    ? (ch.type === 'telegram' && !telegramConfigured ? 'Bot Token not configured' : ch.activeLabel(cfg))
+                    : ch.description}
                 </div>
               </div>
               {binding ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {ch.type === 'telegram' && (
+                    <button
+                      onClick={() => { setSetupType(ch.type); setFormValues({}); }}
+                      style={{
+                        fontSize: 10, padding: '2px 8px', background: 'transparent',
+                        color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)',
+                        borderRadius: 4, cursor: 'pointer',
+                      }}
+                    >Update</button>
+                  )}
                   <span style={{
                     background: 'color-mix(in srgb, var(--color-success) 22%, transparent)', color: 'var(--color-success)',
                     padding: '2px 8px', borderRadius: 10,
@@ -3035,6 +3095,21 @@ function MessagingTab({ agentId }: { agentId: string }) {
                   <span style={{ flexShrink: 0 }}>{'\u2192'}</span>
                   <span>{ch.howToUse(cfg)}</span>
                 </div>
+                {ch.type === 'telegram' && (
+                  <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <button
+                      onClick={() => handleTelegramTest(String(cfg.chat_id || ''))}
+                      disabled={!telegramConfigured || telegramTestBusy || !String(cfg.chat_id || '').trim()}
+                      style={{
+                        fontSize: 11, padding: '6px 12px',
+                        background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)',
+                        border: 'none', borderRadius: 5, cursor: 'pointer',
+                        opacity: !telegramConfigured || telegramTestBusy ? 0.5 : 1,
+                      }}
+                    >{telegramTestBusy ? 'Sending...' : 'Send Test Message'}</button>
+                    {!telegramConfigured && <span style={{ fontSize: 10, color: 'var(--color-warning)' }}>Update the bot token to enable Telegram.</span>}
+                  </div>
+                )}
               </div>
             )}
 
