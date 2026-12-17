@@ -29,6 +29,8 @@ CONNECTORS = {
     "zoom": {"name": "Zoom", "auth": "zoom", "scopes": ["user:read:user", "meeting:read:meeting", "meeting:write:meeting"], "test_url": "https://api.zoom.us/v2/users/me"},
     "home_assistant": {"name": "Home Assistant", "auth": "personal_token", "credential_fields": ["base_url", "token"], "test_url": "/api/"},
     "whatsapp": {"name": "WhatsApp Cloud API", "auth": "personal_token", "credential_fields": ["access_token", "phone_number_id"], "test_url": "https://graph.facebook.com/v21.0/{phone_number_id}"},
+    "facebook_pages": {"name": "Facebook Pages", "auth": "meta", "scopes": ["pages_show_list", "pages_read_engagement", "pages_manage_posts"], "test_url": "https://graph.facebook.com/v21.0/me/accounts?fields=id,name"},
+    "instagram_business": {"name": "Instagram Professional", "auth": "meta", "scopes": ["pages_show_list", "pages_read_engagement", "instagram_basic", "instagram_content_publish", "instagram_manage_comments"], "test_url": "https://graph.facebook.com/v21.0/me/accounts?fields=id,name,instagram_business_account{id,username}"},
     "dropbox": {"name": "Dropbox", "auth": "dropbox", "scopes": ["account_info.read", "files.metadata.read", "files.content.read", "files.content.write"], "test_url": "https://api.dropboxapi.com/2/users/get_current_account"},
     "asana": {"name": "Asana", "auth": "asana", "scopes": ["default"], "test_url": "https://app.asana.com/api/1.0/users/me"},
     "spotify": {"name": "Spotify", "auth": "spotify", "scopes": ["user-read-private", "user-read-email", "user-read-playback-state", "user-modify-playback-state", "playlist-read-private", "playlist-modify-private", "playlist-modify-public"], "test_url": "https://api.spotify.com/v1/me"},
@@ -53,6 +55,7 @@ OAUTH = {
     "jira": ("https://auth.atlassian.com/authorize", "https://auth.atlassian.com/oauth/token", "JIRA_CLIENT_ID", "JIRA_CLIENT_SECRET", ""),
     "gitlab": ("https://gitlab.com/oauth/authorize", "https://gitlab.com/oauth/token", "GITLAB_CLIENT_ID", "GITLAB_CLIENT_SECRET", ""),
     "linear": ("https://linear.app/oauth/authorize", "https://api.linear.app/oauth/token", "LINEAR_CLIENT_ID", "LINEAR_CLIENT_SECRET", ""),
+    "meta": ("https://www.facebook.com/v21.0/dialog/oauth", "https://graph.facebook.com/v21.0/oauth/access_token", "META_APP_ID", "META_APP_SECRET", ""),
 }
 
 
@@ -166,7 +169,19 @@ def finish_oauth(directory, code, state):
     if item["auth"] not in ("asana",):
         token_data["code_verifier"] = pending["verifier"]
     token_headers = {"Accept": "application/json"}
-    if item["auth"] == "notion":
+    if item["auth"] == "meta":
+        response = httpx.get(token_url, params={"client_id": client_id, "client_secret": client_secret,
+            "redirect_uri": pending["redirect_uri"], "code": code}, headers=token_headers, timeout=20)
+        if response.status_code < 400:
+            short_token = response.json().get("access_token")
+            if short_token:
+                long_response = httpx.get("https://graph.facebook.com/v21.0/oauth/access_token",
+                    params={"grant_type": "fb_exchange_token", "client_id": client_id,
+                            "client_secret": client_secret, "fb_exchange_token": short_token},
+                    headers=token_headers, timeout=20)
+                if long_response.status_code < 400 and long_response.json().get("access_token"):
+                    response = long_response
+    elif item["auth"] == "notion":
         token_headers["Authorization"] = "Basic " + base64.b64encode((client_id + ":" + client_secret).encode()).decode()
         response = httpx.post(token_url, json=token_data, headers=token_headers, timeout=20)
     elif item["auth"] in ("zoom", "spotify"):
@@ -321,6 +336,15 @@ def test_connection(directory, connector_id):
         response = httpx.get(url, headers=headers, timeout=15)
     if response.status_code >= 400:
         return {"success": False, "status_code": response.status_code, "detail": "Provider ने connection नाकारले."}
+    if connector_id in ("facebook_pages", "instagram_business"):
+        try:
+            accounts = response.json().get("data", [])
+            if connector_id == "facebook_pages" and not accounts:
+                return {"success": False, "status_code": response.status_code, "detail": "या Facebook खात्याला व्यवस्थापनासाठी Page उपलब्ध नाही."}
+            if connector_id == "instagram_business" and not any(x.get("instagram_business_account") for x in accounts):
+                return {"success": False, "status_code": response.status_code, "detail": "Facebook Page शी जोडलेले Instagram Professional खाते सापडले नाही."}
+        except (ValueError, AttributeError):
+            return {"success": False, "status_code": response.status_code, "detail": "Meta कडून अवैध प्रतिसाद."}
     if connector_id == "google_maps":
         try:
             if response.json().get("status") != "OK":
