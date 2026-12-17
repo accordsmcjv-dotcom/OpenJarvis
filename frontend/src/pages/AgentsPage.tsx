@@ -3301,6 +3301,7 @@ function MessagingTab({ agentId }: { agentId: string }) {
           </div>
         );
       })}
+      <ServiceConnectorsPanel />
     </div>
   );
 }
