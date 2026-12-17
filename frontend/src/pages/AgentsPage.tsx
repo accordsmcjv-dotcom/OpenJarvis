@@ -2908,6 +2908,8 @@ function ServiceConnectorsPanel() {
     google_maps: [{key:'api_key',label:'Google Maps API Key',type:'password'}],
     home_assistant: [{key:'base_url',label:'Home Assistant URL'}, {key:'token',label:'Long-lived access token',type:'password'}],
     whatsapp: [{key:'access_token',label:'WhatsApp Cloud API access token',type:'password'}, {key:'phone_number_id',label:'Phone Number ID'}],
+    twilio: [{key:'account_sid',label:'Twilio Account SID'}, {key:'auth_token',label:'Twilio Auth Token',type:'password'}],
+    icloud: [{key:'apple_id',label:'Apple ID'}, {key:'app_specific_password',label:'iCloud app-specific password',type:'password'}],
   };
   const oauth = (id:string) => async () => {
     setBusy(id); setNotice({});
