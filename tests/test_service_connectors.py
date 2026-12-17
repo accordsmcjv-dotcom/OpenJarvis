@@ -60,7 +60,7 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(data["gemini"]["GEMINI_API_KEY"], "keep")
 
     def test_oauth_start_uses_state_and_pkce_and_persists_pending_flow(self):
-        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "client-id"}):
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "client-id", "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}):
             url = sc.begin_oauth(self.directory, "google_gmail", "https://example.test/v1/connectors/google_gmail/oauth/callback")
         self.assertIn("code_challenge_method=S256", url)
         self.assertIn("state=", url)
@@ -83,11 +83,11 @@ class ServiceConnectorTests(unittest.TestCase):
             sc.finish_oauth(self.directory, "code", "wrong")
 
     def test_oauth_callback_stores_tokens_without_exposing_them(self):
-        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "id", "GOOGLE_CLIENT_SECRET": "secret"}), \
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "id", "GOOGLE_CLIENT_SECRET": "secret", "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}), \
              patch("httpx.post") as post:
             post.return_value.status_code = 200
             post.return_value.json.return_value = {"access_token": "private-token", "refresh_token": "refresh"}
-            url = sc.begin_oauth(self.directory, "google_gmail", "https://example.test/callback")
+            url = sc.begin_oauth(self.directory, "google_gmail", "https://example.test/v1/connectors/google_gmail/oauth/callback")
             with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
                 state = json.load(f)["service_connectors"]["_oauth_pending"]["state"]
             result = sc.finish_oauth(self.directory, "auth-code", state)
