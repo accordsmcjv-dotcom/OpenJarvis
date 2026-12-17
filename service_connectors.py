@@ -123,8 +123,13 @@ def begin_oauth(directory, connector_id, redirect_uri):
                                "redirect_uri": redirect_uri, "expires_at": time.time() + 600}
     _write(directory, data)
     params = {"client_id": client_id, "redirect_uri": redirect_uri, "response_type": "code",
-              "scope": " ".join(item["scopes"] + ([extra] if extra else [])),
-              "state": state, "code_challenge": challenge, "code_challenge_method": "S256"}
+              "scope": " ".join(item["scopes"] + ([extra] if extra else [])), "state": state}
+    if item["auth"] not in ("asana",):
+        params.update({"code_challenge": challenge, "code_challenge_method": "S256"})
+    if item["auth"] == "asana":
+        params.pop("scope", None)
+    if item["auth"] == "dropbox":
+        params["token_access_type"] = "offline"
     if item["auth"] == "google":
         params["access_type"] = "offline"
         params["prompt"] = "consent"
@@ -157,12 +162,14 @@ def finish_oauth(directory, code, state):
     if not client_id or not client_secret:
         raise RuntimeError("OAuth client secret server वर configure केलेले नाही.")
     token_data = {"grant_type": "authorization_code", "code": code,
-                  "redirect_uri": pending["redirect_uri"], "code_verifier": pending["verifier"]}
+                  "redirect_uri": pending["redirect_uri"]}
+    if item["auth"] not in ("asana",):
+        token_data["code_verifier"] = pending["verifier"]
     token_headers = {"Accept": "application/json"}
     if item["auth"] == "notion":
         token_headers["Authorization"] = "Basic " + base64.b64encode((client_id + ":" + client_secret).encode()).decode()
         response = httpx.post(token_url, json=token_data, headers=token_headers, timeout=20)
-    elif item["auth"] == "zoom":
+    elif item["auth"] in ("zoom", "spotify"):
         token_headers["Authorization"] = "Basic " + base64.b64encode((client_id + ":" + client_secret).encode()).decode()
         response = httpx.post(token_url, data=token_data, headers=token_headers, timeout=20)
     else:
