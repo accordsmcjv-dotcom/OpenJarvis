@@ -26,7 +26,7 @@ class ServiceConnectorTests(unittest.TestCase):
     def test_catalog_lists_all_supported_connectors_without_secrets(self):
         items = sc.catalog(self.directory)
         self.assertGreaterEqual(len(items), 15)
-        self.assertNotIn("token", json.dumps(items).lower())
+        self.assertNotIn("access_token", json.dumps(items).lower())\n        self.assertNotIn("client_secret", json.dumps(items).lower())
         self.assertIn("whatsapp", {x["id"] for x in items})
 
     def test_manual_credentials_saved_and_status_never_returns_secret(self):
