@@ -120,7 +120,7 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertNotIn("private", json.dumps(sc.status(self.directory, "icloud")))
 
     def test_dropbox_uses_post_connection_probe(self):
-        sc.save_credentials(self.directory, "dropbox", {"access_token": "dropbox-token"})
+        sc._write(self.directory, {"service_connectors": {"dropbox": {"access_token": "dropbox-token"}}})
         with patch("httpx.post") as post:
             post.return_value.status_code = 200
             result = sc.test_connection(self.directory, "dropbox")
