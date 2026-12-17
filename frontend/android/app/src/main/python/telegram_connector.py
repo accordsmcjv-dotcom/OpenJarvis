@@ -109,11 +109,15 @@ def telegram_api(directory, method, payload):
     token = load_bot_token(directory)
     if not token:
         raise RuntimeError("Telegram Bot Token सेट केलेला नाही.")
-    response = httpx.post(
-        "https://api.telegram.org/bot" + token + "/" + method,
-        json=payload,
-        timeout=40.0 if method == "getUpdates" else 20.0,
-    )
+    try:
+        response = httpx.post(
+            "https://api.telegram.org/bot" + token + "/" + method,
+            json=payload,
+            timeout=40.0 if method == "getUpdates" else 20.0,
+        )
+    except httpx.HTTPError:
+        # HTTPX exceptions can include the request URL, which contains the bot token.
+        raise RuntimeError("Telegram सेवेशी सुरक्षित संपर्क होऊ शकला नाही.") from None
     if response.status_code >= 400:
         raise RuntimeError("Telegram API त्रुटी (" + str(response.status_code) + ").")
     result = response.json()
@@ -136,8 +140,43 @@ def send_message(directory, chat_id, text):
     return sent
 
 
+def _poll_state_path(directory):
+    return os.path.join(directory, ".telegram_poll_state.json")
+
+
+def _load_poll_offset(directory):
+    try:
+        with open(_poll_state_path(directory), "r", encoding="utf-8") as stream:
+            state = json.load(stream)
+        return max(0, int(state.get("offset", 0))) if isinstance(state, dict) else 0
+    except (OSError, ValueError, TypeError):
+        return 0
+
+
+def _save_poll_offset(directory, offset):
+    os.makedirs(directory, exist_ok=True)
+    path = _poll_state_path(directory)
+    fd, temp_path = tempfile.mkstemp(prefix=".telegram_poll.", suffix=".tmp", dir=directory)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump({"offset": int(offset)}, stream)
+            stream.write("\\n")
+        try:
+            os.chmod(temp_path, 0o600)
+        except OSError:
+            pass
+        os.replace(temp_path, path)
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+    finally:
+        if os.path.exists(temp_path):
+            os.unlink(temp_path)
+
+
 def _poll_loop(directory, on_message):
-    offset = 0
+    offset = _load_poll_offset(directory)
     while True:
         if not load_bot_token(directory):
             time.sleep(10)
@@ -151,17 +190,23 @@ def _poll_loop(directory, on_message):
                 if not isinstance(update, dict):
                     continue
                 try:
-                    offset = max(offset, int(update.get("update_id", 0)) + 1)
+                    next_offset = max(offset, int(update.get("update_id", 0)) + 1)
                 except (TypeError, ValueError):
-                    pass
+                    next_offset = offset
                 message = update.get("message")
-                if isinstance(message, dict) and isinstance(message.get("text"), str):
-                    try:
+                try:
+                    if isinstance(message, dict) and isinstance(message.get("text"), str):
                         on_message(directory, message)
-                    except Exception as exc:
-                        print("[SHIVAM Telegram] inbound processing failed:", str(exc)[:180])
+                except Exception as exc:
+                    # Do not advance the offset: Telegram will redeliver this update.
+                    print("[SHIVAM Telegram] inbound processing failed:", type(exc).__name__)
+                    time.sleep(5)
+                    break
+                offset = next_offset
+                _save_poll_offset(directory, offset)
         except Exception as exc:
-            print("[SHIVAM Telegram] polling error:", str(exc)[:180])
+            # Never print exception text: some HTTP clients include the token-bearing URL.
+            print("[SHIVAM Telegram] polling error:", type(exc).__name__)
             time.sleep(5)
 
 
@@ -194,8 +239,8 @@ def handle_telegram_request(handler, method, directory):
             body = json.loads(handler.rfile.read(length).decode("utf-8"))
             save_bot_token(directory, body.get("bot_token") if isinstance(body, dict) else None)
             handler.send_json(200, {"success": True, "configured": True})
-        except (ValueError, json.JSONDecodeError) as exc:
-            handler.send_json(400, {"detail": str(exc)})
+        except (ValueError, TypeError, AttributeError, json.JSONDecodeError) as exc:
+            handler.send_json(400, {"detail": str(exc)[:180]})
         return True
     if route == "/v1/telegram/credentials" and method == "DELETE":
         delete_bot_token(directory)
@@ -211,9 +256,9 @@ def handle_telegram_request(handler, method, directory):
                 raise ValueError("Request body अवैध आहे.")
             result = send_message(directory, body.get("chat_id"), body.get("text"))
             handler.send_json(200, {"success": True, "sent_messages": len(result)})
-        except (ValueError, json.JSONDecodeError) as exc:
-            handler.send_json(400, {"detail": str(exc)})
+        except (ValueError, TypeError, AttributeError, json.JSONDecodeError) as exc:
+            handler.send_json(400, {"detail": str(exc)[:180]})
         except RuntimeError as exc:
-            handler.send_json(502, {"detail": str(exc)})
+            handler.send_json(502, {"detail": str(exc)[:180]})
         return True
     return False
