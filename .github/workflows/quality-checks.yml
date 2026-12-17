@@ -34,6 +34,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install Python runtime dependency used by API connectors
+        run: python -m pip install httpx
+
       - name: Compile Python files
         run: |
           python -m py_compile api_server.py jarvis.py tools_engine.py snooze.py managed_agents.py telegram_connector.py frontend/android/app/src/main/python/api_server.py frontend/android/app/src/main/python/managed_agents.py frontend/android/app/src/main/python/telegram_connector.py
