@@ -33,6 +33,11 @@ import {
   fetchTelegramStatus,
   saveTelegramBotToken,
   sendTelegramMessage,
+  fetchServiceConnectors,
+  startServiceConnectorOAuth,
+  saveServiceConnectorCredentials,
+  testServiceConnector,
+  disconnectServiceConnector,
 } from '../lib/api';
 import type { AgentTask, ChannelBinding, AgentTemplate, ManagedAgent, LearningLogEntry, AgentTrace, AgentTraceDetail, ToolInfo } from '../lib/api';
 import { useAgentEvents } from '../lib/useAgentEvents';
