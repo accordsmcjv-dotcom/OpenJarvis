@@ -61,12 +61,17 @@ class ServiceConnectorTests(unittest.TestCase):
 
     def test_oauth_start_uses_state_and_pkce_and_persists_pending_flow(self):
         with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "client-id"}):
-            url = sc.begin_oauth(self.directory, "google_gmail", "https://example.test/callback")
+            url = sc.begin_oauth(self.directory, "google_gmail", "https://example.test/v1/connectors/google_gmail/oauth/callback")
         self.assertIn("code_challenge_method=S256", url)
         self.assertIn("state=", url)
         with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
             pending = json.load(f)["service_connectors"]["_oauth_pending"]
         self.assertEqual(pending["connector_id"], "google_gmail")
+
+    def test_oauth_rejects_unregistered_redirect_uri(self):
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "id", "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}):
+            with self.assertRaises(ValueError):
+                sc.begin_oauth(self.directory, "google_gmail", "https://attacker.test/callback")
 
     def test_oauth_start_requires_client_configuration(self):
         with patch.dict(os.environ, {}, clear=True):
