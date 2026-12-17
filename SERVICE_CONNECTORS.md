@@ -58,3 +58,10 @@ The SHIVAM Agent Manager > Personal service connectors panel exposes these accou
 - Instagram Professional: publish a single image with `POST /v1/connectors/instagram_business/publish` and JSON `{"page_id":"PAGE_ID","image_url":"https://public.example/image.jpg","caption":"Hello"}`. The image URL must be publicly reachable over HTTPS; the Instagram Professional account must be linked to the selected Facebook Page. Video, carousel, stories, inbox messaging and comment moderation are not included in this action adapter.
 
 These actions make real provider API calls and can publish/send externally. They require the user's explicit action in the SHIVAM UI. Provider review, scopes, business verification, recipient opt-in, rate limits and content policies still apply. Automated tests mock provider responses; a live send/post must be verified with the user's own authorized accounts.
+
+## WhatsApp app handoff and Business Coexistence
+
+- Regular WhatsApp is supported as a user-controlled handoff from the SHIVAM Agent Manager panel. SHIVAM opens the official `wa.me` link with a prefilled draft; the user reviews and sends it in WhatsApp. This does not grant access to personal chat history, contacts, incoming messages, or background sending.
+- WhatsApp Business Cloud API remains a separate integration and sends through the configured Cloud API credentials.
+- Keeping the same number active in both WhatsApp Business App and Cloud API (Coexistence) is **not yet activated by this repository configuration**. It requires Meta Tech Provider/Solution Partner eligibility, an approved Embedded Signup configuration that enables the Coexistence flow, session logging, and a webhook that handles the Coexistence events. A successful signup and authorized sync are required before SHIVAM can report it connected.
+- Do not use unofficial WhatsApp Web automation, reverse-engineered clients, or scraping as a substitute for the official APIs.
