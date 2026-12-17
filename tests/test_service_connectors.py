@@ -103,6 +103,30 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertFalse(result["success"])
         self.assertNotIn("secret", json.dumps(result))
 
+    def test_additional_oauth_connectors_are_in_catalog_and_have_provider_config(self):
+        expected = {"dropbox", "asana", "spotify", "jira", "gitlab", "linear"}
+        self.assertTrue(expected.issubset({item["id"] for item in sc.catalog(self.directory)}))
+        for connector_id in expected:
+            self.assertIn(sc.CONNECTORS[connector_id]["auth"], sc.OAUTH)
+
+    def test_twilio_and_icloud_credentials_are_validated_and_not_exposed(self):
+        sc.save_credentials(self.directory, "twilio", {"account_sid": "AC123", "auth_token": "twilio-secret"})
+        self.assertTrue(sc.status(self.directory, "twilio")["connected"])
+        self.assertNotIn("twilio-secret", json.dumps(sc.status(self.directory, "twilio")))
+        with self.assertRaises(ValueError):
+            sc.save_credentials(self.directory, "twilio", {"account_sid": "bad", "auth_token": "x"})
+        sc.save_credentials(self.directory, "icloud", {"apple_id": "user@example.com", "app_specific_password": "private"})
+        self.assertTrue(sc.status(self.directory, "icloud")["connected"])
+        self.assertNotIn("private", json.dumps(sc.status(self.directory, "icloud")))
+
+    def test_dropbox_uses_post_connection_probe(self):
+        sc.save_credentials(self.directory, "dropbox", {"access_token": "dropbox-token"})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            result = sc.test_connection(self.directory, "dropbox")
+        self.assertTrue(result["success"])
+        post.assert_called_once()
+
     def test_routes_return_catalog_and_status(self):
         handler = Handler("/v1/connectors")
         self.assertTrue(sc.handle_request(handler, "GET", self.directory))
