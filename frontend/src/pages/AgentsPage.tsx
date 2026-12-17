@@ -2918,14 +2918,14 @@ function MessagingTab({ agentId }: { agentId: string }) {
 
     setLoading(true);
     try {
-      const config: Record<string, string> = {};
+      const config: Record<string, unknown> = {};
       if (ch.type === 'telegram') {
         // Bot credentials are stored separately; never put secrets in channel bindings.
         await saveTelegramBotToken(formValues.bot_token.trim());
         const chatId = formValues.chat_id.trim();
         const existing = bindings.find((item) => item.channel_type === 'telegram');
         if (existing) await unbindAgentChannel(agentId, existing.id);
-        config.enabled = 'true';
+        config.enabled = true;
         config.chat_id = chatId;
       } else {
         for (const f of ch.fields) {
@@ -3051,7 +3051,7 @@ function MessagingTab({ agentId }: { agentId: string }) {
                     background: 'color-mix(in srgb, var(--color-success) 22%, transparent)', color: 'var(--color-success)',
                     padding: '2px 8px', borderRadius: 10,
                     fontSize: 10, fontWeight: 600,
-                  }}>Active</span>
+                  }}>{ch.type === 'telegram' && !telegramConfigured ? 'Needs setup' : 'Active'}</span>
                   <button
                     onClick={() => handleRemove(binding.id)}
                     style={{
