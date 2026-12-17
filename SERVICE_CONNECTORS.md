@@ -5,7 +5,7 @@ The Agent Manager > Messaging Channels panel includes account authorization for 
 - Google: Gmail, Calendar, Meet (Calendar events), Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
 - Microsoft: Outlook (mail/calendar) and OneDrive.
 - Slack, Discord, Notion, GitHub, and Zoom.
-- Home Assistant and WhatsApp Cloud API.
+- Home Assistant, WhatsApp Cloud API, Facebook Pages, and Instagram Professional (Meta OAuth).
 - Dropbox, Asana, Spotify, Jira, GitLab, and Linear (OAuth 2.0).
 - Twilio (Account SID/Auth Token) and iCloud CalDAV (Apple ID app-specific password).
 - Telegram remains on its existing Bot API connector.
@@ -27,6 +27,7 @@ Set the following environment variables on the SHIVAM API host. Never commit val
 - Jira: `JIRA_CLIENT_ID`, `JIRA_CLIENT_SECRET`
 - GitLab: `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`
 - Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
+- Meta (Facebook Pages and Instagram): `META_APP_ID`, `META_APP_SECRET`
 
 Register the exact callback URI shown by the app/API host for each provider:
 `<SHIVAM_API_BASE>/v1/connectors/<connector_id>/oauth/callback`
@@ -37,7 +38,8 @@ OAuth uses a random state and PKCE verifier with a ten-minute state lifetime. Pr
 
 - Google Maps: API key with the required Maps/Geocoding API enabled and billing configured.
 - Home Assistant: instance base URL and a long-lived access token.
-- WhatsApp Cloud API: Meta access token and WhatsApp Phone Number ID.
+- WhatsApp Cloud API: Meta access token and WhatsApp Phone Number ID. This is the official Cloud API, not a direct link to the WhatsApp consumer/business mobile app.
+- Facebook Pages and Instagram Professional: `META_APP_ID`, `META_APP_SECRET`, and the exact OAuth callback URLs. Instagram must be a Professional (Business/Creator) account linked to a Facebook Page. Meta app permissions/review and business verification may be required before publishing or messaging permissions are granted. Meta long-lived user tokens eventually expire and may require reauthorization.
 - Twilio: Account SID and Auth Token; the connection check reads the account resource only.
 - iCloud CalDAV: Apple ID and an app-specific password; this is limited to CalDAV connectivity, not full iCloud Drive/Photos access.
 
