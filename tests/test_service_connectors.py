@@ -104,6 +104,50 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertFalse(result["success"])
         self.assertNotIn("secret", json.dumps(result))
 
+    def test_meta_social_connectors_are_catalogued_and_use_shared_app_credentials(self):
+        ids = {item["id"] for item in sc.catalog(self.directory)}
+        self.assertTrue({"facebook_pages", "instagram_business"}.issubset(ids))
+        self.assertEqual(sc.CONNECTORS["facebook_pages"]["auth"], "meta")
+        self.assertEqual(sc.CONNECTORS["instagram_business"]["auth"], "meta")
+        with patch.dict(os.environ, {"META_APP_ID": "meta-app", "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}):
+            url = sc.begin_oauth(self.directory, "facebook_pages", "https://example.test/v1/connectors/facebook_pages/oauth/callback")
+        params = parse_qs(urlsplit(url).query)
+        self.assertIn("pages_show_list", params["scope"][0])
+        self.assertIn("state", params)
+        self.assertNotIn("code_challenge", params)
+
+    def test_meta_oauth_exchanges_code_and_upgrades_to_long_lived_token(self):
+        with patch.dict(os.environ, {"META_APP_ID": "meta-app", "META_APP_SECRET": "meta-secret",
+                                     "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}), patch("httpx.get") as get:
+            sc.begin_oauth(self.directory, "facebook_pages", "https://example.test/v1/connectors/facebook_pages/oauth/callback")
+            with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+                state = json.load(f)["service_connectors"]["_oauth_pending"]["state"]
+            short = Mock(status_code=200)
+            short.json.return_value = {"access_token": "short-lived", "expires_in": 3600}
+            long = Mock(status_code=200)
+            long.json.return_value = {"access_token": "long-lived", "expires_in": 5184000}
+            get.side_effect = [short, long]
+            result = sc.finish_oauth(self.directory, "meta-code", state)
+        self.assertTrue(result["success"])
+        self.assertEqual(get.call_count, 2)
+        self.assertNotIn("long-lived", json.dumps(sc.status(self.directory, "facebook_pages")))
+
+    def test_facebook_and_instagram_connection_checks_validate_page_linkage(self):
+        sc._write(self.directory, {"service_connectors": {
+            "facebook_pages": {"access_token": "fb-token"},
+            "instagram_business": {"access_token": "ig-token"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"data": [{"id": "page-1", "name": "My Page"}]}
+            facebook = sc.test_connection(self.directory, "facebook_pages")
+            self.assertTrue(facebook["success"])
+            get.return_value.json.return_value = {"data": [{"id": "page-1", "instagram_business_account": {"id": "ig-1"}}]}
+            instagram = sc.test_connection(self.directory, "instagram_business")
+            self.assertTrue(instagram["success"])
+            get.return_value.json.return_value = {"data": [{"id": "page-1"}]}
+            missing = sc.test_connection(self.directory, "instagram_business")
+        self.assertFalse(missing["success"])
+
     def test_asana_authorization_omits_unsupported_scope_and_pkce_parameters(self):
         with patch.dict(os.environ, {"ASANA_CLIENT_ID": "asana-client", "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}):
             url = sc.begin_oauth(self.directory, "asana", "https://example.test/v1/connectors/asana/oauth/callback")
