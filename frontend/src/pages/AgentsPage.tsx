@@ -2997,7 +2997,7 @@ function ServiceConnectorsPanel() {
                     setBusy(item.id);
                     try {
                       const payload = actionValues[item.id] || {};
-                      const result = await performServiceConnectorAction(item.id, item.id === 'whatsapp' ? 'send' : 'publish', payload);
+                      await performServiceConnectorAction(item.id, item.id === 'whatsapp' ? 'send' : 'publish', payload);
                       setNotice((p) => ({...p,[item.id]:item.id === 'whatsapp' ? 'Message accepted by WhatsApp.' : item.id === 'facebook_pages' ? 'Facebook post published.' : 'Instagram media published.'}));
                     } catch (e) { setNotice((p) => ({...p,[item.id]:(e as Error).message})); }
                     finally { setBusy(null); }
