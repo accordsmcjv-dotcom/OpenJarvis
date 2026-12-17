@@ -1878,6 +1878,14 @@ export async function testServiceConnector(id: string): Promise<{ success: boole
   if (!res.ok) throw new Error(data.detail || 'Connection test failed');
   return data;
 }
+export async function performServiceConnectorAction(id: string, action: 'send' | 'publish', payload: Record<string, string>): Promise<{success:boolean;detail?:string;message_id?:string;post_id?:string;media_id?:string}> {
+  const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/${action}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Provider action failed');
+  return data;
+}
 export async function disconnectServiceConnector(id: string): Promise<void> {
   const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/disconnect`, { method: 'POST' });
   if (!res.ok) throw new Error('Disconnect failed');
