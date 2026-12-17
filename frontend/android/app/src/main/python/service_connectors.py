@@ -12,20 +12,20 @@ from urllib.parse import urlencode, urlsplit, parse_qs
 
 CONNECTORS = {
     "google_gmail": {"name": "Gmail", "auth": "google", "scopes": ["https://www.googleapis.com/auth/gmail.modify"], "test_url": "https://gmail.googleapis.com/gmail/v1/users/me/profile"},
-    "google_calendar": {"name": "Google Calendar", "auth": "google", "scopes": ["https://www.googleapis.com/auth/calendar"], "test_url": "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1"},
+    "google_calendar": {"name": "Google Calendar", "auth": "google", "scopes": ["https://www.googleapis.com/auth/calendar"], "test_url": "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1"},\n    "google_meet": {"name": "Google Meet", "auth": "google", "scopes": ["https://www.googleapis.com/auth/calendar.events"], "test_url": "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1"},
     "google_drive": {"name": "Google Drive", "auth": "google", "scopes": ["https://www.googleapis.com/auth/drive.metadata.readonly"], "test_url": "https://www.googleapis.com/drive/v3/about?fields=user"},
     "google_contacts": {"name": "Google Contacts", "auth": "google", "scopes": ["https://www.googleapis.com/auth/contacts.readonly"], "test_url": "https://people.googleapis.com/v1/people/me?personFields=names"},
     "google_tasks": {"name": "Google Tasks", "auth": "google", "scopes": ["https://www.googleapis.com/auth/tasks"], "test_url": "https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=1"},
     "google_photos": {"name": "Google Photos", "auth": "google", "scopes": ["https://www.googleapis.com/auth/photospicker.mediaitems.readonly"], "test_url": "https://photospicker.googleapis.com/v1/sessions"},
     "youtube": {"name": "YouTube", "auth": "google", "scopes": ["https://www.googleapis.com/auth/youtube.readonly"], "test_url": "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true"},
     "google_maps": {"name": "Google Maps", "auth": "api_key", "credential_fields": ["api_key"], "test_url": "https://maps.googleapis.com/maps/api/geocode/json?address=Nagpur"},
-    "microsoft_outlook": {"name": "Microsoft Outlook", "auth": "microsoft", "scopes": ["User.Read", "Mail.ReadWrite", "Mail.Send"], "test_url": "https://graph.microsoft.com/v1.0/me"},
+    "microsoft_outlook": {"name": "Microsoft Outlook", "auth": "microsoft", "scopes": ["User.Read", "Mail.ReadWrite", "Mail.Send", "Calendars.ReadWrite"], "test_url": "https://graph.microsoft.com/v1.0/me"},
     "microsoft_onedrive": {"name": "OneDrive", "auth": "microsoft", "scopes": ["User.Read", "Files.ReadWrite"], "test_url": "https://graph.microsoft.com/v1.0/me/drive"},
     "slack": {"name": "Slack", "auth": "slack", "scopes": ["chat:write", "channels:read", "groups:read", "im:history"], "test_url": "https://slack.com/api/auth.test"},
     "discord": {"name": "Discord", "auth": "discord", "scopes": ["identify", "guilds"], "test_url": "https://discord.com/api/users/@me"},
     "notion": {"name": "Notion", "auth": "notion", "scopes": [], "test_url": "https://api.notion.com/v1/users/me"},
     "github": {"name": "GitHub", "auth": "github", "scopes": ["repo", "read:user"], "test_url": "https://api.github.com/user"},
-    "zoom": {"name": "Zoom", "auth": "zoom", "scopes": ["user:read", "meeting:read", "meeting:write"], "test_url": "https://api.zoom.us/v2/users/me"},
+    "zoom": {"name": "Zoom", "auth": "zoom", "scopes": ["user:read:user", "meeting:read:meeting", "meeting:write:meeting"], "test_url": "https://api.zoom.us/v2/users/me"},
     "home_assistant": {"name": "Home Assistant", "auth": "personal_token", "credential_fields": ["base_url", "token"], "test_url": "/api/"},
     "whatsapp": {"name": "WhatsApp Cloud API", "auth": "personal_token", "credential_fields": ["access_token", "phone_number_id"], "test_url": "https://graph.facebook.com/v21.0/{phone_number_id}"},
 }
@@ -60,7 +60,7 @@ def _write(directory, value):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             json.dump(value, stream, ensure_ascii=False, indent=2)
-            stream.write("\\n")
+            stream.write("\n")
         os.chmod(temp, 0o600)
         os.replace(temp, _path(directory))
         os.chmod(_path(directory), 0o600)
@@ -225,7 +225,7 @@ def test_connection(directory, connector_id):
             raise RuntimeError("WhatsApp access token आणि phone number ID आवश्यक आहेत.")
         url = url.format(phone_number_id=saved["phone_number_id"])
         headers["Authorization"] = "Bearer " + saved["access_token"]
-    response = httpx.get(url, headers=headers, timeout=15)
+    if connector_id == "google_photos":\n        response = httpx.post(url, headers=headers, json={"mediaItemsSet": True}, timeout=15)\n    else:\n        response = httpx.get(url, headers=headers, timeout=15)
     if response.status_code >= 400:
         return {"success": False, "status_code": response.status_code, "detail": "Provider ने connection नाकारले."}
     return {"success": True, "status_code": response.status_code}
