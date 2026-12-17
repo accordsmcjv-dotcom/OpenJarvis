@@ -38,6 +38,7 @@ import {
   saveServiceConnectorCredentials,
   testServiceConnector,
   disconnectServiceConnector,
+  performServiceConnectorAction,
 } from '../lib/api';
 import type { AgentTask, ChannelBinding, AgentTemplate, ManagedAgent, LearningLogEntry, AgentTrace, AgentTraceDetail, ToolInfo } from '../lib/api';
 import { useAgentEvents } from '../lib/useAgentEvents';
@@ -2901,6 +2902,7 @@ function ServiceConnectorsPanel() {
   const [values, setValues] = useState<Record<string, Record<string,string>>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string,string>>({});
+  const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
   const load = useCallback(() => { fetchServiceConnectors().then(setItems).catch(() => setItems([])); }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -2978,6 +2980,29 @@ function ServiceConnectorsPanel() {
                   ))}
                   <button onClick={save(item.id)} disabled={busy === item.id || manual.some((f) => !values[item.id]?.[f.key]?.trim())} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
                     {busy === item.id ? 'Saving…' : 'Save & Test'}
+                  </button>
+                </div>
+              )}
+              {item.configured && ['whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
+                <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
+                  {item.id !== 'whatsapp' && <input aria-label="Facebook Page ID" placeholder="Facebook Page ID" value={actionValues[item.id]?.page_id || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),page_id:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
+                  {item.id === 'whatsapp' && <input aria-label="Recipient phone number" placeholder="Recipient phone (country code)" value={actionValues[item.id]?.to || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),to:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
+                  {item.id === 'whatsapp' && <textarea aria-label="WhatsApp message" placeholder="WhatsApp text message" value={actionValues[item.id]?.text || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),text:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
+                  {item.id === 'facebook_pages' && <textarea aria-label="Facebook post" placeholder="Facebook Page post text" value={actionValues[item.id]?.message || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),message:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
+                  {item.id === 'instagram_business' && <>
+                    <input aria-label="Public image URL" placeholder="Public HTTPS image URL" value={actionValues[item.id]?.image_url || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),image_url:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <textarea aria-label="Instagram caption" placeholder="Instagram caption (optional)" value={actionValues[item.id]?.caption || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),caption:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  </>}
+                  <button onClick={async () => {
+                    setBusy(item.id);
+                    try {
+                      const payload = actionValues[item.id] || {};
+                      const result = await performServiceConnectorAction(item.id, item.id === 'whatsapp' ? 'send' : 'publish', payload);
+                      setNotice((p) => ({...p,[item.id]:item.id === 'whatsapp' ? 'Message accepted by WhatsApp.' : item.id === 'facebook_pages' ? 'Facebook post published.' : 'Instagram media published.'}));
+                    } catch (e) { setNotice((p) => ({...p,[item.id]:(e as Error).message})); }
+                    finally { setBusy(null); }
+                  }} disabled={busy === item.id || (item.id === 'whatsapp' ? !actionValues[item.id]?.to?.trim() || !actionValues[item.id]?.text?.trim() : !actionValues[item.id]?.page_id?.trim() || (item.id === 'facebook_pages' ? !actionValues[item.id]?.message?.trim() : !actionValues[item.id]?.image_url?.trim()))} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                    {busy === item.id ? 'Working…' : item.id === 'whatsapp' ? 'Send WhatsApp message' : item.id === 'facebook_pages' ? 'Publish Facebook post' : 'Publish Instagram image'}
                   </button>
                 </div>
               )}
