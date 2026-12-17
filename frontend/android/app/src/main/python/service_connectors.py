@@ -29,6 +29,14 @@ CONNECTORS = {
     "zoom": {"name": "Zoom", "auth": "zoom", "scopes": ["user:read:user", "meeting:read:meeting", "meeting:write:meeting"], "test_url": "https://api.zoom.us/v2/users/me"},
     "home_assistant": {"name": "Home Assistant", "auth": "personal_token", "credential_fields": ["base_url", "token"], "test_url": "/api/"},
     "whatsapp": {"name": "WhatsApp Cloud API", "auth": "personal_token", "credential_fields": ["access_token", "phone_number_id"], "test_url": "https://graph.facebook.com/v21.0/{phone_number_id}"},
+    "dropbox": {"name": "Dropbox", "auth": "dropbox", "scopes": ["account_info.read", "files.metadata.read", "files.content.read", "files.content.write"], "test_url": "https://api.dropboxapi.com/2/users/get_current_account"},
+    "asana": {"name": "Asana", "auth": "asana", "scopes": ["default"], "test_url": "https://app.asana.com/api/1.0/users/me"},
+    "spotify": {"name": "Spotify", "auth": "spotify", "scopes": ["user-read-private", "user-read-email", "user-read-playback-state", "user-modify-playback-state", "playlist-read-private", "playlist-modify-private", "playlist-modify-public"], "test_url": "https://api.spotify.com/v1/me"},
+    "jira": {"name": "Jira", "auth": "jira", "scopes": ["read:me", "read:jira-work", "write:jira-work", "offline_access"], "test_url": "https://api.atlassian.com/me"},
+    "gitlab": {"name": "GitLab", "auth": "gitlab", "scopes": ["read_user", "api"], "test_url": "https://gitlab.com/api/v4/user"},
+    "linear": {"name": "Linear", "auth": "linear", "scopes": ["read", "write", "issues:create", "comments:create"], "test_url": "https://api.linear.app/graphql"},
+    "twilio": {"name": "Twilio", "auth": "personal_token", "credential_fields": ["account_sid", "auth_token"], "test_url": "https://api.twilio.com/2010-04-01/Accounts/{account_sid}.json"},
+    "icloud": {"name": "iCloud (CalDAV)", "auth": "personal_token", "credential_fields": ["apple_id", "app_specific_password"], "test_url": "https://caldav.icloud.com/"},
 }
 
 OAUTH = {
@@ -39,6 +47,12 @@ OAUTH = {
     "notion": ("https://api.notion.com/v1/oauth/authorize", "https://api.notion.com/v1/oauth/token", "NOTION_CLIENT_ID", "NOTION_CLIENT_SECRET", ""),
     "github": ("https://github.com/login/oauth/authorize", "https://github.com/login/oauth/access_token", "GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", ""),
     "zoom": ("https://zoom.us/oauth/authorize", "https://zoom.us/oauth/token", "ZOOM_CLIENT_ID", "ZOOM_CLIENT_SECRET", ""),
+    "dropbox": ("https://www.dropbox.com/oauth2/authorize", "https://api.dropboxapi.com/oauth2/token", "DROPBOX_CLIENT_ID", "DROPBOX_CLIENT_SECRET", ""),
+    "asana": ("https://app.asana.com/-/oauth_authorize", "https://app.asana.com/-/oauth_token", "ASANA_CLIENT_ID", "ASANA_CLIENT_SECRET", ""),
+    "spotify": ("https://accounts.spotify.com/authorize", "https://accounts.spotify.com/api/token", "SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", ""),
+    "jira": ("https://auth.atlassian.com/authorize", "https://auth.atlassian.com/oauth/token", "JIRA_CLIENT_ID", "JIRA_CLIENT_SECRET", ""),
+    "gitlab": ("https://gitlab.com/oauth/authorize", "https://gitlab.com/oauth/token", "GITLAB_CLIENT_ID", "GITLAB_CLIENT_SECRET", ""),
+    "linear": ("https://linear.app/oauth/authorize", "https://api.linear.app/oauth/token", "LINEAR_CLIENT_ID", "LINEAR_CLIENT_SECRET", ""),
 }
 
 
@@ -79,9 +93,7 @@ def _credentials(directory):
 def catalog(directory):
     saved = _credentials(directory)
     return [{"id": key, "name": item["name"], "auth": item["auth"],
-             "configured": bool(saved.get(key, {}).get("access_token") or
-                                saved.get(key, {}).get("api_key") or
-                                saved.get(key, {}).get("token")),
+             "configured": bool(saved.get(key) and any(saved.get(key).values())),
              "setup_required": item["auth"] in OAUTH and not all(os.getenv(k) for k in OAUTH[item["auth"]][2:4])}
             for key, item in CONNECTORS.items()]
 
@@ -115,6 +127,9 @@ def begin_oauth(directory, connector_id, redirect_uri):
               "state": state, "code_challenge": challenge, "code_challenge_method": "S256"}
     if item["auth"] == "google":
         params["access_type"] = "offline"
+        params["prompt"] = "consent"
+    elif item["auth"] == "jira":
+        params["audience"] = "api.atlassian.com"
         params["prompt"] = "consent"
     return auth + "?" + urlencode(params)
 
@@ -181,6 +196,8 @@ def save_credentials(directory, connector_id, payload):
         raise ValueError("Credential खूप मोठे आहे.")
     if connector_id == "home_assistant" and not payload["base_url"].startswith(("http://", "https://")):
         raise ValueError("Home Assistant URL http किंवा https असणे आवश्यक आहे.")
+    if connector_id == "twilio" and not payload["account_sid"].startswith("AC"):
+        raise ValueError("Twilio Account SID AC ने सुरू होणे आवश्यक आहे.")
     data = _read(directory)
     saved = data.setdefault("service_connectors", {})
     saved[connector_id] = {k: v.strip() for k, v in payload.items()}
@@ -204,7 +221,7 @@ def status(directory, connector_id):
         raise ValueError("अज्ञात connector.")
     item = CONNECTORS[connector_id]
     saved = _credentials(directory).get(connector_id, {})
-    connected = bool(saved.get("access_token") or saved.get("api_key") or saved.get("token"))
+    connected = bool(saved and any(saved.values()))
     return {"id": connector_id, "name": item["name"], "connected": connected,
             "credential_fields": item.get("credential_fields", []),
             "capabilities": item.get("scopes", []), "auth": item["auth"]}
@@ -272,8 +289,27 @@ def test_connection(directory, connector_id):
             raise RuntimeError("WhatsApp access token आणि phone number ID आवश्यक आहेत.")
         url = url.format(phone_number_id=saved["phone_number_id"])
         headers["Authorization"] = "Bearer " + saved["access_token"]
+    elif connector_id == "twilio":
+        if not saved.get("account_sid") or not saved.get("auth_token"):
+            raise RuntimeError("Twilio Account SID आणि Auth Token आवश्यक आहेत.")
+        url = url.format(account_sid=saved["account_sid"])
+    elif connector_id == "icloud":
+        if not saved.get("apple_id") or not saved.get("app_specific_password"):
+            raise RuntimeError("Apple ID आणि app-specific password आवश्यक आहे.")
+        import base64
+        raw = (saved["apple_id"] + ":" + saved["app_specific_password"]).encode()
+        headers["Authorization"] = "Basic " + base64.b64encode(raw).decode()
+        headers["Depth"] = "0"
     if connector_id == "google_photos":
         response = httpx.post(url, headers=headers, json={"mediaItemsSet": True}, timeout=15)
+    elif connector_id == "dropbox":
+        response = httpx.post(url, headers=headers, timeout=15)
+    elif connector_id == "linear":
+        response = httpx.post(url, headers=headers, json={"query": "{ viewer { id name } }"}, timeout=15)
+    elif connector_id == "icloud":
+        response = httpx.request("PROPFIND", url, headers=headers, timeout=15)
+    elif connector_id == "twilio":
+        response = httpx.get(url, headers=headers, auth=(saved["account_sid"], saved["auth_token"]), timeout=15)
     else:
         response = httpx.get(url, headers=headers, timeout=15)
     if response.status_code >= 400:
