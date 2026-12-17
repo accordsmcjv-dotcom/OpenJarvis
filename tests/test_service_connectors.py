@@ -138,13 +138,13 @@ class ServiceConnectorTests(unittest.TestCase):
             "instagram_business": {"access_token": "ig-token"}}})
         with patch("httpx.get") as get:
             get.return_value.status_code = 200
-            get.return_value.json.return_value = {"data": [{"id": "page-1", "name": "My Page"}]}
+            get.return_value.json.return_value = {"data": [{"id": "123456789", "name": "My Page"}]}
             facebook = sc.test_connection(self.directory, "facebook_pages")
             self.assertTrue(facebook["success"])
-            get.return_value.json.return_value = {"data": [{"id": "page-1", "instagram_business_account": {"id": "ig-1"}}]}
+            get.return_value.json.return_value = {"data": [{"id": "123456789", "instagram_business_account": {"id": "ig-1"}}]}
             instagram = sc.test_connection(self.directory, "instagram_business")
             self.assertTrue(instagram["success"])
-            get.return_value.json.return_value = {"data": [{"id": "page-1"}]}
+            get.return_value.json.return_value = {"data": [{"id": "123456789"}]}
             missing = sc.test_connection(self.directory, "instagram_business")
         self.assertFalse(missing["success"])
 
@@ -207,10 +207,10 @@ class ServiceConnectorTests(unittest.TestCase):
         sc._write(self.directory, {"service_connectors": {"facebook_pages": {"access_token": "user-token"}}})
         with patch("httpx.get") as get, patch("httpx.post") as post:
             get.return_value.status_code = 200
-            get.return_value.json.return_value = {"data": [{"id": "page-1", "access_token": "page-token"}]}
+            get.return_value.json.return_value = {"data": [{"id": "123456789", "access_token": "page-token"}]}
             post.return_value.status_code = 200
-            post.return_value.json.return_value = {"id": "page-1_post-1"}
-            result = sc.publish_facebook_post(self.directory, {"page_id": "page-1", "message": "Hello"})
+            post.return_value.json.return_value = {"id": "123456789_98765"}
+            result = sc.publish_facebook_post(self.directory, {"page_id": "123456789", "message": "Hello"})
         self.assertTrue(result["success"])
         self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer page-token")
         self.assertNotIn("page-token", json.dumps(result))
@@ -219,13 +219,13 @@ class ServiceConnectorTests(unittest.TestCase):
         sc._write(self.directory, {"service_connectors": {"instagram_business": {"access_token": "user-token"}}})
         with patch("httpx.get") as get, patch("httpx.post") as post:
             get.return_value.status_code = 200
-            get.return_value.json.return_value = {"data": [{"id": "page-1", "access_token": "page-token",
+            get.return_value.json.return_value = {"data": [{"id": "123456789", "access_token": "page-token",
                 "instagram_business_account": {"id": "ig-1"}}]}
             created, published = Mock(status_code=200), Mock(status_code=200)
             created.json.return_value = {"id": "container-1"}
             published.json.return_value = {"id": "media-1"}
             post.side_effect = [created, published]
-            result = sc.publish_instagram_image(self.directory, {"page_id": "page-1",
+            result = sc.publish_instagram_image(self.directory, {"page_id": "123456789",
                 "image_url": "https://cdn.example/image.jpg", "caption": "Hello"})
         self.assertTrue(result["success"])
         self.assertEqual(post.call_count, 2)
