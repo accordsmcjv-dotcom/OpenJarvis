@@ -2,6 +2,7 @@ import json
 import os
 import tempfile
 import unittest
+from urllib.parse import parse_qs, urlsplit
 from io import BytesIO
 from unittest.mock import patch, Mock
 
@@ -102,6 +103,24 @@ class ServiceConnectorTests(unittest.TestCase):
             result = sc.test_connection(self.directory, "whatsapp")
         self.assertFalse(result["success"])
         self.assertNotIn("secret", json.dumps(result))
+
+    def test_asana_authorization_omits_unsupported_scope_and_pkce_parameters(self):
+        with patch.dict(os.environ, {"ASANA_CLIENT_ID": "asana-client", "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}):
+            url = sc.begin_oauth(self.directory, "asana", "https://example.test/v1/connectors/asana/oauth/callback")
+        params = parse_qs(urlsplit(url).query)
+        self.assertNotIn("scope", params)
+        self.assertNotIn("code_challenge", params)
+
+    def test_spotify_token_exchange_uses_http_basic_client_auth(self):
+        with patch.dict(os.environ, {"SPOTIFY_CLIENT_ID": "spotify-id", "SPOTIFY_CLIENT_SECRET": "spotify-secret",
+                                     "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}), patch("httpx.post") as post:
+            sc.begin_oauth(self.directory, "spotify", "https://example.test/v1/connectors/spotify/oauth/callback")
+            with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+                state = json.load(f)["service_connectors"]["_oauth_pending"]["state"]
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"access_token": "spotify-token", "expires_in": 3600}
+            sc.finish_oauth(self.directory, "auth-code", state)
+        self.assertTrue(post.call_args.kwargs["headers"]["Authorization"].startswith("Basic "))
 
     def test_additional_oauth_connectors_are_in_catalog_and_have_provider_config(self):
         expected = {"dropbox", "asana", "spotify", "jira", "gitlab", "linear"}
