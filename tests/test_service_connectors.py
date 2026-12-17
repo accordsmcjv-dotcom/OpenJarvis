@@ -190,6 +190,47 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertTrue(result["success"])
         post.assert_called_once()
 
+
+    def test_whatsapp_send_validates_and_sends_cloud_api_text(self):
+        sc.save_credentials(self.directory, "whatsapp", {"access_token": "wa-secret", "phone_number_id": "12345"})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"messages": [{"id": "wamid.1"}]}
+            result = sc.send_whatsapp_message(self.directory, {"to": "919876543210", "text": "नमस्कार"})
+        self.assertTrue(result["success"])
+        self.assertEqual(post.call_args.kwargs["json"]["messaging_product"], "whatsapp")
+        self.assertNotIn("wa-secret", json.dumps(result))
+        with self.assertRaises(ValueError):
+            sc.send_whatsapp_message(self.directory, {"to": "bad", "text": "hello"})
+
+    def test_facebook_publish_uses_page_access_token_not_user_token(self):
+        sc._write(self.directory, {"service_connectors": {"facebook_pages": {"access_token": "user-token"}}})
+        with patch("httpx.get") as get, patch("httpx.post") as post:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"data": [{"id": "page-1", "access_token": "page-token"}]}
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "page-1_post-1"}
+            result = sc.publish_facebook_post(self.directory, {"page_id": "page-1", "message": "Hello"})
+        self.assertTrue(result["success"])
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer page-token")
+        self.assertNotIn("page-token", json.dumps(result))
+
+    def test_instagram_publish_creates_then_publishes_media(self):
+        sc._write(self.directory, {"service_connectors": {"instagram_business": {"access_token": "user-token"}}})
+        with patch("httpx.get") as get, patch("httpx.post") as post:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"data": [{"id": "page-1", "access_token": "page-token",
+                "instagram_business_account": {"id": "ig-1"}}]}
+            created, published = Mock(status_code=200), Mock(status_code=200)
+            created.json.return_value = {"id": "container-1"}
+            published.json.return_value = {"id": "media-1"}
+            post.side_effect = [created, published]
+            result = sc.publish_instagram_image(self.directory, {"page_id": "page-1",
+                "image_url": "https://cdn.example/image.jpg", "caption": "Hello"})
+        self.assertTrue(result["success"])
+        self.assertEqual(post.call_count, 2)
+        self.assertIn("/media_publish", post.call_args.args[0])
+
     def test_routes_return_catalog_and_status(self):
         handler = Handler("/v1/connectors")
         self.assertTrue(sc.handle_request(handler, "GET", self.directory))
