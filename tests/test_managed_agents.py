@@ -204,5 +204,40 @@ class AgentStoreTests(unittest.TestCase):
         self.assertEqual(messages[1]["direction"], "user_to_agent")
 
 
+    def test_telegram_inbound_message_runs_bound_agent_and_delivers_reply(self):
+        agent = self.store.create_agent("Telegram Agent")
+        self.store.add_record("channels", {
+            "id": "channel1", "agent_id": agent["id"], "channel_type": "telegram",
+            "config": {"enabled": True, "chat_id": "42"}
+        })
+        with patch("managed_agents.AgentStore", return_value=self.store), \
+             patch("managed_agents._execute_agent", return_value={"answer": "नमस्कार", "usage": {}, "trace": {}}), \
+             patch("managed_agents.telegram_send_message") as send:
+            managed_agents._process_telegram_message(self.temp.name, {
+                "chat": {"id": 42}, "from": {"id": 9, "is_bot": False}, "text": "नमस्कार SHIVAM"
+            })
+        send.assert_called_once_with(self.temp.name, "42", "नमस्कार")
+        records = self.store.list_records("messages", agent["id"], 10)
+        self.assertEqual({item["status"] for item in records}, {"delivered", "sent"})
+        self.assertTrue(all(item["channel"] == "telegram" for item in records))
+
+    def test_telegram_delivery_failure_is_recorded_as_failed(self):
+        agent = self.store.create_agent("Telegram Agent")
+        self.store.add_record("channels", {
+            "id": "channel1", "agent_id": agent["id"], "channel_type": "telegram",
+            "config": {"enabled": True, "chat_id": "42"}
+        })
+        with patch("managed_agents.AgentStore", return_value=self.store), \
+             patch("managed_agents._execute_agent", return_value={"answer": "नमस्कार", "usage": {}, "trace": {}}), \
+             patch("managed_agents.telegram_send_message", side_effect=RuntimeError("network unavailable")):
+            managed_agents._process_telegram_message(self.temp.name, {
+                "chat": {"id": 42}, "from": {"id": 9, "is_bot": False}, "text": "नमस्कार SHIVAM"
+            })
+        records = self.store.list_records("messages", agent["id"], 10)
+        outbound = next(item for item in records if item["direction"] == "agent_to_user")
+        self.assertEqual(outbound["status"], "failed")
+        self.assertNotIn("network unavailable", outbound.get("error", ""))
+
+
 if __name__ == "__main__":
     unittest.main()
