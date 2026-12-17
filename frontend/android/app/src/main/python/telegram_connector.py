@@ -160,7 +160,7 @@ def _save_poll_offset(directory, offset):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             json.dump({"offset": int(offset)}, stream)
-            stream.write("\\n")
+            stream.write("\n")
         try:
             os.chmod(temp_path, 0o600)
         except OSError:
