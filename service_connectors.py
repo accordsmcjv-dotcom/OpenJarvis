@@ -377,7 +377,9 @@ def send_whatsapp_message(directory, payload):
     message = str(payload.get("text", "")).strip()
     if not token or not phone_id:
         raise RuntimeError("WhatsApp Cloud API आधी configure करा.")
-    if not recipient or len(recipient) > 32 or not recipient.replace("+", "").isdigit():
+    if not str(phone_id).isdigit():
+        raise ValueError("WhatsApp Phone Number ID अवैध आहे.")
+    if not recipient or len(recipient) > 32 or recipient.count("+") > 1 or ("+" in recipient and not recipient.startswith("+")) or not recipient.lstrip("+").isdigit():
         raise ValueError("प्राप्तकर्त्याचा फोन क्रमांक country code सहित द्या.")
     if not message or len(message) > 4096:
         raise ValueError("WhatsApp मजकूर 1 ते 4096 अक्षरांचा असावा.")
@@ -400,7 +402,7 @@ def publish_facebook_post(directory, payload):
     message = str(payload.get("message", "")).strip()
     if not access_token:
         raise RuntimeError("Facebook Page आधी authorize करा.")
-    if not page_id or not message or len(message) > 63206:
+    if not page_id.isdigit() or not message or len(message) > 63206:
         raise ValueError("Facebook Page ID आणि 1 ते 63206 अक्षरांचा मजकूर आवश्यक आहे.")
     page = next((p for p in _meta_pages(access_token) if str(p.get("id")) == page_id), None)
     if not page or not page.get("access_token"):
@@ -420,7 +422,8 @@ def publish_instagram_image(directory, payload):
     caption = str(payload.get("caption", "")).strip()
     if not access_token:
         raise RuntimeError("Instagram Professional खाते आधी authorize करा.")
-    if not page_id or not image_url.startswith("https://") or len(image_url) > 4096:
+    parsed_image_url = urlsplit(image_url)
+    if not page_id.isdigit() or parsed_image_url.scheme != "https" or not parsed_image_url.hostname or parsed_image_url.username or parsed_image_url.password or len(image_url) > 4096:
         raise ValueError("Facebook Page ID आणि सार्वजनिक HTTPS image URL आवश्यक आहे.")
     if len(caption) > 2200:
         raise ValueError("Instagram caption 2200 अक्षरांपेक्षा मोठे असू नये.")
