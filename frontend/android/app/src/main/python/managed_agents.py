@@ -474,6 +474,11 @@ def _scheduled_run(store, agent_id, task_id, prompt):
         pass
 
 
+def _data_directory():
+    configured = os.getenv("SHIVAM_DATA_DIR", "").strip()
+    return os.path.abspath(configured) if configured else os.path.dirname(os.path.abspath(__file__))
+
+
 def _process_telegram_message(directory, message):
     if not isinstance(message, dict) or not isinstance(message.get("chat"), dict):
         return
@@ -513,18 +518,22 @@ def _process_telegram_message(directory, message):
         result = _execute_agent(store, agent_id, content.strip(),
                                 task_id=task.get("id") if task else None, source="telegram")
         answer = result["answer"]
+        telegram_send_message(directory, chat_id, answer)
         assistant_record = {"id": _id(), "agent_id": agent_id, "direction": "agent_to_user",
                             "channel": "telegram", "chat_id": chat_id, "content": answer,
                             "status": "sent", "created_at": _now()}
         store.add_record("messages", assistant_record)
-        telegram_send_message(directory, chat_id, answer)
     except Exception as exc:
         error_text = "SHIVAM कडून उत्तर तयार करता आले नाही. कृपया पुन्हा प्रयत्न करा."
+        failed_record = {"id": _id(), "agent_id": agent_id, "direction": "agent_to_user",
+                         "channel": "telegram", "chat_id": chat_id, "content": error_text,
+                         "status": "failed", "error": type(exc).__name__, "created_at": _now()}
+        store.add_record("messages", failed_record)
         try:
             telegram_send_message(directory, chat_id, error_text)
         except Exception:
             pass
-        print("[SHIVAM Telegram] Agent response failed:", str(exc)[:180])
+        print("[SHIVAM Telegram] Agent response failed:", type(exc).__name__)
 
 
 def start_scheduler(directory=None):
@@ -539,7 +548,7 @@ def start_scheduler(directory=None):
 
 
 def handle_managed_agent_request(handler, method):
-    directory = os.path.dirname(os.path.abspath(__file__))
+    directory = _data_directory()
     if handle_telegram_request(handler, method, directory):
         return True
     route = urlsplit(handler.path).path
@@ -556,7 +565,7 @@ def handle_managed_agent_request(handler, method):
         return True
     if not route.startswith("/v1/managed-agents"):
         return False
-    store = AgentStore(os.path.dirname(os.path.abspath(__file__)))
+    store = AgentStore(directory)
     collection = "/v1/managed-agents"
     if route == collection:
         if method == "GET":
