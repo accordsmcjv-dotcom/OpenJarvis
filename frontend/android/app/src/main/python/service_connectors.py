@@ -354,6 +354,91 @@ def test_connection(directory, connector_id):
     return {"success": True, "status_code": response.status_code}
 
 
+
+def _meta_pages(access_token):
+    import httpx
+    response = httpx.get("https://graph.facebook.com/v21.0/me/accounts",
+        params={"fields": "id,name,access_token,instagram_business_account{id,username}"},
+        headers={"Authorization": "Bearer " + access_token}, timeout=20)
+    if response.status_code >= 400:
+        raise RuntimeError("Meta Pages माहिती मिळाली नाही (" + str(response.status_code) + ").")
+    payload = response.json()
+    pages = payload.get("data", []) if isinstance(payload, dict) else []
+    if not isinstance(pages, list):
+        raise RuntimeError("Meta Pages प्रतिसाद अवैध आहे.")
+    return pages
+
+
+def send_whatsapp_message(directory, payload):
+    import httpx
+    saved = _credentials(directory).get("whatsapp", {})
+    token, phone_id = saved.get("access_token"), saved.get("phone_number_id")
+    recipient = str(payload.get("to", "")).strip()
+    message = str(payload.get("text", "")).strip()
+    if not token or not phone_id:
+        raise RuntimeError("WhatsApp Cloud API आधी configure करा.")
+    if not recipient or len(recipient) > 32 or not recipient.replace("+", "").isdigit():
+        raise ValueError("प्राप्तकर्त्याचा फोन क्रमांक country code सहित द्या.")
+    if not message or len(message) > 4096:
+        raise ValueError("WhatsApp मजकूर 1 ते 4096 अक्षरांचा असावा.")
+    response = httpx.post("https://graph.facebook.com/v21.0/" + phone_id + "/messages",
+        headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"},
+        json={"messaging_product": "whatsapp", "recipient_type": "individual", "to": recipient,
+              "type": "text", "text": {"preview_url": False, "body": message}}, timeout=20)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "WhatsApp ने संदेश नाकारला."}
+    data = response.json()
+    messages = data.get("messages", []) if isinstance(data, dict) else []
+    return {"success": bool(messages), "status_code": response.status_code,
+            "message_id": messages[0].get("id") if messages and isinstance(messages[0], dict) else None}
+
+
+def publish_facebook_post(directory, payload):
+    import httpx
+    access_token = _credentials(directory).get("facebook_pages", {}).get("access_token")
+    page_id = str(payload.get("page_id", "")).strip()
+    message = str(payload.get("message", "")).strip()
+    if not access_token:
+        raise RuntimeError("Facebook Page आधी authorize करा.")
+    if not page_id or not message or len(message) > 63206:
+        raise ValueError("Facebook Page ID आणि 1 ते 63206 अक्षरांचा मजकूर आवश्यक आहे.")
+    page = next((p for p in _meta_pages(access_token) if str(p.get("id")) == page_id), None)
+    if not page or not page.get("access_token"):
+        raise ValueError("या Facebook खात्यात निवडलेला Page किंवा publish परवानगी उपलब्ध नाही.")
+    response = httpx.post("https://graph.facebook.com/v21.0/" + page_id + "/feed",
+        headers={"Authorization": "Bearer " + page["access_token"]}, data={"message": message}, timeout=20)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Facebook ने पोस्ट नाकारली."}
+    return {"success": True, "status_code": response.status_code, "post_id": response.json().get("id")}
+
+
+def publish_instagram_image(directory, payload):
+    import httpx
+    access_token = _credentials(directory).get("instagram_business", {}).get("access_token")
+    page_id = str(payload.get("page_id", "")).strip()
+    image_url = str(payload.get("image_url", "")).strip()
+    caption = str(payload.get("caption", "")).strip()
+    if not access_token:
+        raise RuntimeError("Instagram Professional खाते आधी authorize करा.")
+    if not page_id or not image_url.startswith("https://") or len(image_url) > 4096:
+        raise ValueError("Facebook Page ID आणि सार्वजनिक HTTPS image URL आवश्यक आहे.")
+    if len(caption) > 2200:
+        raise ValueError("Instagram caption 2200 अक्षरांपेक्षा मोठे असू नये.")
+    page = next((p for p in _meta_pages(access_token) if str(p.get("id")) == page_id), None)
+    account = page.get("instagram_business_account") if page else None
+    page_token = page.get("access_token") if page else None
+    if not account or not account.get("id") or not page_token:
+        raise ValueError("या Facebook Page शी जोडलेले Instagram Professional खाते उपलब्ध नाही.")
+    headers = {"Authorization": "Bearer " + page_token}
+    base = "https://graph.facebook.com/v21.0/" + str(account["id"])
+    created = httpx.post(base + "/media", headers=headers, data={"image_url": image_url, "caption": caption}, timeout=30)
+    if created.status_code >= 400 or not created.json().get("id"):
+        return {"success": False, "status_code": created.status_code, "detail": "Instagram media container तयार झाले नाही."}
+    published = httpx.post(base + "/media_publish", headers=headers, data={"creation_id": created.json()["id"]}, timeout=30)
+    if published.status_code >= 400:
+        return {"success": False, "status_code": published.status_code, "detail": "Instagram पोस्ट प्रकाशित झाली नाही."}
+    return {"success": True, "status_code": published.status_code, "media_id": published.json().get("id")}
+
 def handle_request(handler, method, directory):
     route = urlsplit(handler.path).path
     prefix = "/v1/connectors"
@@ -384,6 +469,15 @@ def handle_request(handler, method, directory):
             handler.send_json(200, disconnect(directory, connector_id))
         elif action == "test" and method == "POST":
             handler.send_json(200, test_connection(directory, connector_id))
+        elif action == "send" and method == "POST" and connector_id == "whatsapp":
+            result = send_whatsapp_message(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "publish" and method == "POST" and connector_id == "facebook_pages":
+            result = publish_facebook_post(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "publish" and method == "POST" and connector_id == "instagram_business":
+            result = publish_instagram_image(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         else:
             handler.send_json(405, {"detail": "Method not allowed"})
         return True
