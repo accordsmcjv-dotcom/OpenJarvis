@@ -3,6 +3,7 @@ import { Send, Square, Paperclip, Search, Camera, X, ScanEye, FileText, Image as
 import { toast } from 'sonner';
 import { useAppStore, generateId } from '../../lib/store';
 import { streamChat, streamResearch } from '../../lib/sse';
+import { buildMarathiChatMessages } from '../../lib/chat-quality';
 import { apiFetch, fetchSavings, getBase } from '../../lib/api';
 import { listConnectors, getSyncStatus } from '../../lib/connectors-api';
 import { serializeToolCallArguments } from '../../lib/tool-call';
@@ -903,10 +904,10 @@ export function InputArea() {
 
     // Build API messages before adding assistant placeholder
     const currentMessages = useAppStore.getState().messages;
-    const apiMessages: Array<{ role: string; content: string | Array<Record<string, unknown>> }> = currentMessages.map((m) => ({
+    const apiMessages = buildMarathiChatMessages(currentMessages.map((m) => ({
       role: m.role,
       content: m.content,
-    }));
+    })));
     if (cameraPhoto) {
       const previousPhoto = previousOutfitPhotoRef.current;
       const photoPrompt = previousPhoto
