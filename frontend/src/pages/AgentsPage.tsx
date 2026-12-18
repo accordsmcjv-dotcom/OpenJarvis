@@ -3015,8 +3015,14 @@ function ServiceConnectorsPanel() {
                   </button>
                 </div>
               )}
-              {item.configured && ['google_gmail','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
+              {item.configured && ['google_gmail','google_calendar','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
+                  {item.id === 'google_calendar' && <>
+                    <input aria-label="Event title" placeholder="कार्यक्रमाचे नाव" value={actionValues[item.id]?.summary || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),summary:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Event start" type="datetime-local" value={actionValues[item.id]?.start || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),start:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Event end" type="datetime-local" value={actionValues[item.id]?.end || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),end:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <textarea aria-label="Event description" placeholder="वर्णन (ऐच्छिक)" value={actionValues[item.id]?.description || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),description:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  />
                   {item.id === 'google_gmail' && <>
                     <input aria-label="Email recipient" type="email" placeholder="Recipient email address" value={actionValues[item.id]?.to || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),to:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <input aria-label="Email subject" placeholder="Email subject" value={actionValues[item.id]?.subject || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),subject:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
@@ -3034,13 +3040,20 @@ function ServiceConnectorsPanel() {
                     setBusy(item.id);
                     try {
                       const payload = actionValues[item.id] || {};
+                      if (item.id === 'google_calendar') {
+                        const start = new Date(payload.start), end = new Date(payload.end);
+                        if (!payload.start || !payload.end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) throw new Error('कार्यक्रमाची योग्य सुरुवात आणि समाप्ती वेळ द्या.');
+                        if (!window.confirm('हा कार्यक्रम Google Calendar मध्ये तयार करायचा आहे?')) return;
+                        payload.start = start.toISOString(); payload.end = end.toISOString();
+                      }
                       if (item.id === 'google_gmail' && !window.confirm('Send this email now? Please verify the recipient and message.')) return;
-                      await performServiceConnectorAction(item.id, ['whatsapp','google_gmail'].includes(item.id) ? 'send' : 'publish', payload);
-                      setNotice((p) => ({...p,[item.id]:item.id === 'google_gmail' ? 'Gmail accepted the email.' : item.id === 'whatsapp' ? 'Message accepted by WhatsApp.' : item.id === 'facebook_pages' ? 'Facebook post published.' : 'Instagram media published.'}));
+                      const action = item.id === 'google_calendar' ? 'create' : ['whatsapp','google_gmail'].includes(item.id) ? 'send' : 'publish';
+                      await performServiceConnectorAction(item.id, action, payload);
+                      setNotice((p) => ({...p,[item.id]:item.id === 'google_calendar' ? 'Calendar event created.' : item.id === 'google_gmail' ? 'Gmail accepted the email.' : item.id === 'whatsapp' ? 'Message accepted by WhatsApp.' : item.id === 'facebook_pages' ? 'Facebook post published.' : 'Instagram media published.'}));
                     } catch (e) { setNotice((p) => ({...p,[item.id]:(e as Error).message})); }
                     finally { setBusy(null); }
-                  }} disabled={busy === item.id || (item.id === 'google_gmail' ? !actionValues[item.id]?.to?.trim() || !actionValues[item.id]?.subject?.trim() || !actionValues[item.id]?.body?.trim() : item.id === 'whatsapp' ? !actionValues[item.id]?.to?.trim() || !actionValues[item.id]?.text?.trim() : !actionValues[item.id]?.page_id?.trim() || (item.id === 'facebook_pages' ? !actionValues[item.id]?.message?.trim() : !actionValues[item.id]?.image_url?.trim()))} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
-                    {busy === item.id ? 'Working…' : item.id === 'google_gmail' ? 'Send email' : item.id === 'whatsapp' ? 'Send WhatsApp message' : item.id === 'facebook_pages' ? 'Publish Facebook post' : 'Publish Instagram image'}
+                  }} disabled={busy === item.id || (item.id === 'google_calendar' ? !actionValues[item.id]?.summary?.trim() || !actionValues[item.id]?.start || !actionValues[item.id]?.end : item.id === 'google_gmail' ? !actionValues[item.id]?.to?.trim() || !actionValues[item.id]?.subject?.trim() || !actionValues[item.id]?.body?.trim() : item.id === 'whatsapp' ? !actionValues[item.id]?.to?.trim() || !actionValues[item.id]?.text?.trim() : !actionValues[item.id]?.page_id?.trim() || (item.id === 'facebook_pages' ? !actionValues[item.id]?.message?.trim() : !actionValues[item.id]?.image_url?.trim()))} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                    {busy === item.id ? 'Working…' : item.id === 'google_calendar' ? 'Create calendar event' : item.id === 'google_gmail' ? 'Send email' : item.id === 'whatsapp' ? 'Send WhatsApp message' : item.id === 'facebook_pages' ? 'Publish Facebook post' : 'Publish Instagram image'}
                   </button>
                 </div>
               )}
