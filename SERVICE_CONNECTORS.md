@@ -71,6 +71,10 @@ Gmail sending uses the authorized Google OAuth access token and the Gmail API `u
 - Do not use unofficial WhatsApp Web automation, reverse-engineered clients, or scraping as a substitute for the official APIs.
 
 
+## Google Contacts read-only access
+
+After authorizing Google Contacts, SHIVAM can list up to 100 contacts using the Google People API with the read-only `contacts.readonly` scope. The Agent Manager panel displays each contact's available name, email addresses, phone numbers, and organization. The endpoint is `GET /v1/connectors/google_contacts/contacts`; it does not create, edit, or delete contacts. Automated tests mock the People API response; live listing requires the user's Google OAuth client configuration and explicit account consent.
+
 ## Google Maps address search
 
 Google Maps accepts a manually entered API key. Enable the Geocoding API and configure billing for the Google Cloud project. After saving and testing the key, the Agent Manager panel can submit a user-entered address to `POST /v1/connectors/google_maps/geocode` with `{"address":"Sitabuldi, Nagpur"}`. The API returns the formatted address, latitude, longitude, place ID, and a Google Maps search link. Input is limited to 500 characters; the UI only performs a lookup after the user presses the search button. Automated tests mock Google responses; live lookups require the user's own API key, enabled API, and billing.
