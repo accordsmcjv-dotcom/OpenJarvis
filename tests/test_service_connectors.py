@@ -232,6 +232,46 @@ class ServiceConnectorTests(unittest.TestCase):
             self.assertTrue(sc.handle_request(handler, "GET", self.directory))
         self.assertEqual(handler.status, 200)
 
+    def test_google_maps_geocodes_address_and_returns_map_link(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "OK", "results": [{
+                "formatted_address": "Nagpur, Maharashtra, India",
+                "place_id": "place-1",
+                "geometry": {"location": {"lat": 21.1458, "lng": 79.0882}},
+            }]}
+            result = sc.geocode_google_maps_address(self.directory, {"address": "Nagpur"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["latitude"], 21.1458)
+        self.assertEqual(result["longitude"], 79.0882)
+        self.assertIn("google.com/maps", result["maps_url"])
+        self.assertEqual(get.call_args.kwargs["params"]["key"], "maps-secret")
+
+    def test_google_maps_geocode_validates_address_and_api_errors(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with self.assertRaises(ValueError):
+            sc.geocode_google_maps_address(self.directory, {"address": " "})
+        with self.assertRaises(ValueError):
+            sc.geocode_google_maps_address(self.directory, {"address": "x" * 501})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "ZERO_RESULTS", "results": []}
+            result = sc.geocode_google_maps_address(self.directory, {"address": "unknown place"})
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 404)
+        with self.assertRaises(RuntimeError):
+            sc.geocode_google_maps_address(tempfile.mkdtemp(), {"address": "Nagpur"})
+
+    def test_google_maps_geocode_route_uses_post_and_returns_result(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        handler = Handler("/v1/connectors/google_maps/geocode", "POST", json.dumps({"address": "Nagpur"}).encode())
+        expected = {"success": True, "latitude": 21.1458, "longitude": 79.0882}
+        with patch.object(sc, "geocode_google_maps_address", return_value=expected) as geocode:
+            self.assertTrue(sc.handle_request(handler, "POST", self.directory))
+        self.assertEqual(handler.status, 200)
+        geocode.assert_called_once_with(self.directory, {"address": "Nagpur"})
+
     def test_meta_social_connectors_are_catalogued_and_use_shared_app_credentials(self):
         ids = {item["id"] for item in sc.catalog(self.directory)}
         self.assertTrue({"facebook_pages", "instagram_business"}.issubset(ids))
