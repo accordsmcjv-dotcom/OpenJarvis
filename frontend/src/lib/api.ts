@@ -1878,6 +1878,23 @@ export async function testServiceConnector(id: string): Promise<{ success: boole
   if (!res.ok) throw new Error(data.detail || 'Connection test failed');
   return data;
 }
+export interface GoogleMapsGeocodeResult {
+  success: boolean;
+  formatted_address: string;
+  latitude: number;
+  longitude: number;
+  place_id?: string;
+  maps_url: string;
+}
+export async function geocodeGoogleMapsAddress(address: string): Promise<GoogleMapsGeocodeResult> {
+  const res = await apiFetch('/v1/connectors/google_maps/geocode', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ address }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Maps पत्ता शोधता आला नाही.');
+  return data as GoogleMapsGeocodeResult;
+}
 export async function fetchGoogleDriveFiles(): Promise<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>> {
   const res = await apiFetch('/v1/connectors/google_drive/files');
   const data = await res.json();
