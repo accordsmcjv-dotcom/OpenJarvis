@@ -18,6 +18,7 @@ import hmac
 import mimetypes
 from tools_engine import execute_tool, get_available_tools
 from managed_agents import handle_managed_agent_request, start_scheduler
+import service_connectors
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -2017,6 +2018,8 @@ class JarvisAPI(BaseHTTPRequestHandler):
         self.send_json(200, {"status": "ok"})
 
     def do_GET(self):
+        if service_connectors.handle_request(self, "GET", BASE_DIR):
+            return
         if handle_managed_agent_request(self, "GET"):
             return
         route = self.path.split("?", 1)[0]
@@ -2960,6 +2963,8 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(500, {"error": "Static file read failed"})
 
     def do_POST(self):
+        if service_connectors.handle_request(self, "POST", BASE_DIR):
+            return
         if handle_managed_agent_request(self, "POST"):
             return
 
@@ -5224,11 +5229,15 @@ class JarvisAPI(BaseHTTPRequestHandler):
             self.send_json(400, {"error": "नोंद बदलता आली नाही: " + str(exc)[:180]})
 
     def do_PATCH(self):
+        if service_connectors.handle_request(self, "PATCH", BASE_DIR):
+            return
         if handle_managed_agent_request(self, "PATCH"):
             return
         self.send_json(404, {"detail": "Route not found"})
 
     def do_DELETE(self):
+        if service_connectors.handle_request(self, "DELETE", BASE_DIR):
+            return
         if handle_managed_agent_request(self, "DELETE"):
             return
         route = self.path.split("?", 1)[0]
