@@ -453,6 +453,81 @@ class ServiceConnectorTests(unittest.TestCase):
         list_contacts.assert_called_once_with(self.directory)
 
 
+    def test_google_photos_picker_create_session_and_list_selected_media(self):
+        sc._write(self.directory, {"service_connectors": {"google_photos": {"access_token": "photos-token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "session-1", "pickerUri": "https://photos.google.test/picker", "pollingConfig": {"pollInterval": "2s"}}
+            created = sc.create_google_photos_picker_session(self.directory, 25)
+        self.assertTrue(created["success"])
+        self.assertEqual(created["session_id"], "session-1")
+        self.assertEqual(post.call_args.kwargs["json"]["pickingConfig"]["maxItemCount"], "25")
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"mediaItems": [{"id": "photo-1", "type": "PHOTO", "createTime": "2026-12-18T10:00:00Z", "mediaFile": {"filename": "family.jpg", "mimeType": "image/jpeg", "baseUrl": "https://media.example", "mediaFileMetadata": {"width": 1200, "height": 800}}}]}
+            listed = sc.list_google_photos_picker_items(self.directory, "session-1")
+        self.assertTrue(listed["success"])
+        self.assertEqual(listed["media_items"][0]["filename"], "family.jpg")
+        self.assertEqual(get.call_args.kwargs["params"]["sessionId"], "session-1")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer photos-token")
+
+    def test_google_photos_picker_session_status_and_delete(self):
+        sc._write(self.directory, {"service_connectors": {"google_photos": {"access_token": "photos-token"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"id": "session-1", "mediaItemsSet": True}
+            status = sc.get_google_photos_picker_session(self.directory, "session-1")
+        self.assertTrue(status["media_items_set"])
+        with patch("httpx.delete") as delete:
+            delete.return_value.status_code = 200
+            result = sc.delete_google_photos_picker_session(self.directory, "session-1")
+        self.assertTrue(result["success"])
+        self.assertTrue(delete.call_args.args[0].endswith("/sessions/session-1"))
+
+    def test_google_photos_picker_validates_auth_and_limits_and_handles_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.create_google_photos_picker_session(self.directory)
+        sc._write(self.directory, {"service_connectors": {"google_photos": {"access_token": "photos-token"}}})
+        for size in (0, 2001, "invalid"):
+            with self.assertRaises(ValueError):
+                sc.create_google_photos_picker_session(self.directory, size)
+        for session_id in ("", "../bad"):
+            with self.assertRaises(ValueError):
+                sc.get_google_photos_picker_session(self.directory, session_id)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            failed = sc.list_google_photos_picker_items(self.directory, "session-1")
+        self.assertFalse(failed["success"])
+        self.assertEqual(failed["status_code"], 403)
+
+    def test_google_photos_picker_routes_create_status_list_and_delete(self):
+        with patch.object(sc, "create_google_photos_picker_session", return_value={"success": True, "session_id": "s1"}) as create:
+            handler = Handler("/v1/connectors/google_photos/session", method="POST", body=b"{}")
+            self.assertTrue(sc.handle_request(handler, "POST", self.directory))
+            self.assertEqual(handler.payload["session_id"], "s1")
+            create.assert_called_once_with(self.directory, 200)
+        with patch.object(sc, "get_google_photos_picker_session", return_value={"success": True, "media_items_set": False}):
+            handler = Handler("/v1/connectors/google_photos/session?session_id=s1")
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        with patch.object(sc, "list_google_photos_picker_items", return_value={"success": True, "media_items": []}) as listing:
+            handler = Handler("/v1/connectors/google_photos/media_items?session_id=s1&page_size=20")
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+            listing.assert_called_once_with(self.directory, "s1", "20", "")
+        with patch.object(sc, "delete_google_photos_picker_session", return_value={"success": True}):
+            handler = Handler("/v1/connectors/google_photos/session?session_id=s1")
+            self.assertTrue(sc.handle_request(handler, "DELETE", self.directory))
+
+    def test_google_photos_connection_test_creates_and_cleans_temporary_session(self):
+        sc._write(self.directory, {"service_connectors": {"google_photos": {"access_token": "photos-token"}}})
+        with patch("httpx.post") as post, patch("httpx.delete") as delete:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "probe-1", "pickerUri": "https://photos.google.test/picker"}
+            delete.return_value.status_code = 200
+            result = sc.test_connection(self.directory, "google_photos")
+        self.assertTrue(result["success"])
+        self.assertTrue(result["account"]["session_cleanup"])
+        self.assertNotIn("photos-token", json.dumps(result))
+        delete.assert_called_once()
     def test_google_tasks_lists_normalized_tasks_with_bearer_token(self):
         sc._write(self.directory, {"service_connectors": {"google_tasks": {"access_token": "tasks-token"}}})
         with patch("httpx.get") as get:
