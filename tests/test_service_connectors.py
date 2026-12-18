@@ -30,6 +30,8 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertNotIn("access_token", json.dumps(items).lower())
         self.assertNotIn("client_secret", json.dumps(items).lower())
         self.assertIn("whatsapp", {x["id"] for x in items})
+        outlook = next(x for x in items if x["id"] == "microsoft_outlook")
+        self.assertEqual(outlook["scopes"], ["User.Read", "Mail.Read"])
 
     def test_manual_credentials_saved_and_status_never_returns_secret(self):
         sc.save_credentials(self.directory, "whatsapp", {"access_token": "secret", "phone_number_id": "123"})
