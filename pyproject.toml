@@ -38,6 +38,8 @@ dependencies = [
     "fsspec>=2026.6.0",
     "lxml>=6.1.0",
     "multidict>=6.9.1",
+    # Temporary patched orjson-compatible fork; protects transitive DSPy/GEPA imports.
+    "meteorjson[orjson]>=3.13.0",
     "openai>=1.30",
     "nvidia-ml-py>=12.560.30",
     "posthog>=3.0",
@@ -325,3 +327,8 @@ dev = [
 desktop-native = [
     "openjarvis-rust",
 ]
+
+
+[tool.uv]
+# Prevent transitive DSPy/GEPA dependencies from installing vulnerable upstream orjson.
+exclude-dependencies = ["orjson"]
