@@ -1019,6 +1019,23 @@ def handle_request(handler, method, directory):
         elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
             result = list_google_contacts(directory)
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "session" and method == "POST" and connector_id == "google_photos":
+            body = _body(handler) if handler.headers.get("Content-Length", "0") != "0" else {}
+            result = create_google_photos_picker_session(directory, body.get("max_item_count", 200))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "session" and method == "GET" and connector_id == "google_photos":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = get_google_photos_picker_session(directory, query.get("session_id", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "session" and method == "DELETE" and connector_id == "google_photos":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = delete_google_photos_picker_session(directory, query.get("session_id", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "media_items" and method == "GET" and connector_id == "google_photos":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_google_photos_picker_items(directory, query.get("session_id", [""])[0],
+                query.get("page_size", ["100"])[0], query.get("page_token", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "tasks" and method == "GET" and connector_id == "google_tasks":
             result = list_google_tasks(directory)
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
