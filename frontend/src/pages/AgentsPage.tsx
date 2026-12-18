@@ -40,6 +40,8 @@ import {
   fetchYouTubeChannel,
   fetchYouTubeUploads,
   fetchOutlookInbox,
+  fetchOneDriveFiles,
+  uploadOneDriveTextFile,
   createGoogleTask,
   createGooglePhotosPickerSession,
   getGooglePhotosPickerSession,
@@ -2921,6 +2923,7 @@ function ServiceConnectorsPanel() {
   const [youtubeChannel, setYoutubeChannel] = useState<{id:string;title:string;description?:string;thumbnail_url?:string;view_count:string;subscriber_count?:string;video_count:string} | null>(null);
   const [youtubeVideos, setYoutubeVideos] = useState<Array<{id:string;title:string;published_at?:string;thumbnail_url?:string;url:string}>>([]);
   const [outlookMessages, setOutlookMessages] = useState<Array<{id:string;subject:string;from_name:string;from_address:string;received_at?:string;is_read:boolean;preview:string;web_link?:string;has_attachments:boolean}>>([]);
+  const [oneDriveFiles, setOneDriveFiles] = useState<Array<{id:string;name:string;size:number;is_folder:boolean;mime_type:string;modified_at?:string;web_url?:string}>>([]);
   const [photosSession, setPhotosSession] = useState<{session_id:string;picker_uri:string;polling_config?:{pollInterval?:string;timeoutIn?:string}} | null>(null);
   const [photosReady, setPhotosReady] = useState(false);
   const [pickedPhotos, setPickedPhotos] = useState<Array<{id:string;type:string;filename:string;mime_type:string;create_time?:string;width?:number;height?:number}>>([]);
@@ -2955,6 +2958,28 @@ function ServiceConnectorsPanel() {
     } catch (e) {
       setNotice((p) => ({...p,google_contacts:(e as Error).message}));
     } finally { setBusy(null); }
+  };
+  const refreshOneDriveFiles = async () => {
+    setBusy('microsoft_onedrive');
+    try {
+      const files = await fetchOneDriveFiles(50);
+      setOneDriveFiles(files);
+      setNotice((p) => ({...p,microsoft_onedrive:'OneDrive मधील ' + files.length + ' घटक मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,microsoft_onedrive:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const uploadOneDriveFile = async () => {
+    const name = actionValues.microsoft_onedrive?.name || '';
+    const content = actionValues.microsoft_onedrive?.content || '';
+    if (!name.trim() || !content.trim()) { setNotice((p) => ({...p,microsoft_onedrive:'फाइलचे नाव आणि मजकूर भरा.'})); return; }
+    if (!window.confirm('ही मजकूर फाइल OneDrive वर अपलोड करायची आहे का?')) return;
+    setBusy('microsoft_onedrive');
+    try {
+      const file = await uploadOneDriveTextFile(name, content);
+      setNotice((p) => ({...p,microsoft_onedrive:'OneDrive वर ' + file.name + ' अपलोड झाली.'}));
+      await refreshOneDriveFiles();
+    } catch (e) { setNotice((p) => ({...p,microsoft_onedrive:(e as Error).message})); }
+    finally { setBusy(null); }
   };
   const refreshOutlookInbox = async () => {
     setBusy('microsoft_outlook');
@@ -3164,6 +3189,23 @@ function ServiceConnectorsPanel() {
                       </div>)}
                       <button onClick={closeGooglePhotosPicker} disabled={busy === 'google_photos'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>निवड सत्र बंद करा</button>
                     </div>}
+                  </>}
+                  {item.id === 'microsoft_onedrive' && <>
+                    <button onClick={refreshOneDriveFiles} disabled={busy === 'microsoft_onedrive'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>
+                      {busy === 'microsoft_onedrive' ? 'OneDrive फाइल्स मिळवत आहे…' : 'OneDrive फाइल्स दाखवा'}
+                    </button>
+                    {oneDriveFiles.length > 0 && <div style={{display:'grid',gap:6,fontSize:10}}>
+                      {oneDriveFiles.map((file) => <div key={file.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
+                        <strong>{file.is_folder ? '📁 ' : '📄 '}{file.name}</strong>
+                        <div>{file.is_folder ? 'फोल्डर' : file.mime_type || 'फाइल'} · {file.size} bytes</div>
+                        {file.modified_at && <div>{new Date(file.modified_at).toLocaleString()}</div>}
+                        {file.web_url && <a href={file.web_url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>OneDrive मध्ये उघडा</a>}
+                      </div>)}
+                    </div>}
+                    <input aria-label="OneDrive file name" placeholder="फाइलचे नाव (उदा. notes.txt)" value={actionValues.microsoft_onedrive?.name || ''} onChange={(e) => setActionValues((p) => ({...p,microsoft_onedrive:{...(p.microsoft_onedrive || {}),name:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <textarea aria-label="OneDrive file content" placeholder="अपलोड करायचा मजकूर" value={actionValues.microsoft_onedrive?.content || ''} onChange={(e) => setActionValues((p) => ({...p,microsoft_onedrive:{...(p.microsoft_onedrive || {}),content:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <button onClick={uploadOneDriveFile} disabled={busy === 'microsoft_onedrive'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>OneDrive वर मजकूर फाइल अपलोड करा</button>
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त root मधील फाइल metadata वाचतो. अपलोडपूर्वी पुष्टी घेतली जाते; सध्या फक्त UTF-8 मजकूर फाइल (कमाल 1 MB).</span>
                   </>}
                   {item.id === 'microsoft_outlook' && <>
                     <button onClick={refreshOutlookInbox} disabled={busy === 'microsoft_outlook'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
