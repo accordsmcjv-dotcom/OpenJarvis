@@ -15,6 +15,7 @@ on:
       - feature/unified-service-connectors
       - feature/google-tasks-actions
       - feature/google-photos-picker
+      - feature/youtube-readonly-actions
     types:
       - opened
       - synchronize
