@@ -476,6 +476,49 @@ def create_google_calendar_event(directory, payload):
     return {"success": bool(result.get("id")), "status_code": response.status_code,
             "event_id": result.get("id"), "html_link": result.get("htmlLink")}
 
+
+def geocode_google_maps_address(directory, payload):
+    """Resolve one user-entered address with the Google Geocoding API."""
+    import httpx
+    saved = _credentials(directory).get("google_maps", {})
+    api_key = saved.get("api_key")
+    if not api_key:
+        raise RuntimeError("Google Maps API key आधी जतन करा.")
+    address = str(payload.get("address", "")).strip()
+    if not address or len(address) > 500:
+        raise ValueError("पत्ता 1 ते 500 अक्षरांचा असावा.")
+    response = httpx.get(
+        "https://maps.googleapis.com/maps/api/geocode/json",
+        params={"address": address, "key": api_key},
+        headers={"Accept": "application/json"},
+        timeout=20,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Google Maps पत्ता शोधू शकले नाही."}
+    try:
+        data = response.json()
+    except ValueError:
+        return {"success": False, "status_code": 502,
+                "detail": "Google Maps कडून अवैध प्रतिसाद मिळाला."}
+    status = data.get("status") if isinstance(data, dict) else None
+    if status == "ZERO_RESULTS":
+        return {"success": False, "status_code": 404, "detail": "हा पत्ता सापडला नाही."}
+    if status != "OK" or not data.get("results"):
+        return {"success": False, "status_code": 502,
+                "detail": "Google Maps API key, Geocoding API आणि billing तपासा."}
+    result = data["results"][0]
+    location = result.get("geometry", {}).get("location", {})
+    try:
+        latitude, longitude = float(location["lat"]), float(location["lng"])
+    except (KeyError, TypeError, ValueError):
+        return {"success": False, "status_code": 502,
+                "detail": "Google Maps स्थान निर्देशांक अवैध आहेत."}
+    return {"success": True, "formatted_address": result.get("formatted_address", address),
+            "latitude": latitude, "longitude": longitude, "place_id": result.get("place_id"),
+            "maps_url": "https://www.google.com/maps/search/?api=1&query=" +
+                        str(latitude) + "," + str(longitude)}
+
 def list_google_drive_files(directory):
     """List a bounded set of non-trashed files visible to the authorized Drive app."""
     import httpx
@@ -611,6 +654,9 @@ def handle_request(handler, method, directory):
             handler.send_json(200, disconnect(directory, connector_id))
         elif action == "test" and method == "POST":
             handler.send_json(200, test_connection(directory, connector_id))
+        elif action == "geocode" and method == "POST" and connector_id == "google_maps":
+            result = geocode_google_maps_address(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "files" and method == "GET" and connector_id == "google_drive":
             result = list_google_drive_files(directory)
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
