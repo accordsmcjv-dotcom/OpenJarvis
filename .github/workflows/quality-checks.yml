@@ -9,6 +9,7 @@ on:
       - feature/google-photos-picker
       - feature/youtube-readonly-actions
       - feature/outlook-readonly-mail
+      - feature/onedrive-file-actions
   pull_request:
     branches:
       - personal-jarvis
@@ -17,6 +18,8 @@ on:
       - feature/google-tasks-actions
       - feature/google-photos-picker
       - feature/youtube-readonly-actions
+      - feature/outlook-readonly-mail
+      - feature/onedrive-file-actions
     types:
       - opened
       - synchronize

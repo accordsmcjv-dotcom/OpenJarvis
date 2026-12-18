@@ -803,6 +803,76 @@ def delete_google_photos_picker_session(directory, session_id):
 
 
 
+def list_onedrive_files(directory, max_results=50):
+    """List a bounded page of metadata from the signed-in user's OneDrive root."""
+    import httpx
+    access_token = _credentials(directory).get("microsoft_onedrive", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("OneDrive खाते आधी authorize करा.")
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("OneDrive page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 OneDrive फाइल्स मागवा.")
+    response = httpx.get(
+        "https://graph.microsoft.com/v1.0/me/drive/root/children",
+        headers={"Authorization": "Bearer " + access_token},
+        params={"$top": limit, "$orderby": "lastModifiedDateTime desc",
+                "$select": "id,name,size,file,folder,lastModifiedDateTime,webUrl"},
+        timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "OneDrive फाइल्स मिळाल्या नाहीत."}
+    payload = response.json()
+    files = []
+    for item in payload.get("value", []):
+        if not isinstance(item, dict):
+            continue
+        files.append({
+            "id": item.get("id", ""),
+            "name": item.get("name", ""),
+            "size": item.get("size", 0),
+            "is_folder": isinstance(item.get("folder"), dict),
+            "mime_type": (item.get("file") or {}).get("mimeType", ""),
+            "modified_at": item.get("lastModifiedDateTime"),
+            "web_url": item.get("webUrl", ""),
+        })
+    return {"success": True, "files": files, "next_link": payload.get("@odata.nextLink")}
+
+
+def upload_onedrive_text_file(directory, payload):
+    """Upload a user-confirmed UTF-8 text file to the OneDrive root."""
+    import httpx
+    from urllib.parse import quote
+    access_token = _credentials(directory).get("microsoft_onedrive", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("OneDrive खाते आधी authorize करा.")
+    if not isinstance(payload, dict):
+        raise ValueError("फाइल माहिती अवैध आहे.")
+    name, content = payload.get("name"), payload.get("content")
+    if not isinstance(name, str) or not name.strip() or len(name) > 180:
+        raise ValueError("फाइलचे नाव 1 ते 180 अक्षरांचे असावे.")
+    name = name.strip()
+    if name in (".", "..") or "/" in name or "\\" in name or any(ord(ch) < 32 for ch in name):
+        raise ValueError("फाइलच्या नावात path किंवा अवैध अक्षरे वापरू नका.")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("अपलोड करण्यासाठी मजकूर आवश्यक आहे.")
+    body = content.encode("utf-8")
+    if len(body) > 1_000_000:
+        raise ValueError("मजकूर फाइल 1 MB पेक्षा लहान असावी.")
+    endpoint = "https://graph.microsoft.com/v1.0/me/drive/root:/" + quote(name, safe="") + ":/content"
+    response = httpx.put(endpoint, headers={"Authorization": "Bearer " + access_token,
+        "Content-Type": "text/plain; charset=utf-8"}, content=body, timeout=30)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "OneDrive फाइल अपलोड झाली नाही."}
+    item = response.json()
+    return {"success": True, "file": {"id": item.get("id", ""), "name": item.get("name", name),
+        "size": item.get("size", len(body)), "web_url": item.get("webUrl", "")}}
+
+
 def list_outlook_messages(directory, max_results=25):
     """Read a bounded page of messages from the signed-in Microsoft mailbox."""
     import httpx
@@ -1176,6 +1246,13 @@ def handle_request(handler, method, directory):
             query = parse_qs(urlsplit(handler.path).query)
             result = list_google_photos_picker_items(directory, query.get("session_id", [""])[0],
                 query.get("page_size", ["100"])[0], query.get("page_token", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "files" and method == "GET" and connector_id == "microsoft_onedrive":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_onedrive_files(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "upload" and method == "POST" and connector_id == "microsoft_onedrive":
+            result = upload_onedrive_text_file(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "messages" and method == "GET" and connector_id == "microsoft_outlook":
             query = parse_qs(urlsplit(handler.path).query)
