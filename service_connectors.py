@@ -379,7 +379,7 @@ def send_whatsapp_message(directory, payload):
         raise RuntimeError("WhatsApp Cloud API आधी configure करा.")
     if not str(phone_id).isdigit():
         raise ValueError("WhatsApp Phone Number ID अवैध आहे.")
-    if not recipient or len(recipient) > 254 or not re.fullmatch(r"[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+", recipient):
+    if not recipient or len(recipient) > 32 or recipient.count("+") > 1 or ("+" in recipient and not recipient.startswith("+")) or not recipient.lstrip("+").isdigit():
         raise ValueError("प्राप्तकर्त्याचा फोन क्रमांक country code सहित द्या.")
     if not message or len(message) > 4096:
         raise ValueError("WhatsApp मजकूर 1 ते 4096 अक्षरांचा असावा.")
@@ -410,7 +410,7 @@ def send_gmail_message(directory, payload):
     recipient = str(payload.get("to", "")).strip()
     subject = str(payload.get("subject", "")).strip()
     body = str(payload.get("body", "")).strip()
-    if not recipient or len(recipient) > 254 or not re.fullmatch(r"[^\\s<>@,;]+@[^\\s<>@,;]+\\.[^\\s<>@,;]+", recipient):
+    if not recipient or len(recipient) > 254 or not re.fullmatch(r"[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+", recipient):
         raise ValueError("वैध प्राप्तकर्ता ईमेल पत्ता आवश्यक आहे.")
     if not subject or len(subject) > 200 or "\r" in subject or "\n" in subject:
         raise ValueError("ईमेल विषय 1 ते 200 अक्षरांचा असावा; नवीन ओळ वापरू नका.")
