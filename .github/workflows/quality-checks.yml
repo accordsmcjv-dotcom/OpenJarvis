@@ -36,8 +36,14 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install Python runtime dependency used by API connectors
+        run: python -m pip install httpx
+
       - name: Compile Python files
-        run: python -m py_compile api_server.py jarvis.py tools_engine.py snooze.py
+        run: |
+          python -m py_compile api_server.py jarvis.py tools_engine.py snooze.py managed_agents.py telegram_connector.py frontend/android/app/src/main/python/api_server.py frontend/android/app/src/main/python/managed_agents.py frontend/android/app/src/main/python/telegram_connector.py
+          python -m unittest discover -s tests -p "test_managed_agents.py" -v
+          python -m unittest discover -s tests -p "test_telegram_connector.py" -v
 
   frontend-checks:
     name: Frontend tests and TypeScript build
@@ -107,4 +113,17 @@ jobs:
         working-directory: frontend/android
         run: |
           chmod +x gradlew
-          ./gradlew :app:compileFullDebugJavaWithJavac
+          # Maven Central can briefly rate-limit GitHub-hosted runners (HTTP 429).
+          # Retry the same compile with bounded backoff; no APK task is invoked.
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon --max-workers=2 :app:compileFullDebugJavaWithJavac; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Android Java compile failed after 3 attempts."
+              exit 1
+            fi
+            delay=$((attempt * 45))
+            echo "Gradle dependency/compile attempt $attempt failed; retrying in ${delay}s."
+            sleep "$delay"
+          done
