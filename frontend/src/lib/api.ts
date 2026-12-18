@@ -1895,6 +1895,13 @@ export async function geocodeGoogleMapsAddress(address: string): Promise<GoogleM
   if (!res.ok || !data.success) throw new Error(data.detail || 'Google Maps पत्ता शोधता आला नाही.');
   return data as GoogleMapsGeocodeResult;
 }
+export interface GoogleContact { resourceName?: string; name: string; emails: string[]; phones: string[]; organization: string; }
+export async function fetchGoogleContacts(): Promise<GoogleContact[]> {
+  const res = await apiFetch('/v1/connectors/google_contacts/contacts');
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Contacts यादी मिळाली नाही.');
+  return Array.isArray(data.contacts) ? data.contacts : [];
+}
 export async function fetchGoogleDriveFiles(): Promise<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>> {
   const res = await apiFetch('/v1/connectors/google_drive/files');
   const data = await res.json();
