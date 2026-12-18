@@ -5,6 +5,7 @@ on:
     branches:
       - personal-jarvis
       - shivam-reactor-final-layout
+      - feature/unified-service-connectors
   pull_request:
     branches:
       - personal-jarvis
