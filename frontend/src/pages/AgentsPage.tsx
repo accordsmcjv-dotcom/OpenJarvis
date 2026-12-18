@@ -36,6 +36,8 @@ import {
   fetchServiceConnectors,
   fetchGoogleDriveFiles,
   fetchGoogleContacts,
+  fetchGoogleTasks,
+  createGoogleTask,
   geocodeGoogleMapsAddress,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
