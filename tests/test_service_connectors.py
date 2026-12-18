@@ -123,7 +123,7 @@ class ServiceConnectorTests(unittest.TestCase):
         message = message_from_bytes(decoded)
         self.assertEqual(message["To"], "person@example.com")
         self.assertEqual(message["Subject"], "Hello")
-        self.assertEqual(message.get_payload(), "A test message\\n")
+        self.assertEqual(message.get_payload(), "A test message\n")
 
     def test_gmail_send_rejects_invalid_recipient_and_header_injection(self):
         sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "token"}}})
