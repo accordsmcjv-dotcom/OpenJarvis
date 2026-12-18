@@ -39,6 +39,7 @@ CONNECTORS = {
     "linear": {"name": "Linear", "auth": "linear", "scopes": ["read", "write", "issues:create", "comments:create"], "test_url": "https://api.linear.app/graphql"},
     "twilio": {"name": "Twilio", "auth": "personal_token", "credential_fields": ["account_sid", "auth_token"], "test_url": "https://api.twilio.com/2010-04-01/Accounts/{account_sid}.json"},
     "icloud": {"name": "iCloud (CalDAV)", "auth": "personal_token", "credential_fields": ["apple_id", "app_specific_password"], "test_url": "https://caldav.icloud.com/"},
+    "trello": {"name": "Trello", "auth": "trello_oauth1", "scopes": ["read", "write"], "test_url": "https://api.trello.com/1/members/me?fields=id,username,fullName"},
 }
 
 OAUTH = {
@@ -97,14 +98,119 @@ def catalog(directory):
     saved = _credentials(directory)
     return [{"id": key, "name": item["name"], "auth": item["auth"],
              "configured": bool(saved.get(key) and any(saved.get(key).values())),
-             "setup_required": item["auth"] in OAUTH and not all(os.getenv(k) for k in OAUTH[item["auth"]][2:4])}
+             "setup_required": (item["auth"] in OAUTH and not all(os.getenv(k) for k in OAUTH[item["auth"]][2:4])) or (item["auth"] == "trello_oauth1" and not (os.getenv("TRELLO_API_KEY", "").strip() and os.getenv("TRELLO_API_SECRET", "").strip()))}
             for key, item in CONNECTORS.items()]
+
+
+def _trello_oauth_header(method, url, consumer_secret, token_secret="", extra=None):
+    """Build an OAuth 1.0a HMAC-SHA1 Authorization header for Trello."""
+    import base64
+    import hashlib
+    import hmac
+    from urllib.parse import quote, urlsplit, parse_qsl
+
+    params = dict(extra or {})
+    params.update({
+        "oauth_consumer_key": os.getenv("TRELLO_API_KEY", "").strip(),
+        "oauth_nonce": secrets.token_urlsafe(18),
+        "oauth_signature_method": "HMAC-SHA1",
+        "oauth_timestamp": str(int(time.time())),
+        "oauth_version": "1.0",
+    })
+    parsed = urlsplit(url)
+    params.update(dict(parse_qsl(parsed.query, keep_blank_values=True)))
+    base_url = parsed.scheme + "://" + parsed.netloc + parsed.path
+    normalized = "&".join(quote(str(k), safe="~") + "=" + quote(str(v), safe="~")
+                          for k, v in sorted(params.items()))
+    base = "&".join((method.upper(), quote(base_url, safe="~"), quote(normalized, safe="~")))
+    key = quote(consumer_secret, safe="~") + "&" + quote(token_secret or "", safe="~")
+    signature = base64.b64encode(hmac.new(key.encode(), base.encode(), hashlib.sha1).digest()).decode()
+    params["oauth_signature"] = signature
+    fields = ["oauth_consumer_key", "oauth_nonce", "oauth_signature", "oauth_signature_method",
+              "oauth_timestamp", "oauth_version"]
+    if "oauth_token" in params:
+        fields.append("oauth_token")
+    if "oauth_callback" in params:
+        fields.append("oauth_callback")
+    if "oauth_verifier" in params:
+        fields.append("oauth_verifier")
+    return "OAuth " + ", ".join(quote(k, safe="~") + '="' + quote(str(params[k]), safe="~") + '"'
+                                for k in fields if k in params)
+
+
+def begin_trello_oauth(directory, redirect_uri):
+    import httpx
+    from urllib.parse import parse_qs
+    api_key = os.getenv("TRELLO_API_KEY", "").strip()
+    api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
+    base = os.getenv("SHIVAM_CONNECTOR_REDIRECT_BASE", "").rstrip("/")
+    expected = base + "/v1/connectors/trello/oauth/callback"
+    if not api_key or not api_secret:
+        raise RuntimeError("TRELLO_API_KEY आणि TRELLO_API_SECRET server वर configure करा.")
+    if not base or redirect_uri != expected:
+        raise ValueError("Trello OAuth callback URI configured URI शी जुळत नाही.")
+    endpoint = "https://trello.com/1/OAuthGetRequestToken"
+    callback = redirect_uri
+    response = httpx.post(endpoint, headers={"Authorization": _trello_oauth_header(
+        "POST", endpoint, api_secret, extra={"oauth_callback": callback})}, timeout=20)
+    if response.status_code >= 400:
+        raise RuntimeError("Trello request-token विनंती अयशस्वी (" + str(response.status_code) + ").")
+    token_data = parse_qs(response.text)
+    request_token = token_data.get("oauth_token", [""])[0]
+    request_secret = token_data.get("oauth_token_secret", [""])[0]
+    if not request_token or not request_secret or token_data.get("oauth_callback_confirmed", ["false"])[0] != "true":
+        raise RuntimeError("Trello कडून वैध OAuth request token मिळाला नाही.")
+    data = _read(directory)
+    data.setdefault("service_connectors", {})["_trello_oauth_pending"] = {
+        "oauth_token": request_token, "oauth_token_secret": request_secret,
+        "redirect_uri": redirect_uri, "expires_at": time.time() + 600}
+    _write(directory, data)
+    return "https://trello.com/1/OAuthAuthorizeToken?" + urlencode({
+        "oauth_token": request_token, "name": "SHIVAM", "scope": "read,write", "expiration": "never"})
+
+
+def finish_trello_oauth(directory, oauth_token, oauth_verifier):
+    import httpx
+    from urllib.parse import parse_qs
+    if not oauth_token or not oauth_verifier:
+        raise ValueError("Trello OAuth token किंवा verifier उपलब्ध नाही.")
+    data = _read(directory)
+    saved = data.get("service_connectors", {})
+    pending = saved.get("_trello_oauth_pending") if isinstance(saved, dict) else None
+    if not isinstance(pending, dict) or not secrets.compare_digest(
+            str(pending.get("oauth_token", "")), str(oauth_token)):
+        raise ValueError("Trello OAuth token जुळत नाही.")
+    if float(pending.get("expires_at", 0)) < time.time():
+        saved.pop("_trello_oauth_pending", None)
+        _write(directory, data)
+        raise ValueError("Trello OAuth विनंतीची मुदत संपली. पुन्हा प्रयत्न करा.")
+    api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
+    if not api_secret:
+        raise RuntimeError("TRELLO_API_SECRET server वर configure केलेले नाही.")
+    endpoint = "https://trello.com/1/OAuthGetAccessToken"
+    header = _trello_oauth_header("POST", endpoint, api_secret, pending["oauth_token_secret"],
+                                  {"oauth_token": oauth_token, "oauth_verifier": oauth_verifier})
+    response = httpx.post(endpoint, headers={"Authorization": header}, timeout=20)
+    if response.status_code >= 400:
+        raise RuntimeError("Trello access-token exchange अयशस्वी (" + str(response.status_code) + ").")
+    values = parse_qs(response.text)
+    access_token = values.get("oauth_token", [""])[0]
+    access_secret = values.get("oauth_token_secret", [""])[0]
+    if not access_token or not access_secret:
+        raise RuntimeError("Trello कडून वैध access token मिळाला नाही.")
+    saved["trello"] = {"access_token": access_token, "access_token_secret": access_secret}
+    saved.pop("_trello_oauth_pending", None)
+    data["service_connectors"] = saved
+    _write(directory, data)
+    return {"success": True, "connector": "trello"}
 
 
 def begin_oauth(directory, connector_id, redirect_uri):
     import hashlib
     import base64
     import urllib.parse
+    if connector_id == "trello":
+        return begin_trello_oauth(directory, redirect_uri)
     item = CONNECTORS.get(connector_id)
     if not item or item["auth"] not in OAUTH:
         raise ValueError("हा connector OAuth वापरत नाही.")
@@ -284,6 +390,16 @@ def test_connection(directory, connector_id):
     if not item:
         raise ValueError("अज्ञात connector.")
     saved = _credentials(directory).get(connector_id, {})
+    if connector_id == "trello":
+        api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
+        if not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
+            raise RuntimeError("Trello खाते आधी authorize करा आणि API secret configure करा.")
+        response = httpx.get(item["test_url"], headers={"Authorization": _trello_oauth_header(
+            "GET", item["test_url"], api_secret, saved["access_token_secret"],
+            {"oauth_token": saved["access_token"]})}, timeout=20)
+        if response.status_code >= 400:
+            raise RuntimeError("Trello connection तपासणी अयशस्वी (" + str(response.status_code) + ").")
+        return {"success": True, "connector": connector_id, "account": response.json()}
     if item["auth"] in OAUTH and saved.get("access_token"):
         saved = _refresh_access_token(directory, connector_id, saved)
     headers = {"Accept": "application/json"}
@@ -688,7 +804,10 @@ def handle_request(handler, method, directory):
             handler.send_json(200, {"authorization_url": begin_oauth(directory, connector_id, body.get("redirect_uri", ""))})
         elif action == "oauth/callback" and method == "GET":
             query = parse_qs(urlsplit(handler.path).query)
-            result = finish_oauth(directory, query.get("code", [""])[0], query.get("state", [""])[0])
+            if connector_id == "trello":
+                result = finish_trello_oauth(directory, query.get("oauth_token", [""])[0], query.get("oauth_verifier", [""])[0])
+            else:
+                result = finish_oauth(directory, query.get("code", [""])[0], query.get("state", [""])[0])
             handler.send_json(200, result)
         elif action == "credentials" and method == "POST":
             handler.send_json(200, save_credentials(directory, connector_id, _body(handler)))
