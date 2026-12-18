@@ -400,6 +400,15 @@ def test_connection(directory, connector_id):
         if response.status_code >= 400:
             raise RuntimeError("Trello connection तपासणी अयशस्वी (" + str(response.status_code) + ").")
         return {"success": True, "connector": connector_id, "account": response.json()}
+    if connector_id == "google_photos":
+        if not saved.get("access_token"):
+            raise RuntimeError("Google Photos खाते आधी authorize करा.")
+        session = create_google_photos_picker_session(directory, 1)
+        if not session.get("success"):
+            raise RuntimeError(session.get("detail", "Google Photos connection तपासणी अयशस्वी."))
+        cleanup = delete_google_photos_picker_session(directory, session["session_id"])
+        return {"success": True, "connector": connector_id,
+                "account": {"picker_api": "available", "session_cleanup": bool(cleanup.get("success"))}}
     if item["auth"] in OAUTH and saved.get("access_token"):
         saved = _refresh_access_token(directory, connector_id, saved)
     headers = {"Accept": "application/json"}
