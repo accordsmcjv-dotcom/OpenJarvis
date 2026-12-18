@@ -35,6 +35,7 @@ import {
   sendTelegramMessage,
   fetchServiceConnectors,
   fetchGoogleDriveFiles,
+  fetchGoogleContacts,
   geocodeGoogleMapsAddress,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
@@ -2906,6 +2907,7 @@ function ServiceConnectorsPanel() {
   const [notice, setNotice] = useState<Record<string,string>>({});
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
   const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
+  const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
   const searchGoogleMaps = async () => {
     setBusy('google_maps');
@@ -2926,6 +2928,16 @@ function ServiceConnectorsPanel() {
       setNotice((p) => ({...p,google_drive: 'Drive मधील ' + files.length + ' फाइल्स मिळाल्या.'}));
     } catch (e) {
       setNotice((p) => ({...p,google_drive:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
+  const refreshGoogleContacts = async () => {
+    setBusy('google_contacts');
+    try {
+      const contacts = await fetchGoogleContacts();
+      setGoogleContacts(contacts);
+      setNotice((p) => ({...p,google_contacts:'Google Contacts मधील ' + contacts.length + ' संपर्क मिळाले.'}));
+    } catch (e) {
+      setNotice((p) => ({...p,google_contacts:(e as Error).message}));
     } finally { setBusy(null); }
   };
   const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
@@ -3053,8 +3065,21 @@ function ServiceConnectorsPanel() {
                   </div>}
                 </div>
               )}
-              {item.configured && ['google_gmail','google_calendar','google_drive','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
+              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
+                  {item.id === 'google_contacts' && <>
+                    <button onClick={refreshGoogleContacts} disabled={busy === 'google_contacts'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                      {busy === 'google_contacts' ? 'संपर्क मिळवत आहे…' : 'Google Contacts दाखवा'}
+                    </button>
+                    {googleContacts.length > 0 && <div style={{ display: 'grid', gap: 7, fontSize: 10 }}>
+                      {googleContacts.map((contact, index) => <div key={contact.resourceName || index} style={{ padding: 7, border: '1px solid var(--color-border)', borderRadius: 5 }}>
+                        <strong>{contact.name || 'नाव उपलब्ध नाही'}</strong>
+                        {contact.emails.map((email) => <div key={email}>{email}</div>)}
+                        {contact.phones.map((phone) => <div key={phone}>{phone}</div>)}
+                        {contact.organization && <div>{contact.organization}</div>}
+                      </div>)}
+                    </div>}
+                  </>}
                   {item.id === 'google_drive' && <>
                     <button onClick={refreshDriveFiles} disabled={busy === 'google_drive'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
                       {busy === 'google_drive' ? 'Loading…' : 'Drive फाइल्स दाखवा'}
