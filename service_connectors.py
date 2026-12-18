@@ -676,6 +676,88 @@ def list_google_contacts(directory, page_size=100):
     return {"success": True, "contacts": contacts, "nextPageToken": payload.get("nextPageToken")}
 
 
+def list_google_tasks(directory, max_results=100):
+    """List a bounded page of tasks from the user's default Google Tasks list."""
+    import httpx
+    access_token = _credentials(directory).get("google_tasks", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Google Tasks खाते आधी authorize करा.")
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("Tasks page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 tasks मागवा.")
+    response = httpx.get(
+        "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks",
+        headers={"Authorization": "Bearer " + access_token},
+        params={"maxResults": limit, "showCompleted": "true", "showHidden": "true"},
+        timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Google Tasks कडून कामांची यादी मिळाली नाही."}
+    payload = response.json()
+    tasks = []
+    for task in payload.get("items", []):
+        if not isinstance(task, dict):
+            continue
+        tasks.append({
+            "id": task.get("id", ""),
+            "title": task.get("title", ""),
+            "notes": task.get("notes", ""),
+            "status": task.get("status", "needsAction"),
+            "due": task.get("due"),
+            "updated": task.get("updated"),
+            "completed": task.get("completed"),
+        })
+    return {"success": True, "tasks": tasks, "nextPageToken": payload.get("nextPageToken")}
+
+
+def create_google_task(directory, payload):
+    """Create a task only after an explicit user action in SHIVAM."""
+    import datetime
+    import httpx
+    access_token = _credentials(directory).get("google_tasks", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Google Tasks खाते आधी authorize करा.")
+    if not isinstance(payload, dict):
+        raise ValueError("Task माहिती अवैध आहे.")
+    title = payload.get("title")
+    notes = payload.get("notes", "")
+    due = payload.get("due")
+    if not isinstance(title, str) or not title.strip() or len(title.strip()) > 1024:
+        raise ValueError("Task चे नाव 1 ते 1024 अक्षरे असावे.")
+    if not isinstance(notes, str) or len(notes) > 8192:
+        raise ValueError("Task notes जास्तीत जास्त 8192 अक्षरे असू शकतात.")
+    task = {"title": title.strip()}
+    if notes.strip():
+        task["notes"] = notes.strip()
+    if due:
+        if not isinstance(due, str) or len(due) > 40:
+            raise ValueError("Due date अवैध आहे.")
+        try:
+            parsed = datetime.datetime.fromisoformat(due.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                raise ValueError()
+        except ValueError:
+            raise ValueError("Due date timezone सहित ISO 8601 स्वरूपात द्या.")
+        task["due"] = parsed.astimezone(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    response = httpx.post(
+        "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks",
+        headers={"Authorization": "Bearer " + access_token},
+        json=task,
+        timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Google Tasks मध्ये काम तयार झाले नाही."}
+    created = response.json()
+    return {"success": True, "task": {
+        "id": created.get("id", ""), "title": created.get("title", ""),
+        "status": created.get("status", "needsAction"), "due": created.get("due")}}
+
+
 
 def list_google_drive_files(directory):
     """List a bounded set of non-trashed files visible to the authorized Drive app."""
@@ -820,6 +902,12 @@ def handle_request(handler, method, directory):
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
             result = list_google_contacts(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "GET" and connector_id == "google_tasks":
+            result = list_google_tasks(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "POST" and connector_id == "google_tasks":
+            result = create_google_task(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "files" and method == "GET" and connector_id == "google_drive":
             result = list_google_drive_files(directory)

@@ -1902,6 +1902,21 @@ export async function fetchGoogleContacts(): Promise<GoogleContact[]> {
   if (!res.ok || !data.success) throw new Error(data.detail || 'Google Contacts यादी मिळाली नाही.');
   return Array.isArray(data.contacts) ? data.contacts : [];
 }
+export interface GoogleTask { id: string; title: string; notes?: string; status: string; due?: string; }
+export async function fetchGoogleTasks(): Promise<GoogleTask[]> {
+  const res = await apiFetch('/v1/connectors/google_tasks/tasks');
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Tasks यादी मिळाली नाही.');
+  return Array.isArray(data.tasks) ? data.tasks : [];
+}
+export async function createGoogleTask(payload: {title:string;notes?:string;due?:string}): Promise<GoogleTask> {
+  const res = await apiFetch('/v1/connectors/google_tasks/tasks', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Tasks मध्ये काम तयार झाले नाही.');
+  return data.task as GoogleTask;
+}
 export async function fetchGoogleDriveFiles(): Promise<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>> {
   const res = await apiFetch('/v1/connectors/google_drive/files');
   const data = await res.json();

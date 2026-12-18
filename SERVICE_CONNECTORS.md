@@ -48,7 +48,7 @@ Enter credentials only in the SHIVAM app. The API stores them in the local crede
 
 ## Current implementation boundary
 
-This change provides the connector catalog, OAuth/API-key setup, local credential storage, disconnect, and provider connection checks. Gmail now supports explicit user-composed plain-text email sending through the Gmail API; WhatsApp text sending and Facebook/Instagram publishing have dedicated actions described below. Dropbox, Asana, Spotify, Jira, GitLab, and Linear use OAuth 2.0; Twilio uses account credentials; iCloud support is limited to CalDAV connectivity. Trello now uses a dedicated OAuth 1.0a request-token/authorization/access-token flow and a signed account connection check. Alexa Smart Home's skill-specific account-linking/webhook model remains outstanding. Other provider business actions (editing calendar events, uploading files, and more) still need dedicated API adapters and tests. Live account verification requires the user's own provider credentials and consent; no real secrets are needed in GitHub CI.
+This change provides the connector catalog, OAuth/API-key setup, local credential storage, disconnect, and provider connection checks. Gmail now supports explicit user-composed plain-text email sending through the Gmail API; WhatsApp text sending and Facebook/Instagram publishing have dedicated actions described below. Dropbox, Asana, Spotify, Jira, GitLab, and Linear use OAuth 2.0; Twilio uses account credentials; iCloud support is limited to CalDAV connectivity. Trello now uses a dedicated OAuth 1.0a request-token/authorization/access-token flow and a signed account connection check. Alexa Smart Home device integration is intentionally excluded from SHIVAM scope. Other provider business actions (editing calendar events, uploading files, and more) still need dedicated API adapters and tests. Live account verification requires the user's own provider credentials and consent; no real secrets are needed in GitHub CI.
 
 ## Messaging and publishing actions
 
@@ -88,3 +88,8 @@ Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files create
 ## Trello OAuth 1.0a
 
 Configure `TRELLO_API_KEY`, `TRELLO_API_SECRET`, and the shared `SHIVAM_CONNECTOR_REDIRECT_BASE` on the SHIVAM API host. Register the exact callback URI `<SHIVAM_API_BASE>/v1/connectors/trello/oauth/callback` in the Trello Power-Up/API settings. SHIVAM obtains a short-lived request token, redirects the user to Trello for consent, validates the returned request token, and exchanges the verifier for an access token. Access-token values and token secrets are stored only in the protected local credentials file and are never returned by status/catalog responses. The connection check signs a read-only request for the authorized Trello member profile. OAuth tests mock Trello responses; live authorization requires the user's own Trello API key/secret and explicit consent.
+
+
+## Google Tasks actions
+
+Google Tasks uses the Google OAuth `tasks` scope. After authorizing Google Tasks, SHIVAM can list up to 100 tasks from the default task list using `GET /v1/connectors/google_tasks/tasks` and create a task using `POST /v1/connectors/google_tasks/tasks` with `{"title":"Pay electricity bill","notes":"Before Friday","due":"2026-12-20T23:59:00+05:30"}`. Task creation is initiated only by the user in the Agent Manager panel. Due dates must include a timezone and are normalized to UTC. Automated tests mock Google Tasks; live listing/creation requires Google OAuth client configuration and explicit account consent.
