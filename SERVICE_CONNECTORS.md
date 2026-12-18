@@ -92,7 +92,7 @@ Configure `TRELLO_API_KEY`, `TRELLO_API_SECRET`, and the shared `SHIVAM_CONNECTO
 
 ## Google Photos Picker
 
-Google Photos uses the official Photos Picker API with the read-only `photospicker.mediaitems.readonly` scope. In Agent Manager, start a selection session, open the returned Google Photos link in a separate tab (the Picker URI cannot be embedded in an iframe), choose media, and press Done. Then use the status check to confirm `mediaItemsSet` and retrieve up to 100 selected media metadata entries. The API supports explicit session deletion after use.
+Google Photos uses the official Photos Picker API with the read-only `photospicker.mediaitems.readonly` scope. In Agent Manager, start a selection session, open the returned Google Photos link in a separate tab (the Picker URI cannot be embedded in an iframe), choose media, and press Done. Then use the status check to confirm `mediaItemsSet` (respecting Google's returned `pollInterval` and `timeoutIn`) and retrieve up to 100 selected media metadata entries. The API supports explicit session deletion after use.
 
 Routes: `POST /v1/connectors/google_photos/session`, `GET /v1/connectors/google_photos/session?session_id=...`, `GET /v1/connectors/google_photos/media_items?session_id=...&page_size=100`, and `DELETE /v1/connectors/google_photos/session?session_id=...`. Only user-selected media are listed; SHIVAM does not scan the Google Photos library. The UI displays file metadata only and does not download or upload photo bytes. Picker session `baseUrl` values are short-lived and should not be treated as permanent links.
 
