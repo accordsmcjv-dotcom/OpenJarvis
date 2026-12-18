@@ -453,5 +453,55 @@ class ServiceConnectorTests(unittest.TestCase):
         list_contacts.assert_called_once_with(self.directory)
 
 
+    def test_trello_oauth1_request_token_and_authorize_url(self):
+        with patch.dict(os.environ, {"TRELLO_API_KEY": "trello-key", "TRELLO_API_SECRET": "trello-secret",
+                                     "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://api.example.test"}):
+            with patch("httpx.post") as post:
+                post.return_value.status_code = 200
+                post.return_value.text = "oauth_token=req-token&oauth_token_secret=req-secret&oauth_callback_confirmed=true"
+                url = sc.begin_oauth(self.directory, "trello",
+                    "https://api.example.test/v1/connectors/trello/oauth/callback")
+        self.assertIn("OAuthAuthorizeToken", url)
+        self.assertIn("oauth_token=req-token", url)
+        self.assertIn("scope=read%2Cwrite", url)
+        self.assertIn("oauth_signature=", post.call_args.kwargs["headers"]["Authorization"])
+        pending = sc._credentials(self.directory)["_trello_oauth_pending"]
+        self.assertEqual(pending["oauth_token_secret"], "req-secret")
+
+    def test_trello_oauth1_callback_exchanges_and_persists_tokens(self):
+        sc._write(self.directory, {"service_connectors": {"_trello_oauth_pending": {
+            "oauth_token": "req-token", "oauth_token_secret": "req-secret",
+            "redirect_uri": "https://api.example.test/v1/connectors/trello/oauth/callback",
+            "expires_at": sc.time.time() + 600}}})
+        with patch.dict(os.environ, {"TRELLO_API_KEY": "trello-key", "TRELLO_API_SECRET": "trello-secret"}):
+            with patch("httpx.post") as post:
+                post.return_value.status_code = 200
+                post.return_value.text = "oauth_token=access-token&oauth_token_secret=access-secret"
+                result = sc.finish_trello_oauth(self.directory, "req-token", "verified")
+        self.assertTrue(result["success"])
+        saved = sc._credentials(self.directory)["trello"]
+        self.assertEqual(saved["access_token"], "access-token")
+        self.assertEqual(saved["access_token_secret"], "access-secret")
+        self.assertNotIn("access-secret", json.dumps(result))
+        self.assertIn("oauth_verifier", post.call_args.kwargs["headers"]["Authorization"])
+
+    def test_trello_oauth1_rejects_callback_token_mismatch(self):
+        sc._write(self.directory, {"service_connectors": {"_trello_oauth_pending": {
+            "oauth_token": "expected", "oauth_token_secret": "secret", "expires_at": sc.time.time() + 600}}})
+        with self.assertRaises(ValueError):
+            sc.finish_trello_oauth(self.directory, "attacker-token", "verifier")
+
+    def test_trello_connection_uses_signed_oauth1_request(self):
+        sc._write(self.directory, {"service_connectors": {"trello": {
+            "access_token": "access-token", "access_token_secret": "access-secret"}}})
+        with patch.dict(os.environ, {"TRELLO_API_KEY": "trello-key", "TRELLO_API_SECRET": "trello-secret"}):
+            with patch("httpx.get") as get:
+                get.return_value.status_code = 200
+                get.return_value.json.return_value = {"id": "member-id", "username": "shivam"}
+                result = sc.test_connection(self.directory, "trello")
+        self.assertTrue(result["success"])
+        self.assertEqual(result["account"]["username"], "shivam")
+        self.assertTrue(get.call_args.kwargs["headers"]["Authorization"].startswith("OAuth "))
+
 if __name__ == "__main__":
     unittest.main()
