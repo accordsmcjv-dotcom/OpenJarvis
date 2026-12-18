@@ -519,6 +519,48 @@ def geocode_google_maps_address(directory, payload):
             "maps_url": "https://www.google.com/maps/search/?api=1&query=" +
                         str(latitude) + "," + str(longitude)}
 
+
+def list_google_contacts(directory, page_size=100):
+    """List a bounded page of contacts from the authorized Google People API account."""
+    import httpx
+    access_token = _credentials(directory).get("google_contacts", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Google Contacts खाते आधी authorize करा.")
+    try:
+        limit = int(page_size)
+    except (TypeError, ValueError):
+        raise ValueError("Contacts page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 contacts मागवा.")
+    response = httpx.get(
+        "https://people.googleapis.com/v1/people/me/connections",
+        headers={"Authorization": "Bearer " + access_token},
+        params={"pageSize": limit, "personFields": "names,emailAddresses,phoneNumbers,organizations"},
+        timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Google Contacts कडून संपर्क यादी मिळाली नाही."}
+    payload = response.json()
+    contacts = []
+    for person in payload.get("connections", []):
+        if not isinstance(person, dict):
+            continue
+        names = person.get("names") or []
+        emails = person.get("emailAddresses") or []
+        phones = person.get("phoneNumbers") or []
+        organizations = person.get("organizations") or []
+        contacts.append({
+            "resourceName": person.get("resourceName"),
+            "name": next((item.get("displayName") for item in names if isinstance(item, dict) and item.get("displayName")), ""),
+            "emails": [item.get("value") for item in emails if isinstance(item, dict) and item.get("value")][:5],
+            "phones": [item.get("value") for item in phones if isinstance(item, dict) and item.get("value")][:5],
+            "organization": next((item.get("name") for item in organizations if isinstance(item, dict) and item.get("name")), ""),
+        })
+    return {"success": True, "contacts": contacts, "nextPageToken": payload.get("nextPageToken")}
+
+
+
 def list_google_drive_files(directory):
     """List a bounded set of non-trashed files visible to the authorized Drive app."""
     import httpx
@@ -656,6 +698,9 @@ def handle_request(handler, method, directory):
             handler.send_json(200, test_connection(directory, connector_id))
         elif action == "geocode" and method == "POST" and connector_id == "google_maps":
             result = geocode_google_maps_address(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
+            result = list_google_contacts(directory)
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "files" and method == "GET" and connector_id == "google_drive":
             result = list_google_drive_files(directory)
