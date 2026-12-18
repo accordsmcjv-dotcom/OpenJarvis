@@ -14,7 +14,7 @@ CONNECTORS = {
     "google_gmail": {"name": "Gmail", "auth": "google", "scopes": ["https://www.googleapis.com/auth/gmail.modify"], "test_url": "https://gmail.googleapis.com/gmail/v1/users/me/profile"},
     "google_calendar": {"name": "Google Calendar", "auth": "google", "scopes": ["https://www.googleapis.com/auth/calendar"], "test_url": "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1"},
     "google_meet": {"name": "Google Meet", "auth": "google", "scopes": ["https://www.googleapis.com/auth/calendar.events"], "test_url": "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1"},
-    "google_drive": {"name": "Google Drive", "auth": "google", "scopes": ["https://www.googleapis.com/auth/drive.metadata.readonly"], "test_url": "https://www.googleapis.com/drive/v3/about?fields=user"},
+    "google_drive": {"name": "Google Drive", "auth": "google", "scopes": ["https://www.googleapis.com/auth/drive.file"], "test_url": "https://www.googleapis.com/drive/v3/about?fields=user"},
     "google_contacts": {"name": "Google Contacts", "auth": "google", "scopes": ["https://www.googleapis.com/auth/contacts.readonly"], "test_url": "https://people.googleapis.com/v1/people/me?personFields=names"},
     "google_tasks": {"name": "Google Tasks", "auth": "google", "scopes": ["https://www.googleapis.com/auth/tasks"], "test_url": "https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=1"},
     "google_photos": {"name": "Google Photos", "auth": "google", "scopes": ["https://www.googleapis.com/auth/photospicker.mediaitems.readonly"], "test_url": "https://photospicker.googleapis.com/v1/sessions"},
@@ -476,6 +476,64 @@ def create_google_calendar_event(directory, payload):
     return {"success": bool(result.get("id")), "status_code": response.status_code,
             "event_id": result.get("id"), "html_link": result.get("htmlLink")}
 
+def list_google_drive_files(directory):
+    """List a bounded set of non-trashed files visible to the authorized Drive app."""
+    import httpx
+    access_token = _credentials(directory).get("google_drive", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Google Drive खाते आधी authorize करा.")
+    response = httpx.get(
+        "https://www.googleapis.com/drive/v3/files",
+        headers={"Authorization": "Bearer " + access_token},
+        params={"pageSize": 20, "orderBy": "modifiedTime desc", "q": "trashed = false",
+                "fields": "files(id,name,mimeType,modifiedTime,webViewLink)"},
+        timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Google Drive कडून फाइल यादी मिळाली नाही."}
+    files = response.json().get("files", [])
+    return {"success": True, "files": [
+        {key: item.get(key) for key in ("id", "name", "mimeType", "modifiedTime", "webViewLink")}
+        for item in files if isinstance(item, dict) and item.get("id")
+    ]}
+
+
+def create_google_drive_text_file(directory, payload):
+    """Create a user-requested plain-text file in the authorized user's Drive."""
+    import httpx
+    import uuid
+    access_token = _credentials(directory).get("google_drive", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Google Drive खाते आधी authorize करा.")
+    name = str(payload.get("name", "")).strip()
+    content = str(payload.get("content", ""))
+    if not name or len(name) > 180 or any(ch in name for ch in ("/", "\\\\", "\\r", "\\n")):
+        raise ValueError("फाइलचे वैध नाव (1 ते 180 अक्षरे) आवश्यक आहे.")
+    if not content or len(content.encode("utf-8")) > 1_000_000:
+        raise ValueError("फाइल मजकूर 1 ते 1,000,000 bytes असावा.")
+    boundary = "shivam_" + uuid.uuid4().hex
+    metadata = json.dumps({"name": name, "mimeType": "text/plain"}, ensure_ascii=False)
+    body = (
+        "--" + boundary + "\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n" +
+        metadata + "\\r\\n--" + boundary +
+        "\\r\\nContent-Type: text/plain; charset=UTF-8\\r\\n\\r\\n" +
+        content + "\\r\\n--" + boundary + "--"
+    ).encode("utf-8")
+    response = httpx.post(
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,webViewLink",
+        headers={"Authorization": "Bearer " + access_token, "Content-Type": "multipart/related; boundary=" + boundary},
+        content=body, timeout=30,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Google Drive मध्ये फाइल तयार झाली नाही."}
+    result = response.json()
+    return {"success": bool(result.get("id")), "file": {
+        key: result.get(key) for key in ("id", "name", "mimeType", "webViewLink")
+    }}
+
+
 def publish_facebook_post(directory, payload):
     import httpx
     access_token = _credentials(directory).get("facebook_pages", {}).get("access_token")
@@ -553,6 +611,12 @@ def handle_request(handler, method, directory):
             handler.send_json(200, disconnect(directory, connector_id))
         elif action == "test" and method == "POST":
             handler.send_json(200, test_connection(directory, connector_id))
+        elif action == "files" and method == "GET" and connector_id == "google_drive":
+            result = list_google_drive_files(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "upload" and method == "POST" and connector_id == "google_drive":
+            result = create_google_drive_text_file(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "create" and method == "POST" and connector_id == "google_calendar":
             result = create_google_calendar_event(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
