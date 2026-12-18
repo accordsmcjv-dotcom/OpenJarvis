@@ -802,6 +802,51 @@ def delete_google_photos_picker_session(directory, session_id):
     return {"success": True}
 
 
+
+def list_outlook_messages(directory, max_results=25):
+    """Read a bounded page of messages from the signed-in Microsoft mailbox."""
+    import httpx
+    access_token = _credentials(directory).get("microsoft_outlook", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Microsoft Outlook खाते आधी authorize करा.")
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("Outlook page size अवैध आहे.")
+    if limit < 1 or limit > 50:
+        raise ValueError("एका विनंतीत 1 ते 50 ईमेल मागवा.")
+    response = httpx.get(
+        "https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages",
+        headers={"Authorization": "Bearer " + access_token},
+        params={"$top": limit, "$orderby": "receivedDateTime desc",
+                "$select": "id,subject,from,receivedDateTime,isRead,bodyPreview,webLink,hasAttachments"},
+        timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Outlook inbox मधील ईमेल मिळाले नाहीत."}
+    payload = response.json()
+    messages = []
+    for item in payload.get("value", []):
+        if not isinstance(item, dict):
+            continue
+        sender = ((item.get("from") or {}).get("emailAddress") or {})
+        messages.append({
+            "id": item.get("id", ""),
+            "subject": item.get("subject") or "(विषय नाही)",
+            "from_name": sender.get("name", ""),
+            "from_address": sender.get("address", ""),
+            "received_at": item.get("receivedDateTime"),
+            "is_read": bool(item.get("isRead", False)),
+            "preview": item.get("bodyPreview", ""),
+            "web_link": item.get("webLink", ""),
+            "has_attachments": bool(item.get("hasAttachments", False)),
+        })
+    return {"success": True, "messages": messages,
+            "next_link": payload.get("@odata.nextLink")}
+
+
+
 def get_youtube_channel(directory):
     """Return the authorized user's YouTube channel and upload playlist metadata."""
     import httpx
@@ -1131,6 +1176,10 @@ def handle_request(handler, method, directory):
             query = parse_qs(urlsplit(handler.path).query)
             result = list_google_photos_picker_items(directory, query.get("session_id", [""])[0],
                 query.get("page_size", ["100"])[0], query.get("page_token", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "messages" and method == "GET" and connector_id == "microsoft_outlook":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_outlook_messages(directory, query.get("max_results", ["25"])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "channel" and method == "GET" and connector_id == "youtube":
             result = get_youtube_channel(directory)
