@@ -608,7 +608,7 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(get.call_args.args[0], "https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages")
         self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer outlook-token")
         self.assertEqual(get.call_args.kwargs["params"]["$top"], 10)
-        self.assertNotIn("body", get.call_args.kwargs["params"]["$select"])
+        self.assertNotIn("body", get.call_args.kwargs["params"]["$select"].split(","))
 
     def test_outlook_inbox_requires_auth_validates_limit_and_handles_graph_errors(self):
         with self.assertRaises(RuntimeError):
