@@ -517,6 +517,17 @@ class ServiceConnectorTests(unittest.TestCase):
             handler = Handler("/v1/connectors/google_photos/session?session_id=s1")
             self.assertTrue(sc.handle_request(handler, "DELETE", self.directory))
 
+    def test_google_photos_connection_test_creates_and_cleans_temporary_session(self):
+        sc._write(self.directory, {"service_connectors": {"google_photos": {"access_token": "photos-token"}}})
+        with patch("httpx.post") as post, patch("httpx.delete") as delete:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "probe-1", "pickerUri": "https://photos.google.test/picker"}
+            delete.return_value.status_code = 200
+            result = sc.test_connection(self.directory, "google_photos")
+        self.assertTrue(result["success"])
+        self.assertTrue(result["account"]["session_cleanup"])
+        self.assertNotIn("photos-token", json.dumps(result))
+        delete.assert_called_once()
     def test_google_tasks_lists_normalized_tasks_with_bearer_token(self):
         sc._write(self.directory, {"service_connectors": {"google_tasks": {"access_token": "tasks-token"}}})
         with patch("httpx.get") as get:
