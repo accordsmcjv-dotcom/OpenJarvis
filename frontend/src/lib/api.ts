@@ -1943,6 +1943,23 @@ export async function createGoogleTask(payload: {title:string;notes?:string;due?
   if (!res.ok || !data.success) throw new Error(data.detail || 'Google Tasks मध्ये काम तयार झाले नाही.');
   return data.task as GoogleTask;
 }
+
+export interface YouTubeChannel { id:string; title:string; description?:string; custom_url?:string; thumbnail_url?:string; view_count:string; subscriber_count?:string; video_count:string; }
+export interface YouTubeVideo { id:string; title:string; description?:string; published_at?:string; thumbnail_url?:string; url:string; }
+export async function fetchYouTubeChannel(): Promise<YouTubeChannel | null> {
+  const res = await apiFetch('/v1/connectors/youtube/channel');
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'YouTube channel माहिती मिळाली नाही.');
+  return data.channel || null;
+}
+export async function fetchYouTubeUploads(maxResults = 25, pageToken = ''): Promise<{videos:YouTubeVideo[];nextPageToken?:string}> {
+  const params = new URLSearchParams({max_results:String(maxResults)});
+  if (pageToken) params.set('page_token', pageToken);
+  const res = await apiFetch('/v1/connectors/youtube/videos?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'YouTube व्हिडिओ मिळाले नाहीत.');
+  return {videos:Array.isArray(data.videos) ? data.videos : [], nextPageToken:data.next_page_token};
+}
 export async function fetchGoogleDriveFiles(): Promise<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>> {
   const res = await apiFetch('/v1/connectors/google_drive/files');
   const data = await res.json();
