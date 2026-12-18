@@ -71,6 +71,10 @@ Gmail sending uses the authorized Google OAuth access token and the Gmail API `u
 - Do not use unofficial WhatsApp Web automation, reverse-engineered clients, or scraping as a substitute for the official APIs.
 
 
+## Google Maps address search
+
+Google Maps accepts a manually entered API key. Enable the Geocoding API and configure billing for the Google Cloud project. After saving and testing the key, the Agent Manager panel can submit a user-entered address to `POST /v1/connectors/google_maps/geocode` with `{"address":"Sitabuldi, Nagpur"}`. The API returns the formatted address, latitude, longitude, place ID, and a Google Maps search link. Input is limited to 500 characters; the UI only performs a lookup after the user presses the search button. Automated tests mock Google responses; live lookups require the user's own API key, enabled API, and billing.
+
 ## Google Drive file actions
 
 Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files created or explicitly opened with the app. Existing broad Drive access is not requested. After reconnecting Google Drive, the app can list up to 20 recent non-trashed files with `GET /v1/connectors/google_drive/files` and create a plain-text file with `POST /v1/connectors/google_drive/upload` using `{"name":"notes.txt","content":"Notes" }`. File creation requires explicit user action in the app. Automated tests mock Google APIs; live listing/upload still requires user OAuth consent and account verification.
