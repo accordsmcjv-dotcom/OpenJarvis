@@ -130,7 +130,7 @@ class ServiceConnectorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sc.send_gmail_message(self.directory, {"to": "not-an-email", "subject": "Hi", "body": "Body"})
         with self.assertRaises(ValueError):
-            sc.send_gmail_message(self.directory, {"to": "person@example.com", "subject": "Hi\\nBcc: bad@example.com", "body": "Body"})
+            sc.send_gmail_message(self.directory, {"to": "person@example.com", "subject": "Hi\nBcc: bad@example.com", "body": "Body"})
 
     def test_gmail_send_requires_authorized_account_and_handles_provider_rejection(self):
         with self.assertRaises(RuntimeError):
