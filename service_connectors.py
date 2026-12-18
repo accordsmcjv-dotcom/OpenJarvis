@@ -508,17 +508,17 @@ def create_google_drive_text_file(directory, payload):
         raise RuntimeError("Google Drive खाते आधी authorize करा.")
     name = str(payload.get("name", "")).strip()
     content = str(payload.get("content", ""))
-    if not name or len(name) > 180 or any(ch in name for ch in ("/", "\\\\", "\\r", "\\n")):
+    if not name or len(name) > 180 or any(ch in name for ch in ("/", "\\\\", "\r", "\n")):
         raise ValueError("फाइलचे वैध नाव (1 ते 180 अक्षरे) आवश्यक आहे.")
     if not content or len(content.encode("utf-8")) > 1_000_000:
         raise ValueError("फाइल मजकूर 1 ते 1,000,000 bytes असावा.")
     boundary = "shivam_" + uuid.uuid4().hex
     metadata = json.dumps({"name": name, "mimeType": "text/plain"}, ensure_ascii=False)
     body = (
-        "--" + boundary + "\\r\\nContent-Type: application/json; charset=UTF-8\\r\\n\\r\\n" +
-        metadata + "\\r\\n--" + boundary +
-        "\\r\\nContent-Type: text/plain; charset=UTF-8\\r\\n\\r\\n" +
-        content + "\\r\\n--" + boundary + "--"
+        "--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" +
+        metadata + "\r\n--" + boundary +
+        "\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" +
+        content + "\r\n--" + boundary + "--"
     ).encode("utf-8")
     response = httpx.post(
         "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,webViewLink",
