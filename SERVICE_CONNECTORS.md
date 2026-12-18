@@ -69,3 +69,8 @@ Gmail sending uses the authorized Google OAuth access token and the Gmail API `u
 - WhatsApp Business Cloud API remains a separate integration and sends through the configured Cloud API credentials.
 - Keeping the same number active in both WhatsApp Business App and Cloud API (Coexistence) is **not yet activated by this repository configuration**. It requires Meta Tech Provider/Solution Partner eligibility, an approved Embedded Signup configuration that enables the Coexistence flow, session logging, and a webhook that handles the Coexistence events. A successful signup and authorized sync are required before SHIVAM can report it connected.
 - Do not use unofficial WhatsApp Web automation, reverse-engineered clients, or scraping as a substitute for the official APIs.
+
+
+## Google Drive file actions
+
+Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files created or explicitly opened with the app. Existing broad Drive access is not requested. After reconnecting Google Drive, the app can list up to 20 recent non-trashed files with `GET /v1/connectors/google_drive/files` and create a plain-text file with `POST /v1/connectors/google_drive/upload` using `{"name":"notes.txt","content":"Notes" }`. File creation requires explicit user action in the app. Automated tests mock Google APIs; live listing/upload still requires user OAuth consent and account verification.
