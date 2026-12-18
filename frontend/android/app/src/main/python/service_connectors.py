@@ -801,6 +801,93 @@ def delete_google_photos_picker_session(directory, session_id):
                 "detail": "Google Photos सत्र हटवता आले नाही."}
     return {"success": True}
 
+
+def get_youtube_channel(directory):
+    """Return the authorized user's YouTube channel and upload playlist metadata."""
+    import httpx
+    access_token = _credentials(directory).get("youtube", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("YouTube खाते आधी authorize करा.")
+    response = httpx.get(
+        "https://www.googleapis.com/youtube/v3/channels",
+        headers={"Authorization": "Bearer " + access_token},
+        params={"part": "snippet,statistics,contentDetails", "mine": "true"},
+        timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "YouTube channel माहिती मिळाली नाही."}
+    items = response.json().get("items") or []
+    if not items:
+        return {"success": True, "channel": None}
+    channel = items[0]
+    snippet = channel.get("snippet") or {}
+    statistics = channel.get("statistics") or {}
+    related = channel.get("contentDetails") or {}
+    uploads = ((related.get("relatedPlaylists") or {}).get("uploads") or "")
+    return {"success": True, "channel": {
+        "id": channel.get("id", ""), "title": snippet.get("title", ""),
+        "description": snippet.get("description", ""),
+        "custom_url": snippet.get("customUrl", ""),
+        "published_at": snippet.get("publishedAt"),
+        "thumbnail_url": ((snippet.get("thumbnails") or {}).get("default") or {}).get("url", ""),
+        "view_count": statistics.get("viewCount", "0"),
+        "subscriber_count": statistics.get("subscriberCount"),
+        "video_count": statistics.get("videoCount", "0"),
+        "uploads_playlist_id": uploads,
+    }}
+
+
+def list_youtube_uploads(directory, max_results=25, page_token=""):
+    """List videos from the authenticated user's uploads playlist (read-only)."""
+    import httpx
+    access_token = _credentials(directory).get("youtube", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("YouTube खाते आधी authorize करा.")
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("YouTube video page size अवैध आहे.")
+    if limit < 1 or limit > 50:
+        raise ValueError("एका विनंतीत 1 ते 50 व्हिडिओ मागवा.")
+    if not isinstance(page_token, str) or len(page_token) > 2048:
+        raise ValueError("YouTube page token अवैध आहे.")
+    channel_result = get_youtube_channel(directory)
+    if not channel_result["success"]:
+        return channel_result
+    channel = channel_result.get("channel")
+    if not channel or not channel.get("uploads_playlist_id"):
+        return {"success": True, "videos": [], "next_page_token": None}
+    response = httpx.get(
+        "https://www.googleapis.com/youtube/v3/playlistItems",
+        headers={"Authorization": "Bearer " + access_token},
+        params={"part": "snippet,contentDetails", "playlistId": channel["uploads_playlist_id"],
+                "maxResults": limit, **({"pageToken": page_token} if page_token else {})},
+        timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "YouTube व्हिडिओ यादी मिळाली नाही."}
+    payload = response.json()
+    videos = []
+    for item in payload.get("items", []):
+        if not isinstance(item, dict):
+            continue
+        snippet = item.get("snippet") or {}
+        details = item.get("contentDetails") or {}
+        resource = snippet.get("resourceId") or {}
+        video_id = details.get("videoId") or resource.get("videoId") or ""
+        thumbnails = snippet.get("thumbnails") or {}
+        thumb = thumbnails.get("medium") or thumbnails.get("default") or {}
+        videos.append({"id": video_id, "title": snippet.get("title", ""),
+                       "description": snippet.get("description", ""),
+                       "published_at": details.get("videoPublishedAt") or snippet.get("publishedAt"),
+                       "thumbnail_url": thumb.get("url", ""),
+                       "url": "https://www.youtube.com/watch?v=" + video_id if video_id else ""})
+    return {"success": True, "videos": videos, "next_page_token": payload.get("nextPageToken")}
+
+
+
 def list_google_tasks(directory, max_results=100):
     """List a bounded page of tasks from the user's default Google Tasks list."""
     import httpx
@@ -1044,6 +1131,14 @@ def handle_request(handler, method, directory):
             query = parse_qs(urlsplit(handler.path).query)
             result = list_google_photos_picker_items(directory, query.get("session_id", [""])[0],
                 query.get("page_size", ["100"])[0], query.get("page_token", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "channel" and method == "GET" and connector_id == "youtube":
+            result = get_youtube_channel(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "videos" and method == "GET" and connector_id == "youtube":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_youtube_uploads(directory, query.get("max_results", ["25"])[0],
+                query.get("page_token", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "tasks" and method == "GET" and connector_id == "google_tasks":
             result = list_google_tasks(directory)
