@@ -2907,7 +2907,7 @@ function ServiceConnectorsPanel() {
   const [notice, setNotice] = useState<Record<string,string>>({});
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
   const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
-  const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
+  const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);\n  const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
   const searchGoogleMaps = async () => {
     setBusy('google_maps');
@@ -2939,6 +2939,29 @@ function ServiceConnectorsPanel() {
     } catch (e) {
       setNotice((p) => ({...p,google_contacts:(e as Error).message}));
     } finally { setBusy(null); }
+  };
+  const refreshGoogleTasks = async () => {
+    setBusy('google_tasks');
+    try {
+      const tasks = await fetchGoogleTasks();
+      setGoogleTasks(tasks);
+      setNotice((p) => ({...p,google_tasks:'Google Tasks मधील ' + tasks.length + ' कामे मिळाली.'}));
+    } catch (e) {
+      setNotice((p) => ({...p,google_tasks:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
+  const createTask = async () => {
+    const title = actionValues.google_tasks?.title || '';
+    if (!title.trim()) { setNotice((p) => ({...p,google_tasks:'कामाचे नाव लिहा.'})); return; }
+    setBusy('google_tasks');
+    try {
+      await createGoogleTask({title, notes: actionValues.google_tasks?.notes || undefined,
+        due: actionValues.google_tasks?.due ? actionValues.google_tasks.due + 'T23:59:00+05:30' : undefined});
+      setNotice((p) => ({...p,google_tasks:'Google Tasks मध्ये काम तयार झाले.'}));
+      setActionValues((p) => ({...p,google_tasks:{}}));
+      const tasks = await fetchGoogleTasks(); setGoogleTasks(tasks);
+    } catch (e) { setNotice((p) => ({...p,google_tasks:(e as Error).message})); }
+    finally { setBusy(null); }
   };
   const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
   const [personalWhatsAppText, setPersonalWhatsAppText] = useState('');
@@ -3065,8 +3088,24 @@ function ServiceConnectorsPanel() {
                   </div>}
                 </div>
               )}
-              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
+              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
+                  {item.id === 'google_tasks' && <>
+                    <button onClick={refreshGoogleTasks} disabled={busy === 'google_tasks'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                      {busy === 'google_tasks' ? 'कामे मिळवत आहे…' : 'Google Tasks दाखवा'}
+                    </button>
+                    {googleTasks.length > 0 && <div style={{ display: 'grid', gap: 5, fontSize: 10 }}>
+                      {googleTasks.map((task) => <div key={task.id} style={{ padding: 7, border: '1px solid var(--color-border)', borderRadius: 5 }}>
+                        <strong>{task.title}</strong><div>{task.status === 'completed' ? 'पूर्ण' : 'बाकी'}</div>
+                        {task.due && <div>मुदत: {new Date(task.due).toLocaleDateString()}</div>}
+                        {task.notes && <div>{task.notes}</div>}
+                      </div>)}
+                    </div>}
+                    <input aria-label="Task title" placeholder="नवीन काम" value={actionValues.google_tasks?.title || ''} onChange={(e) => setActionValues((p) => ({...p,google_tasks:{...(p.google_tasks || {}),title:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <textarea aria-label="Task notes" placeholder="कामाची नोंद (ऐच्छिक)" value={actionValues.google_tasks?.notes || ''} onChange={(e) => setActionValues((p) => ({...p,google_tasks:{...(p.google_tasks || {}),notes:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Task due date" type="date" value={actionValues.google_tasks?.due || ''} onChange={(e) => setActionValues((p) => ({...p,google_tasks:{...(p.google_tasks || {}),due:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <button onClick={createTask} disabled={busy === 'google_tasks'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Google Tasks मध्ये काम जोडा</button>
+                  </>}
                   {item.id === 'google_contacts' && <>
                     <button onClick={refreshGoogleContacts} disabled={busy === 'google_contacts'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
                       {busy === 'google_contacts' ? 'संपर्क मिळवत आहे…' : 'Google Contacts दाखवा'}
