@@ -1902,6 +1902,32 @@ export async function fetchGoogleContacts(): Promise<GoogleContact[]> {
   if (!res.ok || !data.success) throw new Error(data.detail || 'Google Contacts यादी मिळाली नाही.');
   return Array.isArray(data.contacts) ? data.contacts : [];
 }
+export interface GooglePhotosPickerSession { session_id: string; picker_uri: string; polling_config?: { pollInterval?: string; timeoutIn?: string }; expire_time?: string; }
+export interface GooglePickedMedia { id: string; type: string; filename: string; mime_type: string; create_time?: string; width?: number; height?: number; base_url?: string; }
+export async function createGooglePhotosPickerSession(max_item_count = 50): Promise<GooglePhotosPickerSession> {
+  const res = await apiFetch('/v1/connectors/google_photos/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ max_item_count }) });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Photos निवड सत्र तयार झाले नाही.');
+  return data as GooglePhotosPickerSession;
+}
+export async function getGooglePhotosPickerSession(sessionId: string): Promise<{ media_items_set: boolean; polling_config?: { pollInterval?: string; timeoutIn?: string } }> {
+  const res = await apiFetch(`/v1/connectors/google_photos/session?session_id=${encodeURIComponent(sessionId)}`);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Photos सत्र तपासता आले नाही.');
+  return data;
+}
+export async function fetchGooglePickedMedia(sessionId: string): Promise<GooglePickedMedia[]> {
+  const res = await apiFetch(`/v1/connectors/google_photos/media_items?session_id=${encodeURIComponent(sessionId)}&page_size=100`);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'निवडलेले फोटो मिळाले नाहीत.');
+  return Array.isArray(data.media_items) ? data.media_items : [];
+}
+export async function deleteGooglePhotosPickerSession(sessionId: string): Promise<void> {
+  const res = await apiFetch(`/v1/connectors/google_photos/session?session_id=${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Photos सत्र हटवता आले नाही.');
+}
+
 export interface GoogleTask { id: string; title: string; notes?: string; status: string; due?: string; }
 export async function fetchGoogleTasks(): Promise<GoogleTask[]> {
   const res = await apiFetch('/v1/connectors/google_tasks/tasks');
