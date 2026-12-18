@@ -39,6 +39,7 @@ import {
   fetchGoogleTasks,
   fetchYouTubeChannel,
   fetchYouTubeUploads,
+  fetchOutlookInbox,
   createGoogleTask,
   createGooglePhotosPickerSession,
   getGooglePhotosPickerSession,
@@ -2919,6 +2920,7 @@ function ServiceConnectorsPanel() {
   const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
   const [youtubeChannel, setYoutubeChannel] = useState<{id:string;title:string;description?:string;thumbnail_url?:string;view_count:string;subscriber_count?:string;video_count:string} | null>(null);
   const [youtubeVideos, setYoutubeVideos] = useState<Array<{id:string;title:string;published_at?:string;thumbnail_url?:string;url:string}>>([]);
+  const [outlookMessages, setOutlookMessages] = useState<Array<{id:string;subject:string;from_name:string;from_address:string;received_at?:string;is_read:boolean;preview:string;web_link?:string;has_attachments:boolean}>>([]);
   const [photosSession, setPhotosSession] = useState<{session_id:string;picker_uri:string;polling_config?:{pollInterval?:string;timeoutIn?:string}} | null>(null);
   const [photosReady, setPhotosReady] = useState(false);
   const [pickedPhotos, setPickedPhotos] = useState<Array<{id:string;type:string;filename:string;mime_type:string;create_time?:string;width?:number;height?:number}>>([]);
@@ -2953,6 +2955,15 @@ function ServiceConnectorsPanel() {
     } catch (e) {
       setNotice((p) => ({...p,google_contacts:(e as Error).message}));
     } finally { setBusy(null); }
+  };
+  const refreshOutlookInbox = async () => {
+    setBusy('microsoft_outlook');
+    try {
+      const messages = await fetchOutlookInbox(25);
+      setOutlookMessages(messages);
+      setNotice((p) => ({...p,microsoft_outlook:'Outlook inbox मधील ' + messages.length + ' ईमेल मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,microsoft_outlook:(e as Error).message})); }
+    finally { setBusy(null); }
   };
   const refreshYouTube = async () => {
     setBusy('youtube');
@@ -3153,6 +3164,22 @@ function ServiceConnectorsPanel() {
                       </div>)}
                       <button onClick={closeGooglePhotosPicker} disabled={busy === 'google_photos'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>निवड सत्र बंद करा</button>
                     </div>}
+                  </>}
+                  {item.id === 'microsoft_outlook' && <>
+                    <button onClick={refreshOutlookInbox} disabled={busy === 'microsoft_outlook'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                      {busy === 'microsoft_outlook' ? 'Outlook ईमेल मिळवत आहे…' : 'Outlook Inbox दाखवा'}
+                    </button>
+                    {outlookMessages.length > 0 && <div style={{ display: 'grid', gap: 7, fontSize: 10 }}>
+                      {outlookMessages.map((mail) => <div key={mail.id} style={{ padding: 8, border: '1px solid var(--color-border)', borderRadius: 5, display: 'grid', gap: 3 }}>
+                        <strong>{mail.subject}</strong>
+                        <span>{mail.from_name} {mail.from_address ? '<' + mail.from_address + '>' : ''}</span>
+                        {mail.received_at && <span>{new Date(mail.received_at).toLocaleString()}</span>}
+                        {mail.preview && <span style={{ color: 'var(--color-text-secondary)' }}>{mail.preview}</span>}
+                        <span>{mail.is_read ? 'वाचलेले' : 'न वाचलेले'}{mail.has_attachments ? ' · जोडपत्र आहे' : ''}</span>
+                        {mail.web_link && <a href={mail.web_link} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)' }}>Outlook मध्ये उघडा</a>}
+                      </div>)}
+                    </div>}
+                    <span style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>फक्त Inbox वाचतो. ईमेल वाचलेले म्हणून चिन्हांकित, पाठवणे किंवा हटवणे होत नाही.</span>
                   </>}
                   {item.id === 'youtube' && <>
                     <button onClick={refreshYouTube} disabled={busy === 'youtube'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
