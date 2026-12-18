@@ -35,6 +35,7 @@ import {
   sendTelegramMessage,
   fetchServiceConnectors,
   fetchGoogleDriveFiles,
+  geocodeGoogleMapsAddress,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
   testServiceConnector,
@@ -2905,6 +2906,18 @@ function ServiceConnectorsPanel() {
   const [notice, setNotice] = useState<Record<string,string>>({});
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
   const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
+  const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
+  const searchGoogleMaps = async () => {
+    setBusy('google_maps');
+    try {
+      const result = await geocodeGoogleMapsAddress(actionValues.google_maps?.address || '');
+      setMapsResult(result);
+      setNotice((p) => ({...p,google_maps:'पत्ता सापडला.'}));
+    } catch (e) {
+      setMapsResult(null);
+      setNotice((p) => ({...p,google_maps:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
   const refreshDriveFiles = async () => {
     setBusy('google_drive');
     try {
@@ -3025,6 +3038,19 @@ function ServiceConnectorsPanel() {
                   <button onClick={save(item.id)} disabled={busy === item.id || manual.some((f) => !values[item.id]?.[f.key]?.trim())} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
                     {busy === item.id ? 'Saving…' : 'Save & Test'}
                   </button>
+                </div>
+              )}
+              {item.configured && item.id === 'google_maps' && (
+                <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
+                  <input aria-label="Google Maps address" placeholder="पत्ता किंवा ठिकाण शोधा (उदा. Sitabuldi, Nagpur)" value={actionValues.google_maps?.address || ''} onChange={(e) => setActionValues((p) => ({...p,google_maps:{...(p.google_maps || {}),address:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  <button onClick={searchGoogleMaps} disabled={busy === 'google_maps' || !actionValues.google_maps?.address?.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                    {busy === 'google_maps' ? 'शोधत आहे…' : 'Google Maps मध्ये ठिकाण शोधा'}
+                  </button>
+                  {mapsResult && <div style={{ display: 'grid', gap: 4, fontSize: 10 }}>
+                    <strong>{mapsResult.formatted_address}</strong>
+                    <span>Latitude: {mapsResult.latitude} · Longitude: {mapsResult.longitude}</span>
+                    <a href={mapsResult.maps_url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>Google Maps मध्ये उघडा</a>
+                  </div>}
                 </div>
               )}
               {item.configured && ['google_gmail','google_calendar','google_drive','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
