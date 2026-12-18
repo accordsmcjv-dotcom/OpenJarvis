@@ -38,6 +38,10 @@ import {
   fetchGoogleContacts,
   fetchGoogleTasks,
   createGoogleTask,
+  createGooglePhotosPickerSession,
+  getGooglePhotosPickerSession,
+  fetchGooglePickedMedia,
+  deleteGooglePhotosPickerSession,
   geocodeGoogleMapsAddress,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
@@ -2911,6 +2915,9 @@ function ServiceConnectorsPanel() {
   const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
   const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
   const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
+  const [photosSession, setPhotosSession] = useState<{session_id:string;picker_uri:string;polling_config?:{pollInterval?:string;timeoutIn?:string}} | null>(null);
+  const [photosReady, setPhotosReady] = useState(false);
+  const [pickedPhotos, setPickedPhotos] = useState<Array<{id:string;type:string;filename:string;mime_type:string;create_time?:string;width?:number;height?:number}>>([]);
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
   const searchGoogleMaps = async () => {
     setBusy('google_maps');
@@ -2964,6 +2971,30 @@ function ServiceConnectorsPanel() {
       setActionValues((p) => ({...p,google_tasks:{}}));
       const tasks = await fetchGoogleTasks(); setGoogleTasks(tasks);
     } catch (e) { setNotice((p) => ({...p,google_tasks:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const startGooglePhotosPicker = async () => {
+    setBusy('google_photos'); setPickedPhotos([]); setPhotosReady(false);
+    try { const session = await createGooglePhotosPickerSession(50); setPhotosSession(session); setNotice((p) => ({...p,google_photos:'Google Photos निवड सत्र तयार झाले. खालील दुव्यावर फोटो निवडा.'})); }
+    catch (e) { setNotice((p) => ({...p,google_photos:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const checkGooglePhotosPicker = async () => {
+    if (!photosSession) return;
+    setBusy('google_photos');
+    try {
+      const status = await getGooglePhotosPickerSession(photosSession.session_id);
+      setPhotosReady(status.media_items_set);
+      if (status.media_items_set) { const media = await fetchGooglePickedMedia(photosSession.session_id); setPickedPhotos(media); setNotice((p) => ({...p,google_photos:media.length + ' निवडलेले फोटो/व्हिडिओ मिळाले.'})); }
+      else setNotice((p) => ({...p,google_photos:'अजून निवड पूर्ण झालेली नाही. Google Photos मध्ये Done केल्यानंतर पुन्हा तपासा.'}));
+    } catch (e) { setNotice((p) => ({...p,google_photos:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const closeGooglePhotosPicker = async () => {
+    if (!photosSession) return;
+    setBusy('google_photos');
+    try { await deleteGooglePhotosPickerSession(photosSession.session_id); setPhotosSession(null); setPhotosReady(false); setPickedPhotos([]); setNotice((p) => ({...p,google_photos:'Google Photos निवड सत्र हटवले.'})); }
+    catch (e) { setNotice((p) => ({...p,google_photos:(e as Error).message})); }
     finally { setBusy(null); }
   };
   const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
@@ -3091,8 +3122,24 @@ function ServiceConnectorsPanel() {
                   </div>}
                 </div>
               )}
-              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
+              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','google_photos','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
+                  {item.id === 'google_photos' && <>
+                    {!photosSession && <button onClick={startGooglePhotosPicker} disabled={busy === 'google_photos'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                      {busy === 'google_photos' ? 'सत्र तयार होत आहे…' : 'Google Photos मधून फोटो निवडा'}
+                    </button>}
+                    {photosSession && <div style={{ display: 'grid', gap: 7, fontSize: 10 }}>
+                      <a href={photosSession.picker_uri} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>Google Photos उघडा आणि फोटो निवडा</a>
+                      <span>सत्राची मुदत: {photosSession.polling_config?.timeoutIn || 'Google कडून ठरवली जाते'}</span>
+                      <button onClick={checkGooglePhotosPicker} disabled={busy === 'google_photos'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>निवड पूर्ण झाली का तपासा</button>
+                      {photosReady && <span>निवड पूर्ण झाली.</span>}
+                      {pickedPhotos.map((photo) => <div key={photo.id} style={{ padding: 7, border: '1px solid var(--color-border)', borderRadius: 5 }}>
+                        <strong>{photo.filename || photo.id}</strong><div>{photo.type} · {photo.mime_type}</div>
+                        {photo.width && photo.height && <div>{photo.width} × {photo.height}</div>}
+                      </div>)}
+                      <button onClick={closeGooglePhotosPicker} disabled={busy === 'google_photos'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>निवड सत्र बंद करा</button>
+                    </div>}
+                  </>}
                   {item.id === 'google_tasks' && <>
                     <button onClick={refreshGoogleTasks} disabled={busy === 'google_tasks'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
                       {busy === 'google_tasks' ? 'कामे मिळवत आहे…' : 'Google Tasks दाखवा'}
