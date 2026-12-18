@@ -34,6 +34,7 @@ import {
   saveTelegramBotToken,
   sendTelegramMessage,
   fetchServiceConnectors,
+  fetchGoogleDriveFiles,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
   testServiceConnector,
@@ -2903,6 +2904,17 @@ function ServiceConnectorsPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string,string>>({});
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
+  const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
+  const refreshDriveFiles = async () => {
+    setBusy('google_drive');
+    try {
+      const files = await fetchGoogleDriveFiles();
+      setDriveFiles(files);
+      setNotice((p) => ({...p,google_drive: 'Drive मधील ' + files.length + ' फाइल्स मिळाल्या.'}));
+    } catch (e) {
+      setNotice((p) => ({...p,google_drive:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
   const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
   const [personalWhatsAppText, setPersonalWhatsAppText] = useState('');
   const [personalWhatsAppError, setPersonalWhatsAppError] = useState('');
@@ -3018,6 +3030,14 @@ function ServiceConnectorsPanel() {
               {item.configured && ['google_gmail','google_calendar','google_drive','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
                   {item.id === 'google_drive' && <>
+                    <button onClick={refreshDriveFiles} disabled={busy === 'google_drive'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                      {busy === 'google_drive' ? 'Loading…' : 'Drive फाइल्स दाखवा'}
+                    </button>
+                    {driveFiles.length > 0 && <div style={{ display: 'grid', gap: 4, fontSize: 10 }}>
+                      {driveFiles.map((file) => <a key={file.id} href={file.webViewLink || '#'} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>
+                        {file.name || file.id}
+                      </a>)}
+                    </div>}
                     <input aria-label="Drive file name" placeholder="फाइलचे नाव (उदा. notes.txt)" value={actionValues[item.id]?.name || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),name:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <textarea aria-label="Drive file content" placeholder="फाइलमधील मजकूर" value={actionValues[item.id]?.content || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),content:e.target.value}}))} style={{ minHeight: 90, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                   </>}
