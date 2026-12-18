@@ -409,5 +409,49 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(handler.payload["connected"], False)
 
 
+    def test_google_contacts_lists_normalized_contacts_with_bearer_token(self):
+        sc._write(self.directory, {"service_connectors": {"google_contacts": {"access_token": "contacts-token"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"connections": [{
+                "resourceName": "people/c123",
+                "names": [{"displayName": "Asha Patil"}],
+                "emailAddresses": [{"value": "asha@example.com"}],
+                "phoneNumbers": [{"value": "+919876543210"}],
+                "organizations": [{"name": "Example Ltd"}],
+            }], "nextPageToken": "next-page"}
+            result = sc.list_google_contacts(self.directory)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["contacts"][0]["name"], "Asha Patil")
+        self.assertEqual(result["contacts"][0]["emails"], ["asha@example.com"])
+        self.assertEqual(result["contacts"][0]["phones"], ["+919876543210"])
+        self.assertEqual(result["contacts"][0]["organization"], "Example Ltd")
+        self.assertEqual(result["nextPageToken"], "next-page")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer contacts-token")
+        self.assertEqual(get.call_args.kwargs["params"]["pageSize"], 100)
+
+    def test_google_contacts_requires_authorization_and_bounds_page_size(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_google_contacts(self.directory)
+        sc._write(self.directory, {"service_connectors": {"google_contacts": {"access_token": "contacts-token"}}})
+        for size in (0, 101, "invalid"):
+            with self.assertRaises(ValueError):
+                sc.list_google_contacts(self.directory, size)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            result = sc.list_google_contacts(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+
+    def test_google_contacts_route_returns_contact_list(self):
+        handler = Handler("/v1/connectors/google_contacts/contacts")
+        expected = {"success": True, "contacts": []}
+        with patch.object(sc, "list_google_contacts", return_value=expected) as list_contacts:
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.status, 200)
+        self.assertEqual(handler.payload, expected)
+        list_contacts.assert_called_once_with(self.directory)
+
+
 if __name__ == "__main__":
     unittest.main()
