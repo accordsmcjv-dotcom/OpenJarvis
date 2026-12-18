@@ -587,6 +587,51 @@ class ServiceConnectorTests(unittest.TestCase):
         create.assert_called_once_with(self.directory, {"title": "Task"})
 
 
+
+    def test_outlook_inbox_lists_bounded_message_metadata_read_only(self):
+        sc._write(self.directory, {"service_connectors": {"microsoft_outlook": {"access_token": "outlook-token"}}})
+        response = Mock(status_code=200)
+        response.json.return_value = {"value": [{
+            "id": "message-1", "subject": "Meeting notes",
+            "from": {"emailAddress": {"name": "Alex", "address": "alex@example.com"}},
+            "receivedDateTime": "2026-12-18T10:00:00Z", "isRead": False,
+            "bodyPreview": "Please review the notes.", "webLink": "https://outlook.office.com/mail/id/message-1",
+            "hasAttachments": True,
+        }], "@odata.nextLink": "https://graph.microsoft.com/v1.0/next"}
+        with patch("httpx.get", return_value=response) as get:
+            result = sc.list_outlook_messages(self.directory, 10)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["messages"][0]["from_address"], "alex@example.com")
+        self.assertFalse(result["messages"][0]["is_read"])
+        self.assertEqual(result["messages"][0]["preview"], "Please review the notes.")
+        self.assertEqual(result["next_link"], "https://graph.microsoft.com/v1.0/next")
+        self.assertEqual(get.call_args.args[0], "https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer outlook-token")
+        self.assertEqual(get.call_args.kwargs["params"]["$top"], 10)
+        self.assertNotIn("body", get.call_args.kwargs["params"]["$select"])
+
+    def test_outlook_inbox_requires_auth_validates_limit_and_handles_graph_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_outlook_messages(self.directory)
+        sc._write(self.directory, {"service_connectors": {"microsoft_outlook": {"access_token": "secret-token"}}})
+        for size in (0, 51, "invalid"):
+            with self.assertRaises(ValueError):
+                sc.list_outlook_messages(self.directory, size)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            result = sc.list_outlook_messages(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+        self.assertNotIn("secret-token", json.dumps(result))
+
+    def test_outlook_inbox_route_uses_requested_page_size(self):
+        handler = Handler("/v1/connectors/microsoft_outlook/messages?max_results=15")
+        expected = {"success": True, "messages": []}
+        with patch.object(sc, "list_outlook_messages", return_value=expected) as listing:
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.payload, expected)
+        listing.assert_called_once_with(self.directory, "15")
+
     def test_youtube_channel_and_uploads_use_authorized_readonly_token(self):
         sc._write(self.directory, {"service_connectors": {"youtube": {"access_token": "youtube-token"}}})
         channel_response = Mock(status_code=200)
