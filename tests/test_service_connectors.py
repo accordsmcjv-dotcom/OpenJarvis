@@ -1,0 +1,507 @@
+import json
+import os
+import tempfile
+import unittest
+from urllib.parse import parse_qs, urlsplit
+from io import BytesIO
+from unittest.mock import patch, Mock
+
+import service_connectors as sc
+
+
+class Handler:
+    def __init__(self, path, method="GET", body=b""):
+        self.path, self.headers, self.rfile = path, {"Content-Length": str(len(body))}, BytesIO(body)
+        self.status, self.payload = None, None
+    def send_json(self, status, payload):
+        self.status, self.payload = status, payload
+
+
+class ServiceConnectorTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.directory = self.tmp.name
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_catalog_lists_all_supported_connectors_without_secrets(self):
+        items = sc.catalog(self.directory)
+        self.assertGreaterEqual(len(items), 15)
+        self.assertNotIn("access_token", json.dumps(items).lower())
+        self.assertNotIn("client_secret", json.dumps(items).lower())
+        self.assertIn("whatsapp", {x["id"] for x in items})
+
+    def test_manual_credentials_saved_and_status_never_returns_secret(self):
+        sc.save_credentials(self.directory, "whatsapp", {"access_token": "secret", "phone_number_id": "123"})
+        result = sc.status(self.directory, "whatsapp")
+        self.assertTrue(result["connected"])
+        self.assertNotIn("secret", json.dumps(result))
+        mode = os.stat(os.path.join(self.directory, "tool_credentials.json")).st_mode
+        self.assertEqual(mode & 0o077, 0)
+
+    def test_manual_credentials_require_exact_fields(self):
+        with self.assertRaises(ValueError):
+            sc.save_credentials(self.directory, "whatsapp", {"access_token": "x"})
+        with self.assertRaises(ValueError):
+            sc.save_credentials(self.directory, "google_maps", {"api_key": "x", "extra": "bad"})
+
+    def test_home_assistant_url_is_validated(self):
+        with self.assertRaises(ValueError):
+            sc.save_credentials(self.directory, "home_assistant", {"base_url": "file:///tmp", "token": "x"})
+
+    def test_disconnect_preserves_other_credentials(self):
+        sc.save_credentials(self.directory, "whatsapp", {"access_token": "secret", "phone_number_id": "123"})
+        with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        data["gemini"] = {"GEMINI_API_KEY": "keep"}
+        with open(os.path.join(self.directory, "tool_credentials.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        sc.disconnect(self.directory, "whatsapp")
+        with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+            data = json.load(f)
+        self.assertEqual(data["gemini"]["GEMINI_API_KEY"], "keep")
+
+    def test_oauth_start_uses_state_and_pkce_and_persists_pending_flow(self):
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "client-id", "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}):
+            url = sc.begin_oauth(self.directory, "google_gmail", "https://example.test/v1/connectors/google_gmail/oauth/callback")
+        self.assertIn("code_challenge_method=S256", url)
+        self.assertIn("state=", url)
+        with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+            pending = json.load(f)["service_connectors"]["_oauth_pending"]
+        self.assertEqual(pending["connector_id"], "google_gmail")
+
+    def test_oauth_rejects_unregistered_redirect_uri(self):
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "id", "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}):
+            with self.assertRaises(ValueError):
+                sc.begin_oauth(self.directory, "google_gmail", "https://attacker.test/callback")
+
+    def test_oauth_start_requires_client_configuration(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(RuntimeError):
+                sc.begin_oauth(self.directory, "google_calendar", "https://example.test/callback")
+
+    def test_oauth_callback_rejects_wrong_state(self):
+        with self.assertRaises(ValueError):
+            sc.finish_oauth(self.directory, "code", "wrong")
+
+    def test_oauth_callback_stores_tokens_without_exposing_them(self):
+        with patch.dict(os.environ, {"GOOGLE_CLIENT_ID": "id", "GOOGLE_CLIENT_SECRET": "secret", "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}), \
+             patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"access_token": "private-token", "refresh_token": "refresh"}
+            url = sc.begin_oauth(self.directory, "google_gmail", "https://example.test/v1/connectors/google_gmail/oauth/callback")
+            with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+                state = json.load(f)["service_connectors"]["_oauth_pending"]["state"]
+            result = sc.finish_oauth(self.directory, "auth-code", state)
+        self.assertTrue(result["success"])
+        self.assertNotIn("private-token", json.dumps(sc.status(self.directory, "google_gmail")))
+
+    def test_test_connection_never_reports_secret_in_error(self):
+        sc.save_credentials(self.directory, "whatsapp", {"access_token": "secret", "phone_number_id": "123"})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 401
+            result = sc.test_connection(self.directory, "whatsapp")
+        self.assertFalse(result["success"])
+        self.assertNotIn("secret", json.dumps(result))
+
+    def test_gmail_send_builds_plain_text_message_and_uses_authorized_token(self):
+        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "gmail-private-token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "gmail-message-123"}
+            result = sc.send_gmail_message(self.directory, {
+                "to": "person@example.com", "subject": "Hello", "body": "A test message"
+            })
+        self.assertTrue(result["success"])
+        self.assertEqual(result["message_id"], "gmail-message-123")
+        self.assertEqual(post.call_args.args[0], "https://gmail.googleapis.com/gmail/v1/users/me/messages/send")
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer gmail-private-token")
+        import base64
+        from email import message_from_bytes
+        raw = post.call_args.kwargs["json"]["raw"]
+        decoded = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+        message = message_from_bytes(decoded)
+        self.assertEqual(message["To"], "person@example.com")
+        self.assertEqual(message["Subject"], "Hello")
+        self.assertEqual(message.get_payload(), "A test message\n")
+
+    def test_gmail_send_rejects_invalid_recipient_and_header_injection(self):
+        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "token"}}})
+        with self.assertRaises(ValueError):
+            sc.send_gmail_message(self.directory, {"to": "not-an-email", "subject": "Hi", "body": "Body"})
+        with self.assertRaises(ValueError):
+            sc.send_gmail_message(self.directory, {"to": "person@example.com", "subject": "Hi\nBcc: bad@example.com", "body": "Body"})
+
+    def test_gmail_send_requires_authorized_account_and_handles_provider_rejection(self):
+        with self.assertRaises(RuntimeError):
+            sc.send_gmail_message(self.directory, {"to": "person@example.com", "subject": "Hi", "body": "Body"})
+        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 403
+            result = sc.send_gmail_message(self.directory, {"to": "person@example.com", "subject": "Hi", "body": "Body"})
+        self.assertFalse(result["success"])
+        self.assertNotIn("token", json.dumps(result))
+
+    def test_gmail_send_route_requires_explicit_post_and_returns_provider_result(self):
+        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "token"}}})
+        handler = Handler("/v1/connectors/google_gmail/send", "POST",
+                          json.dumps({"to": "person@example.com", "subject": "Hi", "body": "Body"}).encode())
+        with patch.object(sc, "send_gmail_message", return_value={"success": True, "message_id": "msg-1"}) as send:
+            handled = sc.handle_request(handler, "POST", self.directory)
+        self.assertTrue(handled)
+        self.assertEqual(handler.status, 200)
+        send.assert_called_once()
+
+    def test_google_calendar_create_event_uses_authorized_token_and_timezone(self):
+        sc._write(self.directory, {"service_connectors": {"google_calendar": {"access_token": "calendar-private-token"}}})
+        payload = {"summary": "Planning", "description": "Quarterly review",
+                   "start": "2026-12-20T10:00:00+05:30", "end": "2026-12-20T11:00:00+05:30"}
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "event-123", "htmlLink": "https://calendar.google.com/event"}
+            result = sc.create_google_calendar_event(self.directory, payload)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["event_id"], "event-123")
+        self.assertEqual(post.call_args.args[0], "https://www.googleapis.com/calendar/v3/calendars/primary/events")
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer calendar-private-token")
+        self.assertEqual(post.call_args.kwargs["json"]["summary"], "Planning")
+        self.assertEqual(post.call_args.kwargs["json"]["start"]["dateTime"], payload["start"])
+
+    def test_google_calendar_create_event_rejects_missing_timezone_and_invalid_range(self):
+        sc._write(self.directory, {"service_connectors": {"google_calendar": {"access_token": "token"}}})
+        with self.assertRaises(ValueError):
+            sc.create_google_calendar_event(self.directory, {"summary": "No timezone",
+                "start": "2026-12-20T10:00:00", "end": "2026-12-20T11:00:00"})
+        with self.assertRaises(ValueError):
+            sc.create_google_calendar_event(self.directory, {"summary": "Bad range",
+                "start": "2026-12-20T11:00:00+05:30", "end": "2026-12-20T10:00:00+05:30"})
+
+    def test_google_calendar_create_event_requires_authorization_and_handles_provider_error(self):
+        payload = {"summary": "Review", "start": "2026-12-20T10:00:00+05:30", "end": "2026-12-20T11:00:00+05:30"}
+        with self.assertRaises(RuntimeError):
+            sc.create_google_calendar_event(self.directory, payload)
+        sc._write(self.directory, {"service_connectors": {"google_calendar": {"access_token": "token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 403
+            result = sc.create_google_calendar_event(self.directory, payload)
+        self.assertFalse(result["success"])
+        self.assertNotIn("token", json.dumps(result))
+
+    def test_google_calendar_create_route_requires_post_and_returns_result(self):
+        sc._write(self.directory, {"service_connectors": {"google_calendar": {"access_token": "token"}}})
+        payload = {"summary": "Review", "start": "2026-12-20T10:00:00+05:30", "end": "2026-12-20T11:00:00+05:30"}
+        handler = Handler("/v1/connectors/google_calendar/create", "POST", json.dumps(payload).encode())
+        with patch.object(sc, "create_google_calendar_event", return_value={"success": True, "event_id": "event-1"}) as create:
+            handled = sc.handle_request(handler, "POST", self.directory)
+        self.assertTrue(handled)
+        self.assertEqual(handler.status, 200)
+        create.assert_called_once()
+
+
+    def test_google_drive_lists_files_with_limited_fields_and_auth(self):
+        sc._write(self.directory, {"service_connectors": {"google_drive": {"access_token": "drive-token"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"files": [{"id": "f1", "name": "notes.txt", "mimeType": "text/plain"}]}
+            result = sc.list_google_drive_files(self.directory)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["files"][0]["id"], "f1")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer drive-token")
+        self.assertIn("fields", get.call_args.kwargs["params"])
+
+    def test_google_drive_creates_text_file_and_validates_input(self):
+        sc._write(self.directory, {"service_connectors": {"google_drive": {"access_token": "drive-token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "new-file", "name": "notes.txt", "mimeType": "text/plain"}
+            result = sc.create_google_drive_text_file(self.directory, {"name": "notes.txt", "content": "नमस्कार"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["file"]["id"], "new-file")
+        self.assertIn("multipart/related", post.call_args.kwargs["headers"]["Content-Type"])
+        with self.assertRaises(ValueError):
+            sc.create_google_drive_text_file(self.directory, {"name": "../bad", "content": "x"})
+        with self.assertRaises(ValueError):
+            sc.create_google_drive_text_file(self.directory, {"name": "empty.txt", "content": ""})
+
+    def test_google_drive_actions_require_authorization_and_route(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_google_drive_files(self.directory)
+        sc._write(self.directory, {"service_connectors": {"google_drive": {"access_token": "drive-token"}}})
+        handler = Handler("/v1/connectors/google_drive/files", "GET")
+        with patch.object(sc, "list_google_drive_files", return_value={"success": True, "files": []}):
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.status, 200)
+
+    def test_google_maps_geocodes_address_and_returns_map_link(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "OK", "results": [{
+                "formatted_address": "Nagpur, Maharashtra, India",
+                "place_id": "place-1",
+                "geometry": {"location": {"lat": 21.1458, "lng": 79.0882}},
+            }]}
+            result = sc.geocode_google_maps_address(self.directory, {"address": "Nagpur"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["latitude"], 21.1458)
+        self.assertEqual(result["longitude"], 79.0882)
+        self.assertIn("google.com/maps", result["maps_url"])
+        self.assertEqual(get.call_args.kwargs["params"]["key"], "maps-secret")
+
+    def test_google_maps_geocode_validates_address_and_api_errors(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with self.assertRaises(ValueError):
+            sc.geocode_google_maps_address(self.directory, {"address": " "})
+        with self.assertRaises(ValueError):
+            sc.geocode_google_maps_address(self.directory, {"address": "x" * 501})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "ZERO_RESULTS", "results": []}
+            result = sc.geocode_google_maps_address(self.directory, {"address": "unknown place"})
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 404)
+        sc._write(self.directory, {})
+        with self.assertRaises(RuntimeError):
+            sc.geocode_google_maps_address(self.directory, {"address": "Nagpur"})
+
+    def test_google_maps_geocode_route_uses_post_and_returns_result(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        handler = Handler("/v1/connectors/google_maps/geocode", "POST", json.dumps({"address": "Nagpur"}).encode())
+        expected = {"success": True, "latitude": 21.1458, "longitude": 79.0882}
+        with patch.object(sc, "geocode_google_maps_address", return_value=expected) as geocode:
+            self.assertTrue(sc.handle_request(handler, "POST", self.directory))
+        self.assertEqual(handler.status, 200)
+        geocode.assert_called_once_with(self.directory, {"address": "Nagpur"})
+
+    def test_meta_social_connectors_are_catalogued_and_use_shared_app_credentials(self):
+        ids = {item["id"] for item in sc.catalog(self.directory)}
+        self.assertTrue({"facebook_pages", "instagram_business"}.issubset(ids))
+        self.assertEqual(sc.CONNECTORS["facebook_pages"]["auth"], "meta")
+        self.assertEqual(sc.CONNECTORS["instagram_business"]["auth"], "meta")
+        with patch.dict(os.environ, {"META_APP_ID": "meta-app", "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}):
+            url = sc.begin_oauth(self.directory, "facebook_pages", "https://example.test/v1/connectors/facebook_pages/oauth/callback")
+        params = parse_qs(urlsplit(url).query)
+        self.assertIn("pages_show_list", params["scope"][0])
+        self.assertIn("state", params)
+        self.assertNotIn("code_challenge", params)
+
+    def test_meta_oauth_exchanges_code_and_upgrades_to_long_lived_token(self):
+        with patch.dict(os.environ, {"META_APP_ID": "meta-app", "META_APP_SECRET": "meta-secret",
+                                     "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}), patch("httpx.get") as get:
+            sc.begin_oauth(self.directory, "facebook_pages", "https://example.test/v1/connectors/facebook_pages/oauth/callback")
+            with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+                state = json.load(f)["service_connectors"]["_oauth_pending"]["state"]
+            short = Mock(status_code=200)
+            short.json.return_value = {"access_token": "short-lived", "expires_in": 3600}
+            long = Mock(status_code=200)
+            long.json.return_value = {"access_token": "long-lived", "expires_in": 5184000}
+            get.side_effect = [short, long]
+            result = sc.finish_oauth(self.directory, "meta-code", state)
+        self.assertTrue(result["success"])
+        self.assertEqual(get.call_count, 2)
+        self.assertNotIn("long-lived", json.dumps(sc.status(self.directory, "facebook_pages")))
+
+    def test_facebook_and_instagram_connection_checks_validate_page_linkage(self):
+        sc._write(self.directory, {"service_connectors": {
+            "facebook_pages": {"access_token": "fb-token"},
+            "instagram_business": {"access_token": "ig-token"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"data": [{"id": "123456789", "name": "My Page"}]}
+            facebook = sc.test_connection(self.directory, "facebook_pages")
+            self.assertTrue(facebook["success"])
+            get.return_value.json.return_value = {"data": [{"id": "123456789", "instagram_business_account": {"id": "ig-1"}}]}
+            instagram = sc.test_connection(self.directory, "instagram_business")
+            self.assertTrue(instagram["success"])
+            get.return_value.json.return_value = {"data": [{"id": "123456789"}]}
+            missing = sc.test_connection(self.directory, "instagram_business")
+        self.assertFalse(missing["success"])
+
+    def test_asana_authorization_omits_unsupported_scope_and_pkce_parameters(self):
+        with patch.dict(os.environ, {"ASANA_CLIENT_ID": "asana-client", "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}):
+            url = sc.begin_oauth(self.directory, "asana", "https://example.test/v1/connectors/asana/oauth/callback")
+        params = parse_qs(urlsplit(url).query)
+        self.assertNotIn("scope", params)
+        self.assertNotIn("code_challenge", params)
+
+    def test_spotify_token_exchange_uses_http_basic_client_auth(self):
+        with patch.dict(os.environ, {"SPOTIFY_CLIENT_ID": "spotify-id", "SPOTIFY_CLIENT_SECRET": "spotify-secret",
+                                     "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://example.test"}), patch("httpx.post") as post:
+            sc.begin_oauth(self.directory, "spotify", "https://example.test/v1/connectors/spotify/oauth/callback")
+            with open(os.path.join(self.directory, "tool_credentials.json"), encoding="utf-8") as f:
+                state = json.load(f)["service_connectors"]["_oauth_pending"]["state"]
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"access_token": "spotify-token", "expires_in": 3600}
+            sc.finish_oauth(self.directory, "auth-code", state)
+        self.assertTrue(post.call_args.kwargs["headers"]["Authorization"].startswith("Basic "))
+
+    def test_additional_oauth_connectors_are_in_catalog_and_have_provider_config(self):
+        expected = {"dropbox", "asana", "spotify", "jira", "gitlab", "linear"}
+        self.assertTrue(expected.issubset({item["id"] for item in sc.catalog(self.directory)}))
+        for connector_id in expected:
+            self.assertIn(sc.CONNECTORS[connector_id]["auth"], sc.OAUTH)
+
+    def test_twilio_and_icloud_credentials_are_validated_and_not_exposed(self):
+        sc.save_credentials(self.directory, "twilio", {"account_sid": "AC123", "auth_token": "twilio-secret"})
+        self.assertTrue(sc.status(self.directory, "twilio")["connected"])
+        self.assertNotIn("twilio-secret", json.dumps(sc.status(self.directory, "twilio")))
+        with self.assertRaises(ValueError):
+            sc.save_credentials(self.directory, "twilio", {"account_sid": "bad", "auth_token": "x"})
+        sc.save_credentials(self.directory, "icloud", {"apple_id": "user@example.com", "app_specific_password": "private"})
+        self.assertTrue(sc.status(self.directory, "icloud")["connected"])
+        self.assertNotIn("private", json.dumps(sc.status(self.directory, "icloud")))
+
+    def test_dropbox_uses_post_connection_probe(self):
+        sc._write(self.directory, {"service_connectors": {"dropbox": {"access_token": "dropbox-token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            result = sc.test_connection(self.directory, "dropbox")
+        self.assertTrue(result["success"])
+        post.assert_called_once()
+
+
+    def test_whatsapp_send_validates_and_sends_cloud_api_text(self):
+        sc.save_credentials(self.directory, "whatsapp", {"access_token": "wa-secret", "phone_number_id": "12345"})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"messages": [{"id": "wamid.1"}]}
+            result = sc.send_whatsapp_message(self.directory, {"to": "919876543210", "text": "नमस्कार"})
+        self.assertTrue(result["success"])
+        self.assertEqual(post.call_args.kwargs["json"]["messaging_product"], "whatsapp")
+        self.assertNotIn("wa-secret", json.dumps(result))
+        with self.assertRaises(ValueError):
+            sc.send_whatsapp_message(self.directory, {"to": "bad", "text": "hello"})
+
+    def test_facebook_publish_uses_page_access_token_not_user_token(self):
+        sc._write(self.directory, {"service_connectors": {"facebook_pages": {"access_token": "user-token"}}})
+        with patch("httpx.get") as get, patch("httpx.post") as post:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"data": [{"id": "123456789", "access_token": "page-token"}]}
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "123456789_98765"}
+            result = sc.publish_facebook_post(self.directory, {"page_id": "123456789", "message": "Hello"})
+        self.assertTrue(result["success"])
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer page-token")
+        self.assertNotIn("page-token", json.dumps(result))
+
+    def test_instagram_publish_creates_then_publishes_media(self):
+        sc._write(self.directory, {"service_connectors": {"instagram_business": {"access_token": "user-token"}}})
+        with patch("httpx.get") as get, patch("httpx.post") as post:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"data": [{"id": "123456789", "access_token": "page-token",
+                "instagram_business_account": {"id": "ig-1"}}]}
+            created, published = Mock(status_code=200), Mock(status_code=200)
+            created.json.return_value = {"id": "container-1"}
+            published.json.return_value = {"id": "media-1"}
+            post.side_effect = [created, published]
+            result = sc.publish_instagram_image(self.directory, {"page_id": "123456789",
+                "image_url": "https://cdn.example/image.jpg", "caption": "Hello"})
+        self.assertTrue(result["success"])
+        self.assertEqual(post.call_count, 2)
+        self.assertIn("/media_publish", post.call_args.args[0])
+
+    def test_routes_return_catalog_and_status(self):
+        handler = Handler("/v1/connectors")
+        self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.status, 200)
+        handler = Handler("/v1/connectors/whatsapp/status")
+        self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.payload["connected"], False)
+
+
+    def test_google_contacts_lists_normalized_contacts_with_bearer_token(self):
+        sc._write(self.directory, {"service_connectors": {"google_contacts": {"access_token": "contacts-token"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"connections": [{
+                "resourceName": "people/c123",
+                "names": [{"displayName": "Asha Patil"}],
+                "emailAddresses": [{"value": "asha@example.com"}],
+                "phoneNumbers": [{"value": "+919876543210"}],
+                "organizations": [{"name": "Example Ltd"}],
+            }], "nextPageToken": "next-page"}
+            result = sc.list_google_contacts(self.directory)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["contacts"][0]["name"], "Asha Patil")
+        self.assertEqual(result["contacts"][0]["emails"], ["asha@example.com"])
+        self.assertEqual(result["contacts"][0]["phones"], ["+919876543210"])
+        self.assertEqual(result["contacts"][0]["organization"], "Example Ltd")
+        self.assertEqual(result["nextPageToken"], "next-page")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer contacts-token")
+        self.assertEqual(get.call_args.kwargs["params"]["pageSize"], 100)
+
+    def test_google_contacts_requires_authorization_and_bounds_page_size(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_google_contacts(self.directory)
+        sc._write(self.directory, {"service_connectors": {"google_contacts": {"access_token": "contacts-token"}}})
+        for size in (0, 101, "invalid"):
+            with self.assertRaises(ValueError):
+                sc.list_google_contacts(self.directory, size)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            result = sc.list_google_contacts(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+
+    def test_google_contacts_route_returns_contact_list(self):
+        handler = Handler("/v1/connectors/google_contacts/contacts")
+        expected = {"success": True, "contacts": []}
+        with patch.object(sc, "list_google_contacts", return_value=expected) as list_contacts:
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.status, 200)
+        self.assertEqual(handler.payload, expected)
+        list_contacts.assert_called_once_with(self.directory)
+
+
+    def test_trello_oauth1_request_token_and_authorize_url(self):
+        with patch.dict(os.environ, {"TRELLO_API_KEY": "trello-key", "TRELLO_API_SECRET": "trello-secret",
+                                     "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://api.example.test"}):
+            with patch("httpx.post") as post:
+                post.return_value.status_code = 200
+                post.return_value.text = "oauth_token=req-token&oauth_token_secret=req-secret&oauth_callback_confirmed=true"
+                url = sc.begin_oauth(self.directory, "trello",
+                    "https://api.example.test/v1/connectors/trello/oauth/callback")
+        self.assertIn("OAuthAuthorizeToken", url)
+        self.assertIn("oauth_token=req-token", url)
+        self.assertIn("scope=read%2Cwrite", url)
+        self.assertIn("oauth_signature=", post.call_args.kwargs["headers"]["Authorization"])
+        pending = sc._credentials(self.directory)["_trello_oauth_pending"]
+        self.assertEqual(pending["oauth_token_secret"], "req-secret")
+
+    def test_trello_oauth1_callback_exchanges_and_persists_tokens(self):
+        sc._write(self.directory, {"service_connectors": {"_trello_oauth_pending": {
+            "oauth_token": "req-token", "oauth_token_secret": "req-secret",
+            "redirect_uri": "https://api.example.test/v1/connectors/trello/oauth/callback",
+            "expires_at": sc.time.time() + 600}}})
+        with patch.dict(os.environ, {"TRELLO_API_KEY": "trello-key", "TRELLO_API_SECRET": "trello-secret"}):
+            with patch("httpx.post") as post:
+                post.return_value.status_code = 200
+                post.return_value.text = "oauth_token=access-token&oauth_token_secret=access-secret"
+                result = sc.finish_trello_oauth(self.directory, "req-token", "verified")
+        self.assertTrue(result["success"])
+        saved = sc._credentials(self.directory)["trello"]
+        self.assertEqual(saved["access_token"], "access-token")
+        self.assertEqual(saved["access_token_secret"], "access-secret")
+        self.assertNotIn("access-secret", json.dumps(result))
+        self.assertIn("oauth_verifier", post.call_args.kwargs["headers"]["Authorization"])
+
+    def test_trello_oauth1_rejects_callback_token_mismatch(self):
+        sc._write(self.directory, {"service_connectors": {"_trello_oauth_pending": {
+            "oauth_token": "expected", "oauth_token_secret": "secret", "expires_at": sc.time.time() + 600}}})
+        with self.assertRaises(ValueError):
+            sc.finish_trello_oauth(self.directory, "attacker-token", "verifier")
+
+    def test_trello_connection_uses_signed_oauth1_request(self):
+        sc._write(self.directory, {"service_connectors": {"trello": {
+            "access_token": "access-token", "access_token_secret": "access-secret"}}})
+        with patch.dict(os.environ, {"TRELLO_API_KEY": "trello-key", "TRELLO_API_SECRET": "trello-secret"}):
+            with patch("httpx.get") as get:
+                get.return_value.status_code = 200
+                get.return_value.json.return_value = {"id": "member-id", "username": "shivam"}
+                result = sc.test_connection(self.directory, "trello")
+        self.assertTrue(result["success"])
+        self.assertEqual(result["account"]["username"], "shivam")
+        self.assertTrue(get.call_args.kwargs["headers"]["Authorization"].startswith("OAuth "))
+
+if __name__ == "__main__":
+    unittest.main()

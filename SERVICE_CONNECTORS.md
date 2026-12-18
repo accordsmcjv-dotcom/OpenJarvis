@@ -1,0 +1,90 @@
+# SHIVAM service connectors
+
+The Agent Manager > Messaging Channels panel includes account authorization for the following services:
+
+- Google: Gmail, Calendar, Meet (Calendar events), Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
+- Microsoft: Outlook (mail/calendar) and OneDrive.
+- Slack, Discord, Notion, GitHub, and Zoom.
+- Home Assistant, WhatsApp Cloud API, Facebook Pages, and Instagram Professional (Meta OAuth).
+- Dropbox, Asana, Spotify, Jira, GitLab, and Linear (OAuth 2.0).
+- Twilio (Account SID/Auth Token) and iCloud CalDAV (Apple ID app-specific password).
+- Telegram remains on its existing Bot API connector.
+
+## OAuth server configuration\n\nAlso set `SHIVAM_CONNECTOR_REDIRECT_BASE` to the public base URL of the SHIVAM API (no trailing slash). It is used to allowlist the exact OAuth callback URI and prevent redirect-code theft.
+
+Set the following environment variables on the SHIVAM API host. Never commit values to Git:
+
+- Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+- Microsoft: `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`
+- Slack: `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`
+- Discord: `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`
+- Notion: `NOTION_CLIENT_ID`, `NOTION_CLIENT_SECRET`
+- GitHub: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`
+- Zoom: `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`
+- Dropbox: `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET`
+- Asana: `ASANA_CLIENT_ID`, `ASANA_CLIENT_SECRET`
+- Spotify: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`
+- Jira: `JIRA_CLIENT_ID`, `JIRA_CLIENT_SECRET`
+- GitLab: `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`
+- Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
+- Meta (Facebook Pages and Instagram): `META_APP_ID`, `META_APP_SECRET`
+- Trello OAuth 1.0a: `TRELLO_API_KEY`, `TRELLO_API_SECRET`
+
+Register the exact callback URI shown by the app/API host for each provider:
+`<SHIVAM_API_BASE>/v1/connectors/<connector_id>/oauth/callback`
+
+OAuth uses a random state and PKCE verifier with a ten-minute state lifetime. Providers may require their own app review, verification, organization admin approval, or publishing before personal accounts can authorize.
+
+## Manual credentials
+
+- Google Maps: API key with the required Maps/Geocoding API enabled and billing configured.
+- Home Assistant: instance base URL and a long-lived access token.
+- WhatsApp Cloud API: Meta access token and WhatsApp Phone Number ID. This is the official Cloud API, not a direct link to the WhatsApp consumer/business mobile app.
+- Facebook Pages and Instagram Professional: `META_APP_ID`, `META_APP_SECRET`, and the exact OAuth callback URLs. Instagram must be a Professional (Business/Creator) account linked to a Facebook Page. Meta app permissions/review and business verification may be required before publishing or messaging permissions are granted. Meta long-lived user tokens eventually expire and may require reauthorization.
+- Twilio: Account SID and Auth Token; the connection check reads the account resource only.
+- iCloud CalDAV: Apple ID and an app-specific password; this is limited to CalDAV connectivity, not full iCloud Drive/Photos access.
+
+Enter credentials only in the SHIVAM app. The API stores them in the local credentials file with restrictive OS file permissions (0600 where supported); status and catalog endpoints never return secret values. This is file-permission protection, not encryption at rest. Protect the device and its app data accordingly.
+
+## Current implementation boundary
+
+This change provides the connector catalog, OAuth/API-key setup, local credential storage, disconnect, and provider connection checks. Gmail now supports explicit user-composed plain-text email sending through the Gmail API; WhatsApp text sending and Facebook/Instagram publishing have dedicated actions described below. Dropbox, Asana, Spotify, Jira, GitLab, and Linear use OAuth 2.0; Twilio uses account credentials; iCloud support is limited to CalDAV connectivity. Trello now uses a dedicated OAuth 1.0a request-token/authorization/access-token flow and a signed account connection check. Alexa Smart Home's skill-specific account-linking/webhook model remains outstanding. Other provider business actions (editing calendar events, uploading files, and more) still need dedicated API adapters and tests. Live account verification requires the user's own provider credentials and consent; no real secrets are needed in GitHub CI.
+
+## Messaging and publishing actions
+
+The SHIVAM Agent Manager > Personal service connectors panel exposes these account actions after credentials are configured:
+
+- Gmail: send a plain-text email with `POST /v1/connectors/google_gmail/send` and JSON `{"to":"person@example.com","subject":"Hello","body":"Message text"}`. The UI asks for confirmation before sending. The Google OAuth grant must include the Gmail modify scope; users must review recipient, subject, and body before confirming.
+- Google Calendar: create a user-confirmed event with `POST /v1/connectors/google_calendar/create` and JSON `{"summary":"Planning","description":"Review","start":"2026-12-20T10:00:00+05:30","end":"2026-12-20T11:00:00+05:30"}`. Start/end must be ISO 8601 timestamps with timezone; the UI converts the device-local date/time to UTC and asks for confirmation before creating the event.
+- WhatsApp: send a text message with `POST /v1/connectors/whatsapp/send` and JSON `{"to":"919876543210","text":"Hello"}`. The recipient must have opted in, and WhatsApp's customer-service window/template rules still apply.
+- Facebook Pages: publish a text post with `POST /v1/connectors/facebook_pages/publish` and JSON `{"page_id":"PAGE_ID","message":"Hello"}`. The authorized user must have a Page role and publish permission.
+- Instagram Professional: publish a single image with `POST /v1/connectors/instagram_business/publish` and JSON `{"page_id":"PAGE_ID","image_url":"https://public.example/image.jpg","caption":"Hello"}`. The image URL must be publicly reachable over HTTPS; the Instagram Professional account must be linked to the selected Facebook Page. Video, carousel, stories, inbox messaging and comment moderation are not included in this action adapter.
+
+These actions make real provider API calls and can publish/send externally. They require the user's explicit action in the SHIVAM UI. Provider review, scopes, business verification, recipient opt-in, rate limits and content policies still apply. Automated tests mock provider responses; a live send/post must be verified with the user's own authorized accounts.
+
+Gmail sending uses the authorized Google OAuth access token and the Gmail API `users.messages.send` endpoint. It sends only after the user explicitly presses Send and confirms the recipient/content in the SHIVAM UI. Automated tests mock the provider API; live delivery requires the user's Google OAuth client configuration, authorized Gmail account, and any Google OAuth verification/consent requirements.
+
+## WhatsApp app handoff and Business Coexistence
+
+- Regular WhatsApp is supported as a user-controlled handoff from the SHIVAM Agent Manager panel. SHIVAM opens the official `wa.me` link with a prefilled draft; the user reviews and sends it in WhatsApp. This does not grant access to personal chat history, contacts, incoming messages, or background sending.
+- WhatsApp Business Cloud API remains a separate integration and sends through the configured Cloud API credentials.
+- Keeping the same number active in both WhatsApp Business App and Cloud API (Coexistence) is **not yet activated by this repository configuration**. It requires Meta Tech Provider/Solution Partner eligibility, an approved Embedded Signup configuration that enables the Coexistence flow, session logging, and a webhook that handles the Coexistence events. A successful signup and authorized sync are required before SHIVAM can report it connected.
+- Do not use unofficial WhatsApp Web automation, reverse-engineered clients, or scraping as a substitute for the official APIs.
+
+
+## Google Contacts read-only access
+
+After authorizing Google Contacts, SHIVAM can list up to 100 contacts using the Google People API with the read-only `contacts.readonly` scope. The Agent Manager panel displays each contact's available name, email addresses, phone numbers, and organization. The endpoint is `GET /v1/connectors/google_contacts/contacts`; it does not create, edit, or delete contacts. Automated tests mock the People API response; live listing requires the user's Google OAuth client configuration and explicit account consent.
+
+## Google Maps address search
+
+Google Maps accepts a manually entered API key. Enable the Geocoding API and configure billing for the Google Cloud project. After saving and testing the key, the Agent Manager panel can submit a user-entered address to `POST /v1/connectors/google_maps/geocode` with `{"address":"Sitabuldi, Nagpur"}`. The API returns the formatted address, latitude, longitude, place ID, and a Google Maps search link. Input is limited to 500 characters; the UI only performs a lookup after the user presses the search button. Automated tests mock Google responses; live lookups require the user's own API key, enabled API, and billing.
+
+## Google Drive file actions
+
+Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files created or explicitly opened with the app. Existing broad Drive access is not requested. After reconnecting Google Drive, the app can list up to 20 recent non-trashed files with `GET /v1/connectors/google_drive/files` and create a plain-text file with `POST /v1/connectors/google_drive/upload` using `{"name":"notes.txt","content":"Notes" }`. File creation requires explicit user action in the app. Automated tests mock Google APIs; live listing/upload still requires user OAuth consent and account verification.
+
+
+## Trello OAuth 1.0a
+
+Configure `TRELLO_API_KEY`, `TRELLO_API_SECRET`, and the shared `SHIVAM_CONNECTOR_REDIRECT_BASE` on the SHIVAM API host. Register the exact callback URI `<SHIVAM_API_BASE>/v1/connectors/trello/oauth/callback` in the Trello Power-Up/API settings. SHIVAM obtains a short-lived request token, redirects the user to Trello for consent, validates the returned request token, and exchanges the verifier for an access token. Access-token values and token secrets are stored only in the protected local credentials file and are never returned by status/catalog responses. The connection check signs a read-only request for the authorized Trello member profile. OAuth tests mock Trello responses; live authorization requires the user's own Trello API key/secret and explicit consent.
