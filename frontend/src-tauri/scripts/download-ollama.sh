@@ -124,7 +124,22 @@ case "$ARCHIVE_TYPE" in
         fi
         ;;
     zip)
-        unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        if command -v unzip &>/dev/null; then
+            unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        elif command -v powershell.exe &>/dev/null && command -v cygpath &>/dev/null; then
+            # GitHub's Windows ARM64 runner does not guarantee unzip.
+            # Use the built-in Windows archive extractor as a fallback.
+            # Expand-Archive requires the input path to end in .zip.
+            ARCHIVE_ZIP="$OLLAMA_TMP_DIR/ollama-archive.zip"
+            cp "$ARCHIVE_FILE" "$ARCHIVE_ZIP"
+            ARCHIVE_WIN="$(cygpath -w "$ARCHIVE_ZIP")"
+            DEST_WIN="$(cygpath -w "$OLLAMA_TMP_DIR")"
+            powershell.exe -NoProfile -NonInteractive -Command \
+                "Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
+        else
+            echo "ZIP extraction requires unzip or Windows PowerShell Expand-Archive"
+            exit 1
+        fi
         ;;
 esac
 
