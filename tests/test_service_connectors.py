@@ -197,6 +197,41 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(handler.status, 200)
         create.assert_called_once()
 
+
+    def test_google_drive_lists_files_with_limited_fields_and_auth(self):
+        sc._write(self.directory, {"service_connectors": {"google_drive": {"access_token": "drive-token"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"files": [{"id": "f1", "name": "notes.txt", "mimeType": "text/plain"}]}
+            result = sc.list_google_drive_files(self.directory)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["files"][0]["id"], "f1")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer drive-token")
+        self.assertIn("fields", get.call_args.kwargs["params"])
+
+    def test_google_drive_creates_text_file_and_validates_input(self):
+        sc._write(self.directory, {"service_connectors": {"google_drive": {"access_token": "drive-token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "new-file", "name": "notes.txt", "mimeType": "text/plain"}
+            result = sc.create_google_drive_text_file(self.directory, {"name": "notes.txt", "content": "नमस्कार"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["file"]["id"], "new-file")
+        self.assertIn("multipart/related", post.call_args.kwargs["headers"]["Content-Type"])
+        with self.assertRaises(ValueError):
+            sc.create_google_drive_text_file(self.directory, {"name": "../bad", "content": "x"})
+        with self.assertRaises(ValueError):
+            sc.create_google_drive_text_file(self.directory, {"name": "empty.txt", "content": ""})
+
+    def test_google_drive_actions_require_authorization_and_route(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_google_drive_files(self.directory)
+        sc._write(self.directory, {"service_connectors": {"google_drive": {"access_token": "drive-token"}}})
+        handler = Handler("/v1/connectors/google_drive/files", "GET")
+        with patch.object(sc, "list_google_drive_files", return_value={"success": True, "files": []}):
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.status, 200)
+
     def test_meta_social_connectors_are_catalogued_and_use_shared_app_credentials(self):
         ids = {item["id"] for item in sc.catalog(self.directory)}
         self.assertTrue({"facebook_pages", "instagram_business"}.issubset(ids))
