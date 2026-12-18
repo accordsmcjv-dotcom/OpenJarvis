@@ -435,6 +435,47 @@ def send_gmail_message(directory, payload):
             "message_id": result.get("id")}
 
 
+
+def create_google_calendar_event(directory, payload):
+    """Create a single event in the user's primary Google Calendar."""
+    import httpx
+    from datetime import datetime
+
+    access_token = _credentials(directory).get("google_calendar", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Google Calendar खाते आधी authorize करा.")
+
+    summary = str(payload.get("summary", "")).strip()
+    description = str(payload.get("description", "")).strip()
+    start = str(payload.get("start", "")).strip()
+    end = str(payload.get("end", "")).strip()
+    if not summary or len(summary) > 200:
+        raise ValueError("कार्यक्रमाचे नाव 1 ते 200 अक्षरांचे असावे.")
+    if len(description) > 8000:
+        raise ValueError("वर्णन 8000 अक्षरांपेक्षा मोठे नसावे.")
+    try:
+        start_dt = datetime.fromisoformat(start.replace("Z", "+00:00"))
+        end_dt = datetime.fromisoformat(end.replace("Z", "+00:00"))
+    except ValueError:
+        raise ValueError("Start आणि End वेळ ISO 8601 timezone सहित द्या.")
+    if start_dt.tzinfo is None or end_dt.tzinfo is None or end_dt <= start_dt:
+        raise ValueError("वेळ timezone सहित असावी आणि End वेळ Start नंतरची असावी.")
+
+    event = {"summary": summary, "start": {"dateTime": start}, "end": {"dateTime": end}}
+    if description:
+        event["description"] = description
+    response = httpx.post(
+        "https://www.googleapis.com/calendar/v3/calendars/primary/events",
+        headers={"Authorization": "Bearer " + access_token, "Content-Type": "application/json"},
+        json=event, timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Google Calendar ने कार्यक्रम तयार करण्याची विनंती नाकारली."}
+    result = response.json()
+    return {"success": bool(result.get("id")), "status_code": response.status_code,
+            "event_id": result.get("id"), "html_link": result.get("htmlLink")}
+
 def publish_facebook_post(directory, payload):
     import httpx
     access_token = _credentials(directory).get("facebook_pages", {}).get("access_token")
@@ -512,6 +553,9 @@ def handle_request(handler, method, directory):
             handler.send_json(200, disconnect(directory, connector_id))
         elif action == "test" and method == "POST":
             handler.send_json(200, test_connection(directory, connector_id))
+        elif action == "create" and method == "POST" and connector_id == "google_calendar":
+            result = create_google_calendar_event(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "send" and method == "POST" and connector_id == "google_gmail":
             result = send_gmail_message(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
