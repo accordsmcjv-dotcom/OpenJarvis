@@ -260,8 +260,9 @@ class ServiceConnectorTests(unittest.TestCase):
             result = sc.geocode_google_maps_address(self.directory, {"address": "unknown place"})
         self.assertFalse(result["success"])
         self.assertEqual(result["status_code"], 404)
+        sc._write(self.directory, {})
         with self.assertRaises(RuntimeError):
-            sc.geocode_google_maps_address(tempfile.mkdtemp(), {"address": "Nagpur"})
+            sc.geocode_google_maps_address(self.directory, {"address": "Nagpur"})
 
     def test_google_maps_geocode_route_uses_post_and_returns_result(self):
         sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
