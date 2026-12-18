@@ -37,6 +37,8 @@ import {
   fetchGoogleDriveFiles,
   fetchGoogleContacts,
   fetchGoogleTasks,
+  fetchYouTubeChannel,
+  fetchYouTubeUploads,
   createGoogleTask,
   createGooglePhotosPickerSession,
   getGooglePhotosPickerSession,
@@ -2915,6 +2917,8 @@ function ServiceConnectorsPanel() {
   const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
   const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
   const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
+  const [youtubeChannel, setYoutubeChannel] = useState<{id:string;title:string;description?:string;thumbnail_url?:string;view_count:string;subscriber_count?:string;video_count:string} | null>(null);
+  const [youtubeVideos, setYoutubeVideos] = useState<Array<{id:string;title:string;published_at?:string;thumbnail_url?:string;url:string}>>([]);
   const [photosSession, setPhotosSession] = useState<{session_id:string;picker_uri:string;polling_config?:{pollInterval?:string;timeoutIn?:string}} | null>(null);
   const [photosReady, setPhotosReady] = useState(false);
   const [pickedPhotos, setPickedPhotos] = useState<Array<{id:string;type:string;filename:string;mime_type:string;create_time?:string;width?:number;height?:number}>>([]);
@@ -2949,6 +2953,16 @@ function ServiceConnectorsPanel() {
     } catch (e) {
       setNotice((p) => ({...p,google_contacts:(e as Error).message}));
     } finally { setBusy(null); }
+  };
+  const refreshYouTube = async () => {
+    setBusy('youtube');
+    try {
+      const [channel, uploads] = await Promise.all([fetchYouTubeChannel(), fetchYouTubeUploads(25)]);
+      setYoutubeChannel(channel);
+      setYoutubeVideos(uploads.videos);
+      setNotice((p) => ({...p,youtube:channel ? 'YouTube channel आणि ' + uploads.videos.length + ' व्हिडिओ मिळाले.' : 'या Google खात्यावर YouTube channel उपलब्ध नाही.'}));
+    } catch (e) { setNotice((p) => ({...p,youtube:(e as Error).message})); }
+    finally { setBusy(null); }
   };
   const refreshGoogleTasks = async () => {
     setBusy('google_tasks');
@@ -3122,7 +3136,7 @@ function ServiceConnectorsPanel() {
                   </div>}
                 </div>
               )}
-              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','google_photos','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
+              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','google_photos','youtube','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
                   {item.id === 'google_photos' && <>
                     {!photosSession && <button onClick={startGooglePhotosPicker} disabled={busy === 'google_photos'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
@@ -3139,6 +3153,22 @@ function ServiceConnectorsPanel() {
                       </div>)}
                       <button onClick={closeGooglePhotosPicker} disabled={busy === 'google_photos'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>निवड सत्र बंद करा</button>
                     </div>}
+                  </>}
+                  {item.id === 'youtube' && <>
+                    <button onClick={refreshYouTube} disabled={busy === 'youtube'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                      {busy === 'youtube' ? 'YouTube माहिती मिळवत आहे…' : 'माझे YouTube channel आणि व्हिडिओ दाखवा'}
+                    </button>
+                    {youtubeChannel && <div style={{ display: 'grid', gap: 4, fontSize: 10 }}>
+                      <strong>{youtubeChannel.title}</strong>
+                      <span>व्हिडिओ: {youtubeChannel.video_count} · Views: {youtubeChannel.view_count}{youtubeChannel.subscriber_count ? ' · Subscribers: ' + youtubeChannel.subscriber_count : ''}</span>
+                    </div>}
+                    {youtubeVideos.length > 0 && <div style={{ display: 'grid', gap: 6, fontSize: 10 }}>
+                      {youtubeVideos.map((video) => <a key={video.id} href={video.url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>
+                        {video.title}
+                        {video.published_at && <span style={{ display: 'block', color: 'var(--color-text-secondary)' }}>{new Date(video.published_at).toLocaleDateString()}</span>}
+                      </a>)}
+                    </div>}
+                    <span style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>फक्त स्वतःच्या channel वरील माहिती व uploads वाचले जातात; publish/edit/delete नाही.</span>
                   </>}
                   {item.id === 'google_tasks' && <>
                     <button onClick={refreshGoogleTasks} disabled={busy === 'google_tasks'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
