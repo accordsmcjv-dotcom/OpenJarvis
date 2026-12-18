@@ -104,6 +104,54 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertFalse(result["success"])
         self.assertNotIn("secret", json.dumps(result))
 
+    def test_gmail_send_builds_plain_text_message_and_uses_authorized_token(self):
+        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "gmail-private-token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "gmail-message-123"}
+            result = sc.send_gmail_message(self.directory, {
+                "to": "person@example.com", "subject": "Hello", "body": "A test message"
+            })
+        self.assertTrue(result["success"])
+        self.assertEqual(result["message_id"], "gmail-message-123")
+        self.assertEqual(post.call_args.args[0], "https://gmail.googleapis.com/gmail/v1/users/me/messages/send")
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer gmail-private-token")
+        import base64
+        from email import message_from_bytes
+        raw = post.call_args.kwargs["json"]["raw"]
+        decoded = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))
+        message = message_from_bytes(decoded)
+        self.assertEqual(message["To"], "person@example.com")
+        self.assertEqual(message["Subject"], "Hello")
+        self.assertEqual(message.get_payload(), "A test message\\n")
+
+    def test_gmail_send_rejects_invalid_recipient_and_header_injection(self):
+        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "token"}}})
+        with self.assertRaises(ValueError):
+            sc.send_gmail_message(self.directory, {"to": "not-an-email", "subject": "Hi", "body": "Body"})
+        with self.assertRaises(ValueError):
+            sc.send_gmail_message(self.directory, {"to": "person@example.com", "subject": "Hi\\nBcc: bad@example.com", "body": "Body"})
+
+    def test_gmail_send_requires_authorized_account_and_handles_provider_rejection(self):
+        with self.assertRaises(RuntimeError):
+            sc.send_gmail_message(self.directory, {"to": "person@example.com", "subject": "Hi", "body": "Body"})
+        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 403
+            result = sc.send_gmail_message(self.directory, {"to": "person@example.com", "subject": "Hi", "body": "Body"})
+        self.assertFalse(result["success"])
+        self.assertNotIn("token", json.dumps(result))
+
+    def test_gmail_send_route_requires_explicit_post_and_returns_provider_result(self):
+        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "token"}}})
+        handler = Handler("/v1/connectors/google_gmail/send", "POST",
+                          json.dumps({"to": "person@example.com", "subject": "Hi", "body": "Body"}).encode())
+        with patch.object(sc, "send_gmail_message", return_value={"success": True, "message_id": "msg-1"}) as send:
+            handled = sc.handle_request(handler, "POST", self.directory)
+        self.assertTrue(handled)
+        self.assertEqual(handler.status, 200)
+        send.assert_called_once()
+
     def test_meta_social_connectors_are_catalogued_and_use_shared_app_credentials(self):
         ids = {item["id"] for item in sc.catalog(self.directory)}
         self.assertTrue({"facebook_pages", "instagram_business"}.issubset(ids))
