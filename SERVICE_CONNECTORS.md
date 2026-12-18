@@ -111,3 +111,5 @@ YouTube uses the Google OAuth `youtube.readonly` scope. After authorizing the Go
 ## Microsoft Outlook read-only inbox
 
 After authorizing Microsoft Outlook, SHIVAM can retrieve up to 25 recent Inbox message metadata entries using Microsoft Graph `GET /v1/connectors/microsoft_outlook/messages?max_results=25`. The response includes sender, subject, received time, read/unread status, attachment indicator, short provider-generated body preview, and Outlook web link. The adapter does not retrieve full message bodies, mark messages read, send, move, or delete mail. The Microsoft OAuth grant must include Mail.Read (the existing connector currently requests Mail.ReadWrite and Mail.Send for its planned mail actions). Provider responses are mocked in automated tests; live access requires the user's Microsoft OAuth app configuration and explicit consent.
+
+The current Agent Manager view displays the first 25 newest Inbox entries; the API also returns Graph's next-page link for a future explicit pagination control. The view does not fetch or expose full email content.
