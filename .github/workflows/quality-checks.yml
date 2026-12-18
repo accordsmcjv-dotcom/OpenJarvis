@@ -6,11 +6,13 @@ on:
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
+      - feature/google-tasks-actions
   pull_request:
     branches:
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
+      - feature/google-tasks-actions
     types:
       - opened
       - synchronize
