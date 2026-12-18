@@ -152,6 +152,51 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(handler.status, 200)
         send.assert_called_once()
 
+    def test_google_calendar_create_event_uses_authorized_token_and_timezone(self):
+        sc._write(self.directory, {"service_connectors": {"google_calendar": {"access_token": "calendar-private-token"}}})
+        payload = {"summary": "Planning", "description": "Quarterly review",
+                   "start": "2026-12-20T10:00:00+05:30", "end": "2026-12-20T11:00:00+05:30"}
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "event-123", "htmlLink": "https://calendar.google.com/event"}
+            result = sc.create_google_calendar_event(self.directory, payload)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["event_id"], "event-123")
+        self.assertEqual(post.call_args.args[0], "https://www.googleapis.com/calendar/v3/calendars/primary/events")
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer calendar-private-token")
+        self.assertEqual(post.call_args.kwargs["json"]["summary"], "Planning")
+        self.assertEqual(post.call_args.kwargs["json"]["start"]["dateTime"], payload["start"])
+
+    def test_google_calendar_create_event_rejects_missing_timezone_and_invalid_range(self):
+        sc._write(self.directory, {"service_connectors": {"google_calendar": {"access_token": "token"}}})
+        with self.assertRaises(ValueError):
+            sc.create_google_calendar_event(self.directory, {"summary": "No timezone",
+                "start": "2026-12-20T10:00:00", "end": "2026-12-20T11:00:00"})
+        with self.assertRaises(ValueError):
+            sc.create_google_calendar_event(self.directory, {"summary": "Bad range",
+                "start": "2026-12-20T11:00:00+05:30", "end": "2026-12-20T10:00:00+05:30"})
+
+    def test_google_calendar_create_event_requires_authorization_and_handles_provider_error(self):
+        payload = {"summary": "Review", "start": "2026-12-20T10:00:00+05:30", "end": "2026-12-20T11:00:00+05:30"}
+        with self.assertRaises(RuntimeError):
+            sc.create_google_calendar_event(self.directory, payload)
+        sc._write(self.directory, {"service_connectors": {"google_calendar": {"access_token": "token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 403
+            result = sc.create_google_calendar_event(self.directory, payload)
+        self.assertFalse(result["success"])
+        self.assertNotIn("token", json.dumps(result))
+
+    def test_google_calendar_create_route_requires_post_and_returns_result(self):
+        sc._write(self.directory, {"service_connectors": {"google_calendar": {"access_token": "token"}}})
+        payload = {"summary": "Review", "start": "2026-12-20T10:00:00+05:30", "end": "2026-12-20T11:00:00+05:30"}
+        handler = Handler("/v1/connectors/google_calendar/create", "POST", json.dumps(payload).encode())
+        with patch.object(sc, "create_google_calendar_event", return_value={"success": True, "event_id": "event-1"}) as create:
+            handled = sc.handle_request(handler, "POST", self.directory)
+        self.assertTrue(handled)
+        self.assertEqual(handler.status, 200)
+        create.assert_called_once()
+
     def test_meta_social_connectors_are_catalogued_and_use_shared_app_credentials(self):
         ids = {item["id"] for item in sc.catalog(self.directory)}
         self.assertTrue({"facebook_pages", "instagram_business"}.issubset(ids))
