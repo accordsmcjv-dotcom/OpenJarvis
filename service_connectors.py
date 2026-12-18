@@ -400,6 +400,8 @@ def test_connection(directory, connector_id):
         if response.status_code >= 400:
             raise RuntimeError("Trello connection तपासणी अयशस्वी (" + str(response.status_code) + ").")
         return {"success": True, "connector": connector_id, "account": response.json()}
+    if item["auth"] in OAUTH and saved.get("access_token"):
+        saved = _refresh_access_token(directory, connector_id, saved)
     if connector_id == "google_photos":
         if not saved.get("access_token"):
             raise RuntimeError("Google Photos खाते आधी authorize करा.")
@@ -409,8 +411,6 @@ def test_connection(directory, connector_id):
         cleanup = delete_google_photos_picker_session(directory, session["session_id"])
         return {"success": True, "connector": connector_id,
                 "account": {"picker_api": "available", "session_cleanup": bool(cleanup.get("success"))}}
-    if item["auth"] in OAUTH and saved.get("access_token"):
-        saved = _refresh_access_token(directory, connector_id, saved)
     headers = {"Accept": "application/json"}
     url = item["test_url"]
     if item["auth"] in OAUTH:
@@ -720,7 +720,7 @@ def get_google_photos_picker_session(directory, session_id):
     if not access_token:
         raise RuntimeError("Google Photos खाते आधी authorize करा.")
     session_id = str(session_id or "").strip()
-    if not session_id or len(session_id) > 256 or "/" in session_id:
+    if not session_id or len(session_id) > 256 or not all(ch.isalnum() or ch in "_-" for ch in session_id):
         raise ValueError("Google Photos session ID अवैध आहे.")
     response = httpx.get(
         "https://photospicker.googleapis.com/v1/sessions/" + session_id,
