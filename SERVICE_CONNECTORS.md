@@ -53,11 +53,14 @@ This change provides the connector catalog, OAuth/API-key setup, local credentia
 
 The SHIVAM Agent Manager > Personal service connectors panel exposes these account actions after credentials are configured:
 
+- Gmail: send a plain-text email with `POST /v1/connectors/google_gmail/send` and JSON `{"to":"person@example.com","subject":"Hello","body":"Message text"}`. The UI asks for confirmation before sending. The Google OAuth grant must include the Gmail modify scope; users must review recipient, subject, and body before confirming.
 - WhatsApp: send a text message with `POST /v1/connectors/whatsapp/send` and JSON `{"to":"919876543210","text":"Hello"}`. The recipient must have opted in, and WhatsApp's customer-service window/template rules still apply.
 - Facebook Pages: publish a text post with `POST /v1/connectors/facebook_pages/publish` and JSON `{"page_id":"PAGE_ID","message":"Hello"}`. The authorized user must have a Page role and publish permission.
 - Instagram Professional: publish a single image with `POST /v1/connectors/instagram_business/publish` and JSON `{"page_id":"PAGE_ID","image_url":"https://public.example/image.jpg","caption":"Hello"}`. The image URL must be publicly reachable over HTTPS; the Instagram Professional account must be linked to the selected Facebook Page. Video, carousel, stories, inbox messaging and comment moderation are not included in this action adapter.
 
 These actions make real provider API calls and can publish/send externally. They require the user's explicit action in the SHIVAM UI. Provider review, scopes, business verification, recipient opt-in, rate limits and content policies still apply. Automated tests mock provider responses; a live send/post must be verified with the user's own authorized accounts.
+
+Gmail sending uses the authorized Google OAuth access token and the Gmail API `users.messages.send` endpoint. It sends only after the user explicitly presses Send and confirms the recipient/content in the SHIVAM UI. Automated tests mock the provider API; live delivery requires the user's Google OAuth client configuration, authorized Gmail account, and any Google OAuth verification/consent requirements.
 
 ## WhatsApp app handoff and Business Coexistence
 
