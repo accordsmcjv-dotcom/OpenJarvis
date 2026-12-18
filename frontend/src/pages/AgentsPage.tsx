@@ -2909,7 +2909,8 @@ function ServiceConnectorsPanel() {
   const [notice, setNotice] = useState<Record<string,string>>({});
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
   const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
-  const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);\n  const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
+  const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
+  const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
   const searchGoogleMaps = async () => {
     setBusy('google_maps');
