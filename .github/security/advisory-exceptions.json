@@ -94,6 +94,23 @@
       "reason": "The current OS credential-store backend requires Zbus 5 derive macros. This is a maintenance-only migration notice, not a vulnerability; changing the backend requires separate credential persistence validation.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0372.html",
       "expires": "2026-12-16"
+    },
+    {
+      "lockfile": "uv.lock",
+      "package": "orjson",
+      "version": "3.11.7",
+      "only_parents": {
+        "dspy": "3.5.0",
+        "lmnr": "0.7.42"
+      },
+      "advisories": [
+        "PYSEC-2026-4403",
+        "PYSEC-2026-4405",
+        "PYSEC-2026-4406"
+      ],
+      "reason": "No fixed upstream orjson release is available as of 2026-12-15; all published releases through 3.13.0 remain affected. The locked package is present only as a transitive dependency of the optional DSPy and Laminar learning extras, neither imported by core inference or the offline routing path. Keep this exact dependency and advisory set tracked with a one-day expiry; remove the exception and upgrade immediately when upstream publishes a fixed release.",
+      "upstream": "https://osv.dev/vulnerability/PYSEC-2026-4403",
+      "expires": "2026-12-16"
     }
   ]
 }
