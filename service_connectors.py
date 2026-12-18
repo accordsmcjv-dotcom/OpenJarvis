@@ -395,6 +395,46 @@ def send_whatsapp_message(directory, payload):
             "message_id": messages[0].get("id") if messages and isinstance(messages[0], dict) else None}
 
 
+
+def send_gmail_message(directory, payload):
+    """Send one user-composed plain-text email through the authorized Gmail account."""
+    import base64
+    import re
+    import httpx
+    from email.message import EmailMessage
+
+    access_token = _credentials(directory).get("google_gmail", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Gmail खाते आधी authorize करा.")
+
+    recipient = str(payload.get("to", "")).strip()
+    subject = str(payload.get("subject", "")).strip()
+    body = str(payload.get("body", "")).strip()
+    if not recipient or len(recipient) > 254 or not re.fullmatch(r"[^\\s<>@,;]+@[^\\s<>@,;]+\\.[^\\s<>@,;]+", recipient):
+        raise ValueError("वैध प्राप्तकर्ता ईमेल पत्ता आवश्यक आहे.")
+    if not subject or len(subject) > 200 or "\\r" in subject or "\\n" in subject:
+        raise ValueError("ईमेल विषय 1 ते 200 अक्षरांचा असावा; नवीन ओळ वापरू नका.")
+    if not body or len(body) > 20000:
+        raise ValueError("ईमेल मजकूर 1 ते 20000 अक्षरांचा असावा.")
+
+    message = EmailMessage()
+    message["To"] = recipient
+    message["Subject"] = subject
+    message.set_content(body)
+    raw = base64.urlsafe_b64encode(message.as_bytes()).decode("ascii").rstrip("=")
+    response = httpx.post(
+        "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+        headers={"Authorization": "Bearer " + access_token, "Content-Type": "application/json"},
+        json={"raw": raw}, timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Gmail ने ईमेल पाठवण्याची विनंती नाकारली. खाते परवानग्या तपासा."}
+    result = response.json()
+    return {"success": bool(result.get("id")), "status_code": response.status_code,
+            "message_id": result.get("id")}
+
+
 def publish_facebook_post(directory, payload):
     import httpx
     access_token = _credentials(directory).get("facebook_pages", {}).get("access_token")
@@ -472,6 +512,9 @@ def handle_request(handler, method, directory):
             handler.send_json(200, disconnect(directory, connector_id))
         elif action == "test" and method == "POST":
             handler.send_json(200, test_connection(directory, connector_id))
+        elif action == "send" and method == "POST" and connector_id == "google_gmail":
+            result = send_gmail_message(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "send" and method == "POST" and connector_id == "whatsapp":
             result = send_whatsapp_message(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
