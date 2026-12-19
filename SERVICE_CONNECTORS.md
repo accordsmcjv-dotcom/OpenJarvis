@@ -28,6 +28,7 @@ Set the following environment variables on the SHIVAM API host. Never commit val
 - Jira: `JIRA_CLIENT_ID`, `JIRA_CLIENT_SECRET`
 - GitLab: `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`
 - Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
+- Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
 - Meta (Facebook Pages and Instagram): `META_APP_ID`, `META_APP_SECRET`
 - Trello OAuth 1.0a: `TRELLO_API_KEY`, `TRELLO_API_SECRET`
 
@@ -137,3 +138,11 @@ After authorizing Spotify, SHIVAM can list up to 50 of the signed-in user's play
 ## Jira read-only issue access
 
 After authorizing Jira, SHIVAM discovers the user's accessible Jira Cloud site and lists up to 50 recent issues assigned to the signed-in user using `GET /v1/connectors/jira/issues?max_results=50`. The Agent Manager panel displays issue key, summary, project, status, priority, due date, and update date, with a link to open the issue in Jira. The adapter requests only `read:me`, `read:jira-work`, and `offline_access`; it does not create, edit, transition, or delete issues. Automated tests mock Atlassian OAuth resources and Jira responses. Live access requires the user's Atlassian OAuth app credentials, Jira Cloud site access, and explicit consent.
+
+
+## Linear read-only issues
+
+- Linear uses the OAuth `read` scope only. If an older authorization granted broader scopes, disconnect and re-authorize to apply the reduced grant.
+- `GET /v1/connectors/linear/issues?max_results=50` returns up to 50 issues assigned to the authorized user, including identifier, title, team, project, workflow state, priority, due date, update time, and issue URL. The response includes a next-page cursor when Linear reports more issues; the current UI shows the first page only.
+- The connector is read-only: SHIVAM does not create, edit, assign, comment on, or close Linear issues.
+- Provider-mocked CI covers GraphQL requests and error handling. Live Linear OAuth requires the user's Linear OAuth app credentials and consent and is not verified by CI.
