@@ -313,6 +313,66 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(handler.status, 200)
         geocode.assert_called_once_with(self.directory, {"address": "Nagpur"})
 
+    def test_google_maps_directions_returns_route_and_limited_steps(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "OK", "routes": [{
+                "summary": "NH 44", "legs": [{"start_address": "Nagpur", "end_address": "Pune",
+                    "distance": {"text": "700 km"}, "duration": {"text": "12 hours"},
+                    "steps": [{"html_instructions": "Head south", "distance": {"text": "1 km"},
+                               "duration": {"text": "2 mins"}}]}]}]}
+            result = sc.get_google_maps_directions(self.directory, {
+                "origin": "Nagpur", "destination": "Pune", "mode": "driving"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["distance"], "700 km")
+        self.assertEqual(result["steps"][0]["instruction"], "Head south")
+        self.assertIn("maps/dir", result["maps_url"])
+        self.assertEqual(get.call_args.kwargs["params"]["key"], "maps-secret")
+
+    def test_google_maps_directions_validates_inputs_and_route_mode(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with self.assertRaises(ValueError):
+            sc.get_google_maps_directions(self.directory, {"origin": "", "destination": "Pune"})
+        with self.assertRaises(ValueError):
+            sc.get_google_maps_directions(self.directory, {"origin": "Nagpur", "destination": "Pune", "mode": "flying"})
+
+    def test_google_maps_nearby_search_is_bounded_and_returns_place_metadata(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "OK", "results": [{
+                "name": "Central Mall", "vicinity": "Wardha Road", "rating": 4.2,
+                "place_id": "place-2", "geometry": {"location": {"lat": 21.1, "lng": 79.1}},
+                "types": ["shopping_mall"]}]}
+            result = sc.search_google_maps_nearby(self.directory, {
+                "latitude": 21.1458, "longitude": 79.0882, "radius": 2000, "type": "restaurant"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["places"][0]["name"], "Central Mall")
+        self.assertEqual(get.call_args.kwargs["params"]["radius"], 2000)
+
+    def test_google_maps_nearby_search_rejects_invalid_coordinates_radius_and_type(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with self.assertRaises(ValueError):
+            sc.search_google_maps_nearby(self.directory, {"latitude": 100, "longitude": 0})
+        with self.assertRaises(ValueError):
+            sc.search_google_maps_nearby(self.directory, {"latitude": 21, "longitude": 79, "radius": 60000})
+        with self.assertRaises(ValueError):
+            sc.search_google_maps_nearby(self.directory, {"latitude": 21, "longitude": 79, "type": "unsafe_type"})
+
+    def test_google_maps_directions_and_places_routes_dispatch(self):
+        for action, method, fn, payload in [
+            ("directions", "POST", "get_google_maps_directions",
+             {"origin": "Nagpur", "destination": "Pune"}),
+            ("places", "POST", "search_google_maps_nearby",
+             {"latitude": 21.1, "longitude": 79.1}),
+        ]:
+            handler = Handler("/v1/connectors/google_maps/" + action, method, json.dumps(payload).encode())
+            with patch.object(sc, fn, return_value={"success": True}) as call:
+                self.assertTrue(sc.handle_request(handler, method, self.directory))
+            self.assertEqual(handler.status, 200)
+            call.assert_called_once_with(self.directory, payload)
+
     def test_meta_social_connectors_are_catalogued_and_use_shared_app_credentials(self):
         ids = {item["id"] for item in sc.catalog(self.directory)}
         self.assertTrue({"facebook_pages", "instagram_business"}.issubset(ids))
