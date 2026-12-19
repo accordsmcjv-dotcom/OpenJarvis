@@ -48,6 +48,7 @@ import {
   createAsanaTask,
   fetchSpotifyPlaylists,
   fetchJiraIssues,
+  fetchLinearIssues,
   createGoogleTask,
   createGooglePhotosPickerSession,
   getGooglePhotosPickerSession,
@@ -3107,6 +3108,13 @@ function ServiceConnectorsPanel() {
     catch(e) { setNotice((p) => ({...p,jira:(e as Error).message})); }
     finally { setBusy(null); }
   };
+  const [linearIssues, setLinearIssues] = useState<Array<{id:string;identifier:string;title:string;url:string;priority?:number|null;status:string;team:string;team_key:string;project:string;due_date?:string|null;updated_at?:string}>>([]);
+  const refreshLinearIssues = async () => {
+    setBusy('linear');
+    try { const rows = await fetchLinearIssues(50); setLinearIssues(rows); setNotice((p) => ({...p,linear:rows.length + ' Linear issues मिळाले.'})); }
+    catch(e) { setNotice((p) => ({...p,linear:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
   const [spotifyPlaylists, setSpotifyPlaylists] = useState<Array<{id:string;name:string;description?:string;track_count:number;public?:boolean|null;owner?:string;url?:string}>>([]);
   const refreshSpotifyPlaylists = async () => {
     setBusy('spotify');
@@ -3321,6 +3329,20 @@ function ServiceConnectorsPanel() {
                       </div>)}
                     </div>}
                     <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त तुमच्या Jira खात्याला assign झालेले issues वाचले जातात. SHIVAM issue तयार किंवा बदलत नाही.</span>
+                  </>}
+                  {item.id === 'linear' && <>
+                    <button onClick={refreshLinearIssues} disabled={busy === 'linear'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>
+                      {busy === 'linear' ? 'Linear issues मिळवत आहे…' : 'माझे Linear issues दाखवा'}
+                    </button>
+                    {linearIssues.length > 0 && <div style={{display:'grid',gap:6,fontSize:10}}>
+                      {linearIssues.map((issue) => <div key={issue.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
+                        <a href={issue.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}><strong>{issue.identifier}</strong> · {issue.title}</a>
+                        <div>{issue.team}{issue.project ? ' · ' + issue.project : ''}{issue.status ? ' · ' + issue.status : ''}</div>
+                        {issue.due_date && <div>अंतिम तारीख: {issue.due_date}</div>}
+                        {issue.updated_at && <div>अपडेट: {new Date(issue.updated_at).toLocaleDateString()}</div>}
+                      </div>)}
+                    </div>}
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त तुमच्या Linear खात्याला assign झालेले issues वाचले जातात. SHIVAM issue तयार किंवा बदलत नाही.</span>
                   </>}
                   {item.id === 'spotify' && <>
                     <button onClick={refreshSpotifyPlaylists} disabled={busy === 'spotify'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
