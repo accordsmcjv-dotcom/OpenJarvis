@@ -35,7 +35,7 @@ CONNECTORS = {
     "asana": {"name": "Asana", "auth": "asana", "scopes": ["default"], "test_url": "https://app.asana.com/api/1.0/users/me"},
     "spotify": {"name": "Spotify", "auth": "spotify", "scopes": ["user-read-private", "user-read-email", "playlist-read-private"], "test_url": "https://api.spotify.com/v1/me"},
     "jira": {"name": "Jira", "auth": "jira", "scopes": ["read:me", "read:jira-work", "offline_access"], "test_url": "https://api.atlassian.com/me"},
-    "gitlab": {"name": "GitLab", "auth": "gitlab", "scopes": ["read_user", "api"], "test_url": "https://gitlab.com/api/v4/user"},
+    "gitlab": {"name": "GitLab", "auth": "gitlab", "scopes": ["read_user", "read_api"], "test_url": "https://gitlab.com/api/v4/user"},
     "linear": {"name": "Linear", "auth": "linear", "scopes": ["read", "write", "issues:create", "comments:create"], "test_url": "https://api.linear.app/graphql"},
     "twilio": {"name": "Twilio", "auth": "personal_token", "credential_fields": ["account_sid", "auth_token"], "test_url": "https://api.twilio.com/2010-04-01/Accounts/{account_sid}.json"},
     "icloud": {"name": "iCloud (CalDAV)", "auth": "personal_token", "credential_fields": ["apple_id", "app_specific_password"], "test_url": "https://caldav.icloud.com/"},
@@ -1028,6 +1028,51 @@ def list_jira_issues(directory, limit=50):
             "total": payload.get("total"), "next_page_token": payload.get("nextPageToken")}
 
 
+def list_gitlab_overview(directory, limit=30):
+    """List the authorized user's projects, assigned open issues and open merge requests (read-only)."""
+    import httpx
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        raise ValueError("GitLab page size अवैध आहे.")
+    if limit < 1 or limit > 50:
+        raise ValueError("एका विनंतीत 1 ते 50 GitLab नोंदी मागवा.")
+    saved = _credentials(directory).get("gitlab", {})
+    if not saved.get("access_token"):
+        raise RuntimeError("GitLab खाते आधी authorize करा.")
+    saved = _refresh_access_token(directory, "gitlab", saved)
+    headers = {"Authorization": "Bearer " + saved["access_token"], "Accept": "application/json"}
+    base = "https://gitlab.com/api/v4"
+    requests = [
+        ("projects", base + "/projects", {"membership": "true", "simple": "true", "order_by": "last_activity_at", "per_page": limit}),
+        ("issues", base + "/issues", {"scope": "assigned_to_me", "state": "opened", "order_by": "updated_at", "per_page": limit}),
+        ("merge_requests", base + "/merge_requests", {"scope": "assigned_to_me", "state": "opened", "order_by": "updated_at", "per_page": limit}),
+    ]
+    result = {}
+    for key, url, params in requests:
+        response = httpx.get(url, headers=headers, params=params, timeout=25)
+        if response.status_code >= 400:
+            return {"success": False, "status_code": response.status_code,
+                    "detail": "GitLab " + key.replace("_", " ") + " मिळाले नाहीत."}
+        payload = response.json()
+        if not isinstance(payload, list):
+            return {"success": False, "status_code": 502,
+                    "detail": "GitLab कडून अवैध " + key + " प्रतिसाद मिळाला."}
+        if key == "projects":
+            result[key] = [{"id": str(item.get("id", "")), "name": item.get("name", ""),
+                "path": item.get("path_with_namespace", ""), "description": item.get("description") or "",
+                "default_branch": item.get("default_branch") or "", "url": item.get("web_url", ""),
+                "last_activity_at": item.get("last_activity_at")} for item in payload if isinstance(item, dict)]
+        else:
+            result[key] = [{"id": str(item.get("id", "")), "title": item.get("title", ""),
+                "reference": item.get("references", {}).get("full", ""),
+                "project": item.get("references", {}).get("relative", ""),
+                "state": item.get("state", ""), "updated_at": item.get("updated_at"),
+                "url": item.get("web_url", ""), "source_branch": item.get("source_branch", ""),
+                "target_branch": item.get("target_branch", "")} for item in payload if isinstance(item, dict)]
+    return {"success": True, **result}
+
+
 def list_spotify_playlists(directory, limit=50):
     """List the authorized user's private and public Spotify playlists (read-only)."""
     import httpx
@@ -1514,6 +1559,10 @@ def handle_request(handler, method, directory):
         elif action == "issues" and method == "GET" and connector_id == "jira":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_jira_issues(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "overview" and method == "GET" and connector_id == "gitlab":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_gitlab_overview(directory, query.get("limit", ["30"])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "playlists" and method == "GET" and connector_id == "spotify":
             query = parse_qs(urlsplit(handler.path).query)
