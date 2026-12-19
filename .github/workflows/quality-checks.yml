@@ -24,7 +24,7 @@ on:
       - feature/zapier-webhook-automation
       - feature/google-sheets-connector
       - feature/github-project-actions
-      - feature/home-assistant-tv-controls
+      - feature/home-assistant-tv-controls\n      - feature/google-drive-advanced
   pull_request:
     branches:
       - feature/trello-board-card-readonly
@@ -89,7 +89,7 @@ jobs:
           python -m unittest discover -s tests -p "test_google_keep_connector.py" -v
           python -m unittest discover -s tests -p "test_google_sheets_connector.py" -v
           python -m unittest discover -s tests -p "test_github_connector.py" -v
-          python -m unittest discover -s tests -p "test_home_assistant_tv.py" -v
+          python -m unittest discover -s tests -p "test_home_assistant_tv.py" -v\n          python -m unittest discover -s tests -p "test_google_drive_advanced.py" -v
 
   frontend-checks:
     name: Frontend tests and TypeScript build
