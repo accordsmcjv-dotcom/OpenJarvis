@@ -44,6 +44,8 @@ import {
   uploadOneDriveTextFile,
   fetchDropboxFiles,
   uploadDropboxTextFile,
+  fetchAsanaTasks,
+  createAsanaTask,
   createGoogleTask,
   createGooglePhotosPickerSession,
   getGooglePhotosPickerSession,
@@ -2927,6 +2929,7 @@ function ServiceConnectorsPanel() {
   const [outlookMessages, setOutlookMessages] = useState<Array<{id:string;subject:string;from_name:string;from_address:string;received_at?:string;is_read:boolean;preview:string;web_link?:string;has_attachments:boolean}>>([]);
   const [oneDriveFiles, setOneDriveFiles] = useState<Array<{id:string;name:string;size:number;is_folder:boolean;mime_type:string;modified_at?:string;web_url?:string}>>([]);
   const [dropboxFiles, setDropboxFiles] = useState<Array<{id:string;name:string;path:string;size:number;is_folder:boolean;modified_at?:string}>>([]);
+  const [asanaTasks, setAsanaTasks] = useState<Array<{id:string;title:string;notes?:string;due_on?:string;completed:boolean;url?:string}>>([]);
   const [photosSession, setPhotosSession] = useState<{session_id:string;picker_uri:string;polling_config?:{pollInterval?:string;timeoutIn?:string}} | null>(null);
   const [photosReady, setPhotosReady] = useState(false);
   const [pickedPhotos, setPickedPhotos] = useState<Array<{id:string;type:string;filename:string;mime_type:string;create_time?:string;width?:number;height?:number}>>([]);
@@ -3004,6 +3007,29 @@ function ServiceConnectorsPanel() {
       setNotice((p) => ({...p,dropbox:'Dropbox वर ' + file.name + ' अपलोड झाली.'}));
       await refreshDropboxFiles();
     } catch (e) { setNotice((p) => ({...p,dropbox:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const refreshAsanaTasks = async () => {
+    setBusy('asana');
+    try {
+      const tasks = await fetchAsanaTasks(50);
+      setAsanaTasks(tasks);
+      setNotice((p) => ({...p,asana:'Asana मधील ' + tasks.length + ' अपूर्ण tasks मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,asana:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const createAsanaTaskFromForm = async () => {
+    const title = actionValues.asana?.title || '';
+    const notes = actionValues.asana?.notes || '';
+    const due_on = actionValues.asana?.due_on || '';
+    if (!title.trim()) { setNotice((p) => ({...p,asana:'Task चे नाव भरा.'})); return; }
+    if (!window.confirm('हा task Asana मध्ये तयार करायचा आहे का?')) return;
+    setBusy('asana');
+    try {
+      const task = await createAsanaTask({title,notes,due_on:due_on || undefined});
+      setNotice((p) => ({...p,asana:'Asana मध्ये "' + task.title + '" task तयार झाला.'}));
+      await refreshAsanaTasks();
+    } catch (e) { setNotice((p) => ({...p,asana:(e as Error).message})); }
     finally { setBusy(null); }
   };
   const refreshOutlookInbox = async () => {
@@ -3247,6 +3273,24 @@ function ServiceConnectorsPanel() {
                     <textarea aria-label="Dropbox file content" placeholder="अपलोड करायचा मजकूर" value={actionValues.dropbox?.content || ''} onChange={(e) => setActionValues((p) => ({...p,dropbox:{...(p.dropbox || {}),content:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
                     <button onClick={uploadDropboxFile} disabled={busy === 'dropbox'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>Dropbox वर मजकूर फाइल अपलोड करा</button>
                     <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त root मधील metadata वाचतो. अपलोडपूर्वी पुष्टी घेतली जाते; UTF-8 मजकूर फाइल कमाल 1 MB.</span>
+                  </>}
+                  {item.id === 'asana' && <>
+                    <button onClick={refreshAsanaTasks} disabled={busy === 'asana'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>
+                      {busy === 'asana' ? 'Asana tasks मिळवत आहे…' : 'Asana tasks दाखवा'}
+                    </button>
+                    {asanaTasks.length > 0 && <div style={{display:'grid',gap:6,fontSize:10}}>
+                      {asanaTasks.map((task) => <div key={task.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
+                        <strong>{task.title}</strong>
+                        {task.due_on && <div>अंतिम तारीख: {task.due_on}</div>}
+                        {task.notes && <div>{task.notes}</div>}
+                        {task.url && <a href={task.url} target="_blank" rel="noreferrer">Asana मध्ये उघडा</a>}
+                      </div>)}
+                    </div>}
+                    <input aria-label="Asana task title" placeholder="नवीन task चे नाव" value={actionValues.asana?.title || ''} onChange={(e) => setActionValues((p) => ({...p,asana:{...(p.asana || {}),title:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <textarea aria-label="Asana task notes" placeholder="Task ची नोंद (ऐच्छिक)" value={actionValues.asana?.notes || ''} onChange={(e) => setActionValues((p) => ({...p,asana:{...(p.asana || {}),notes:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <input aria-label="Asana task due date" type="date" value={actionValues.asana?.due_on || ''} onChange={(e) => setActionValues((p) => ({...p,asana:{...(p.asana || {}),due_on:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <button onClick={createAsanaTaskFromForm} disabled={busy === 'asana'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>Asana मध्ये task तयार करा</button>
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>पहिल्या workspace मधील तुमचे अपूर्ण tasks दाखवतो. नवीन task तयार करण्यापूर्वी पुष्टी घेतली जाते.</span>
                   </>}
                   {item.id === 'microsoft_outlook' && <>
                     <button onClick={refreshOutlookInbox} disabled={busy === 'microsoft_outlook'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>

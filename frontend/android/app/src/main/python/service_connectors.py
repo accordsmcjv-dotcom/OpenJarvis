@@ -874,6 +874,99 @@ def upload_onedrive_text_file(directory, payload):
 
 
 
+def _asana_workspace(directory):
+    """Resolve the first workspace belonging to the authorized Asana user."""
+    import httpx
+    access_token = _credentials(directory).get("asana", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Asana खाते आधी authorize करा.")
+    response = httpx.get("https://app.asana.com/api/1.0/users/me",
+        headers={"Authorization": "Bearer " + access_token},
+        params={"opt_fields": "gid,name,workspaces.gid,workspaces.name"}, timeout=25)
+    if response.status_code >= 400:
+        return None, {"success": False, "status_code": response.status_code,
+                      "detail": "Asana workspace माहिती मिळाली नाही."}
+    data = response.json().get("data") or {}
+    workspaces = data.get("workspaces") or []
+    workspace = next((w for w in workspaces if isinstance(w, dict) and w.get("gid")), None)
+    if not workspace:
+        return None, {"success": False, "status_code": 422,
+                      "detail": "या Asana खात्यावर workspace उपलब्ध नाही."}
+    return (access_token, workspace), None
+
+
+def list_asana_tasks(directory, limit=50):
+    """List the signed-in user's incomplete Asana tasks in their first workspace."""
+    import httpx
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        raise ValueError("Asana page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Asana tasks मागवा.")
+    resolved, error = _asana_workspace(directory)
+    if error:
+        return error
+    access_token, workspace = resolved
+    response = httpx.get("https://app.asana.com/api/1.0/tasks",
+        headers={"Authorization": "Bearer " + access_token},
+        params={"assignee": "me", "workspace": workspace["gid"], "completed_since": "now",
+                "limit": limit, "opt_fields": "gid,name,notes,due_on,completed,modified_at,permalink_url"},
+        timeout=25)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Asana tasks मिळाले नाहीत."}
+    tasks = []
+    for task in (response.json().get("data") or []):
+        if not isinstance(task, dict):
+            continue
+        tasks.append({"id": task.get("gid", ""), "title": task.get("name", ""),
+            "notes": task.get("notes", ""), "due_on": task.get("due_on"),
+            "completed": bool(task.get("completed")), "modified_at": task.get("modified_at"),
+            "url": task.get("permalink_url", "")})
+    return {"success": True, "workspace": {"id": workspace["gid"], "name": workspace.get("name", "")},
+            "tasks": tasks}
+
+
+def create_asana_task(directory, payload):
+    """Create an Asana task only after an explicit user action in SHIVAM."""
+    import datetime
+    import httpx
+    if not isinstance(payload, dict):
+        raise ValueError("Asana task माहिती अवैध आहे.")
+    title, notes, due_on = payload.get("title"), payload.get("notes", ""), payload.get("due_on")
+    if not isinstance(title, str) or not title.strip() or len(title.strip()) > 1024:
+        raise ValueError("Task चे नाव 1 ते 1024 अक्षरांचे असावे.")
+    if not isinstance(notes, str) or len(notes) > 10000:
+        raise ValueError("Task notes 10000 अक्षरांपेक्षा कमी असाव्यात.")
+    if due_on is not None and due_on != "":
+        if not isinstance(due_on, str):
+            raise ValueError("Due date YYYY-MM-DD स्वरूपात द्या.")
+        try:
+            datetime.date.fromisoformat(due_on)
+        except ValueError:
+            raise ValueError("Due date YYYY-MM-DD स्वरूपात द्या.")
+    else:
+        due_on = None
+    resolved, error = _asana_workspace(directory)
+    if error:
+        return error
+    access_token, workspace = resolved
+    data = {"name": title.strip(), "workspace": workspace["gid"], "notes": notes.strip()}
+    if due_on:
+        data["due_on"] = due_on
+    response = httpx.post("https://app.asana.com/api/1.0/tasks",
+        headers={"Authorization": "Bearer " + access_token, "Content-Type": "application/json"},
+        json={"data": data}, timeout=25)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Asana task तयार झाले नाही."}
+    task = response.json().get("data") or {}
+    return {"success": True, "task": {"id": task.get("gid", ""), "title": task.get("name", title.strip()),
+        "notes": task.get("notes", notes), "due_on": task.get("due_on"),
+        "completed": bool(task.get("completed")), "url": task.get("permalink_url", "")}}
+
+
 def list_dropbox_files(directory, max_results=50):
     """List a bounded page of Dropbox root entries (metadata only)."""
     import httpx
@@ -1316,6 +1409,13 @@ def handle_request(handler, method, directory):
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "upload" and method == "POST" and connector_id == "microsoft_onedrive":
             result = upload_onedrive_text_file(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "GET" and connector_id == "asana":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_asana_tasks(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "POST" and connector_id == "asana":
+            result = create_asana_task(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "files" and method == "GET" and connector_id == "dropbox":
             query = parse_qs(urlsplit(handler.path).query)

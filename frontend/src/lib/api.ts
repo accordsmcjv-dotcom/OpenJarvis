@@ -1979,6 +1979,23 @@ export async function uploadDropboxTextFile(name:string, content:string): Promis
   return data.file;
 }
 
+export interface AsanaTask { id:string; title:string; notes?:string; due_on?:string; completed:boolean; modified_at?:string; url?:string; }
+export async function fetchAsanaTasks(maxResults = 50): Promise<AsanaTask[]> {
+  const params = new URLSearchParams({max_results:String(maxResults)});
+  const res = await apiFetch('/v1/connectors/asana/tasks?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Asana tasks मिळाले नाहीत.');
+  return Array.isArray(data.tasks) ? data.tasks : [];
+}
+export async function createAsanaTask(payload:{title:string;notes?:string;due_on?:string}): Promise<AsanaTask> {
+  const res = await apiFetch('/v1/connectors/asana/tasks', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Asana task तयार झाले नाही.');
+  return data.task as AsanaTask;
+}
+
 export interface OutlookMessage { id:string; subject:string; from_name:string; from_address:string; received_at?:string; is_read:boolean; preview:string; web_link?:string; has_attachments:boolean; }
 export async function fetchOutlookInbox(maxResults = 25): Promise<OutlookMessage[]> {
   const params = new URLSearchParams({max_results:String(maxResults)});

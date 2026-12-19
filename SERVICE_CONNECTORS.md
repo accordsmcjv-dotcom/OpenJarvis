@@ -109,6 +109,10 @@ YouTube uses the Google OAuth `youtube.readonly` scope. After authorizing the Go
 
 
 
+## Asana task actions
+
+After authorizing Asana, SHIVAM can list up to 100 incomplete tasks assigned to the signed-in user in the first workspace returned by Asana, using GET /v1/connectors/asana/tasks?max_results=50. The Agent Manager panel can create a task with POST /v1/connectors/asana/tasks and JSON {title: Call bank, notes: Ask about the account, due_on: 2026-12-20}. The due date is optional and must use YYYY-MM-DD. Task creation requires explicit confirmation in the app. Automated tests mock Asana API responses; live listing and creation require the user's Asana OAuth app configuration, authorization, and workspace access.
+
 ## Dropbox file actions
 
 Dropbox uses OAuth 2.0 with the minimum scopes `account_info.read`, `files.metadata.read`, and `files.content.write`. In Agent Manager, users can list up to 100 entries from the Dropbox root with `GET /v1/connectors/dropbox/files?max_results=50` and upload a plain UTF-8 text file with `POST /v1/connectors/dropbox/upload` and JSON `{"name":"notes.txt","content":"Notes"}`. Upload requires an explicit confirmation in the UI; names are restricted to a single root-level filename and content is limited to 1 MB. Listing returns metadata only (including a pagination cursor); it does not download file contents. Automated tests mock Dropbox API responses. Live access requires the user's Dropbox OAuth app configuration and explicit consent.
