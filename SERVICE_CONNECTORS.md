@@ -146,3 +146,8 @@ After authorizing Jira, SHIVAM discovers the user's accessible Jira Cloud site a
 - `GET /v1/connectors/linear/issues?max_results=50` returns up to 50 issues assigned to the authorized user, including identifier, title, team, project, workflow state, priority, due date, update time, and issue URL. The response includes a next-page cursor when Linear reports more issues; the current UI shows the first page only.
 - The connector is read-only: SHIVAM does not create, edit, assign, comment on, or close Linear issues.
 - Provider-mocked CI covers GraphQL requests and error handling. Live Linear OAuth requires the user's Linear OAuth app credentials and consent and is not verified by CI.
+
+
+## Notion pages (read-only)
+
+The Notion panel can search and list pages visible to the authorized Notion integration using the Notion Search API. Share the required pages with the integration in Notion; OAuth authorization alone does not grant access to every workspace page. The API returns page title, URL, parent type, and timestamps only. It does not read page block contents or create, edit, archive, or delete pages. Endpoint: `GET /v1/connectors/notion/pages?max_results=50&query=...`. Configure `NOTION_CLIENT_ID` and `NOTION_CLIENT_SECRET`; live OAuth and workspace access require user authorization.
