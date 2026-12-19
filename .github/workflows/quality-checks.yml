@@ -40,6 +40,7 @@ on:
       - feature/linear-readonly-actions
       - feature/notion-readonly-actions
       - feature/microsoft-todo-readonly
+      - feature/google-keep-readonly
     types:
       - opened
       - synchronize
