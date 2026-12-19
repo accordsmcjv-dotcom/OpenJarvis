@@ -34,7 +34,7 @@ CONNECTORS = {
     "dropbox": {"name": "Dropbox", "auth": "dropbox", "scopes": ["account_info.read", "files.metadata.read", "files.content.read", "files.content.write"], "test_url": "https://api.dropboxapi.com/2/users/get_current_account"},
     "asana": {"name": "Asana", "auth": "asana", "scopes": ["default"], "test_url": "https://app.asana.com/api/1.0/users/me"},
     "spotify": {"name": "Spotify", "auth": "spotify", "scopes": ["user-read-private", "user-read-email", "playlist-read-private"], "test_url": "https://api.spotify.com/v1/me"},
-    "jira": {"name": "Jira", "auth": "jira", "scopes": ["read:me", "read:jira-work", "write:jira-work", "offline_access"], "test_url": "https://api.atlassian.com/me"},
+    "jira": {"name": "Jira", "auth": "jira", "scopes": ["read:me", "read:jira-work", "offline_access"], "test_url": "https://api.atlassian.com/me"},
     "gitlab": {"name": "GitLab", "auth": "gitlab", "scopes": ["read_user", "api"], "test_url": "https://gitlab.com/api/v4/user"},
     "linear": {"name": "Linear", "auth": "linear", "scopes": ["read", "write", "issues:create", "comments:create"], "test_url": "https://api.linear.app/graphql"},
     "twilio": {"name": "Twilio", "auth": "personal_token", "credential_fields": ["account_sid", "auth_token"], "test_url": "https://api.twilio.com/2010-04-01/Accounts/{account_sid}.json"},
@@ -974,6 +974,60 @@ def create_asana_task(directory, payload):
 
 
 
+
+def list_jira_issues(directory, limit=50):
+    """List recent Jira issues assigned to the authorized user (read-only)."""
+    import httpx
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        raise ValueError("Jira page size अवैध आहे.")
+    if limit < 1 or limit > 50:
+        raise ValueError("एका विनंतीत 1 ते 50 Jira issues मागवा.")
+    saved = _credentials(directory).get("jira", {})
+    if not saved.get("access_token"):
+        raise RuntimeError("Jira खाते आधी authorize करा.")
+    saved = _refresh_access_token(directory, "jira", saved)
+    headers = {"Authorization": "Bearer " + saved["access_token"], "Accept": "application/json"}
+    sites = httpx.get("https://api.atlassian.com/oauth/token/accessible-resources",
+        headers=headers, timeout=25)
+    if sites.status_code >= 400:
+        return {"success": False, "status_code": sites.status_code,
+                "detail": "Jira site माहिती मिळाली नाही."}
+    resources = sites.json()
+    site = next((item for item in resources if isinstance(item, dict) and item.get("id")), None)
+    if not site:
+        return {"success": False, "status_code": 422,
+                "detail": "या खात्याला Jira Cloud site उपलब्ध नाही."}
+    response = httpx.get("https://api.atlassian.com/ex/jira/" + site["id"] + "/rest/api/3/search/jql",
+        headers=headers,
+        params={"jql": "assignee = currentUser() ORDER BY updated DESC", "maxResults": limit,
+                "fields": "summary,status,issuetype,priority,project,updated,created,duedate"},
+        timeout=25)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Jira issues मिळाले नाहीत."}
+    payload = response.json()
+    issues = []
+    for item in payload.get("issues", []):
+        if not isinstance(item, dict):
+            continue
+        fields = item.get("fields") or {}
+        project = fields.get("project") or {}
+        status = fields.get("status") or {}
+        issue_type = fields.get("issuetype") or {}
+        priority = fields.get("priority") or {}
+        issues.append({"id": item.get("id", ""), "key": item.get("key", ""),
+            "summary": fields.get("summary", ""), "project": project.get("name", ""),
+            "status": status.get("name", ""), "issue_type": issue_type.get("name", ""),
+            "priority": priority.get("name", ""), "updated": fields.get("updated"),
+            "created": fields.get("created"), "due_date": fields.get("duedate"),
+            "url": "https://" + site.get("url", "").split("://")[-1].rstrip("/") + "/browse/" + item.get("key", "")})
+    return {"success": True, "site": {"id": site["id"], "name": site.get("name", ""),
+            "url": site.get("url", "")}, "issues": issues,
+            "total": payload.get("total"), "next_page_token": payload.get("nextPageToken")}
+
+
 def list_spotify_playlists(directory, limit=50):
     """List the authorized user's private and public Spotify playlists (read-only)."""
     import httpx
@@ -1456,6 +1510,10 @@ def handle_request(handler, method, directory):
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "tasks" and method == "POST" and connector_id == "asana":
             result = create_asana_task(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "issues" and method == "GET" and connector_id == "jira":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_jira_issues(directory, query.get("max_results", ["50"])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "playlists" and method == "GET" and connector_id == "spotify":
             query = parse_qs(urlsplit(handler.path).query)
