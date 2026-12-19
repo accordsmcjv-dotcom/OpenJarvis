@@ -72,6 +72,8 @@ import {
   fetchGooglePickedMedia,
   deleteGooglePhotosPickerSession,
   geocodeGoogleMapsAddress,
+  getGoogleMapsDirections,
+  searchGoogleMapsNearby,
   fetchHomeAssistantMediaPlayers,
   controlHomeAssistantTv,
   startServiceConnectorOAuth,
