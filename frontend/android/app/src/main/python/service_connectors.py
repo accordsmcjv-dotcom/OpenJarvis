@@ -409,6 +409,7 @@ def test_connection(directory, connector_id):
     if item["auth"] in OAUTH and saved.get("access_token"):
         saved = _refresh_access_token(directory, connector_id, saved)
     if connector_id == "linear":
+        url = item["test_url"]
         if not saved.get("access_token"):
             raise RuntimeError("Linear खाते आधी authorize करा.")
         saved = _refresh_access_token(directory, connector_id, saved)
