@@ -2,7 +2,7 @@
 
 The Agent Manager > Messaging Channels panel includes account authorization for the following services:
 
-- Google: Gmail, Calendar, Meet (Calendar events), Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
+- Google: Gmail, Calendar, Meet (Calendar events), Drive, Contacts, Tasks, Photos Picker, YouTube, Google Keep (Workspace read-only), and Maps API key.
 - Microsoft: Outlook (mail/calendar), OneDrive, and Microsoft To Do (read-only task lists).
 - Slack, Discord, Notion, GitHub, and Zoom.
 - Home Assistant, WhatsApp Cloud API, Facebook Pages, and Instagram Professional (Meta OAuth).
@@ -32,6 +32,7 @@ Set the following environment variables on the SHIVAM API host. Never commit val
 - Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
 - Meta (Facebook Pages and Instagram): `META_APP_ID`, `META_APP_SECRET`
 - Microsoft To Do: authorize the Microsoft account with the `Tasks.Read` delegated permission; SHIVAM reads task lists and task metadata only.
+- Google Keep: authorize a Google Workspace account with `https://www.googleapis.com/auth/keep.readonly`; Google Keep API access is Workspace-only and SHIVAM reads note titles and text only.
 - Todoist: enter the personal API token in SHIVAM; it is stored in the protected local credentials file.
 - Trello OAuth 1.0a: `TRELLO_API_KEY`, `TRELLO_API_SECRET`
 
