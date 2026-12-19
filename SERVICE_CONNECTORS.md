@@ -2,7 +2,7 @@
 
 The Agent Manager > Messaging Channels panel includes account authorization for the following services:
 
-- Google: Gmail, Calendar, Meet (Calendar events), Drive, Contacts, Tasks, Photos Picker, YouTube, Google Keep (Workspace read-only), and Maps API key.
+- Google: Gmail, Calendar, Meet (Calendar events), Drive, Contacts, Tasks, Photos Picker, YouTube, Google Keep (Workspace read-only), Sheets (read and append rows), and Maps API key.
 - Microsoft: Outlook (mail/calendar), OneDrive, and Microsoft To Do (read-only task lists).
 - Slack, Discord, Notion, GitHub, and Zoom.
 - Home Assistant, WhatsApp Cloud API, Facebook Pages, and Instagram Professional (Meta OAuth).
@@ -174,3 +174,11 @@ After authorizing Trello, SHIVAM can list up to 50 open boards with `GET /v1/con
 - SHIVAM can send an explicitly confirmed event with a small JSON data object to that hook. The endpoint is `POST /v1/connectors/zapier/trigger`.
 - The connector accepts only HTTPS URLs on the exact `hooks.zapier.com` host and the Catch Hook path format; redirects are disabled to reduce SSRF risk. Event payloads are limited to 20 fields and 12 KB.
 - This is outbound trigger-only integration. It does not browse or control Zapier workflows, read Zap history, or automatically trigger events without an explicit SHIVAM action. Zapier plan limits and task charges may apply. Live delivery requires the user's Zapier account and Catch Hook URL.
+
+
+## Google Sheets
+- Authorize the Google account through SHIVAM's Google OAuth flow with the `https://www.googleapis.com/auth/spreadsheets` scope.
+- In Agents > Personal service connectors > Google Sheets, paste the spreadsheet ID (the long value between `/d/` and `/edit` in the Sheet URL) and a range such as `Sheet1!A1:D20`.
+- SHIVAM can read up to 100 rows and 20 columns from the specified range. To add data, enter comma-separated cell values and confirm; SHIVAM appends one row to the specified range.
+- The API routes are `GET /v1/connectors/google_sheets/values` and `POST /v1/connectors/google_sheets/append`. The connector only accesses the spreadsheet ID and range explicitly supplied by the user; it does not enumerate the user's Drive files or create/delete spreadsheets.
+- Google OAuth consent and live spreadsheet access require the user's Google account. Automated tests mock the Sheets API; a live account has not been tested by CI.
