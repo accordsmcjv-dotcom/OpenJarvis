@@ -1996,6 +1996,15 @@ export async function createAsanaTask(payload:{title:string;notes?:string;due_on
   return data.task as AsanaTask;
 }
 
+export interface SpotifyPlaylist { id:string; name:string; description?:string; track_count:number; public?:boolean|null; owner?:string; url?:string; }
+export async function fetchSpotifyPlaylists(limit = 50): Promise<SpotifyPlaylist[]> {
+  const params = new URLSearchParams({limit:String(limit)});
+  const res = await apiFetch('/v1/connectors/spotify/playlists?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Spotify playlists मिळाल्या नाहीत.');
+  return Array.isArray(data.playlists) ? data.playlists : [];
+}
+
 export interface OutlookMessage { id:string; subject:string; from_name:string; from_address:string; received_at?:string; is_read:boolean; preview:string; web_link?:string; has_attachments:boolean; }
 export async function fetchOutlookInbox(maxResults = 25): Promise<OutlookMessage[]> {
   const params = new URLSearchParams({max_results:String(maxResults)});
