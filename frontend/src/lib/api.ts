@@ -1944,6 +1944,41 @@ export async function createGoogleTask(payload: {title:string;notes?:string;due?
   return data.task as GoogleTask;
 }
 
+export interface GitHubRepository { full_name:string; description:string; private:boolean; default_branch:string; updated_at?:string; url:string; }
+export interface GitHubIssue { number:number; title:string; state:string; body:string; url:string; updated_at?:string; labels:string[]; }
+export interface GitHubPullRequest { number:number; title:string; state:string; draft:boolean; head:string; base:string; url:string; updated_at?:string; }
+export interface GitHubWorkflowRun { id:number; name:string; event:string; status:string; conclusion?:string|null; run_number:number; branch:string; url:string; created_at?:string; }
+async function fetchGitHubList<T>(path:string):Promise<T[]> {
+  const res = await apiFetch(path);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'GitHub माहिती मिळाली नाही.');
+  const key = path.includes('/repositories') ? 'repositories' : path.includes('/pulls') ? 'pull_requests' : path.includes('/runs') ? 'workflow_runs' : 'issues';
+  return Array.isArray(data[key]) ? data[key] as T[] : [];
+}
+export async function fetchGitHubRepositories(maxResults=50):Promise<GitHubRepository[]> {
+  return fetchGitHubList<GitHubRepository>('/v1/connectors/github/repositories?max_results='+maxResults);
+}
+export async function fetchGitHubIssues(repository:string,state='open'):Promise<GitHubIssue[]> {
+  const params = new URLSearchParams({repository,state,max_results:'30'});
+  return fetchGitHubList<GitHubIssue>('/v1/connectors/github/issues?'+params.toString());
+}
+export async function fetchGitHubPullRequests(repository:string,state='open'):Promise<GitHubPullRequest[]> {
+  const params = new URLSearchParams({repository,state,max_results:'30'});
+  return fetchGitHubList<GitHubPullRequest>('/v1/connectors/github/pulls?'+params.toString());
+}
+export async function fetchGitHubWorkflowRuns(repository:string):Promise<GitHubWorkflowRun[]> {
+  const params = new URLSearchParams({repository,max_results:'20'});
+  return fetchGitHubList<GitHubWorkflowRun>('/v1/connectors/github/runs?'+params.toString());
+}
+export async function createGitHubIssue(payload:{repository:string;title:string;body?:string}):Promise<GitHubIssue> {
+  const res = await apiFetch('/v1/connectors/github/issues', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'GitHub Issue तयार झाली नाही.');
+  return data.issue as GitHubIssue;
+}
+
 export type GoogleSheetValues = { range: string; values: Array<Array<string | number | boolean>> };
 export async function fetchGoogleSheetValues(spreadsheetId: string, range: string): Promise<GoogleSheetValues> {
   const params = new URLSearchParams({ spreadsheet_id: spreadsheetId, range });
