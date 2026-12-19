@@ -1,0 +1,104 @@
+name: Intelligent Attention Filter CI
+
+on:
+  pull_request:
+    paths:
+      - "src/openjarvis/tools/attention_filter.py"
+      - "src/openjarvis/server/attention_filter_routes.py"
+      - "src/openjarvis/server/api_routes.py"
+      - "tests/server/test_attention_filter_api.py"
+      - "frontend/src/components/Chat/AttentionFilterPanel.tsx"
+      - "frontend/src/lib/androidAttention.ts"
+      - "frontend/scripts/ensure-android-attention-filter.mjs"
+      - "frontend/scripts/ensure-android-device-actions.mjs"
+      - "frontend/scripts/ensure-android-audio-permissions.mjs"
+      - "frontend/src/pages/ChatPage.tsx"
+      - ".github/workflows/attention-filter-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+      - name: Install server and test dependencies
+        run: uv sync --extra dev --extra server
+      - name: Check changed Python files
+        run: |
+          uv run ruff check src/openjarvis/tools/attention_filter.py src/openjarvis/server/attention_filter_routes.py src/openjarvis/server/api_routes.py tests/server/test_attention_filter_api.py
+          uv run ruff format --check src/openjarvis/tools/attention_filter.py src/openjarvis/server/attention_filter_routes.py src/openjarvis/server/api_routes.py tests/server/test_attention_filter_api.py
+      - name: Run focused API tests
+        run: uv run pytest tests/server/test_attention_filter_api.py -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Use the reviewed npm toolchain
+        run: npm install --global npm@11.19.0
+      - name: Install dependencies
+        run: npm ci
+      - name: Run frontend tests and type check
+        run: |
+          npm test
+          npx tsc --noEmit
+          npm run build
+
+  android-native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+      - name: Update npm to the supported version
+        run: npm install --global npm@11.19.0
+      - name: Check Android generator script syntax
+        working-directory: frontend
+        run: node --check scripts/ensure-android-attention-filter.mjs
+      - name: Install Capacitor Android toolchain
+        working-directory: frontend
+        run: |
+          npm ci --include=dev
+          npm install @capacitor/core@8.6.0 @capacitor/android@8.6.0 --no-save --include=dev
+      - name: Build frontend assets
+        working-directory: frontend
+        run: |
+          npx tsc -b
+          npx vite build
+      - name: Generate Android project
+        working-directory: frontend
+        run: |
+          npx --yes --package=@capacitor/cli@8.6.0 cap add android
+          npx --yes --package=@capacitor/cli@8.6.0 cap sync android
+          node scripts/ensure-android-audio-permissions.mjs
+          node scripts/ensure-android-device-actions.mjs
+          node scripts/ensure-android-attention-filter.mjs
+      - name: Compile Android Java sources (no APK)
+        working-directory: frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:compileDebugJavaWithJavac

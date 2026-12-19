@@ -51,7 +51,7 @@ jobs:
         working-directory: frontend
         run: |
           npx tsc -b
-          npx vite build --outDir dist
+          npx vite build
 
       - name: Generate Android platform
         working-directory: frontend
@@ -63,6 +63,7 @@ jobs:
           npx --yes --package=@capacitor/cli@8.6.0 cap sync android
           node scripts/ensure-android-audio-permissions.mjs
           node scripts/ensure-android-device-actions.mjs
+          node scripts/ensure-android-attention-filter.mjs
 
       - name: Build APK
         working-directory: frontend/android

@@ -965,7 +965,8 @@ class TestIdentityPromptInjection:
         msgs = captured[-1]
         system_msgs = [m for m in msgs if m.role.value == "system"]
         assert len(system_msgs) == 1
-        assert system_msgs[0].content == "Be terse."
+        assert "Be terse." in system_msgs[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in system_msgs[0].content
 
     def test_stream_uses_grounded_agent_result_without_replay(self):
         """Regression for #734: web streaming emits the agent's final answer."""
@@ -1026,6 +1027,7 @@ class TestIdentityPromptInjection:
         msgs = engine.generate.call_args.args[0]
         assert msgs[0].role.value == "system"
         assert "OpenJarvis" in msgs[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in msgs[0].content
 
     def test_direct_no_double_injection_when_client_supplies_system(self):
         captured: list = []
@@ -1046,7 +1048,8 @@ class TestIdentityPromptInjection:
         msgs = engine.generate.call_args.args[0]
         system_msgs = [m for m in msgs if m.role.value == "system"]
         assert len(system_msgs) == 1
-        assert system_msgs[0].content == "Be terse."
+        assert "Be terse." in system_msgs[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in system_msgs[0].content
 
     def test_direct_normalizes_mid_history_system_messages(self):
         captured: list = []
@@ -1075,7 +1078,9 @@ class TestIdentityPromptInjection:
             Role.ASSISTANT,
             Role.USER,
         ]
-        assert messages[0].content == "First instruction.\n\nSecond instruction."
+        assert "First instruction." in messages[0].content
+        assert "Second instruction." in messages[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in messages[0].content
         assert [message.content for message in messages[1:]] == [
             "before",
             "reply",
@@ -1111,7 +1116,9 @@ class TestIdentityPromptInjection:
             Role.ASSISTANT,
             Role.USER,
         ]
-        assert messages[0].content == "First instruction.\n\nSecond instruction."
+        assert "First instruction." in messages[0].content
+        assert "Second instruction." in messages[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in messages[0].content
         assert [message.content for message in messages[1:]] == [
             "before",
             "reply",
@@ -1452,7 +1459,9 @@ class TestIdentityPromptInjection:
             Role.ASSISTANT,
             Role.USER,
         ]
-        assert messages[0].content == "First instruction.\n\nSecond instruction."
+        assert "First instruction." in messages[0].content
+        assert "Second instruction." in messages[0].content
+        assert "[OpenJarvis adaptive conversation guidance]" in messages[0].content
         assert [message.content for message in messages[1:]] == [
             "before",
             "reply",
@@ -1498,7 +1507,8 @@ class TestIdentityPromptInjection:
 
         assert result[0].role == Role.SYSTEM
         assert result[0].content == "First instruction.\n\nSecond instruction."
-        assert result[0].metadata == {"source": "first"}
+        assert result[0].metadata["source"] == "first"
+        assert result[0].metadata["openjarvis_mid_history_systems_normalized"] is True
         assert result[1:] == [first_user, assistant, final_user]
 
     def test_caller_system_prompt_cannot_impersonate_memory_context(self):
@@ -2147,3 +2157,34 @@ class TestConfiguredModelOrdering:
         returned = [m["id"] for m in resp.json()["data"]]
         assert "not-installed" not in returned
         assert returned == self._MODELS
+
+
+def test_agent_chat_receives_adaptive_conversation_guidance():
+    agent = _make_agent()
+    client = TestClient(
+        create_app(
+            _make_engine(),
+            "test-model",
+            agent=agent,
+            config=_test_config(),
+        )
+    )
+
+    response = client.post(
+        "/v1/chat/completions",
+        json={
+            "model": "test-model",
+            "messages": [{"role": "user", "content": "Please keep it short."}],
+        },
+    )
+
+    assert response.status_code == 200
+    context = agent.run.call_args.kwargs["context"]
+    system_messages = [
+        message
+        for message in context.conversation.messages
+        if message.role == Role.SYSTEM
+    ]
+    assert len(system_messages) == 1
+    assert "[OpenJarvis adaptive conversation guidance]" in system_messages[0].content
+    assert "requested a concise response" in system_messages[0].content

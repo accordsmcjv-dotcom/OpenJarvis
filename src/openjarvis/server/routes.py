@@ -124,7 +124,67 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
     system_parts = []
     if prompt:
         system_parts.append(prompt)
-    system_parts.extend(message.text for message in system_messages if message.text)
+
+    # Add request-local guidance after a leading caller prompt. Preserve
+    # mid-history system messages and explicitly named memory-context messages.
+    # Metadata keeps that decision intact if normalized messages pass through
+    # this helper again (for example, after memory-context injection).
+    has_mid_history_system = False
+    preserve_mid_history_systems = any(
+        message.metadata.get("openjarvis_mid_history_systems_normalized")
+        for message in system_messages
+    )
+    try:
+        from openjarvis.server.conversation_intelligence import (
+            adaptive_conversation_guidance,
+        )
+
+        first_non_system_index = next(
+            (
+                index
+                for index, message in enumerate(messages)
+                if message.role != Role.SYSTEM
+            ),
+            len(messages),
+        )
+        has_mid_history_system = any(
+            message.role == Role.SYSTEM for message in messages[first_non_system_index:]
+        )
+        is_named_memory_context = any(
+            message.name == "memory_context" for message in system_messages
+        )
+        already_adapted = any(
+            "[OpenJarvis adaptive conversation guidance]" in message.text
+            for message in system_messages
+        )
+        if (
+            not has_mid_history_system
+            and not preserve_mid_history_systems
+            and not is_named_memory_context
+            and not already_adapted
+        ):
+            adaptive_guidance = adaptive_conversation_guidance(messages)
+            if adaptive_guidance:
+                system_parts.append(adaptive_guidance)
+    except Exception:
+        logging.getLogger("openjarvis.server").debug(
+            "Adaptive conversation guidance failed",
+            exc_info=True,
+        )
+
+    caller_system_parts = [message.text for message in system_messages if message.text]
+    adaptive_parts = [
+        part
+        for part in system_parts
+        if "[OpenJarvis adaptive conversation guidance]" in part
+    ]
+    system_parts = [
+        part
+        for part in system_parts
+        if "[OpenJarvis adaptive conversation guidance]" not in part
+    ]
+    system_parts.extend(caller_system_parts)
+    system_parts.extend(adaptive_parts)
     non_system_messages = [
         message for message in messages if message.role != Role.SYSTEM
     ]
@@ -140,6 +200,8 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
             # server-built identity so BaseAgent does not build it a second
             # time if this normalized conversation later reaches agent code.
             metadata["openjarvis_identity_prompt"] = True
+        if has_mid_history_system:
+            metadata["openjarvis_mid_history_systems_normalized"] = True
         combined_system = replace(
             first_system,
             content="\n\n".join(system_parts),
@@ -148,8 +210,8 @@ def _ensure_identity_prompt(messages: list[Message], app_config) -> list[Message
     else:
         combined_system = Message(
             role=Role.SYSTEM,
-            content=prompt,
-            metadata={"openjarvis_identity_prompt": True},
+            content="\n\n".join(system_parts),
+            metadata={"openjarvis_identity_prompt": bool(prompt)},
         )
 
     return [combined_system, *non_system_messages]
@@ -238,6 +300,42 @@ async def chat_completions(request_body: ChatCompletionRequest, request: Request
         except Exception:
             logging.getLogger("openjarvis.server").debug(
                 "Memory context injection failed",
+                exc_info=True,
+            )
+
+    # Direct engine requests also receive adaptive guidance when memory
+    # context is disabled. Server-agent requests keep their own prompt path.
+    if not use_server_agent:
+        try:
+            messages = _ensure_identity_prompt(
+                _to_messages(request_body.messages), config
+            )
+            from openjarvis.server.models import ChatMessage
+
+            request_body.messages = [
+                ChatMessage(
+                    role=message.role.value,
+                    content=message.content,
+                    name=message.name,
+                    tool_calls=[
+                        {
+                            "id": tool_call.id,
+                            "type": "function",
+                            "function": {
+                                "name": tool_call.name,
+                                "arguments": tool_call.arguments,
+                            },
+                        }
+                        for tool_call in (message.tool_calls or [])
+                    ]
+                    or None,
+                    tool_call_id=getattr(message, "tool_call_id", None),
+                )
+                for message in messages
+            ]
+        except Exception:
+            logging.getLogger("openjarvis.server").debug(
+                "Adaptive conversation prompt injection failed",
                 exc_info=True,
             )
 
@@ -666,8 +764,28 @@ def _handle_agent(
     """
     from openjarvis.agents._stubs import AgentContext
 
-    # Build context from prior messages
+    # Build context from prior messages and request-local adaptation.
     ctx = AgentContext()
+    try:
+        from openjarvis.server.conversation_intelligence import (
+            adaptive_conversation_guidance,
+        )
+
+        guidance = adaptive_conversation_guidance(_to_messages(req.messages))
+        if guidance:
+            ctx.conversation.add(
+                Message(
+                    role=Role.SYSTEM,
+                    content=guidance,
+                    metadata={"adaptive_conversation_guidance": True},
+                )
+            )
+    except Exception:
+        logging.getLogger("openjarvis.server").debug(
+            "Adaptive agent conversation guidance failed",
+            exc_info=True,
+        )
+
     if len(req.messages) > 1:
         prior = _to_messages(req.messages[:-1])
         for m in prior:
