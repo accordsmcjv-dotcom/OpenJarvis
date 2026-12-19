@@ -26,6 +26,7 @@ on:
       - feature/github-project-actions
       - feature/home-assistant-tv-controls
       - feature/google-drive-advanced
+      - feature/google-maps-directions-places
   pull_request:
     branches:
       - feature/trello-board-card-readonly
@@ -50,6 +51,7 @@ on:
       - feature/google-sheets-connector
       - feature/github-project-actions
       - feature/home-assistant-tv-controls
+      - feature/google-drive-advanced
     types:
       - opened
       - synchronize
