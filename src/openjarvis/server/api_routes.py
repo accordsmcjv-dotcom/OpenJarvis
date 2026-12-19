@@ -1600,8 +1600,12 @@ def include_all_routes(app) -> None:
     from openjarvis.server.approval_routes import (
         router as approval_router,  # noqa: PLC0415
     )
+    from openjarvis.server.life_context_engine_routes import (
+        router as life_context_engine_router,  # noqa: PLC0415
+    )
 
     app.include_router(approval_router)
+    app.include_router(life_context_engine_router)
     from openjarvis.server.workspace_reflection_routes import (  # noqa: PLC0415
         router as workspace_reflection_router,
     )
