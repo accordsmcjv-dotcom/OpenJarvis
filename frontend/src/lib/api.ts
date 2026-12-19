@@ -1413,6 +1413,44 @@ export async function fetchNightReview(): Promise<NightReview> {
   return res.json();
 }
 
+export interface ManagedSite {
+  id: string; name: string; client: string; location: string; phone: string;
+  status: "active" | "on-hold" | "completed"; startDate: string; targetDate: string;
+  notes: string; updatedAt: number;
+}
+
+export async function fetchSites(query = ""): Promise<ManagedSite[]> {
+  const params = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : "";
+  const res = await apiFetch(`/v1/sites${params}`);
+  if (!res.ok) throw new Error(`Sites fetch failed: ${res.status}`);
+  const data = await res.json();
+  return Array.isArray(data.sites) ? data.sites : [];
+}
+
+export async function createSite(input: Omit<ManagedSite, "id" | "updatedAt">): Promise<ManagedSite> {
+  const res = await apiFetch("/v1/sites", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "साइट जतन करता आली नाही.");
+  return data.site;
+}
+
+export async function updateSite(id: string, input: Omit<ManagedSite, "id" | "updatedAt">): Promise<ManagedSite> {
+  const res = await apiFetch(`/v1/sites/${encodeURIComponent(id)}`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "साइट बदलता आली नाही.");
+  return data.site;
+}
+
+export async function deleteSite(id: string): Promise<void> {
+  const res = await apiFetch(`/v1/sites/${encodeURIComponent(id)}`, { method: "DELETE" });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "साइट हटवता आली नाही.");
+}
+
 export interface SiteVisit {
   id: string; title: string; site: string; visit_date: string;
   observations: string; next_action: string; created_at: string; updated_at: string;
