@@ -1996,6 +1996,15 @@ export async function createAsanaTask(payload:{title:string;notes?:string;due_on
   return data.task as AsanaTask;
 }
 
+export interface JiraIssue { id:string; key:string; summary:string; project:string; status:string; issue_type:string; priority:string; updated?:string; created?:string; due_date?:string; url:string; }
+export async function fetchJiraIssues(maxResults = 50): Promise<JiraIssue[]> {
+  const params = new URLSearchParams({max_results:String(maxResults)});
+  const res = await apiFetch('/v1/connectors/jira/issues?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Jira issues मिळाले नाहीत.');
+  return Array.isArray(data.issues) ? data.issues : [];
+}
+
 export interface SpotifyPlaylist { id:string; name:string; description?:string; track_count:number; public?:boolean|null; owner?:string; url?:string; }
 export async function fetchSpotifyPlaylists(limit = 50): Promise<SpotifyPlaylist[]> {
   const params = new URLSearchParams({limit:String(limit)});
