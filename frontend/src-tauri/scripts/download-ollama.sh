@@ -106,7 +106,7 @@ OLLAMA_TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$OLLAMA_TMP_DIR"' EXIT
 
 echo "Downloading: $ASSET_URL"
-ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive"
+ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive.zip"
 curl -fSL --progress-bar "$ASSET_URL" -o "$ARCHIVE_FILE"
 
 echo "Extracting..."
@@ -124,7 +124,21 @@ case "$ARCHIVE_TYPE" in
         fi
         ;;
     zip)
-        unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        if command -v unzip &>/dev/null; then
+            unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        elif command -v powershell.exe &>/dev/null; then
+            # Windows ARM runners use Git Bash but do not ship the unzip CLI.
+            ARCHIVE_WIN="$(cygpath -w "$ARCHIVE_FILE")"
+            DEST_WIN="$(cygpath -w "$OLLAMA_TMP_DIR")"
+            powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
+        elif command -v pwsh &>/dev/null; then
+            ARCHIVE_WIN="$(cygpath -w "$ARCHIVE_FILE")"
+            DEST_WIN="$(cygpath -w "$OLLAMA_TMP_DIR")"
+            pwsh -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
+        else
+            echo "ZIP extraction requires unzip or PowerShell Expand-Archive"
+            exit 1
+        fi
         ;;
 esac
 
