@@ -162,3 +162,8 @@ The Notion panel can search and list pages visible to the authorized Notion inte
 - SHIVAM imports note titles, plain-text content, tags, and timestamps into its local evernote_notes.json index. Re-importing a note with the same Evernote GUID updates that entry rather than duplicating it.
 - The importer accepts files up to 5 MB and indexes up to 500 notes per archive; note content is capped at 100,000 characters per note.
 - This is a user-driven ENEX export/import workflow, not a live Evernote OAuth connection. It does not read or modify the Evernote account and does not sync future changes automatically. The local index file uses restrictive 0600 permissions where supported.
+
+
+## Trello boards and cards (read-only)
+
+After authorizing Trello, SHIVAM can list up to 50 open boards with `GET /v1/connectors/trello/boards?max_results=50&query=...`, then list up to 100 cards from a selected board with `GET /v1/connectors/trello/cards?board_id=...&max_results=100&query=...`. Results include board/card names, descriptions, due dates, and Trello links. The connector uses signed OAuth 1.0a requests and read-only authorization. It does not create, edit, move, archive, or delete boards or cards. Automated tests mock Trello responses; live access requires the user's Trello API key/secret, OAuth authorization, and board membership.
