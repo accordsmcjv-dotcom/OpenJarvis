@@ -352,6 +352,17 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertTrue(sc.status(self.directory, "icloud")["connected"])
         self.assertNotIn("private", json.dumps(sc.status(self.directory, "icloud")))
 
+    def test_spotify_refresh_uses_http_basic_client_auth(self):
+        sc._write(self.directory, {"service_connectors": {"spotify": {
+            "access_token": "old-token", "refresh_token": "refresh-token", "expires_at": 0}}})
+        with patch.dict(os.environ, {"SPOTIFY_CLIENT_ID": "spotify-id", "SPOTIFY_CLIENT_SECRET": "spotify-secret"}), patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"access_token": "new-token", "expires_in": 3600}
+            result = sc._refresh_access_token(self.directory, "spotify", sc._credentials(self.directory)["spotify"])
+        self.assertEqual(result["access_token"], "new-token")
+        self.assertTrue(post.call_args.kwargs["headers"]["Authorization"].startswith("Basic "))
+        self.assertNotIn("client_secret", post.call_args.kwargs["data"])
+
     def test_spotify_lists_playlists_read_only_with_bounded_limit(self):
         sc._write(self.directory, {"service_connectors": {"spotify": {"access_token": "spotify-token", "expires_at": 9999999999}}})
         with patch("httpx.get") as get:
