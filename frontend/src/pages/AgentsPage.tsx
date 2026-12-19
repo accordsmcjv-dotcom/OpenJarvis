@@ -39,6 +39,11 @@ import {
   fetchGoogleTasks,
   fetchGoogleSheetValues,
   appendGoogleSheetRow,
+  fetchGitHubRepositories,
+  fetchGitHubIssues,
+  fetchGitHubPullRequests,
+  fetchGitHubWorkflowRuns,
+  createGitHubIssue,
   fetchYouTubeChannel,
   fetchYouTubeUploads,
   fetchOutlookInbox,
@@ -2939,6 +2944,11 @@ function ServiceConnectorsPanel() {
   const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
   const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
   const [googleSheetValues, setGoogleSheetValues] = useState<Array<Array<string | number | boolean>>>([]);
+  const [githubRepos, setGithubRepos] = useState<Array<{full_name:string;description:string;private:boolean;default_branch:string;updated_at?:string;url:string}>>([]);
+  const [githubIssues, setGithubIssues] = useState<Array<{number:number;title:string;state:string;body:string;url:string;labels:string[]}>>([]);
+  const [githubPulls, setGithubPulls] = useState<Array<{number:number;title:string;state:string;draft:boolean;head:string;base:string;url:string}>>([]);
+  const [githubRuns, setGithubRuns] = useState<Array<{id:number;name:string;event:string;status:string;conclusion?:string|null;run_number:number;branch:string;url:string}>>([]);
+
   const [youtubeChannel, setYoutubeChannel] = useState<{id:string;title:string;description?:string;thumbnail_url?:string;view_count:string;subscriber_count?:string;video_count:string} | null>(null);
   const [youtubeVideos, setYoutubeVideos] = useState<Array<{id:string;title:string;published_at?:string;thumbnail_url?:string;url:string}>>([]);
   const [outlookMessages, setOutlookMessages] = useState<Array<{id:string;subject:string;from_name:string;from_address:string;received_at?:string;is_read:boolean;preview:string;web_link?:string;has_attachments:boolean}>>([]);
@@ -3183,6 +3193,66 @@ function ServiceConnectorsPanel() {
     finally { setBusy(null); }
   };
 
+  const githubRepository = () => (actionValues.github?.repository || '').trim();
+  const refreshGitHubRepositories = async () => {
+    setBusy('github');
+    try {
+      const repos = await fetchGitHubRepositories();
+      setGithubRepos(repos);
+      setNotice((p) => ({...p,github:repos.length + ' repositories मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,github:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const refreshGitHubIssues = async () => {
+    const repo = githubRepository();
+    if (!repo) { setNotice((p) => ({...p,github:'Repository owner/name भरा.'})); return; }
+    setBusy('github');
+    try {
+      const issues = await fetchGitHubIssues(repo);
+      setGithubIssues(issues);
+      setNotice((p) => ({...p,github:issues.length + ' open Issues मिळाल्या.'}));
+    } catch (e) { setNotice((p) => ({...p,github:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const refreshGitHubPulls = async () => {
+    const repo = githubRepository();
+    if (!repo) { setNotice((p) => ({...p,github:'Repository owner/name भरा.'})); return; }
+    setBusy('github');
+    try {
+      const pulls = await fetchGitHubPullRequests(repo);
+      setGithubPulls(pulls);
+      setNotice((p) => ({...p,github:pulls.length + ' Pull Requests मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,github:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const refreshGitHubRuns = async () => {
+    const repo = githubRepository();
+    if (!repo) { setNotice((p) => ({...p,github:'Repository owner/name भरा.'})); return; }
+    setBusy('github');
+    try {
+      const runs = await fetchGitHubWorkflowRuns(repo);
+      setGithubRuns(runs);
+      setNotice((p) => ({...p,github:runs.length + ' CI runs मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,github:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const addGitHubIssue = async () => {
+    const repository = githubRepository();
+    const title = actionValues.github?.title || '';
+    const body = actionValues.github?.body || '';
+    if (!repository || !title.trim()) { setNotice((p) => ({...p,github:'Repository आणि Issue शीर्षक भरा.'})); return; }
+    if (!window.confirm('ही Issue GitHub repository मध्ये तयार करायची आहे का?')) return;
+    setBusy('github');
+    try {
+      const issue = await createGitHubIssue({repository,title,body});
+      setNotice((p) => ({...p,github:'Issue #' + issue.number + ' तयार झाली.'}));
+      setActionValues((p) => ({...p,github:{...(p.github || {}),title:'',body:''}}));
+      const issues = await fetchGitHubIssues(repository);
+      setGithubIssues(issues);
+    } catch (e) { setNotice((p) => ({...p,github:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+
   const startGooglePhotosPicker = async () => {
     setBusy('google_photos'); setPickedPhotos([]); setPhotosReady(false);
     try { const session = await createGooglePhotosPickerSession(50); setPhotosSession(session); setNotice((p) => ({...p,google_photos:'Google Photos निवड सत्र तयार झाले. खालील दुव्यावर फोटो निवडा.'})); }
@@ -3374,7 +3444,7 @@ function ServiceConnectorsPanel() {
                   </div>}
                 </div>
               )}
-              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','google_sheets','google_photos','youtube','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
+              {item.configured && ['github','google_gmail','google_calendar','google_drive','google_contacts','google_tasks','google_sheets','google_photos','youtube','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
                   {item.id === 'google_photos' && <>
                     {!photosSession && <button onClick={startGooglePhotosPicker} disabled={busy === 'google_photos'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
@@ -3591,6 +3661,35 @@ function ServiceConnectorsPanel() {
                     <input aria-label="Google Sheet row values" placeholder="नवीन ओळ: नाव, रक्कम, तारीख" value={actionValues.google_sheets?.values || ''} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),values:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <button onClick={addGoogleSheetRow} disabled={busy === 'google_sheets'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Google Sheet मध्ये ओळ जोडा</button>
                     <span style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>फक्त दिलेल्या Sheet ID आणि range मध्ये माहिती वाचली/जोडली जाईल. ओळ जोडण्यापूर्वी पुष्टी विचारली जाईल.</span>
+                  </>}
+                  {item.id === 'github' && <>
+                    <input aria-label="GitHub repository" placeholder="Repository: owner/name" value={actionValues.github?.repository || ''} onChange={(e) => setActionValues((p) => ({...p,github:{...(p.github || {}),repository:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
+                      <button onClick={refreshGitHubRepositories} disabled={busy === 'github'} style={{fontSize:10,padding:'5px 10px'}}>Repositories दाखवा</button>
+                      <button onClick={refreshGitHubIssues} disabled={busy === 'github'} style={{fontSize:10,padding:'5px 10px'}}>Open Issues</button>
+                      <button onClick={refreshGitHubPulls} disabled={busy === 'github'} style={{fontSize:10,padding:'5px 10px'}}>Pull Requests</button>
+                      <button onClick={refreshGitHubRuns} disabled={busy === 'github'} style={{fontSize:10,padding:'5px 10px'}}>CI निकाल</button>
+                    </div>
+                    {githubRepos.length > 0 && <div style={{display:'grid',gap:5,fontSize:10}}>
+                      <strong>Repositories</strong>
+                      {githubRepos.map((repo) => <div key={repo.full_name}><a href={repo.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>{repo.full_name}</a> · {repo.private ? 'Private' : 'Public'}</div>)}
+                    </div>}
+                    {githubIssues.length > 0 && <div style={{display:'grid',gap:5,fontSize:10}}>
+                      <strong>Issues</strong>
+                      {githubIssues.map((issue) => <div key={issue.number}><a href={issue.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>#{issue.number} {issue.title}</a></div>)}
+                    </div>}
+                    {githubPulls.length > 0 && <div style={{display:'grid',gap:5,fontSize:10}}>
+                      <strong>Pull Requests</strong>
+                      {githubPulls.map((pr) => <div key={pr.number}><a href={pr.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>#{pr.number} {pr.title}</a> · {pr.draft ? 'Draft' : pr.state}</div>)}
+                    </div>}
+                    {githubRuns.length > 0 && <div style={{display:'grid',gap:5,fontSize:10}}>
+                      <strong>CI runs</strong>
+                      {githubRuns.map((run) => <div key={run.id}><a href={run.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>{run.name} #{run.run_number}</a> · {run.status}{run.conclusion ? ' / ' + run.conclusion : ''}</div>)}
+                    </div>}
+                    <input aria-label="GitHub issue title" placeholder="नवीन Issue शीर्षक" value={actionValues.github?.title || ''} onChange={(e) => setActionValues((p) => ({...p,github:{...(p.github || {}),title:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <textarea aria-label="GitHub issue description" placeholder="Issue चे वर्णन (ऐच्छिक)" value={actionValues.github?.body || ''} onChange={(e) => setActionValues((p) => ({...p,github:{...(p.github || {}),body:e.target.value}}))} style={{ minHeight:64,padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)' }} />
+                    <button onClick={addGitHubIssue} disabled={busy === 'github'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>GitHub Issue तयार करा</button>
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>Issue तयार करण्यापूर्वी पुष्टी घेतली जाईल. Repository नाव owner/name स्वरूपात द्या.</span>
                   </>}
                   {item.id === 'google_contacts' && <>
                     <button onClick={refreshGoogleContacts} disabled={busy === 'google_contacts'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
