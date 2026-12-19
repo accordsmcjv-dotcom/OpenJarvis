@@ -2974,7 +2974,7 @@ function ServiceConnectorsPanel() {
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
   const [mapsDestination, setMapsDestination] = useState('');
   const [mapsRoute, setMapsRoute] = useState<{distance:string;duration:string;summary:string;maps_url:string;steps:Array<{instruction:string;distance:string;duration:string}>} | null>(null);
-  const [mapsPlaces, setMapsPlaces] = useState<Array<{name:string;address:string;rating?:number;maps_url:string}>>([]);
+  const [mapsPlaces, setMapsPlaces] = useState<Array<{name:string;address:string;rating?:number;place_id?:string;maps_url:string}>>([]);
   const [mapsPlaceType, setMapsPlaceType] = useState('restaurant');
   const [mapsTravelMode, setMapsTravelMode] = useState('driving');
   const searchGoogleMaps = async () => {
