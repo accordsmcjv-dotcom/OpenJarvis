@@ -3467,7 +3467,7 @@ function ServiceConnectorsPanel() {
                     <button onClick={()=>runHomeAssistantTv('volume_set',{volume_level:homeAssistantVolume})} disabled={busy==='home_assistant'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>आवाज सेट करा</button>
                     {homeAssistantPlayers.find(p=>p.entity_id===homeAssistantEntity)?.source_list?.length>0 && <select aria-label="TV source" defaultValue="" onChange={(e)=>{if(e.target.value)void runHomeAssistantTv('select_source',{source:e.target.value});}} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
                       <option value="">TV App / Input निवडा</option>
-                      {homeAssistantPlayers.find(p=>p.entity_id===homeAssistantEntity)?.source_list.map(source=><option key={source} value={source}>{source}</option>)}
+                      {homeAssistantPlayers.find(p=>p.entity_id===homeAssistantEntity)?.source_list?.map(source=><option key={source} value={source}>{source}</option>)}
                     </select>}
                   </>}
                   {notice.home_assistant&&<div role="status" style={{fontSize:10,color:'var(--color-text-secondary)'}}>{notice.home_assistant}</div>}
