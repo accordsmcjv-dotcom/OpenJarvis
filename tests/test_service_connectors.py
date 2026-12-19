@@ -855,3 +855,62 @@ class ServiceConnectorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_asana_lists_user_tasks_from_first_workspace(self):
+        sc._write(self.directory, {"service_connectors": {"asana": {"access_token": "asana-token"}}})
+        user = Mock(status_code=200)
+        user.json.return_value = {"data": {"workspaces": [{"gid":"workspace-1","name":"Personal"}]}}
+        tasks = Mock(status_code=200)
+        tasks.json.return_value = {"data": [{"gid":"task-1","name":"Pay bill","notes":"Electricity",
+            "due_on":"2026-12-20","completed":False,"permalink_url":"https://app.asana.com/0/1/2"}]}
+        with patch("httpx.get", side_effect=[user,tasks]) as get:
+            result = sc.list_asana_tasks(self.directory, 25)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["workspace"]["id"], "workspace-1")
+        self.assertEqual(result["tasks"][0]["title"], "Pay bill")
+        self.assertEqual(get.call_args_list[1].kwargs["params"]["workspace"], "workspace-1")
+        self.assertEqual(get.call_args_list[1].kwargs["headers"]["Authorization"], "Bearer asana-token")
+
+    def test_asana_task_auth_validation_and_provider_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_asana_tasks(self.directory)
+        sc._write(self.directory, {"service_connectors": {"asana": {"access_token":"asana-token"}}})
+        for limit in (0, 101, "bad"):
+            with self.assertRaises(ValueError):
+                sc.list_asana_tasks(self.directory, limit)
+        failed = Mock(status_code=401)
+        with patch("httpx.get", return_value=failed):
+            result = sc.list_asana_tasks(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 401)
+        self.assertNotIn("asana-token", json.dumps(result))
+
+    def test_asana_create_task_validates_and_posts_to_workspace(self):
+        sc._write(self.directory, {"service_connectors": {"asana": {"access_token":"asana-token"}}})
+        user = Mock(status_code=200)
+        user.json.return_value = {"data": {"workspaces": [{"gid":"workspace-1","name":"Personal"}]}}
+        created = Mock(status_code=201)
+        created.json.return_value = {"data":{"gid":"task-2","name":"Call bank","notes":"Today",
+            "due_on":"2026-12-20","completed":False,"permalink_url":"https://app.asana.com/0/1/3"}}
+        with patch("httpx.get", return_value=user), patch("httpx.post", return_value=created) as post:
+            result = sc.create_asana_task(self.directory, {"title":" Call bank ","notes":"Today","due_on":"2026-12-20"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["task"]["id"], "task-2")
+        self.assertEqual(post.call_args.kwargs["json"]["data"]["workspace"], "workspace-1")
+        self.assertEqual(post.call_args.kwargs["json"]["data"]["due_on"], "2026-12-20")
+        for payload in ({"title":""},{"title":"x","due_on":"20-12-2026"},{"title":"x","notes":"n"*10001}):
+            with self.assertRaises(ValueError):
+                sc.create_asana_task(self.directory, payload)
+
+    def test_asana_task_routes_list_and_create(self):
+        handler = Handler("/v1/connectors/asana/tasks?max_results=20")
+        expected = {"success":True,"tasks":[]}
+        with patch.object(sc,"list_asana_tasks",return_value=expected) as listing:
+            self.assertTrue(sc.handle_request(handler,"GET",self.directory))
+        listing.assert_called_once_with(self.directory,"20")
+        handler = Handler("/v1/connectors/asana/tasks",method="POST",
+            body=json.dumps({"title":"A task"}).encode())
+        with patch.object(sc,"create_asana_task",return_value={"success":True,"task":{"id":"1"}}) as create:
+            self.assertTrue(sc.handle_request(handler,"POST",self.directory))
+        create.assert_called_once_with(self.directory,{"title":"A task"})
