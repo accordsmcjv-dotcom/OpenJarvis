@@ -23,6 +23,7 @@ CONNECTORS = {
     "google_maps": {"name": "Google Maps", "auth": "api_key", "credential_fields": ["api_key"], "test_url": "https://maps.googleapis.com/maps/api/geocode/json?address=Nagpur"},
     "microsoft_outlook": {"name": "Microsoft Outlook", "auth": "microsoft", "scopes": ["User.Read", "Mail.Read"], "test_url": "https://graph.microsoft.com/v1.0/me"},
     "microsoft_onedrive": {"name": "OneDrive", "auth": "microsoft", "scopes": ["User.Read", "Files.ReadWrite"], "test_url": "https://graph.microsoft.com/v1.0/me/drive"},
+    "microsoft_todo": {"name": "Microsoft To Do", "auth": "microsoft", "scopes": ["User.Read", "Tasks.Read"], "test_url": "https://graph.microsoft.com/v1.0/me/todo/lists"},
     "slack": {"name": "Slack", "auth": "slack", "scopes": ["chat:write", "channels:read", "groups:read", "im:history"], "test_url": "https://slack.com/api/auth.test"},
     "discord": {"name": "Discord", "auth": "discord", "scopes": ["identify", "guilds"], "test_url": "https://discord.com/api/users/@me"},
     "notion": {"name": "Notion", "auth": "notion", "scopes": [], "test_url": "https://api.notion.com/v1/users/me"},
@@ -1586,6 +1587,65 @@ def list_todoist_tasks(directory, limit=50, query=""):
     return {"success": True, "tasks": tasks[:limit]}
 
 
+def list_microsoft_todo_tasks(directory, max_results=50, query=""):
+    """Read a bounded set of tasks from Microsoft To Do using Microsoft Graph."""
+    import httpx
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("Microsoft To Do page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Microsoft To Do tasks मागवा.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Microsoft To Do शोध 200 अक्षरांपेक्षा कमी असावा.")
+    token = _credentials(directory).get("microsoft_todo", {}).get("access_token")
+    if not token:
+        raise RuntimeError("Microsoft To Do खाते आधी authorize करा.")
+    headers = {"Authorization": "Bearer " + token}
+    lists_response = httpx.get("https://graph.microsoft.com/v1.0/me/todo/lists",
+        headers=headers, params={"$top": 100, "$select": "id,displayName"}, timeout=25)
+    if lists_response.status_code >= 400:
+        return {"success": False, "status_code": lists_response.status_code,
+                "detail": "Microsoft To Do lists मिळाल्या नाहीत."}
+    lists_payload = lists_response.json()
+    lists = lists_payload.get("value", []) if isinstance(lists_payload, dict) else []
+    needle = query.strip().casefold()
+    tasks = []
+    for task_list in lists:
+        if len(tasks) >= limit:
+            break
+        if not isinstance(task_list, dict) or not task_list.get("id"):
+            continue
+        response = httpx.get(
+            "https://graph.microsoft.com/v1.0/me/todo/lists/" + str(task_list["id"]) + "/tasks",
+            headers=headers,
+            params={"$top": min(100, limit), "$select": "id,title,body,dueDateTime,importance,status,createdDateTime,lastModifiedDateTime"},
+            timeout=25)
+        if response.status_code >= 400:
+            return {"success": False, "status_code": response.status_code,
+                    "detail": "Microsoft To Do tasks मिळाले नाहीत."}
+        payload = response.json()
+        rows = payload.get("value", []) if isinstance(payload, dict) else []
+        for item in rows:
+            if not isinstance(item, dict):
+                continue
+            title = str(item.get("title", ""))
+            if needle and needle not in title.casefold():
+                continue
+            due = item.get("dueDateTime") if isinstance(item.get("dueDateTime"), dict) else {}
+            body = item.get("body") if isinstance(item.get("body"), dict) else {}
+            tasks.append({"id": str(item.get("id", "")), "list_id": str(task_list["id"]),
+                "list_name": str(task_list.get("displayName", "")), "title": title,
+                "description": str(body.get("content", "")), "due": due.get("dateTime"),
+                "importance": item.get("importance", "normal"),
+                "status": item.get("status", "notStarted"),
+                "is_completed": item.get("status") == "completed",
+                "modified_at": item.get("lastModifiedDateTime")})
+            if len(tasks) >= limit:
+                break
+    return {"success": True, "tasks": tasks[:limit]}
+
+
 def handle_request(handler, method, directory):
     route = urlsplit(handler.path).path
     prefix = "/v1/connectors"
@@ -1656,6 +1716,10 @@ def handle_request(handler, method, directory):
         elif action == "tasks" and method == "GET" and connector_id == "todoist":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_todoist_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "GET" and connector_id == "microsoft_todo":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_microsoft_todo_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "tasks" and method == "POST" and connector_id == "asana":
             result = create_asana_task(directory, _body(handler))
