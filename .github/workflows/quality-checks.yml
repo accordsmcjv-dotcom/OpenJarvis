@@ -24,6 +24,7 @@ on:
       - feature/zapier-webhook-automation
   pull_request:
     branches:
+      - feature/trello-board-card-readonly
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/evernote-enex-import
