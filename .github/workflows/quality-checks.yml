@@ -14,6 +14,7 @@ on:
       - feature/asana-task-actions
       - feature/spotify-readonly-actions
       - feature/jira-issue-actions
+      - feature/gitlab-readonly-actions
   pull_request:
     branches:
       - personal-jarvis
@@ -27,6 +28,8 @@ on:
       - feature/dropbox-file-actions
       - feature/asana-task-actions
       - feature/spotify-readonly-actions
+      - feature/jira-issue-actions
+      - feature/gitlab-readonly-actions
     types:
       - opened
       - synchronize

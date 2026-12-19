@@ -137,3 +137,8 @@ After authorizing Spotify, SHIVAM can list up to 50 of the signed-in user's play
 ## Jira read-only issue access
 
 After authorizing Jira, SHIVAM discovers the user's accessible Jira Cloud site and lists up to 50 recent issues assigned to the signed-in user using `GET /v1/connectors/jira/issues?max_results=50`. The Agent Manager panel displays issue key, summary, project, status, priority, due date, and update date, with a link to open the issue in Jira. The adapter requests only `read:me`, `read:jira-work`, and `offline_access`; it does not create, edit, transition, or delete issues. Automated tests mock Atlassian OAuth resources and Jira responses. Live access requires the user's Atlassian OAuth app credentials, Jira Cloud site access, and explicit consent.
+
+
+## GitLab read-only overview
+
+After authorizing GitLab, SHIVAM can list up to 50 membership projects, the signed-in user's open assigned issues, and open assigned merge requests using `GET /v1/connectors/gitlab/overview?limit=30`. The Agent Manager panel displays each list with links to GitLab. OAuth requests only `read_user` and `read_api`; this adapter does not create, edit, close, merge, or delete GitLab resources. Automated tests mock all GitLab API responses. Live access requires the user's GitLab OAuth application credentials and explicit consent. If GitLab was previously authorized with the broader `api` scope, disconnect and authorize again to obtain the reduced read-only scopes.
