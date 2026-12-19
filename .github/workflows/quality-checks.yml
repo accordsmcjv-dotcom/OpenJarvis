@@ -11,6 +11,7 @@ on:
       - feature/outlook-readonly-mail
       - feature/onedrive-file-actions
       - feature/dropbox-file-actions
+      - feature/asana-task-actions
   pull_request:
     branches:
       - personal-jarvis
@@ -22,6 +23,7 @@ on:
       - feature/outlook-readonly-mail
       - feature/onedrive-file-actions
       - feature/dropbox-file-actions
+      - feature/asana-task-actions
     types:
       - opened
       - synchronize
