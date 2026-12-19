@@ -28,6 +28,7 @@ on:
       - feature/google-drive-advanced
       - feature/google-maps-directions-places
       - feature/smart-watchman-monitoring
+      - feature/smart-clipboard-assistant
   pull_request:
     branches:
       - feature/trello-board-card-readonly
@@ -55,6 +56,7 @@ on:
       - feature/google-drive-advanced
       - feature/google-maps-directions-places
       - feature/smart-watchman-monitoring
+      - feature/smart-clipboard-assistant
     types:
       - opened
       - synchronize
