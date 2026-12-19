@@ -111,7 +111,6 @@ class TestLearningOrchestrator:
         result = orch.run()
 
         assert result["status"] in ("completed", "skipped")
-        # Should have extracted some data counts
         assert "sft_pairs" in result or "routing_classes" in result
         assert "timestamp" in result
         store.close()
@@ -123,16 +122,12 @@ class TestLearningOrchestrator:
         config_dir = tmp_path / "configs"
 
         _populate_store(store, count=10)
-
-        # First call (baseline) returns 0.8, second call (post) returns 0.7
         call_count = 0
 
         def eval_fn() -> float:
             nonlocal call_count
             call_count += 1
-            if call_count == 1:
-                return 0.8
-            return 0.7  # worse
+            return 0.8 if call_count == 1 else 0.7
 
         orch = LearningOrchestrator(
             trace_store=store,
@@ -153,16 +148,12 @@ class TestLearningOrchestrator:
         config_dir = tmp_path / "configs"
 
         _populate_store(store, count=10)
-
-        # First call (baseline) returns 0.7, second call (post) returns 0.8
         call_count = 0
 
         def eval_fn() -> float:
             nonlocal call_count
             call_count += 1
-            if call_count == 1:
-                return 0.7
-            return 0.8  # better
+            return 0.7 if call_count == 1 else 0.8
 
         orch = LearningOrchestrator(
             trace_store=store,
@@ -178,17 +169,40 @@ class TestLearningOrchestrator:
 
     def test_run_records_timestamp(self, tmp_path: Path) -> None:
         """Result always has a 'timestamp' key regardless of outcome."""
-        db = tmp_path / "traces.db"
-        store = TraceStore(db)
-        config_dir = tmp_path / "configs"
-
-        # Test with empty store
-        orch = LearningOrchestrator(
-            trace_store=store,
-            config_dir=config_dir,
-        )
+        store = TraceStore(tmp_path / "traces.db")
+        orch = LearningOrchestrator(trace_store=store, config_dir=tmp_path / "configs")
         result = orch.run()
 
         assert "timestamp" in result
         assert isinstance(result["timestamp"], (int, float, str))
         store.close()
+
+    def test_learning_cycle_is_persisted_without_training_payloads(
+        self, tmp_path: Path, monkeypatch
+    ) -> None:
+        """A real orchestrator run writes a concise, privacy-safe Learning Log row."""
+        from openjarvis.learning.learning_log import LearningLogStore
+
+        trace_store = TraceStore(tmp_path / "traces.db")
+        _populate_store(trace_store, count=10)
+        log_store = LearningLogStore(str(tmp_path / "learning-log.db"))
+        # The orchestrator imports the getter inside run(), so patch its source module.
+        import openjarvis.learning.learning_log as learning_log_module
+
+        monkeypatch.setattr(
+            learning_log_module, "get_learning_log_store", lambda: log_store
+        )
+        result = LearningOrchestrator(
+            trace_store=trace_store,
+            config_dir=tmp_path / "configs",
+        ).run()
+
+        rows = log_store.list_runs()
+        assert len(rows) == 1
+        assert rows[0]["status"] == result["status"]
+        assert rows[0]["details"]["sft_pairs"] == result["sft_pairs"]
+        assert "training_data" not in rows[0]["details"]
+        assert "raw_traces" not in rows[0]["details"]
+
+        log_store.close()
+        trace_store.close()
