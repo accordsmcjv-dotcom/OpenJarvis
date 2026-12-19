@@ -17,6 +17,7 @@ on:
       - feature/linear-readonly-actions
       - feature/notion-readonly-actions
       - feature/evernote-enex-import
+      - feature/todoist-task-actions
   pull_request:
     branches:
       - personal-jarvis
