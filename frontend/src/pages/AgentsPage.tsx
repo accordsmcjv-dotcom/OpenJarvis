@@ -2980,11 +2980,11 @@ function ServiceConnectorsPanel() {
       setNotice((p) => ({...p,google_maps:(e as Error).message}));
     } finally { setBusy(null); }
   };
-  const refreshDriveFiles = async (pageToken='') => {
+  const refreshDriveFiles = async (pageToken='',folderOverride=driveFolderId) => {
     setBusy('google_drive');
     try {
-      const result = await fetchGoogleDriveFiles(driveSearch,driveFolderId,pageToken);
-      setDriveFiles(pageToken ? (p=>[...p,...result.files]) as never : result.files);
+      const result = await fetchGoogleDriveFiles(driveSearch,folderOverride,pageToken);
+      setDriveFiles(pageToken ? [...driveFiles,...result.files] : result.files);
       setDriveNextPage(result.nextPageToken||'');
       setNotice((p) => ({...p,google_drive: 'Drive मधील ' + result.files.length + ' फाइल्स मिळाल्या.'}));
     } catch (e) {
@@ -2998,7 +2998,7 @@ function ServiceConnectorsPanel() {
       const raw=atob(file.contentBase64);const bytes=new Uint8Array(raw.length);
       for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
       const url=URL.createObjectURL(new Blob([bytes],{type:file.mimeType}));
-      const link=document.createElement('a');link.href=url;link.download=file.name;link.click();URL.revokeObjectURL(url);
+      const link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       setNotice((p)=>({...p,google_drive:'फाइल डाउनलोड झाली.'}));
     } catch(e) { setNotice((p)=>({...p,google_drive:(e as Error).message})); }
     finally { setBusy(null); }
@@ -3768,14 +3768,14 @@ function ServiceConnectorsPanel() {
                     <input aria-label="Drive folder ID" placeholder="Folder ID (ऐच्छिक)" value={driveFolderId} onChange={(e)=>setDriveFolderId(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
                     <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
                       <button onClick={()=>refreshDriveFiles()} disabled={busy==='google_drive'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>फाइल शोधा</button>
-                      {driveFolderId && <button onClick={()=>{setDriveFolderId('');void refreshDriveFiles();}} disabled={busy==='google_drive'}>मुख्य फोल्डर</button>}
+                      {driveFolderId && <button onClick={()=>{setDriveFolderId('');void refreshDriveFiles('','');}} disabled={busy==='google_drive'}>मुख्य फोल्डर</button>}
                     </div>
                     {driveFiles.length>0 && <div style={{display:'grid',gap:6,fontSize:10}}>
                       {driveFiles.map(file=><div key={file.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
                         <div><strong>{file.name||file.id}</strong></div><div>{file.mimeType||'फाइल'} {file.size?('· '+file.size+' bytes'):''}</div>
                         {file.webViewLink && <a href={file.webViewLink} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>Drive मध्ये उघडा</a>}
                         <button onClick={()=>saveGoogleDriveDownload(file.id)} disabled={busy==='google_drive'}>डाउनलोड</button>
-                        {file.mimeType==='application/vnd.google-apps.folder' && <button onClick={()=>{setDriveFolderId(file.id);void refreshDriveFiles();}}>फोल्डर उघडा</button>}
+                        {file.mimeType==='application/vnd.google-apps.folder' && <button onClick={()=>{setDriveFolderId(file.id);void refreshDriveFiles('',file.id);}}>फोल्डर उघडा</button>}
                       </div>)}
                       {driveNextPage && <button onClick={()=>refreshDriveFiles(driveNextPage)} disabled={busy==='google_drive'}>आणखी फाइल्स</button>}
                     </div>}
