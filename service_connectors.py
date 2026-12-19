@@ -4,6 +4,7 @@ Secrets and OAuth tokens are stored in the local protected credentials file.
 Provider client secrets belong in server environment variables, never in Git.
 """
 import json
+from evernote_enex import import_enex, search_notes
 import os
 import secrets
 import tempfile
