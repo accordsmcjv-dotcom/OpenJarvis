@@ -437,6 +437,10 @@ def test_connection(directory, connector_id):
             raise RuntimeError("Linear connection तपासणी अयशस्वी.")
         return {"success": True, "connector": connector_id,
                 "account": response.json().get("data", {}).get("viewer", {})}
+    if connector_id == "google_sheets":
+        if not saved.get("access_token"):
+            raise RuntimeError("Google Sheets खाते आधी authorize करा.")
+        return {"success": True, "connector": connector_id, "mode": "oauth_token_present"}
     if connector_id == "google_photos":
         if not saved.get("access_token"):
             raise RuntimeError("Google Photos खाते आधी authorize करा.")
