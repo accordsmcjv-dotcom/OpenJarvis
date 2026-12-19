@@ -12,6 +12,7 @@ on:
       - feature/onedrive-file-actions
       - feature/dropbox-file-actions
       - feature/asana-task-actions
+      - feature/spotify-readonly-actions
   pull_request:
     branches:
       - personal-jarvis
