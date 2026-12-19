@@ -824,7 +824,8 @@ class ServiceConnectorTests(unittest.TestCase):
                     "https://api.example.test/v1/connectors/trello/oauth/callback")
         self.assertIn("OAuthAuthorizeToken", url)
         self.assertIn("oauth_token=req-token", url)
-        self.assertIn("scope=read%2Cwrite", url)
+        self.assertIn("scope=read", url)
+        self.assertNotIn("scope=read%2Cwrite", url)
         self.assertIn("oauth_signature=", post.call_args.kwargs["headers"]["Authorization"])
         pending = sc._credentials(self.directory)["_trello_oauth_pending"]
         self.assertEqual(pending["oauth_token_secret"], "req-secret")
@@ -851,6 +852,48 @@ class ServiceConnectorTests(unittest.TestCase):
             "oauth_token": "expected", "oauth_token_secret": "secret", "expires_at": sc.time.time() + 600}}})
         with self.assertRaises(ValueError):
             sc.finish_trello_oauth(self.directory, "attacker-token", "verifier")
+
+    def test_trello_lists_boards_with_signed_read_only_request_and_search(self):
+        sc._write(self.directory, {"service_connectors": {"trello": {
+            "access_token":"access-token","access_token_secret":"access-secret"}}})
+        response=Mock(status_code=200)
+        response.json.return_value=[
+            {"id":"12345678abcdef01","name":"SHIVAM Roadmap","url":"https://trello.com/b/abc","closed":False},
+            {"id":"87654321abcdef01","name":"Archive","url":"https://trello.com/b/old","closed":False}]
+        with patch.dict(os.environ,{"TRELLO_API_KEY":"trello-key","TRELLO_API_SECRET":"trello-secret"}):
+            with patch("httpx.get",return_value=response) as get:
+                result=sc.list_trello_boards(self.directory,50,"roadmap")
+        self.assertTrue(result["success"])
+        self.assertEqual([x["name"] for x in result["boards"]],["SHIVAM Roadmap"])
+        self.assertTrue(get.call_args.kwargs["headers"]["Authorization"].startswith("OAuth "))
+        self.assertIn("filter=open",get.call_args.args[0])
+
+    def test_trello_lists_cards_validates_board_id_and_filters_text(self):
+        sc._write(self.directory, {"service_connectors": {"trello": {
+            "access_token":"access-token","access_token_secret":"access-secret"}}})
+        response=Mock(status_code=200)
+        response.json.return_value=[
+            {"id":"card1","name":"Wake word","desc":"Offline model","url":"https://trello.com/c/1","idList":"list1"},
+            {"id":"card2","name":"UI","desc":"Panels","url":"https://trello.com/c/2","idList":"list2"}]
+        with patch.dict(os.environ,{"TRELLO_API_KEY":"trello-key","TRELLO_API_SECRET":"trello-secret"}):
+            with patch("httpx.get",return_value=response):
+                result=sc.list_trello_cards(self.directory,"12345678abcdef01",100,"offline")
+        self.assertTrue(result["success"])
+        self.assertEqual([x["name"] for x in result["cards"]],["Wake word"])
+        with self.assertRaises(ValueError):
+            sc.list_trello_cards(self.directory,"bad/id")
+        with self.assertRaises(ValueError):
+            sc.list_trello_cards(self.directory,"12345678abcdef01",101)
+
+    def test_trello_boards_and_cards_routes(self):
+        handler=Handler("/v1/connectors/trello/boards?query=demo")
+        with patch.object(sc,"list_trello_boards",return_value={"success":True,"boards":[]} ) as listing:
+            self.assertTrue(sc.handle_request(handler,"GET",self.directory))
+        listing.assert_called_once_with(self.directory,"50","demo")
+        handler=Handler("/v1/connectors/trello/cards?board_id=12345678abcdef01")
+        with patch.object(sc,"list_trello_cards",return_value={"success":True,"cards":[]} ) as listing:
+            self.assertTrue(sc.handle_request(handler,"GET",self.directory))
+        listing.assert_called_once_with(self.directory,"12345678abcdef01","100","")
 
     def test_trello_connection_uses_signed_oauth1_request(self):
         sc._write(self.directory, {"service_connectors": {"trello": {

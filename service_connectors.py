@@ -170,7 +170,7 @@ def begin_trello_oauth(directory, redirect_uri):
         "redirect_uri": redirect_uri, "expires_at": time.time() + 600}
     _write(directory, data)
     return "https://trello.com/1/OAuthAuthorizeToken?" + urlencode({
-        "oauth_token": request_token, "name": "SHIVAM", "scope": "read,write", "expiration": "never"})
+        "oauth_token": request_token, "name": "SHIVAM", "scope": "read", "expiration": "never"})
 
 
 def finish_trello_oauth(directory, oauth_token, oauth_verifier):
@@ -1688,6 +1688,87 @@ def list_google_keep_notes(directory, page_size=50, query=""):
     return {"success": True, "notes": notes[:limit]}
 
 
+def list_trello_boards(directory, max_results=50, query=""):
+    """List the authorized member's open Trello boards (read-only)."""
+    import httpx
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("Trello board मर्यादा अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Trello boards मागवा.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Trello शोध 200 अक्षरांपेक्षा कमी असावा.")
+    saved = _credentials(directory).get("trello", {})
+    api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
+    if not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
+        raise RuntimeError("Trello खाते आधी authorize करा आणि API secret configure करा.")
+    url = "https://api.trello.com/1/members/me/boards?filter=open&fields=id,name,url,closed&lists=none"
+    response = httpx.get(url, headers={"Authorization": _trello_oauth_header(
+        "GET", url, api_secret, saved["access_token_secret"],
+        {"oauth_token": saved["access_token"]})}, timeout=20)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Trello boards मिळाले नाहीत. खाते आणि परवानगी तपासा."}
+    rows = response.json()
+    needle = query.strip().casefold()
+    boards = []
+    for item in rows if isinstance(rows, list) else []:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name", ""))
+        if needle and needle not in name.casefold():
+            continue
+        boards.append({"id": str(item.get("id", "")), "name": name,
+                       "url": str(item.get("url", "")), "closed": bool(item.get("closed", False))})
+        if len(boards) >= limit:
+            break
+    return {"success": True, "boards": boards}
+
+
+def list_trello_cards(directory, board_id, max_results=100, query=""):
+    """List cards on one authorized board; never mutate Trello data."""
+    import httpx
+    import re
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("Trello card मर्यादा अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Trello cards मागवा.")
+    if not isinstance(board_id, str) or not re.fullmatch(r"[A-Za-z0-9]{8,32}", board_id):
+        raise ValueError("Trello board ID अवैध आहे.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Trello शोध 200 अक्षरांपेक्षा कमी असावा.")
+    saved = _credentials(directory).get("trello", {})
+    api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
+    if not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
+        raise RuntimeError("Trello खाते आधी authorize करा आणि API secret configure करा.")
+    url = "https://api.trello.com/1/boards/" + board_id + "/cards?fields=id,name,desc,due,dueComplete,url,idList,closed&limit=" + str(limit)
+    response = httpx.get(url, headers={"Authorization": _trello_oauth_header(
+        "GET", url, api_secret, saved["access_token_secret"],
+        {"oauth_token": saved["access_token"]})}, timeout=20)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Trello cards मिळाले नाहीत. बोर्ड access तपासा."}
+    rows = response.json()
+    needle = query.strip().casefold()
+    cards = []
+    for item in rows if isinstance(rows, list) else []:
+        if not isinstance(item, dict):
+            continue
+        name, desc = str(item.get("name", "")), str(item.get("desc", ""))
+        if needle and needle not in (name + "\\n" + desc).casefold():
+            continue
+        cards.append({"id": str(item.get("id", "")), "name": name, "description": desc,
+                      "due": item.get("due"), "due_complete": bool(item.get("dueComplete", False)),
+                      "url": str(item.get("url", "")), "list_id": str(item.get("idList", "")),
+                      "closed": bool(item.get("closed", False))})
+        if len(cards) >= limit:
+            break
+    return {"success": True, "cards": cards}
+
+
 def handle_request(handler, method, directory):
     route = urlsplit(handler.path).path
     prefix = "/v1/connectors"
@@ -1758,6 +1839,15 @@ def handle_request(handler, method, directory):
         elif action == "tasks" and method == "GET" and connector_id == "todoist":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_todoist_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "boards" and method == "GET" and connector_id == "trello":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_trello_boards(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "cards" and method == "GET" and connector_id == "trello":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_trello_cards(directory, query.get("board_id", [""])[0],
+                query.get("max_results", ["100"])[0], query.get("query", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "notes" and method == "GET" and connector_id == "google_keep":
             query = parse_qs(urlsplit(handler.path).query)
