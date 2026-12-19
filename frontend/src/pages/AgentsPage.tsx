@@ -46,6 +46,7 @@ import {
   uploadDropboxTextFile,
   fetchAsanaTasks,
   createAsanaTask,
+  fetchSpotifyPlaylists,
   createGoogleTask,
   createGooglePhotosPickerSession,
   getGooglePhotosPickerSession,
@@ -3098,6 +3099,13 @@ function ServiceConnectorsPanel() {
     catch (e) { setNotice((p) => ({...p,google_photos:(e as Error).message})); }
     finally { setBusy(null); }
   };
+  const [spotifyPlaylists, setSpotifyPlaylists] = useState<Array<{id:string;name:string;description?:string;track_count:number;public?:boolean|null;owner?:string;url?:string}>>([]);
+  const refreshSpotifyPlaylists = async () => {
+    setBusy('spotify');
+    try { const rows = await fetchSpotifyPlaylists(50); setSpotifyPlaylists(rows); setNotice((p) => ({...p,spotify:rows.length + ' playlists मिळाल्या.'})); }
+    catch(e) { setNotice((p) => ({...p,spotify:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
   const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
   const [personalWhatsAppText, setPersonalWhatsAppText] = useState('');
   const [personalWhatsAppError, setPersonalWhatsAppError] = useState('');
@@ -3291,6 +3299,19 @@ function ServiceConnectorsPanel() {
                     <input aria-label="Asana task due date" type="date" value={actionValues.asana?.due_on || ''} onChange={(e) => setActionValues((p) => ({...p,asana:{...(p.asana || {}),due_on:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
                     <button onClick={createAsanaTaskFromForm} disabled={busy === 'asana'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>Asana मध्ये task तयार करा</button>
                     <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>पहिल्या workspace मधील तुमचे अपूर्ण tasks दाखवतो. नवीन task तयार करण्यापूर्वी पुष्टी घेतली जाते.</span>
+                  </>}
+                  {item.id === 'spotify' && <>
+                    <button onClick={refreshSpotifyPlaylists} disabled={busy === 'spotify'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                      {busy === 'spotify' ? 'Spotify playlists मिळवत आहे…' : 'माझ्या Spotify playlists दाखवा'}
+                    </button>
+                    {spotifyPlaylists.length > 0 && <div style={{ display: 'grid', gap: 6, fontSize: 10 }}>
+                      {spotifyPlaylists.map((playlist) => <div key={playlist.id} style={{ padding: 7, border: '1px solid var(--color-border)', borderRadius: 5 }}>
+                        {playlist.url ? <a href={playlist.url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)' }}>{playlist.name}</a> : <strong>{playlist.name}</strong>}
+                        <div>{playlist.track_count} tracks{playlist.owner ? ' · ' + playlist.owner : ''}{playlist.public === false ? ' · Private' : ''}</div>
+                        {playlist.description && <div>{playlist.description}</div>}
+                      </div>)}
+                    </div>}
+                    <span style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>फक्त playlists वाचल्या जातात. SHIVAM गाणी चालू, बदलू किंवा playlists edit करत नाही.</span>
                   </>}
                   {item.id === 'microsoft_outlook' && <>
                     <button onClick={refreshOutlookInbox} disabled={busy === 'microsoft_outlook'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>

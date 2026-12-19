@@ -126,3 +126,8 @@ After authorizing OneDrive, SHIVAM can list up to 50 root items with `GET /v1/co
 After authorizing Microsoft Outlook, SHIVAM can retrieve up to 25 recent Inbox message metadata entries using Microsoft Graph `GET /v1/connectors/microsoft_outlook/messages?max_results=25`. The response includes sender, subject, received time, read/unread status, attachment indicator, short provider-generated body preview, and Outlook web link. The adapter does not retrieve full message bodies, mark messages read, send, move, or delete mail. The Microsoft OAuth grant requests only User.Read and Mail.Read for this read-only inbox feature. Provider responses are mocked in automated tests; live access requires the user's Microsoft OAuth app configuration and explicit consent.
 
 The current Agent Manager view displays the first 25 newest Inbox entries; the API also returns Graph's next-page link for a future explicit pagination control. The view does not fetch or expose full email content.
+
+
+## Spotify read-only playlists
+
+After authorizing Spotify, SHIVAM can list up to 50 of the signed-in user's playlists using `GET /v1/connectors/spotify/playlists?limit=50`. The Agent Manager panel displays playlist name, owner, track count, visibility, description, and Spotify link. This adapter is read-only: it does not start playback, change devices, or create/edit/delete playlists. The OAuth grant requests only `user-read-private`, `user-read-email`, and `playlist-read-private`; if Spotify was previously authorized with the broader connector scopes, disconnect and authorize again to grant the reduced scope set. Automated tests mock Spotify responses; live access requires the user's Spotify OAuth app configuration and explicit consent.

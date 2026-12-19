@@ -33,7 +33,7 @@ CONNECTORS = {
     "instagram_business": {"name": "Instagram Professional", "auth": "meta", "scopes": ["pages_show_list", "pages_read_engagement", "instagram_basic", "instagram_content_publish", "instagram_manage_comments"], "test_url": "https://graph.facebook.com/v21.0/me/accounts?fields=id,name,instagram_business_account{id,username}"},
     "dropbox": {"name": "Dropbox", "auth": "dropbox", "scopes": ["account_info.read", "files.metadata.read", "files.content.read", "files.content.write"], "test_url": "https://api.dropboxapi.com/2/users/get_current_account"},
     "asana": {"name": "Asana", "auth": "asana", "scopes": ["default"], "test_url": "https://app.asana.com/api/1.0/users/me"},
-    "spotify": {"name": "Spotify", "auth": "spotify", "scopes": ["user-read-private", "user-read-email", "user-read-playback-state", "user-modify-playback-state", "playlist-read-private", "playlist-modify-private", "playlist-modify-public"], "test_url": "https://api.spotify.com/v1/me"},
+    "spotify": {"name": "Spotify", "auth": "spotify", "scopes": ["user-read-private", "user-read-email", "playlist-read-private"], "test_url": "https://api.spotify.com/v1/me"},
     "jira": {"name": "Jira", "auth": "jira", "scopes": ["read:me", "read:jira-work", "write:jira-work", "offline_access"], "test_url": "https://api.atlassian.com/me"},
     "gitlab": {"name": "GitLab", "auth": "gitlab", "scopes": ["read_user", "api"], "test_url": "https://gitlab.com/api/v4/user"},
     "linear": {"name": "Linear", "auth": "linear", "scopes": ["read", "write", "issues:create", "comments:create"], "test_url": "https://api.linear.app/graphql"},
@@ -366,9 +366,15 @@ def _refresh_access_token(directory, connector_id, saved):
     client_id, client_secret = os.getenv(client_env, "").strip(), os.getenv(secret_env, "").strip()
     if not client_id or not client_secret:
         return saved
-    response = httpx.post(token_url, data={"grant_type": "refresh_token",
-        "refresh_token": saved["refresh_token"], "client_id": client_id,
-        "client_secret": client_secret}, headers={"Accept": "application/json"}, timeout=20)
+    refresh_data = {"grant_type": "refresh_token", "refresh_token": saved["refresh_token"]}
+    refresh_headers = {"Accept": "application/json"}
+    if connector_id == "spotify":
+        import base64
+        raw = (client_id + ":" + client_secret).encode()
+        refresh_headers["Authorization"] = "Basic " + base64.b64encode(raw).decode()
+    else:
+        refresh_data.update({"client_id": client_id, "client_secret": client_secret})
+    response = httpx.post(token_url, data=refresh_data, headers=refresh_headers, timeout=20)
     if response.status_code >= 400:
         raise RuntimeError("OAuth token refresh अयशस्वी (" + str(response.status_code) + ").")
     token = response.json()
@@ -967,6 +973,40 @@ def create_asana_task(directory, payload):
         "completed": bool(task.get("completed")), "url": task.get("permalink_url", "")}}
 
 
+
+def list_spotify_playlists(directory, limit=50):
+    """List the authorized user's private and public Spotify playlists (read-only)."""
+    import httpx
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        raise ValueError("Spotify page size अवैध आहे.")
+    if limit < 1 or limit > 50:
+        raise ValueError("एका विनंतीत 1 ते 50 Spotify playlists मागवा.")
+    saved = _credentials(directory).get("spotify", {})
+    if not saved.get("access_token"):
+        raise RuntimeError("Spotify खाते आधी authorize करा.")
+    saved = _refresh_access_token(directory, "spotify", saved)
+    response = httpx.get("https://api.spotify.com/v1/me/playlists",
+        headers={"Authorization": "Bearer " + saved["access_token"]},
+        params={"limit": limit, "offset": 0}, timeout=25)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Spotify playlists मिळाल्या नाहीत."}
+    payload = response.json()
+    playlists = []
+    for item in payload.get("items", []):
+        if not isinstance(item, dict):
+            continue
+        owner = item.get("owner") or {}
+        playlists.append({"id": item.get("id", ""), "name": item.get("name", ""),
+            "description": item.get("description", ""), "track_count": (item.get("tracks") or {}).get("total", 0),
+            "public": item.get("public"), "owner": owner.get("display_name", ""),
+            "url": (item.get("external_urls") or {}).get("spotify", "")})
+    return {"success": True, "playlists": playlists, "total": payload.get("total", len(playlists)),
+            "next": bool(payload.get("next"))}
+
+
 def list_dropbox_files(directory, max_results=50):
     """List a bounded page of Dropbox root entries (metadata only)."""
     import httpx
@@ -1416,6 +1456,10 @@ def handle_request(handler, method, directory):
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "tasks" and method == "POST" and connector_id == "asana":
             result = create_asana_task(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "playlists" and method == "GET" and connector_id == "spotify":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_spotify_playlists(directory, query.get("limit", ["50"])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "files" and method == "GET" and connector_id == "dropbox":
             query = parse_qs(urlsplit(handler.path).query)

@@ -352,6 +352,49 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertTrue(sc.status(self.directory, "icloud")["connected"])
         self.assertNotIn("private", json.dumps(sc.status(self.directory, "icloud")))
 
+    def test_spotify_refresh_uses_http_basic_client_auth(self):
+        sc._write(self.directory, {"service_connectors": {"spotify": {
+            "access_token": "old-token", "refresh_token": "refresh-token", "expires_at": 0}}})
+        with patch.dict(os.environ, {"SPOTIFY_CLIENT_ID": "spotify-id", "SPOTIFY_CLIENT_SECRET": "spotify-secret"}), patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"access_token": "new-token", "expires_in": 3600}
+            result = sc._refresh_access_token(self.directory, "spotify", sc._credentials(self.directory)["spotify"])
+        self.assertEqual(result["access_token"], "new-token")
+        self.assertTrue(post.call_args.kwargs["headers"]["Authorization"].startswith("Basic "))
+        self.assertNotIn("client_secret", post.call_args.kwargs["data"])
+
+    def test_spotify_lists_playlists_read_only_with_bounded_limit(self):
+        sc._write(self.directory, {"service_connectors": {"spotify": {"access_token": "spotify-token", "expires_at": 9999999999}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"items": [{"id": "p1", "name": "Road Trip", "description": "Drive mix", "public": False, "owner": {"display_name": "Me"}, "tracks": {"total": 42}, "external_urls": {"spotify": "https://open.spotify.com/playlist/p1"}}], "total": 1, "next": None}
+            result = sc.list_spotify_playlists(self.directory, 20)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["playlists"][0]["track_count"], 42)
+        self.assertEqual(get.call_args.kwargs["params"], {"limit": 20, "offset": 0})
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer spotify-token")
+        for size in (0, 51, "bad"):
+            with self.assertRaises(ValueError):
+                sc.list_spotify_playlists(self.directory, size)
+
+    def test_spotify_playlists_require_auth_and_handle_provider_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_spotify_playlists(self.directory)
+        sc._write(self.directory, {"service_connectors": {"spotify": {"access_token": "spotify-token", "expires_at": 9999999999}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            result = sc.list_spotify_playlists(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+
+    def test_spotify_playlists_route_is_read_only(self):
+        handler = Handler("/v1/connectors/spotify/playlists?limit=10")
+        expected = {"success": True, "playlists": []}
+        with patch.object(sc, "list_spotify_playlists", return_value=expected) as listing:
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.status, 200)
+        listing.assert_called_once_with(self.directory, "10")
+
     def test_dropbox_uses_post_connection_probe(self):
         sc._write(self.directory, {"service_connectors": {"dropbox": {"access_token": "dropbox-token"}}})
         with patch("httpx.post") as post:
