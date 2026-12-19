@@ -14,6 +14,7 @@ describe('detectClipboardKind', () => {
   it('recognizes Indian phone number formats', () => {
     expect(detectClipboardKind('+91 98765 43210')).toBe('phone');
     expect(detectClipboardKind('9876543210')).toBe('phone');
+    expect(detectClipboardKind('09876543210')).toBe('phone');
   });
 
   it('recognizes code from multiple code signals', () => {
