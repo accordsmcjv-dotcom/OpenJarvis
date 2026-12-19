@@ -18,6 +18,7 @@ CONNECTORS = {
     "google_drive": {"name": "Google Drive", "auth": "google", "scopes": ["https://www.googleapis.com/auth/drive.file"], "test_url": "https://www.googleapis.com/drive/v3/about?fields=user"},
     "google_contacts": {"name": "Google Contacts", "auth": "google", "scopes": ["https://www.googleapis.com/auth/contacts.readonly"], "test_url": "https://people.googleapis.com/v1/people/me?personFields=names"},
     "google_tasks": {"name": "Google Tasks", "auth": "google", "scopes": ["https://www.googleapis.com/auth/tasks"], "test_url": "https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=1"},
+    "google_keep": {"name": "Google Keep", "auth": "google", "scopes": ["https://www.googleapis.com/auth/keep.readonly"], "test_url": "https://keep.googleapis.com/v1/notes?pageSize=1"},
     "google_photos": {"name": "Google Photos", "auth": "google", "scopes": ["https://www.googleapis.com/auth/photospicker.mediaitems.readonly"], "test_url": "https://photospicker.googleapis.com/v1/sessions"},
     "youtube": {"name": "YouTube", "auth": "google", "scopes": ["https://www.googleapis.com/auth/youtube.readonly"], "test_url": "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true"},
     "google_maps": {"name": "Google Maps", "auth": "api_key", "credential_fields": ["api_key"], "test_url": "https://maps.googleapis.com/maps/api/geocode/json?address=Nagpur"},
@@ -1646,6 +1647,47 @@ def list_microsoft_todo_tasks(directory, max_results=50, query=""):
     return {"success": True, "tasks": tasks[:limit]}
 
 
+def list_google_keep_notes(directory, page_size=50, query=""):
+    """Read a bounded set of Google Keep notes (Google Workspace API)."""
+    import httpx
+    try:
+        limit = int(page_size)
+    except (TypeError, ValueError):
+        raise ValueError("Google Keep page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Google Keep notes मागवा.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Google Keep शोध 200 अक्षरांपेक्षा कमी असावा.")
+    token = _credentials(directory).get("google_keep", {}).get("access_token")
+    if not token:
+        raise RuntimeError("Google Keep खाते आधी authorize करा.")
+    response = httpx.get("https://keep.googleapis.com/v1/notes",
+        headers={"Authorization": "Bearer " + token},
+        params={"pageSize": limit}, timeout=25)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Google Keep notes मिळाल्या नाहीत. Google Workspace खाते/API access तपासा."}
+    payload = response.json()
+    rows = payload.get("notes", []) if isinstance(payload, dict) else []
+    needle = query.strip().casefold()
+    notes = []
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        title = str(item.get("title", ""))
+        text_content = item.get("body", {}).get("text", {}).get("text", "") if isinstance(item.get("body"), dict) else ""
+        text_content = str(text_content or "")
+        if needle and needle not in (title + "\n" + text_content).casefold():
+            continue
+        notes.append({"name": str(item.get("name", "")), "title": title,
+            "content": text_content, "created_at": item.get("createTime"),
+            "updated_at": item.get("updateTime"),
+            "is_trashed": bool(item.get("trashed", False))})
+        if len(notes) >= limit:
+            break
+    return {"success": True, "notes": notes[:limit]}
+
+
 def handle_request(handler, method, directory):
     route = urlsplit(handler.path).path
     prefix = "/v1/connectors"
@@ -1716,6 +1758,10 @@ def handle_request(handler, method, directory):
         elif action == "tasks" and method == "GET" and connector_id == "todoist":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_todoist_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "notes" and method == "GET" and connector_id == "google_keep":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_google_keep_notes(directory, query.get("page_size", ["50"])[0], query.get("query", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "tasks" and method == "GET" and connector_id == "microsoft_todo":
             query = parse_qs(urlsplit(handler.path).query)
