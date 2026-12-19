@@ -7,6 +7,7 @@ The Agent Manager > Messaging Channels panel includes account authorization for 
 - Slack, Discord, Notion, GitHub, and Zoom.
 - Home Assistant, WhatsApp Cloud API, Facebook Pages, and Instagram Professional (Meta OAuth).
 - Dropbox, Asana, Spotify, Jira, GitLab, and Linear (OAuth 2.0).
+- Todoist (personal API token; read-only task list and title search).
 - Twilio (Account SID/Auth Token) and iCloud CalDAV (Apple ID app-specific password).
 - Telegram remains on its existing Bot API connector.
 
@@ -30,6 +31,7 @@ Set the following environment variables on the SHIVAM API host. Never commit val
 - Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
 - Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
 - Meta (Facebook Pages and Instagram): `META_APP_ID`, `META_APP_SECRET`
+- Todoist: enter the personal API token in SHIVAM; it is stored in the protected local credentials file.
 - Trello OAuth 1.0a: `TRELLO_API_KEY`, `TRELLO_API_SECRET`
 
 Register the exact callback URI shown by the app/API host for each provider:
