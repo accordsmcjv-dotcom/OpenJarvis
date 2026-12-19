@@ -36,7 +36,7 @@ CONNECTORS = {
     "spotify": {"name": "Spotify", "auth": "spotify", "scopes": ["user-read-private", "user-read-email", "playlist-read-private"], "test_url": "https://api.spotify.com/v1/me"},
     "jira": {"name": "Jira", "auth": "jira", "scopes": ["read:me", "read:jira-work", "offline_access"], "test_url": "https://api.atlassian.com/me"},
     "gitlab": {"name": "GitLab", "auth": "gitlab", "scopes": ["read_user", "api"], "test_url": "https://gitlab.com/api/v4/user"},
-    "linear": {"name": "Linear", "auth": "linear", "scopes": ["read", "write", "issues:create", "comments:create"], "test_url": "https://api.linear.app/graphql"},
+    "linear": {"name": "Linear", "auth": "linear", "scopes": ["read"], "test_url": "https://api.linear.app/graphql"},
     "twilio": {"name": "Twilio", "auth": "personal_token", "credential_fields": ["account_sid", "auth_token"], "test_url": "https://api.twilio.com/2010-04-01/Accounts/{account_sid}.json"},
     "icloud": {"name": "iCloud (CalDAV)", "auth": "personal_token", "credential_fields": ["apple_id", "app_specific_password"], "test_url": "https://caldav.icloud.com/"},
     "trello": {"name": "Trello", "auth": "trello_oauth1", "scopes": ["read", "write"], "test_url": "https://api.trello.com/1/members/me?fields=id,username,fullName"},
@@ -408,6 +408,16 @@ def test_connection(directory, connector_id):
         return {"success": True, "connector": connector_id, "account": response.json()}
     if item["auth"] in OAUTH and saved.get("access_token"):
         saved = _refresh_access_token(directory, connector_id, saved)
+    if connector_id == "linear":
+        if not saved.get("access_token"):
+            raise RuntimeError("Linear खाते आधी authorize करा.")
+        saved = _refresh_access_token(directory, connector_id, saved)
+        response = httpx.post(url, headers={"Authorization": "Bearer " + saved["access_token"],
+            "Content-Type": "application/json"}, json={"query": "query { viewer { id name } }"}, timeout=20)
+        if response.status_code >= 400 or response.json().get("errors"):
+            raise RuntimeError("Linear connection तपासणी अयशस्वी.")
+        return {"success": True, "connector": connector_id,
+                "account": response.json().get("data", {}).get("viewer", {})}
     if connector_id == "google_photos":
         if not saved.get("access_token"):
             raise RuntimeError("Google Photos खाते आधी authorize करा.")
@@ -1028,6 +1038,59 @@ def list_jira_issues(directory, limit=50):
             "total": payload.get("total"), "next_page_token": payload.get("nextPageToken")}
 
 
+def list_linear_issues(directory, limit=50):
+    """List recent issues assigned to the authorized Linear user (read-only)."""
+    import httpx
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        raise ValueError("Linear page size अवैध आहे.")
+    if limit < 1 or limit > 50:
+        raise ValueError("एका विनंतीत 1 ते 50 Linear issues मागवा.")
+    saved = _credentials(directory).get("linear", {})
+    if not saved.get("access_token"):
+        raise RuntimeError("Linear खाते आधी authorize करा.")
+    saved = _refresh_access_token(directory, "linear", saved)
+    headers = {"Authorization": "Bearer " + saved["access_token"],
+               "Content-Type": "application/json", "Accept": "application/json"}
+    query = """query AssignedIssues($limit: Int!) {
+      viewer { id name }
+      issues(filter: { assignee: { isMe: { eq: true } } },
+             first: $limit, orderBy: updatedAt) {
+        nodes { id identifier title description url priority dueDate createdAt updatedAt
+          state { name } team { name key } project { name } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }"""
+    response = httpx.post("https://api.linear.app/graphql", headers=headers,
+        json={"query": query, "variables": {"limit": limit}}, timeout=25)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Linear issues मिळाले नाहीत."}
+    payload = response.json()
+    if payload.get("errors"):
+        return {"success": False, "status_code": 502,
+                "detail": "Linear GraphQL विनंती अयशस्वी झाली."}
+    data = payload.get("data") or {}
+    connection = data.get("issues") or {}
+    issues = []
+    for item in connection.get("nodes", []):
+        if not isinstance(item, dict):
+            continue
+        state, team, project = item.get("state") or {}, item.get("team") or {}, item.get("project") or {}
+        issues.append({"id": item.get("id", ""), "identifier": item.get("identifier", ""),
+            "title": item.get("title", ""), "description": item.get("description", ""),
+            "url": item.get("url", ""), "priority": item.get("priority"),
+            "status": state.get("name", ""), "team": team.get("name", ""),
+            "team_key": team.get("key", ""), "project": project.get("name", ""),
+            "due_date": item.get("dueDate"), "created_at": item.get("createdAt"),
+            "updated_at": item.get("updatedAt")})
+    page = connection.get("pageInfo") or {}
+    return {"success": True, "viewer": data.get("viewer") or {}, "issues": issues,
+            "total": len(issues), "has_more": bool(page.get("hasNextPage")),
+            "next_cursor": page.get("endCursor")}
+
+
 def list_spotify_playlists(directory, limit=50):
     """List the authorized user's private and public Spotify playlists (read-only)."""
     import httpx
@@ -1514,6 +1577,10 @@ def handle_request(handler, method, directory):
         elif action == "issues" and method == "GET" and connector_id == "jira":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_jira_issues(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "issues" and method == "GET" and connector_id == "linear":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_linear_issues(directory, query.get("max_results", ["50"])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "playlists" and method == "GET" and connector_id == "spotify":
             query = parse_qs(urlsplit(handler.path).query)
