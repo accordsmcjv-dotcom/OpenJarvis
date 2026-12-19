@@ -41,6 +41,24 @@
       "expires": "2026-12-16"
     },
     {
+      "lockfile": "uv.lock",
+      "package": "orjson",
+      "version": "3.13.0",
+      "only_parents": {
+        "dspy": "3.5.0",
+        "lmnr": "0.7.42"
+      },
+      "advisories": [
+        "PYSEC-2026-4403",
+        "PYSEC-2026-4404",
+        "PYSEC-2026-4405",
+        "PYSEC-2026-4406"
+      ],
+      "reason": "No upstream-fixed orjson release is available as of 2026-12-14; 3.13.0 is still affected by all four advisories. This exact version is present only through the optional DSPy and LMNR learning extras, not the base dependency set. Keep this exception scoped to those two exact parents and re-review immediately when upstream publishes a fix.",
+      "upstream": "https://osv.dev/vulnerability/PYSEC-2026-4403",
+      "expires": "2027-01-13"
+    },
+    {
       "lockfile": "rust/Cargo.lock",
       "package": "pin-utils",
       "version": "0.1.0",
