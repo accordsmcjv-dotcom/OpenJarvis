@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Brain, BookOpen, History, Plus, Pencil, RefreshCw, Search, Trash2 } from 'lucide-react';
-import { deleteDigitalTwinFact, fetchDigitalTwin, fetchLearningRunLog, fetchTraceHistory, saveDigitalTwinFact, type DigitalTwinFact, type LearningRun, type TraceHistoryItem } from '../lib/api';
+import { Brain, BookOpen, History, Plus, Pencil, RefreshCw, Trash2 } from 'lucide-react';
+import { deleteDigitalTwinFact, fetchDigitalTwin, fetchLearningRunLog, saveDigitalTwinFact, type DigitalTwinFact, type LearningRun } from '../lib/api';
+import { TraceHistoryPanel } from './TraceHistoryPanel';
 import { deleteLongTermMemory, fetchLongTermMemories, saveLongTermMemory, type LongTermMemory } from '../lib/long-term-memory';
 
 type Tab = 'twin' | 'learning' | 'traces' | 'longterm';
@@ -17,14 +18,12 @@ export function IntelligenceMemoryPage() {
   const [tab, setTab] = useState<Tab>('twin');
   const [facts, setFacts] = useState<DigitalTwinFact[]>([]);
   const [runs, setRuns] = useState<LearningRun[]>([]);
-  const [traces, setTraces] = useState<TraceHistoryItem[]>([]);
   const [longTermMemories, setLongTermMemories] = useState<LongTermMemory[]>([]);
   const [memoryCategory, setMemoryCategory] = useState('general');
   const [memoryTags, setMemoryTags] = useState('');
   const [memoryImportance, setMemoryImportance] = useState(3);
   const [memoryPinned, setMemoryPinned] = useState(false);
   const [editingMemoryId, setEditingMemoryId] = useState('');
-  const [query, setQuery] = useState('');
   const [category, setCategory] = useState('general');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
@@ -38,10 +37,9 @@ export function IntelligenceMemoryPage() {
       if (tab === 'twin') setFacts((await fetchDigitalTwin()).facts);
       else if (tab === 'learning') setRuns((await fetchLearningRunLog()).runs);
       else if (tab === 'longterm') setLongTermMemories(await fetchLongTermMemories());
-      else setTraces((await fetchTraceHistory({ limit: 100, query })).items);
     } catch (err) { setError(err instanceof Error ? err.message : 'माहिती मिळवता आली नाही.'); }
     finally { setLoading(false); }
-  }, [tab, query]);
+  }, [tab]);
   useEffect(() => { void refresh(); }, [refresh]);
 
   const save = async () => {
@@ -135,11 +133,9 @@ export function IntelligenceMemoryPage() {
         {runs.map(r => <article key={r.id} className="rounded-xl p-4 space-y-2" style={panel}><div className="flex flex-wrap justify-between gap-2"><strong className="text-sm" style={{ color: 'var(--color-text)' }}>{r.summary || 'Learning cycle'}</strong><span className="text-xs rounded-full px-2 py-1" style={{ background: 'var(--color-bg-secondary)', ...muted }}>{r.status}</span></div><p className="text-xs" style={muted}>{dateLabel(r.created_at)}</p><pre className="text-xs whitespace-pre-wrap break-words overflow-x-auto" style={muted}>{JSON.stringify(r.details, null, 2)}</pre></article>)}
       </section>}
 
-      {tab === 'traces' && <section className="space-y-3">
-        <form onSubmit={e => { e.preventDefault(); void refresh(); }} className="flex gap-2"><div className="flex-1 relative"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={muted}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="संवाद किंवा निकाल शोधा..." className="w-full rounded-lg pl-9 pr-3 py-2 text-sm" style={panel}/></div><button type="submit" className="rounded-lg px-4 py-2 text-sm" style={button}>शोधा</button></form>
-        {traces.length === 0 && <p className="rounded-xl p-5 text-sm text-center" style={{ ...panel, ...muted }}>जुळणारे Trace सापडले नाहीत.</p>}
-        {traces.map(t => <article key={t.id} className="rounded-xl p-4 space-y-2" style={panel}><div className="flex flex-wrap justify-between gap-2"><strong className="text-sm" style={{ color: 'var(--color-text)' }}>{t.query || 'रिकामी विनंती'}</strong><span className="text-xs" style={muted}>{t.outcome || 'unknown'}</span></div><p className="text-xs" style={muted}>{dateLabel(t.created_at)} · {t.agent || 'Agent'} · {t.model || 'Model'}</p><p className="text-sm whitespace-pre-wrap break-words" style={muted}>{t.result || 'निकाल उपलब्ध नाही'}</p></article>)}
-      </section>}
+      {tab === 'traces' && <TraceHistoryPanel />}
+
+
     </div>
   </div>;
 }
