@@ -49,6 +49,7 @@ import {
   fetchSpotifyPlaylists,
   fetchJiraIssues,
   fetchLinearIssues,
+  fetchNotionPages,
   createGoogleTask,
   createGooglePhotosPickerSession,
   getGooglePhotosPickerSession,
@@ -3108,6 +3109,14 @@ function ServiceConnectorsPanel() {
     catch(e) { setNotice((p) => ({...p,jira:(e as Error).message})); }
     finally { setBusy(null); }
   };
+  const [notionPages, setNotionPages] = useState<Array<{id:string;title:string;url:string;last_edited_time?:string}>>([]);
+  const [notionQuery, setNotionQuery] = useState('');
+  const refreshNotionPages = async () => {
+    setBusy('notion');
+    try { const rows = await fetchNotionPages(50, notionQuery); setNotionPages(rows); setNotice((p) => ({...p,notion:rows.length + ' Notion pages मिळाली.'})); }
+    catch(e) { setNotice((p) => ({...p,notion:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
   const [linearIssues, setLinearIssues] = useState<Array<{id:string;identifier:string;title:string;url:string;priority?:number|null;status:string;team:string;team_key:string;project:string;due_date?:string|null;updated_at?:string}>>([]);
   const refreshLinearIssues = async () => {
     setBusy('linear');
@@ -3329,6 +3338,19 @@ function ServiceConnectorsPanel() {
                       </div>)}
                     </div>}
                     <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त तुमच्या Jira खात्याला assign झालेले issues वाचले जातात. SHIVAM issue तयार किंवा बदलत नाही.</span>
+                  </>}
+                  {item.id === 'notion' && <>
+                    <input value={notionQuery} onChange={(e) => setNotionQuery(e.target.value)} placeholder="Notion pages शोधा (ऐच्छिक)" maxLength={200} style={{fontSize:10,padding:'6px 8px',border:'1px solid var(--color-border)',borderRadius:5,background:'var(--color-bg-secondary)'}} />
+                    <button onClick={refreshNotionPages} disabled={busy === 'notion'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>
+                      {busy === 'notion' ? 'Notion pages मिळवत आहे…' : 'माझ्या Notion pages दाखवा'}
+                    </button>
+                    {notionPages.length > 0 && <div style={{display:'grid',gap:6,fontSize:10}}>
+                      {notionPages.map((item) => <div key={item.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
+                        <a href={item.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>{item.title}</a>
+                        {item.last_edited_time && <div>शेवटचा बदल: {new Date(item.last_edited_time).toLocaleDateString()}</div>}
+                      </div>)}
+                    </div>}
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त Notion integration सोबत share केलेली pages वाचली जातात. SHIVAM pages तयार किंवा बदलत नाही.</span>
                   </>}
                   {item.id === 'linear' && <>
                     <button onClick={refreshLinearIssues} disabled={busy === 'linear'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>

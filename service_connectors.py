@@ -1039,6 +1039,48 @@ def list_jira_issues(directory, limit=50):
             "total": payload.get("total"), "next_page_token": payload.get("nextPageToken")}
 
 
+def list_notion_pages(directory, limit=50, query=""):
+    """Search pages shared with the authorized Notion integration (read-only)."""
+    import httpx
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        raise ValueError("Notion page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Notion pages मागवा.")
+    query = str(query or "").strip()
+    if len(query) > 200:
+        raise ValueError("Notion शोध 200 अक्षरांपेक्षा मोठा असू नये.")
+    saved = _credentials(directory).get("notion", {})
+    if not saved.get("access_token"):
+        raise RuntimeError("Notion खाते आधी authorize करा.")
+    headers = {"Authorization": "Bearer " + saved["access_token"],
+               "Notion-Version": "2022-06-28", "Content-Type": "application/json"}
+    response = httpx.post("https://api.notion.com/v1/search", headers=headers,
+        json={"page_size": limit, **({"query": query} if query else {}),
+              "sort": {"direction": "descending", "timestamp": "last_edited_time"}}, timeout=25)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Notion pages मिळवता आल्या नाहीत. Integration ला संबंधित pages share केले आहेत का तपासा."}
+    payload = response.json()
+    pages = []
+    for item in payload.get("results", []):
+        if not isinstance(item, dict) or item.get("object") != "page":
+            continue
+        props = item.get("properties") or {}
+        title = ""
+        for prop in props.values():
+            if isinstance(prop, dict) and prop.get("type") == "title":
+                title = "".join(part.get("plain_text", "") for part in prop.get("title", []) if isinstance(part, dict))
+                break
+        parent = item.get("parent") or {}
+        pages.append({"id": item.get("id", ""), "title": title or "Untitled",
+            "url": item.get("url", ""), "last_edited_time": item.get("last_edited_time"),
+            "created_time": item.get("created_time"), "parent_type": parent.get("type", "")})
+    return {"success": True, "pages": pages, "total": len(pages),
+            "has_more": bool(payload.get("has_more")), "next_cursor": payload.get("next_cursor")}
+
+
 def list_linear_issues(directory, limit=50):
     """List recent issues assigned to the authorized Linear user (read-only)."""
     import httpx
@@ -1578,6 +1620,10 @@ def handle_request(handler, method, directory):
         elif action == "issues" and method == "GET" and connector_id == "jira":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_jira_issues(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "pages" and method == "GET" and connector_id == "notion":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_notion_pages(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "issues" and method == "GET" and connector_id == "linear":
             query = parse_qs(urlsplit(handler.path).query)

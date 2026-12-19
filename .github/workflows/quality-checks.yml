@@ -15,6 +15,7 @@ on:
       - feature/spotify-readonly-actions
       - feature/jira-issue-actions
       - feature/linear-readonly-actions
+      - feature/notion-readonly-actions
   pull_request:
     branches:
       - personal-jarvis
