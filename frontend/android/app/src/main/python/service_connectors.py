@@ -366,9 +366,15 @@ def _refresh_access_token(directory, connector_id, saved):
     client_id, client_secret = os.getenv(client_env, "").strip(), os.getenv(secret_env, "").strip()
     if not client_id or not client_secret:
         return saved
-    response = httpx.post(token_url, data={"grant_type": "refresh_token",
-        "refresh_token": saved["refresh_token"], "client_id": client_id,
-        "client_secret": client_secret}, headers={"Accept": "application/json"}, timeout=20)
+    refresh_data = {"grant_type": "refresh_token", "refresh_token": saved["refresh_token"]}
+    refresh_headers = {"Accept": "application/json"}
+    if connector_id == "spotify":
+        import base64
+        raw = (client_id + ":" + client_secret).encode()
+        refresh_headers["Authorization"] = "Basic " + base64.b64encode(raw).decode()
+    else:
+        refresh_data.update({"client_id": client_id, "client_secret": client_secret})
+    response = httpx.post(token_url, data=refresh_data, headers=refresh_headers, timeout=20)
     if response.status_code >= 400:
         raise RuntimeError("OAuth token refresh अयशस्वी (" + str(response.status_code) + ").")
     token = response.json()
