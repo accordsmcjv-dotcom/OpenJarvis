@@ -1,5 +1,6 @@
 """Safe Home Assistant media-player controls for SHIVAM."""
 from urllib.parse import urlsplit
+import re
 import httpx
 
 
@@ -58,7 +59,7 @@ def control_media_player(directory, payload):
     if not isinstance(payload, dict):
         raise ValueError("TV नियंत्रण माहिती अवैध आहे.")
     entity_id = str(payload.get("entity_id", "")).strip()
-    if len(entity_id) > 120 or not entity_id.startswith("media_player.") or not entity_id.replace(".", "_").replace("-", "_").isalnum():
+    if len(entity_id) > 120 or not re.fullmatch(r"media_player\\.[A-Za-z0-9_]+", entity_id):
         raise ValueError("वैध media_player entity निवडा.")
     action = str(payload.get("action", "")).strip()
     allowed = {"turn_on", "turn_off", "media_play_pause", "volume_set", "select_source"}
