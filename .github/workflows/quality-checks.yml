@@ -22,6 +22,7 @@ on:
     branches:
       - personal-jarvis
       - shivam-reactor-final-layout
+      - feature/evernote-enex-import
       - feature/unified-service-connectors
       - feature/google-tasks-actions
       - feature/google-photos-picker
