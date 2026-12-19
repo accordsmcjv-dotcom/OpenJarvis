@@ -71,6 +71,8 @@ import {
   fetchGooglePickedMedia,
   deleteGooglePhotosPickerSession,
   geocodeGoogleMapsAddress,
+  fetchHomeAssistantMediaPlayers,
+  controlHomeAssistantTv,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
   testServiceConnector,
@@ -3310,6 +3312,22 @@ function ServiceConnectorsPanel() {
     catch(e) { setNotice((p) => ({...p,spotify:(e as Error).message})); }
     finally { setBusy(null); }
   };
+  const [homeAssistantPlayers, setHomeAssistantPlayers] = useState<Array<{entity_id:string;name:string;state:string;source_list:string[];volume_level:number|null}>>([]);
+  const [homeAssistantEntity, setHomeAssistantEntity] = useState('');
+  const [homeAssistantVolume, setHomeAssistantVolume] = useState(0.3);
+  const refreshHomeAssistantPlayers = async () => {
+    setBusy('home_assistant');
+    try { const players = await fetchHomeAssistantMediaPlayers(); setHomeAssistantPlayers(players); if (!homeAssistantEntity && players.length) setHomeAssistantEntity(players[0].entity_id); setNotice((p) => ({...p,home_assistant:players.length ? 'TV devices मिळाली.' : 'Home Assistant मध्ये media_player device सापडली नाही.'})); }
+    catch(e) { setNotice((p) => ({...p,home_assistant:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const runHomeAssistantTv = async (action:'turn_on'|'turn_off'|'media_play_pause'|'volume_set'|'select_source', extra:Record<string,unknown>={}) => {
+    if (!homeAssistantEntity) { setNotice((p) => ({...p,home_assistant:'आधी TV निवडा.'})); return; }
+    setBusy('home_assistant');
+    try { await controlHomeAssistantTv({entity_id:homeAssistantEntity,action,...extra} as {entity_id:string;action:'turn_on'|'turn_off'|'media_play_pause'|'volume_set'|'select_source';volume_level?:number;source?:string}); setNotice((p) => ({...p,home_assistant:'TV आदेश पाठवला.'})); }
+    catch(e) { setNotice((p) => ({...p,home_assistant:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
   const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
   const [personalWhatsAppText, setPersonalWhatsAppText] = useState('');
   const [personalWhatsAppError, setPersonalWhatsAppError] = useState('');
@@ -3429,6 +3447,31 @@ function ServiceConnectorsPanel() {
                   <button onClick={save(item.id)} disabled={busy === item.id || manual.some((f) => !values[item.id]?.[f.key]?.trim())} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
                     {busy === item.id ? 'Saving…' : 'Save & Test'}
                   </button>
+                </div>
+              )}
+              {item.configured && item.id === 'home_assistant' && (
+                <div style={{display:'grid',gap:7,marginTop:10,paddingTop:9,borderTop:'1px solid var(--color-border)'}}>
+                  <button onClick={refreshHomeAssistantPlayers} disabled={busy==='home_assistant'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>TV devices शोधा</button>
+                  {homeAssistantPlayers.length>0 && <>
+                    <select aria-label="Home Assistant TV" value={homeAssistantEntity} onChange={(e)=>setHomeAssistantEntity(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      {homeAssistantPlayers.map(player=><option key={player.entity_id} value={player.entity_id}>{player.name} · {player.state}</option>)}
+                    </select>
+                    <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+                      <button onClick={()=>runHomeAssistantTv('turn_on')} disabled={busy==='home_assistant'}>TV चालू</button>
+                      <button onClick={()=>runHomeAssistantTv('turn_off')} disabled={busy==='home_assistant'}>TV बंद</button>
+                      <button onClick={()=>runHomeAssistantTv('media_play_pause')} disabled={busy==='home_assistant'}>Play / Pause</button>
+                    </div>
+                    <label style={{fontSize:10,color:'var(--color-text-secondary)'}}>आवाज: {Math.round(homeAssistantVolume*100)}%
+                      <input aria-label="TV volume" type="range" min="0" max="1" step="0.05" value={homeAssistantVolume} onChange={(e)=>setHomeAssistantVolume(Number(e.target.value))} style={{display:'block',width:'100%'}} />
+                    </label>
+                    <button onClick={()=>runHomeAssistantTv('volume_set',{volume_level:homeAssistantVolume})} disabled={busy==='home_assistant'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>आवाज सेट करा</button>
+                    {homeAssistantPlayers.find(p=>p.entity_id===homeAssistantEntity)?.source_list?.length>0 && <select aria-label="TV source" defaultValue="" onChange={(e)=>{if(e.target.value)void runHomeAssistantTv('select_source',{source:e.target.value});}} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      <option value="">TV App / Input निवडा</option>
+                      {homeAssistantPlayers.find(p=>p.entity_id===homeAssistantEntity)?.source_list.map(source=><option key={source} value={source}>{source}</option>)}
+                    </select>}
+                  </>}
+                  {notice.home_assistant&&<div role="status" style={{fontSize:10,color:'var(--color-text-secondary)'}}>{notice.home_assistant}</div>}
+                  <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>TV आणि SHIVAM/Home Assistant एकाच नेटवर्कवर असणे आवश्यक असू शकते. उपलब्ध क्रिया TV integration वर अवलंबून आहेत.</span>
                 </div>
               )}
               {item.configured && item.id === 'google_maps' && (
