@@ -2005,6 +2005,12 @@ export async function fetchTodoistTasks(maxResults=50, query=''):Promise<Todoist
  return Array.isArray(data.tasks)?data.tasks:[];
 }
 
+
+export async function triggerZapierWebhook(event:string,data:Record<string,unknown>):Promise<{success:boolean;event:string}> {
+ const res=await apiFetch('/v1/connectors/zapier/trigger',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event,data})});
+ const result=await res.json();if(!res.ok||!result.success)throw new Error(result.detail||'Zapier automation सुरू झाली नाही.');return result;
+}
+
 export interface TrelloBoard { id:string; name:string; url:string; closed:boolean; }
 export async function fetchTrelloBoards(maxResults=50, query=''):Promise<TrelloBoard[]> {
  const params=new URLSearchParams({max_results:String(maxResults),query});
