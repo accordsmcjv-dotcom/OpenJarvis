@@ -824,7 +824,8 @@ class ServiceConnectorTests(unittest.TestCase):
                     "https://api.example.test/v1/connectors/trello/oauth/callback")
         self.assertIn("OAuthAuthorizeToken", url)
         self.assertIn("oauth_token=req-token", url)
-        self.assertIn("scope=read%2Cwrite", url)
+        self.assertIn("scope=read", url)
+        self.assertNotIn("scope=read%2Cwrite", url)
         self.assertIn("oauth_signature=", post.call_args.kwargs["headers"]["Authorization"])
         pending = sc._credentials(self.directory)["_trello_oauth_pending"]
         self.assertEqual(pending["oauth_token_secret"], "req-secret")
