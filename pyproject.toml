@@ -38,6 +38,9 @@ dependencies = [
     "fsspec>=2026.6.0",
     "lxml>=6.1.0",
     "multidict>=6.9.1",
+    # Temporary patched orjson-compatible fork; the extra redirects transitive imports.
+    # Reassess migration before Trail of Bits maintenance ends on 2027-05-31.
+    "meteorjson[orjson]>=3.12,<4",
     "openai>=1.30",
     "nvidia-ml-py>=12.560.30",
     "posthog>=3.0",
@@ -292,6 +295,10 @@ markers = [
     "live_external: requires HERMES_AGENT_PATH and OPENCLAW_PATH; spawns real foreign-framework subprocesses",
     "modal: requires Modal token + network; runs real swebench harness on Modal",
 ]
+
+[tool.uv]
+# Prevent vulnerable transitive dependencies from installing upstream orjson.
+exclude-dependencies = ["orjson"]
 
 [tool.ruff]
 target-version = "py310"
