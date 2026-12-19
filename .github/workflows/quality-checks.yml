@@ -24,6 +24,7 @@ on:
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/evernote-enex-import
+      - feature/todoist-task-actions
       - feature/unified-service-connectors
       - feature/google-tasks-actions
       - feature/google-photos-picker
