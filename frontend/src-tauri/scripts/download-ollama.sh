@@ -124,7 +124,16 @@ case "$ARCHIVE_TYPE" in
         fi
         ;;
     zip)
-        unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        if command -v unzip &>/dev/null; then
+            unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        elif command -v powershell.exe &>/dev/null; then
+            powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$ARCHIVE_FILE' -DestinationPath '$OLLAMA_TMP_DIR' -Force"
+        elif command -v pwsh.exe &>/dev/null; then
+            pwsh.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$ARCHIVE_FILE' -DestinationPath '$OLLAMA_TMP_DIR' -Force"
+        else
+            echo "ZIP extraction requires unzip or PowerShell."
+            exit 1
+        fi
         ;;
 esac
 
