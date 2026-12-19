@@ -8,10 +8,11 @@ import google_sheets_connector as sheets
 class GoogleSheetsConnectorTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        from service_connectors import save_credentials
-        save_credentials(self.tmp.name, "google_sheets", {"access_token": "test-token"})
+        self.token_patch = patch("google_sheets_connector._token", return_value="test-token")
+        self.token_patch.start()
 
     def tearDown(self):
+        self.token_patch.stop()
         self.tmp.cleanup()
 
     @patch("google_sheets_connector.httpx.get")
