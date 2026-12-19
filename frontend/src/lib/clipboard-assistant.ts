@@ -10,13 +10,13 @@ export function detectClipboardKind(value: string): ClipboardKind {
   const digits = text.replace(/[^\d]/g, '');
   if (digits.length >= 10 && digits.length <= 13 &&
       /^[+\d\s().-]+$/.test(text) &&
-      (digits.length === 10 || (digits.length === 12 && digits.startsWith('91')) ||
+      (digits.length === 10 || (digits.length === 11 && digits.startsWith('0')) || (digits.length === 12 && digits.startsWith('91')) ||
        (digits.length === 13 && digits.startsWith('91')))) return 'phone';
 
   const codeSignals = [
     /\`\`\`[\s\S]*\`\`\`/.test(text),
     /\b(const|let|var|function|class|import|export|return|def|async|await)\b/.test(text),
-    /[{};]{2,}/.test(text),
+    /[=;{}()[\]]/.test(text),
     /^\s*(?:#include|package\s+\w+|SELECT\s+.+\s+FROM)\b/im.test(text),
   ].filter(Boolean).length;
   if (codeSignals >= 2) return 'code';
