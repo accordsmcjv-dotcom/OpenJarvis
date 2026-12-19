@@ -50,6 +50,7 @@ import {
   fetchGoogleKeepNotes,
   fetchTrelloBoards,
   fetchTrelloCards,
+  triggerZapierWebhook,
   createAsanaTask,
   fetchSpotifyPlaylists,
   fetchJiraIssues,
@@ -3026,6 +3027,18 @@ function ServiceConnectorsPanel() {
     finally { setBusy(null); }
   };
 
+
+  const sendZapierEvent = async () => {
+    const message = actionValues.zapier?.message || '';
+    if (!message.trim()) { setNotice((p) => ({...p,zapier:'मेसेज किंवा event data भरा.'})); return; }
+    if (!window.confirm('हा event Zapier कडे पाठवायचा आहे का?')) return;
+    setBusy('zapier');
+    try {
+      const result = await triggerZapierWebhook('shivam.manual_event', {message:message.trim(), sent_at:new Date().toISOString()});
+      setNotice((p) => ({...p,zapier:'Zapier ने event स्वीकारला: '+result.event}));
+    } catch(e) { setNotice((p) => ({...p,zapier:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
   const refreshTrelloBoards = async () => {
     setBusy('trello');
     try {
@@ -3208,6 +3221,7 @@ function ServiceConnectorsPanel() {
     whatsapp: [{key:'access_token',label:'WhatsApp Cloud API access token',type:'password'}, {key:'phone_number_id',label:'Phone Number ID'}],
     twilio: [{key:'account_sid',label:'Twilio Account SID'}, {key:'auth_token',label:'Twilio Auth Token',type:'password'}],
     icloud: [{key:'apple_id',label:'Apple ID'}, {key:'app_specific_password',label:'iCloud app-specific password',type:'password'}],
+    zapier: [{key:'webhook_url',label:'Zapier Catch Hook URL',type:'password'}],
   };
   const oauth = (id:string) => async () => {
     setBusy(id); setNotice({});
@@ -3386,6 +3400,12 @@ function ServiceConnectorsPanel() {
                     <button onClick={refreshMicrosoftTodoTasks} disabled={busy === 'microsoft_todo'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>{busy === 'microsoft_todo' ? 'Microsoft To Do tasks मिळवत आहे…' : 'Microsoft To Do tasks दाखवा'}</button>
                     {microsoftTodoTasks.map((task) => <div key={task.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5,fontSize:10}}><strong>{task.title}</strong><div>{task.list_name} · {task.is_completed ? 'पूर्ण' : 'बाकी'} · महत्त्व: {task.importance}{task.due ? ' · अंतिम तारीख: '+task.due : ''}</div>{task.description && <div>{task.description}</div>}</div>)}
                     <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त वाचन: यादी, कामे, स्थिती, महत्त्व आणि अंतिम तारीख. Microsoft खाते authorize करा.</span>
+                  </>}
+
+                  {item.id === 'zapier' && <>
+                    <textarea aria-label="Zapier event message" placeholder="Zapier कडे पाठवायची माहिती" value={actionValues.zapier?.message || ''} onChange={(e) => setActionValues((p) => ({...p,zapier:{...(p.zapier || {}),message:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <button onClick={sendZapierEvent} disabled={busy === 'zapier' || !actionValues.zapier?.message?.trim()} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>{busy === 'zapier' ? 'पाठवत आहे…' : 'Zapier Automation सुरू करा'}</button>
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>Zapier मधील Catch Hook URL आवश्यक. प्रत्येक event पाठवण्यापूर्वी पुष्टी घेतली जाते. SHIVAM फक्त hooks.zapier.com कडे HTTPS request पाठवतो.</span>
                   </>}
                   {item.id === 'trello' && <>
                     <input aria-label="Trello board search" placeholder="Board नाव शोधा" value={actionValues.trello?.query || ''} onChange={(e) => setActionValues((p) => ({...p,trello:{...(p.trello || {}),query:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
