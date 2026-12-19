@@ -25,6 +25,7 @@ Set the following environment variables on the SHIVAM API host. Never commit val
 - Asana: `ASANA_CLIENT_ID`, `ASANA_CLIENT_SECRET`
 - Spotify: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`
 - Jira: `JIRA_CLIENT_ID`, `JIRA_CLIENT_SECRET`
+- Jira: `JIRA_CLIENT_ID`, `JIRA_CLIENT_SECRET`
 - GitLab: `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`
 - Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
 - Meta (Facebook Pages and Instagram): `META_APP_ID`, `META_APP_SECRET`
@@ -131,3 +132,8 @@ The current Agent Manager view displays the first 25 newest Inbox entries; the A
 ## Spotify read-only playlists
 
 After authorizing Spotify, SHIVAM can list up to 50 of the signed-in user's playlists using `GET /v1/connectors/spotify/playlists?limit=50`. The Agent Manager panel displays playlist name, owner, track count, visibility, description, and Spotify link. This adapter is read-only: it does not start playback, change devices, or create/edit/delete playlists. The OAuth grant requests only `user-read-private`, `user-read-email`, and `playlist-read-private`; if Spotify was previously authorized with the broader connector scopes, disconnect and authorize again to grant the reduced scope set. Automated tests mock Spotify responses; live access requires the user's Spotify OAuth app configuration and explicit consent.
+
+
+## Jira read-only issue access
+
+After authorizing Jira, SHIVAM discovers the user's accessible Jira Cloud site and lists up to 50 recent issues assigned to the signed-in user using `GET /v1/connectors/jira/issues?max_results=50`. The Agent Manager panel displays issue key, summary, project, status, priority, due date, and update date, with a link to open the issue in Jira. The adapter requests only `read:me`, `read:jira-work`, and `offline_access`; it does not create, edit, transition, or delete issues. Automated tests mock Atlassian OAuth resources and Jira responses. Live access requires the user's Atlassian OAuth app credentials, Jira Cloud site access, and explicit consent.

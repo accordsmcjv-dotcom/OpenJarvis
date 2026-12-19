@@ -352,6 +352,44 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertTrue(sc.status(self.directory, "icloud")["connected"])
         self.assertNotIn("private", json.dumps(sc.status(self.directory, "icloud")))
 
+    def test_jira_lists_current_user_issues_from_accessible_site(self):
+        sc._write(self.directory, {"service_connectors": {"jira": {"access_token": "jira-token", "expires_at": 9999999999}}})
+        with patch("httpx.get") as get:
+            get.side_effect = [
+                Mock(status_code=200, json=Mock(return_value=[{"id":"cloud-1","name":"My Jira","url":"https://example.atlassian.net"}])),
+                Mock(status_code=200, json=Mock(return_value={"issues":[{"id":"10001","key":"OPS-12","fields":{"summary":"Fix login","project":{"name":"Operations"},"status":{"name":"Open"},"issuetype":{"name":"Bug"},"priority":{"name":"High"},"updated":"2026-12-18T10:00:00.000+0000"}}],"total":1}))
+            ]
+            result = sc.list_jira_issues(self.directory, 20)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["issues"][0]["key"], "OPS-12")
+        self.assertEqual(result["issues"][0]["status"], "Open")
+        self.assertEqual(get.call_args_list[1].kwargs["params"]["maxResults"], 20)
+        self.assertEqual(get.call_args_list[1].kwargs["headers"]["Authorization"], "Bearer jira-token")
+
+    def test_jira_issue_listing_requires_auth_valid_limit_and_handles_provider_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_jira_issues(self.directory)
+        sc._write(self.directory, {"service_connectors": {"jira": {"access_token": "jira-token", "expires_at": 9999999999}}})
+        for size in (0, 51, "bad"):
+            with self.assertRaises(ValueError):
+                sc.list_jira_issues(self.directory, size)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 401
+            result = sc.list_jira_issues(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 401)
+
+    def test_jira_issue_route_is_read_only(self):
+        handler = Handler("/v1/connectors/jira/issues?max_results=10")
+        expected = {"success": True, "issues": []}
+        with patch.object(sc, "list_jira_issues", return_value=expected) as listing:
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.status, 200)
+        listing.assert_called_once_with(self.directory, "10")
+
+    def test_jira_oauth_scopes_are_read_only(self):
+        self.assertEqual(sc.CONNECTORS["jira"]["scopes"], ["read:me", "read:jira-work", "offline_access"])
+
     def test_spotify_refresh_uses_http_basic_client_auth(self):
         sc._write(self.directory, {"service_connectors": {"spotify": {
             "access_token": "old-token", "refresh_token": "refresh-token", "expires_at": 0}}})

@@ -47,6 +47,7 @@ import {
   fetchAsanaTasks,
   createAsanaTask,
   fetchSpotifyPlaylists,
+  fetchJiraIssues,
   createGoogleTask,
   createGooglePhotosPickerSession,
   getGooglePhotosPickerSession,
@@ -3099,6 +3100,13 @@ function ServiceConnectorsPanel() {
     catch (e) { setNotice((p) => ({...p,google_photos:(e as Error).message})); }
     finally { setBusy(null); }
   };
+  const [jiraIssues, setJiraIssues] = useState<Array<{id:string;key:string;summary:string;project:string;status:string;issue_type:string;priority:string;updated?:string;created?:string;due_date?:string;url:string}>>([]);
+  const refreshJiraIssues = async () => {
+    setBusy('jira');
+    try { const rows = await fetchJiraIssues(50); setJiraIssues(rows); setNotice((p) => ({...p,jira:rows.length + ' Jira issues मिळाले.'})); }
+    catch(e) { setNotice((p) => ({...p,jira:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
   const [spotifyPlaylists, setSpotifyPlaylists] = useState<Array<{id:string;name:string;description?:string;track_count:number;public?:boolean|null;owner?:string;url?:string}>>([]);
   const refreshSpotifyPlaylists = async () => {
     setBusy('spotify');
@@ -3299,6 +3307,20 @@ function ServiceConnectorsPanel() {
                     <input aria-label="Asana task due date" type="date" value={actionValues.asana?.due_on || ''} onChange={(e) => setActionValues((p) => ({...p,asana:{...(p.asana || {}),due_on:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
                     <button onClick={createAsanaTaskFromForm} disabled={busy === 'asana'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>Asana मध्ये task तयार करा</button>
                     <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>पहिल्या workspace मधील तुमचे अपूर्ण tasks दाखवतो. नवीन task तयार करण्यापूर्वी पुष्टी घेतली जाते.</span>
+                  </>}
+                  {item.id === 'jira' && <>
+                    <button onClick={refreshJiraIssues} disabled={busy === 'jira'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>
+                      {busy === 'jira' ? 'Jira issues मिळवत आहे…' : 'माझे Jira issues दाखवा'}
+                    </button>
+                    {jiraIssues.length > 0 && <div style={{display:'grid',gap:6,fontSize:10}}>
+                      {jiraIssues.map((issue) => <div key={issue.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
+                        <a href={issue.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}><strong>{issue.key}</strong> · {issue.summary}</a>
+                        <div>{issue.project}{issue.status ? ' · ' + issue.status : ''}{issue.priority ? ' · ' + issue.priority : ''}</div>
+                        {issue.due_date && <div>अंतिम तारीख: {issue.due_date}</div>}
+                        {issue.updated && <div>अपडेट: {new Date(issue.updated).toLocaleDateString()}</div>}
+                      </div>)}
+                    </div>}
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त तुमच्या Jira खात्याला assign झालेले issues वाचले जातात. SHIVAM issue तयार किंवा बदलत नाही.</span>
                   </>}
                   {item.id === 'spotify' && <>
                     <button onClick={refreshSpotifyPlaylists} disabled={busy === 'spotify'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
