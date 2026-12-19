@@ -37,6 +37,8 @@ import {
   fetchGoogleDriveFiles,
   fetchGoogleContacts,
   fetchGoogleTasks,
+  fetchGoogleSheetValues,
+  appendGoogleSheetRow,
   fetchYouTubeChannel,
   fetchYouTubeUploads,
   fetchOutlookInbox,
@@ -2936,6 +2938,7 @@ function ServiceConnectorsPanel() {
   const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
   const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
   const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
+  const [googleSheetValues, setGoogleSheetValues] = useState<Array<Array<string | number | boolean>>>([]);
   const [youtubeChannel, setYoutubeChannel] = useState<{id:string;title:string;description?:string;thumbnail_url?:string;view_count:string;subscriber_count?:string;video_count:string} | null>(null);
   const [youtubeVideos, setYoutubeVideos] = useState<Array<{id:string;title:string;published_at?:string;thumbnail_url?:string;url:string}>>([]);
   const [outlookMessages, setOutlookMessages] = useState<Array<{id:string;subject:string;from_name:string;from_address:string;received_at?:string;is_read:boolean;preview:string;web_link?:string;has_attachments:boolean}>>([]);
@@ -3152,6 +3155,34 @@ function ServiceConnectorsPanel() {
     } catch (e) { setNotice((p) => ({...p,google_tasks:(e as Error).message})); }
     finally { setBusy(null); }
   };
+  const refreshGoogleSheet = async () => {
+    const spreadsheet_id = actionValues.google_sheets?.spreadsheet_id || '';
+    const range = actionValues.google_sheets?.range || 'Sheet1!A1:D20';
+    if (!spreadsheet_id.trim()) { setNotice((p) => ({...p,google_sheets:'Google Sheet ID भरा.'})); return; }
+    setBusy('google_sheets');
+    try {
+      const result = await fetchGoogleSheetValues(spreadsheet_id, range);
+      setGoogleSheetValues(result.values);
+      setNotice((p) => ({...p,google_sheets:result.values.length + ' ओळी मिळाल्या.'}));
+    } catch (e) { setNotice((p) => ({...p,google_sheets:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const addGoogleSheetRow = async () => {
+    const spreadsheet_id = actionValues.google_sheets?.spreadsheet_id || '';
+    const range = actionValues.google_sheets?.range || 'Sheet1!A:D';
+    const raw = actionValues.google_sheets?.values || '';
+    if (!spreadsheet_id.trim() || !raw.trim()) { setNotice((p) => ({...p,google_sheets:'Sheet ID आणि row values भरा.'})); return; }
+    if (!window.confirm('ही नवीन ओळ Google Sheet मध्ये जोडायची आहे का?')) return;
+    setBusy('google_sheets');
+    try {
+      const result = await appendGoogleSheetRow({spreadsheet_id, range, values:raw.split(',').map((value) => value.trim())});
+      setNotice((p) => ({...p,google_sheets:'नोंद जोडली: ' + result.updated_range}));
+      setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),values:''}}));
+      await refreshGoogleSheet();
+    } catch (e) { setNotice((p) => ({...p,google_sheets:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+
   const startGooglePhotosPicker = async () => {
     setBusy('google_photos'); setPickedPhotos([]); setPhotosReady(false);
     try { const session = await createGooglePhotosPickerSession(50); setPhotosSession(session); setNotice((p) => ({...p,google_photos:'Google Photos निवड सत्र तयार झाले. खालील दुव्यावर फोटो निवडा.'})); }
@@ -3343,7 +3374,7 @@ function ServiceConnectorsPanel() {
                   </div>}
                 </div>
               )}
-              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','google_photos','youtube','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
+              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','google_sheets','google_photos','youtube','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
                   {item.id === 'google_photos' && <>
                     {!photosSession && <button onClick={startGooglePhotosPicker} disabled={busy === 'google_photos'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
@@ -3549,6 +3580,17 @@ function ServiceConnectorsPanel() {
                     <textarea aria-label="Task notes" placeholder="कामाची नोंद (ऐच्छिक)" value={actionValues.google_tasks?.notes || ''} onChange={(e) => setActionValues((p) => ({...p,google_tasks:{...(p.google_tasks || {}),notes:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <input aria-label="Task due date" type="date" value={actionValues.google_tasks?.due || ''} onChange={(e) => setActionValues((p) => ({...p,google_tasks:{...(p.google_tasks || {}),due:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <button onClick={createTask} disabled={busy === 'google_tasks'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Google Tasks मध्ये काम जोडा</button>
+                  </>}
+                  {item.id === 'google_sheets' && <>
+                    <input aria-label="Google Sheet ID" placeholder="Google Sheet ID किंवा URL मधील ID" value={actionValues.google_sheets?.spreadsheet_id || ''} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),spreadsheet_id:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Google Sheet range" placeholder="Sheet1!A1:D20" value={actionValues.google_sheets?.range || ''} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),range:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <button onClick={refreshGoogleSheet} disabled={busy === 'google_sheets'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>{busy === 'google_sheets' ? 'माहिती मिळवत आहे…' : 'Sheet मधील माहिती दाखवा'}</button>
+                    {googleSheetValues.length > 0 && <div style={{ overflowX: 'auto', fontSize: 10 }}>
+                      {googleSheetValues.map((row, index) => <div key={index} style={{ display: 'flex', gap: 8, padding: 5, borderBottom: '1px solid var(--color-border)' }}>{row.map((cell, cellIndex) => <span key={cellIndex} style={{ minWidth: 60 }}>{String(cell)}</span>)}</div>)}
+                    </div>}
+                    <input aria-label="Google Sheet row values" placeholder="नवीन ओळ: नाव, रक्कम, तारीख" value={actionValues.google_sheets?.values || ''} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),values:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <button onClick={addGoogleSheetRow} disabled={busy === 'google_sheets'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Google Sheet मध्ये ओळ जोडा</button>
+                    <span style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>फक्त दिलेल्या Sheet ID आणि range मध्ये माहिती वाचली/जोडली जाईल. ओळ जोडण्यापूर्वी पुष्टी विचारली जाईल.</span>
                   </>}
                   {item.id === 'google_contacts' && <>
                     <button onClick={refreshGoogleContacts} disabled={busy === 'google_contacts'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
