@@ -1049,21 +1049,6 @@ async def learning_stats(request: Request):
     return result
 
 
-@learning_router.get("/log")
-async def learning_log(limit: int = 50):
-    """Return recent learning-cycle outcomes from the local Learning Log."""
-    try:
-        from openjarvis.learning.learning_log import get_learning_log_store
-
-        runs = get_learning_log_store().list_runs(limit=limit)
-        return {"runs": runs, "count": len(runs)}
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.warning("Failed to load Learning Log: %s", exc)
-        raise HTTPException(status_code=500, detail="Learning Log unavailable") from exc
-
-
 @learning_router.get("/policy")
 async def learning_policy(request: Request):
     """Return current routing policy configuration."""

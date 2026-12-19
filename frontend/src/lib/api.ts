@@ -1269,14 +1269,6 @@ export interface DigitalTwinFact {
   updated_at: string;
 }
 
-export interface LearningRun {
-  id: string;
-  created_at: string;
-  status: string;
-  summary: string;
-  details: Record<string, unknown>;
-}
-
 export interface TraceHistoryItem {
   id: string;
   query: string;
@@ -1314,10 +1306,6 @@ export async function saveDigitalTwinFact(input: { category: string; title: stri
 export async function deleteDigitalTwinFact(id: string): Promise<void> {
   const response = await apiFetch(`/v1/digital-twin/facts/${encodeURIComponent(id)}`, { method: 'DELETE' });
   if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Delete failed: ${response.status}`);
-}
-
-export async function fetchLearningRunLog(limit = 50): Promise<{ runs: LearningRun[]; count: number }> {
-  return readFeatureResponse(`/v1/learning/log?limit=${limit}`);
 }
 
 export async function fetchTraceHistory(options: { limit?: number; query?: string; agent?: string; outcome?: string } = {}): Promise<{ items: TraceHistoryItem[]; count: number; total: number }> {
