@@ -34,6 +34,7 @@ CONNECTORS = {
     "instagram_business": {"name": "Instagram Professional", "auth": "meta", "scopes": ["pages_show_list", "pages_read_engagement", "instagram_basic", "instagram_content_publish", "instagram_manage_comments"], "test_url": "https://graph.facebook.com/v21.0/me/accounts?fields=id,name,instagram_business_account{id,username}"},
     "dropbox": {"name": "Dropbox", "auth": "dropbox", "scopes": ["account_info.read", "files.metadata.read", "files.content.read", "files.content.write"], "test_url": "https://api.dropboxapi.com/2/users/get_current_account"},
     "asana": {"name": "Asana", "auth": "asana", "scopes": ["default"], "test_url": "https://app.asana.com/api/1.0/users/me"},
+    "todoist": {"name": "Todoist", "auth": "personal_token", "credential_fields": ["api_token"], "test_url": "https://api.todoist.com/api/v1/tasks?limit=1"},
     "spotify": {"name": "Spotify", "auth": "spotify", "scopes": ["user-read-private", "user-read-email", "playlist-read-private"], "test_url": "https://api.spotify.com/v1/me"},
     "jira": {"name": "Jira", "auth": "jira", "scopes": ["read:me", "read:jira-work", "offline_access"], "test_url": "https://api.atlassian.com/me"},
     "gitlab": {"name": "GitLab", "auth": "gitlab", "scopes": ["read_user", "api"], "test_url": "https://gitlab.com/api/v4/user"},
@@ -1548,6 +1549,43 @@ def publish_instagram_image(directory, payload):
         return {"success": False, "status_code": published.status_code, "detail": "Instagram पोस्ट प्रकाशित झाली नाही."}
     return {"success": True, "status_code": published.status_code, "media_id": published.json().get("id")}
 
+
+def list_todoist_tasks(directory, limit=50, query=""):
+    """List tasks from the authorized Todoist account (bounded, read-only)."""
+    import httpx
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        raise ValueError("Todoist page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Todoist tasks मागवा.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Todoist शोध 200 अक्षरांपेक्षा कमी असावा.")
+    token = _credentials(directory).get("todoist", {}).get("api_token")
+    if not token:
+        raise RuntimeError("Todoist API token आधी जोडा.")
+    response = httpx.get("https://api.todoist.com/api/v1/tasks",
+        headers={"Authorization": "Bearer " + token}, params={"limit": limit}, timeout=25)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Todoist tasks मिळाले नाहीत."}
+    payload = response.json()
+    rows = payload if isinstance(payload, list) else payload.get("results", [])
+    needle = query.strip().casefold()
+    tasks = []
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        title = str(item.get("content", ""))
+        if needle and needle not in title.casefold():
+            continue
+        due = item.get("due") if isinstance(item.get("due"), dict) else {}
+        tasks.append({"id": str(item.get("id", "")), "title": title,
+            "description": str(item.get("description", "")), "due": due.get("date"),
+            "priority": item.get("priority", 1), "is_completed": bool(item.get("is_completed", False)),
+            "url": item.get("url", "")})
+    return {"success": True, "tasks": tasks[:limit]}
+
+
 def handle_request(handler, method, directory):
     route = urlsplit(handler.path).path
     prefix = "/v1/connectors"
@@ -1614,6 +1652,10 @@ def handle_request(handler, method, directory):
         elif action == "tasks" and method == "GET" and connector_id == "asana":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_asana_tasks(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "GET" and connector_id == "todoist":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_todoist_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "tasks" and method == "POST" and connector_id == "asana":
             result = create_asana_task(directory, _body(handler))
