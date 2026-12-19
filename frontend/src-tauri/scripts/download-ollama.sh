@@ -43,7 +43,6 @@ else
             esac
             ;;
         MINGW*|MSYS*|CYGWIN*|Windows_NT)
-            # Git Bash can report x86_64 when running under emulation on ARM.
             case "${PROCESSOR_ARCHITEW6432:-${PROCESSOR_ARCHITECTURE:-$ARCH}}" in
                 ARM64|arm64|aarch64) TARGET="aarch64-pc-windows-msvc" ;;
                 AMD64|amd64|x86_64) TARGET="x86_64-pc-windows-msvc" ;;
@@ -57,7 +56,6 @@ fi
 
 echo "Target triple: $TARGET"
 
-# Tauri externalBin naming: <name>-<target-triple>[.exe]
 SUFFIX=""
 case "$TARGET" in
     *windows*) SUFFIX=".exe" ;;
@@ -65,16 +63,13 @@ esac
 OUT_FILE="$BINARIES_DIR/ollama-${TARGET}${SUFFIX}"
 RUNTIME_DIR="$BINARIES_DIR/ollama-runtime-${TARGET}"
 
-# ARM64 inference also needs the archive's DLLs and lib/ollama runners.
 if [ -f "$OUT_FILE" ] && { [ "$TARGET" != "aarch64-pc-windows-msvc" ] || [ -d "$RUNTIME_DIR/lib/ollama" ]; }; then
     echo "Already exists: $OUT_FILE"
     echo "Delete it first to re-download."
     exit 0
 fi
 
-# Map target triple to Ollama release asset
 RELEASE_URL="https://github.com/ollama/ollama/releases/latest/download"
-
 case "$TARGET" in
     *apple-darwin)
         ASSET_URL="${RELEASE_URL}/ollama-darwin.tgz"
@@ -106,7 +101,12 @@ OLLAMA_TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$OLLAMA_TMP_DIR"' EXIT
 
 echo "Downloading: $ASSET_URL"
-ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive"
+case "$ARCHIVE_TYPE" in
+    tgz) ARCHIVE_SUFFIX=".tgz" ;;
+    zst) ARCHIVE_SUFFIX=".tar.zst" ;;
+    zip) ARCHIVE_SUFFIX=".zip" ;;
+esac
+ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive$ARCHIVE_SUFFIX"
 curl -fSL --progress-bar "$ASSET_URL" -o "$ARCHIVE_FILE"
 
 echo "Extracting..."
@@ -124,11 +124,20 @@ case "$ARCHIVE_TYPE" in
         fi
         ;;
     zip)
-        unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        if command -v unzip &>/dev/null; then
+            unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        elif command -v powershell.exe &>/dev/null && command -v cygpath &>/dev/null; then
+            # Git Bash on Windows ARM runners may not include the unzip utility.
+            ARCHIVE_WIN="$(cygpath -w "$ARCHIVE_FILE")"
+            DEST_WIN="$(cygpath -w "$OLLAMA_TMP_DIR")"
+            powershell.exe -NoProfile -NonInteractive -Command                 "Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
+        else
+            echo "No ZIP extractor found (unzip or Windows PowerShell required)."
+            exit 1
+        fi
         ;;
 esac
 
-# Find the ollama binary in the extracted contents
 OLLAMA_BIN=""
 for candidate in "$OLLAMA_TMP_DIR/bin/ollama" "$OLLAMA_TMP_DIR/ollama" "$OLLAMA_TMP_DIR/ollama.exe"; do
     if [ -f "$candidate" ]; then
@@ -143,7 +152,6 @@ if [ -z "$OLLAMA_BIN" ]; then
     exit 1
 fi
 
-# Tauri's universal macOS bundle needs both architectures in a single sidecar.
 if [ "$TARGET" = "universal-apple-darwin" ]; then
     if ! lipo "$OLLAMA_BIN" -verify_arch arm64 x86_64; then
         echo "Ollama's darwin archive does not contain a universal arm64+x86_64 binary"
@@ -156,8 +164,6 @@ if [ "$TARGET" = "aarch64-pc-windows-msvc" ]; then
         echo "Windows Ollama archive is missing its lib/ollama inference runtime"
         exit 1
     fi
-    # Preserve the release layout beside the renamed sidecar. The release
-    # config maps this directory beside the installed ollama.exe.
     rm -rf "$RUNTIME_DIR"
     mkdir -p "$RUNTIME_DIR"
     for resource in "$OLLAMA_TMP_DIR"/*; do

@@ -1,0 +1,40 @@
+name: Personal Knowledge Base
+
+on:
+  pull_request:
+    paths:
+      - "src/openjarvis/tools/personal_knowledge_base.py"
+      - "src/openjarvis/server/personal_knowledge_base_routes.py"
+      - "src/openjarvis/server/app.py"
+      - "tests/learning/test_personal_knowledge_base_store.py"
+      - "tests/server/test_personal_knowledge_base_routes.py"
+      - "frontend/src/lib/personal-knowledge-base.ts"
+      - "frontend/src/pages/PersonalKnowledgeBasePanel.tsx"
+      - "frontend/src/pages/IntelligenceMemoryPage.tsx"
+      - "docs/features/personal-knowledge-base.md"
+      - ".github/workflows/personal-knowledge-base.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  personal-knowledge-base:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --extra dev --extra server
+      - name: Ruff check
+        run: uv run ruff check src/openjarvis/tools/personal_knowledge_base.py src/openjarvis/server/personal_knowledge_base_routes.py tests/learning/test_personal_knowledge_base_store.py tests/server/test_personal_knowledge_base_routes.py
+      - name: Ruff format
+        run: uv run ruff format --check src/openjarvis/tools/personal_knowledge_base.py src/openjarvis/server/personal_knowledge_base_routes.py tests/learning/test_personal_knowledge_base_store.py tests/server/test_personal_knowledge_base_routes.py
+      - name: Personal Knowledge Base tests
+        run: uv run pytest tests/learning/test_personal_knowledge_base_store.py tests/server/test_personal_knowledge_base_routes.py -q
