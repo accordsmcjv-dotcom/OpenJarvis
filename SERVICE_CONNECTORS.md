@@ -88,7 +88,7 @@ Google Maps accepts a manually entered API key. Enable the Geocoding API and con
 
 ## Google Drive file actions
 
-Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files created or explicitly opened with the app. Existing broad Drive access is not requested. After reconnecting Google Drive, the app can list up to 20 recent non-trashed files with `GET /v1/connectors/google_drive/files` and create a plain-text file with `POST /v1/connectors/google_drive/upload` using `{"name":"notes.txt","content":"Notes" }`. File creation requires explicit user action in the app. Automated tests mock Google APIs; live listing/upload still requires user OAuth consent and account verification.
+Google Drive uses the `drive.file` OAuth scope, which limits SHIVAM to files created by or explicitly opened/shared with the app; it does not grant unrestricted access to the entire Drive. In Agent Manager, search filenames and list up to 50 matching files, open a selected folder by its folder ID, and paginate results with `GET /v1/connectors/google_drive/files?query=notes&folder_id=FOLDER_ID&page_token=...`. Download a selected file with `GET /v1/connectors/google_drive/download?file_id=FILE_ID`; ordinary files are downloaded as-is and Google Docs/Sheets/Slides are exported as PDF. Downloads are capped at 8 MB. The app can still create a plain-text file with `POST /v1/connectors/google_drive/upload`; creation requires explicit user action. Automated tests mock Google APIs; live access requires the user's Google OAuth consent. To see existing files, open/share them with SHIVAM and reconnect if Google asks for new consent.
 
 
 ## Trello OAuth 1.0a
