@@ -686,6 +686,111 @@ def geocode_google_maps_address(directory, payload):
                         str(latitude) + "," + str(longitude)}
 
 
+
+
+def get_google_maps_directions(directory, payload):
+    """Return a bounded route summary using the Google Directions API."""
+    import httpx
+    saved = _credentials(directory).get("google_maps", {})
+    api_key = saved.get("api_key")
+    if not api_key:
+        raise RuntimeError("Google Maps API key आधी जतन करा.")
+    origin = str(payload.get("origin", "")).strip()
+    destination = str(payload.get("destination", "")).strip()
+    mode = str(payload.get("mode", "driving")).strip().lower()
+    if not origin or len(origin) > 500 or not destination or len(destination) > 500:
+        raise ValueError("सुरुवातीचे आणि अंतिम ठिकाण 1 ते 500 अक्षरांचे असावे.")
+    if mode not in ("driving", "walking", "bicycling", "transit"):
+        raise ValueError("प्रवासाचा प्रकार driving, walking, bicycling किंवा transit असावा.")
+    response = httpx.get("https://maps.googleapis.com/maps/api/directions/json",
+        params={"origin": origin, "destination": destination, "mode": mode, "key": api_key},
+        headers={"Accept": "application/json"}, timeout=25)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Google Maps मार्ग मिळवू शकले नाही."}
+    try:
+        data = response.json()
+    except ValueError:
+        return {"success": False, "status_code": 502, "detail": "Google Maps कडून अवैध प्रतिसाद मिळाला."}
+    status = data.get("status") if isinstance(data, dict) else None
+    if status == "ZERO_RESULTS":
+        return {"success": False, "status_code": 404, "detail": "या दोन ठिकाणांमध्ये मार्ग सापडला नाही."}
+    routes = data.get("routes") if isinstance(data, dict) else None
+    if status != "OK" or not routes:
+        return {"success": False, "status_code": 502, "detail": "Google Maps Directions API, API key आणि billing तपासा."}
+    route = routes[0]
+    legs = route.get("legs") or []
+    if not legs:
+        return {"success": False, "status_code": 502, "detail": "Google Maps कडून मार्गाची माहिती अपूर्ण मिळाली."}
+    leg = legs[0]
+    steps = []
+    for step in (leg.get("steps") or [])[:20]:
+        if isinstance(step, dict):
+            steps.append({"instruction": str(step.get("html_instructions", ""))[:500],
+                          "distance": (step.get("distance") or {}).get("text", ""),
+                          "duration": (step.get("duration") or {}).get("text", "")})
+    from urllib.parse import urlencode
+    maps_url = "https://www.google.com/maps/dir/?" + urlencode(
+        {"api": "1", "origin": origin, "destination": destination, "travelmode": mode})
+    return {"success": True, "origin": leg.get("start_address", origin),
+            "destination": leg.get("end_address", destination),
+            "distance": (leg.get("distance") or {}).get("text", ""),
+            "duration": (leg.get("duration") or {}).get("text", ""),
+            "summary": route.get("summary", ""), "steps": steps, "maps_url": maps_url, "mode": mode}
+
+
+def search_google_maps_nearby(directory, payload):
+    """Search a small, bounded set of nearby places around supplied coordinates."""
+    import httpx
+    saved = _credentials(directory).get("google_maps", {})
+    api_key = saved.get("api_key")
+    if not api_key:
+        raise RuntimeError("Google Maps API key आधी जतन करा.")
+    try:
+        latitude, longitude = float(payload.get("latitude")), float(payload.get("longitude"))
+        radius = int(payload.get("radius", 1500))
+    except (TypeError, ValueError):
+        raise ValueError("Latitude, longitude आणि radius वैध संख्यांमध्ये द्या.")
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        raise ValueError("Latitude किंवा longitude मर्यादेबाहेर आहे.")
+    if radius < 1 or radius > 50000:
+        raise ValueError("शोधाचा radius 1 ते 50000 मीटर असावा.")
+    place_type = str(payload.get("type", "")).strip().lower()
+    allowed_types = {"restaurant", "cafe", "hospital", "pharmacy", "gas_station",
+                     "atm", "bank", "hotel", "supermarket", "parking", "bus_station",
+                     "train_station", "tourist_attraction"}
+    if place_type and place_type not in allowed_types:
+        raise ValueError("या प्रकारचा जवळचा ठिकाण शोध समर्थित नाही.")
+    params = {"location": str(latitude) + "," + str(longitude), "radius": radius, "key": api_key}
+    if place_type:
+        params["type"] = place_type
+    response = httpx.get("https://maps.googleapis.com/maps/api/place/nearbysearch/json",
+        params=params, headers={"Accept": "application/json"}, timeout=25)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Google Maps जवळची ठिकाणे शोधू शकले नाही."}
+    try:
+        data = response.json()
+    except ValueError:
+        return {"success": False, "status_code": 502, "detail": "Google Maps कडून अवैध प्रतिसाद मिळाला."}
+    status = data.get("status") if isinstance(data, dict) else None
+    if status == "ZERO_RESULTS":
+        return {"success": True, "places": []}
+    if status != "OK":
+        return {"success": False, "status_code": 502, "detail": "Google Places API, API key आणि billing तपासा."}
+    places = []
+    for item in (data.get("results") or [])[:20]:
+        if not isinstance(item, dict):
+            continue
+        location = (item.get("geometry") or {}).get("location") or {}
+        places.append({"name": item.get("name", ""), "address": item.get("vicinity", ""),
+            "rating": item.get("rating"), "user_ratings_total": item.get("user_ratings_total"),
+            "place_id": item.get("place_id"), "latitude": location.get("lat"),
+            "longitude": location.get("lng"), "types": (item.get("types") or [])[:8],
+            "maps_url": "https://www.google.com/maps/search/?api=1&query=" +
+                str(item.get("name", "")) + "&query_place_id=" + str(item.get("place_id", ""))})
+    return {"success": True, "places": places, "next_page_token": data.get("next_page_token")}
+
+
+
 def list_google_contacts(directory, page_size=100):
     """List a bounded page of contacts from the authorized Google People API account."""
     import httpx
@@ -1912,6 +2017,12 @@ def handle_request(handler, method, directory):
             handler.send_json(200, test_connection(directory, connector_id))
         elif action == "geocode" and method == "POST" and connector_id == "google_maps":
             result = geocode_google_maps_address(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "directions" and method == "POST" and connector_id == "google_maps":
+            result = get_google_maps_directions(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "places" and method == "POST" and connector_id == "google_maps":
+            result = search_google_maps_nearby(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
             result = list_google_contacts(directory)
