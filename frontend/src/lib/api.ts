@@ -2006,6 +2006,16 @@ export async function fetchJiraIssues(maxResults = 50): Promise<JiraIssue[]> {
 }
 
 
+export interface NotionPage { id:string; title:string; url:string; last_edited_time?:string; created_time?:string; parent_type?:string; }
+export async function fetchNotionPages(maxResults = 50, query = ''): Promise<NotionPage[]> {
+  const params = new URLSearchParams({max_results:String(maxResults)});
+  if (query.trim()) params.set('query', query.trim());
+  const res = await apiFetch('/v1/connectors/notion/pages?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Notion pages मिळाली नाहीत.');
+  return Array.isArray(data.pages) ? data.pages : [];
+}
+
 export interface LinearIssue { id:string; identifier:string; title:string; description?:string; url:string; priority?:number|null; status:string; team:string; team_key:string; project:string; due_date?:string|null; created_at?:string; updated_at?:string; }
 export async function fetchLinearIssues(maxResults = 50): Promise<LinearIssue[]> {
   const params = new URLSearchParams({max_results:String(maxResults)});
