@@ -45,6 +45,7 @@ import {
   fetchDropboxFiles,
   uploadDropboxTextFile,
   fetchAsanaTasks,
+  fetchTodoistTasks,
   createAsanaTask,
   fetchSpotifyPlaylists,
   fetchJiraIssues,
@@ -2936,6 +2937,7 @@ function ServiceConnectorsPanel() {
   const [oneDriveFiles, setOneDriveFiles] = useState<Array<{id:string;name:string;size:number;is_folder:boolean;mime_type:string;modified_at?:string;web_url?:string}>>([]);
   const [dropboxFiles, setDropboxFiles] = useState<Array<{id:string;name:string;path:string;size:number;is_folder:boolean;modified_at?:string}>>([]);
   const [asanaTasks, setAsanaTasks] = useState<Array<{id:string;title:string;notes?:string;due_on?:string;completed:boolean;url?:string}>>([]);
+  const [todoistTasks, setTodoistTasks] = useState<Array<{id:string;title:string;description?:string;due?:string;priority:number;is_completed:boolean;url?:string}>>([]);
   const [photosSession, setPhotosSession] = useState<{session_id:string;picker_uri:string;polling_config?:{pollInterval?:string;timeoutIn?:string}} | null>(null);
   const [photosReady, setPhotosReady] = useState(false);
   const [pickedPhotos, setPickedPhotos] = useState<Array<{id:string;type:string;filename:string;mime_type:string;create_time?:string;width?:number;height?:number}>>([]);
@@ -3015,6 +3017,15 @@ function ServiceConnectorsPanel() {
     } catch (e) { setNotice((p) => ({...p,dropbox:(e as Error).message})); }
     finally { setBusy(null); }
   };
+
+  const refreshTodoistTasks = async () => {
+    setBusy('todoist');
+    try { const tasks = await fetchTodoistTasks(50, actionValues.todoist?.query || ''); setTodoistTasks(tasks);
+      setNotice((p) => ({...p,todoist:'Todoist मधील ' + tasks.length + ' tasks मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,todoist:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+
   const refreshAsanaTasks = async () => {
     setBusy('asana');
     try {
@@ -3320,6 +3331,13 @@ function ServiceConnectorsPanel() {
                     <textarea aria-label="Dropbox file content" placeholder="अपलोड करायचा मजकूर" value={actionValues.dropbox?.content || ''} onChange={(e) => setActionValues((p) => ({...p,dropbox:{...(p.dropbox || {}),content:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
                     <button onClick={uploadDropboxFile} disabled={busy === 'dropbox'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>Dropbox वर मजकूर फाइल अपलोड करा</button>
                     <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त root मधील metadata वाचतो. अपलोडपूर्वी पुष्टी घेतली जाते; UTF-8 मजकूर फाइल कमाल 1 MB.</span>
+                  </>}
+
+                  {item.id === 'todoist' && <>
+                    <input aria-label="Todoist task search" placeholder="Pending tasks शोधा" value={actionValues.todoist?.query || ''} onChange={(e) => setActionValues((p) => ({...p,todoist:{...(p.todoist || {}),query:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <button onClick={refreshTodoistTasks} disabled={busy === 'todoist'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>{busy === 'todoist' ? 'Todoist tasks मिळवत आहे…' : 'Todoist tasks दाखवा'}</button>
+                    {todoistTasks.map((task) => <div key={task.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5,fontSize:10}}><strong>{task.title}</strong><div>Priority: {task.priority} {task.due ? ' · अंतिम तारीख: '+task.due : ''}</div>{task.description && <div>{task.description}</div>}{task.url && <a href={task.url} target="_blank" rel="noreferrer">Todoist मध्ये उघडा</a>}</div>)}
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त वाचन: अपूर्ण tasks, शोध, अंतिम तारीख आणि priority. API token SHIVAM मध्ये जोडा.</span>
                   </>}
                   {item.id === 'asana' && <>
                     <button onClick={refreshAsanaTasks} disabled={busy === 'asana'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>
