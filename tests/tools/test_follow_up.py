@@ -112,9 +112,7 @@ def test_snooze_rejects_unsupported_minutes_and_completed_items(store):
 
 def test_snooze_follow_up_tool_snoozes_active_item(store):
     item = store.create("Call the customer", datetime.now(timezone.utc).isoformat())
-    result = SnoozeFollowUpTool(store).execute(
-        follow_up_id=item["id"], minutes=5
-    )
+    result = SnoozeFollowUpTool(store).execute(follow_up_id=item["id"], minutes=5)
     assert result.success is True
     assert result.metadata == {
         "follow_up_id": item["id"],
