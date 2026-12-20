@@ -4179,13 +4179,11 @@ class JarvisAPI(BaseHTTPRequestHandler):
             if not isinstance(model_id, str) or not model_id.startswith(("gemini-direct/", "gemini-")):
                 self.send_json(400, {"error": "SHIVAM मध्ये फक्त Gemini Direct मॉडेल उपलब्ध आहे."})
                 return
-            model_id = {"anthropic/claude-sonnet-4": "anthropic/claude-sonnet-4.6", "gemini-direct/anthropic/claude-sonnet-4": "anthropic/claude-sonnet-4.6", "gemini-direct/anthropic/claude-sonnet-4.6": "anthropic/claude-sonnet-4.6", "gemini-direct/deepseek/deepseek-r1": "deepseek/deepseek-r1"}.get(model_id, model_id)
-
             model_labels = {
-                "anthropic/claude-sonnet-4.6": "Claude Sonnet 4.6 via Gemini Direct",
-                "deepseek/deepseek-r1": "DeepSeek R1 via Gemini Direct",
                 "gemini-2.5-flash": "Gemini 2.5 Flash",
                 "gemini-direct/gemini-2.5-flash": "Gemini 2.5 Flash",
+                "gemini-2.5-pro": "Gemini 2.5 Pro",
+                "gemini-direct/gemini-2.5-pro": "Gemini 2.5 Pro",
             }
             selected_model = model_labels.get(model_id, model_id)
             messages[0]["content"] += (
@@ -4557,7 +4555,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "tools": tool_specs,
                 "tool_choice": "auto",
                 "max_tokens": 8192,
-                "reasoning": {"effort": "low"}
             }
 
             headers = {
@@ -4570,7 +4567,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
 
                     if upstream.status_code != 200:
                         error_text = upstream.read().decode("utf-8", "replace")
-                        print("[OPENROUTER ERROR]", upstream.status_code, error_text[:1000])
+                        print("[GEMINI ERROR]", upstream.status_code, error_text[:1000])
                         self.send_json(502, {
                             "error": friendly_provider_error(
                                 upstream.status_code, error_text,
@@ -4860,7 +4857,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
     
                                 if final_upstream.status_code != 200:
                                     error_text = final_upstream.read().decode("utf-8", "replace")
-                                    print("[OPENROUTER FINAL ERROR]", final_upstream.status_code, error_text[:1000])
+                                    print("[GEMINI FINAL ERROR]", final_upstream.status_code, error_text[:1000])
                                     fallback = friendly_provider_error(
                                         final_upstream.status_code, error_text,
                                         final_upstream.extensions.get("jarvis_model", "AI")
