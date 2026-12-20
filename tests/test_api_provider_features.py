@@ -58,6 +58,35 @@ class GeminiTavilyFeatureTests(unittest.TestCase):
         self.assertEqual(result["priority"], "high")
         self.assertEqual(result["action_items"], ["Reply"])
 
+    def test_gemini_stream_normalizes_model_and_uses_google_endpoint(self):
+        response = Mock(status_code=200, extensions={})
+        response.close = Mock()
+        client = Mock()
+        client.send.return_value = response
+        payload = {"model": "gemini-direct/gemini-2.5-flash", "messages": [], "stream": True}
+        with api_server.gemini_stream(client, {"Authorization": "Bearer key"}, payload) as upstream:
+            self.assertIs(upstream, response)
+        request = client.build_request.return_value
+        self.assertIn("generativelanguage.googleapis.com", request.url)
+        self.assertEqual(request.content and __import__("json").loads(request.content)["model"], "gemini-2.5-flash")
+        response.close.assert_called_once()
+
+    def test_openrouter_and_groq_are_absent_from_runtime_and_settings(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        paths = (
+            "api_server.py",
+            "frontend/android/app/src/main/python/api_server.py",
+            "jarvis.py",
+            "frontend/android/app/src/main/python/jarvis.py",
+            "frontend/android/app/src/main/python/jarvis_source.txt",
+            "frontend/src/pages/SettingsPage.tsx",
+        )
+        for relative in paths:
+            source = (root / relative).read_text(encoding="utf-8").lower()
+            self.assertNotIn("openrouter", source, relative)
+            self.assertNotIn("groq_api_key", source, relative)
+
     def test_gemini_email_analysis_requires_key_and_valid_input(self):
         with patch.object(api_server, "get_gemini_api_key", return_value=""):
             with self.assertRaises(RuntimeError):
