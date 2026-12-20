@@ -99,7 +99,7 @@ export function DailyBriefingExtensions() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-3 p-4" aria-labelledby="briefing-extensions-title">
+    <section className="mx-auto w-full max-w-3xl space-y-3 p-4" aria-labelledby="briefing-extensions-title" aria-live="polite">
       <header className="flex items-center justify-between gap-3">
         <h2 id="briefing-extensions-title" className="text-base font-semibold">दैनिक आढावा — अतिरिक्त माहिती</h2>
         <button type="button" onClick={() => void refresh()} disabled={loading} className="rounded-lg p-2 hover:bg-muted disabled:opacity-50" aria-label="अतिरिक्त माहिती पुन्हा मिळवा">
