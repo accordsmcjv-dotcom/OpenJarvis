@@ -38,6 +38,8 @@ import {
   fetchGoogleContacts,
   searchGmailMessages,
   analyzeGmailMessage,
+  fetchEmailDrafts,
+  saveEmailDraft,
   geocodeGoogleMapsAddress,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
@@ -45,7 +47,7 @@ import {
   disconnectServiceConnector,
   performServiceConnectorAction,
 } from '../lib/api';
-import type { AgentTask, ChannelBinding, AgentTemplate, ManagedAgent, LearningLogEntry, AgentTrace, AgentTraceDetail, ToolInfo, GmailSearchMessage } from '../lib/api';
+import type { AgentTask, ChannelBinding, AgentTemplate, ManagedAgent, LearningLogEntry, AgentTrace, AgentTraceDetail, ToolInfo, GmailSearchMessage, EmailDraft } from '../lib/api';
 import { useAgentEvents } from '../lib/useAgentEvents';
 import type { AgentEvent } from '../lib/useAgentEvents';
 import {
@@ -2891,6 +2893,7 @@ function ServiceConnectorsPanel() {
   const [gmailQuery, setGmailQuery] = useState('in:inbox');
   const [gmailMessages, setGmailMessages] = useState<GmailSearchMessage[]>([]);
   const [gmailAnalysis, setGmailAnalysis] = useState<Record<string, string>>({});
+  const [emailDrafts, setEmailDrafts] = useState<EmailDraft[]>([]);
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
   const searchGoogleMaps = async () => {
     setBusy('google_maps');
@@ -2921,6 +2924,21 @@ function ServiceConnectorsPanel() {
       setNotice((p) => ({...p,google_contacts:'Google Contacts मधील ' + contacts.length + ' संपर्क मिळाले.'}));
     } catch (e) {
       setNotice((p) => ({...p,google_contacts:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
+  const refreshEmailDrafts = async () => {
+    try { setEmailDrafts(await fetchEmailDrafts()); }
+    catch (e) { setNotice((p) => ({...p,google_gmail:(e as Error).message})); }
+  };
+  const saveCurrentEmailDraft = async () => {
+    const draft = actionValues.google_gmail || {};
+    setBusy('google_gmail_draft');
+    try {
+      await saveEmailDraft({ to: draft.to || '', subject: draft.subject || '', body: draft.body || '' });
+      await refreshEmailDrafts();
+      setNotice((p) => ({...p,google_gmail:'ईमेल मसुदा जतन झाला; ईमेल पाठवलेला नाही.'}));
+    } catch (e) {
+      setNotice((p) => ({...p,google_gmail:(e as Error).message}));
     } finally { setBusy(null); }
   };
   const searchGmail = async () => {
@@ -3121,6 +3139,9 @@ function ServiceConnectorsPanel() {
                     <input aria-label="Email recipient" type="email" placeholder="Recipient email address" value={actionValues[item.id]?.to || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),to:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <input aria-label="Email subject" placeholder="Email subject" value={actionValues[item.id]?.subject || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),subject:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <textarea aria-label="Email message" placeholder="Email message" value={actionValues[item.id]?.body || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),body:e.target.value}}))} style={{ minHeight: 90, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <button onClick={saveCurrentEmailDraft} disabled={busy === 'google_gmail_draft' || !actionValues[item.id]?.subject?.trim() || !actionValues[item.id]?.body?.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>{busy === 'google_gmail_draft' ? 'जतन करत आहे…' : 'ईमेल मसुदा जतन करा'}</button>
+                    <button onClick={refreshEmailDrafts} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>जतन केलेले मसुदे दाखवा</button>
+                    {emailDrafts.map((draft) => <div key={draft.id} style={{ fontSize: 9, padding: 6, borderTop: '1px solid var(--color-border)' }}><strong>{draft.subject}</strong><div>{draft.to || 'प्राप्तकर्ता नाही'}</div><div style={{ whiteSpace: 'pre-wrap' }}>{draft.body.slice(0, 300)}</div></div>)}
                   </>}
                   {!['whatsapp','google_calendar','google_drive'].includes(item.id) && <input aria-label="Facebook Page ID" placeholder="Facebook Page ID" value={actionValues[item.id]?.page_id || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),page_id:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
                   {item.id === 'whatsapp' && <input aria-label="Recipient phone number" placeholder="Recipient phone (country code)" value={actionValues[item.id]?.to || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),to:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
