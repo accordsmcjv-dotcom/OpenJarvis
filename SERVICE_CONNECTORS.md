@@ -2,9 +2,9 @@
 
 The Agent Manager > Messaging Channels panel includes account authorization for the following services:
 
-- Google: Gmail, Calendar, Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
+- Google: Gmail, Calendar, Drive, Sheets, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
 - Microsoft: Outlook Mail and OneDrive.
-- Notion and GitHub.
+- Notion, GitHub, and Zapier Webhook.
 - Home Assistant, WhatsApp Cloud API, Facebook Pages, and Instagram Professional (Meta OAuth).
 - Dropbox, Asana, Spotify, Jira, GitLab, and Linear (OAuth 2.0).
 - Telegram remains on its existing Bot API connector.
