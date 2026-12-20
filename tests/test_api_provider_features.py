@@ -66,9 +66,9 @@ class GeminiTavilyFeatureTests(unittest.TestCase):
         payload = {"model": "gemini-direct/gemini-2.5-flash", "messages": [], "stream": True}
         with api_server.gemini_stream(client, {"Authorization": "Bearer key"}, payload) as upstream:
             self.assertIs(upstream, response)
-        request = client.build_request.return_value
-        self.assertIn("generativelanguage.googleapis.com", request.url)
-        self.assertEqual(request.content and __import__("json").loads(request.content)["model"], "gemini-2.5-flash")
+        request = client.build_request.call_args
+        self.assertEqual(request.args[1], api_server.GEMINI_URL)
+        self.assertEqual(request.kwargs["json"]["model"], "gemini-2.5-flash")
         response.close.assert_called_once()
 
     def test_openrouter_and_groq_are_absent_from_runtime_and_settings(self):
