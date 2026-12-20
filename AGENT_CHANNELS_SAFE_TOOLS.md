@@ -35,3 +35,7 @@ Binding config मध्ये `enabled: true`, अचूक `chat_id` आणि
 
 ## मर्यादा
 ही आवृत्ती policy व sender authorization तयार करते आणि API द्वारे व्यवस्थापित करते. Agent Gemini run मध्ये मनमानी tools चालवत नाही. प्रत्यक्ष Tool dispatch साठी स्वतंत्र executor integration आणि प्रत्येक side-effect साठी approval lifecycle आवश्यक आहे; हा बदल तसा दावा करत नाही.
+
+## CI तपासणी
+- या feature branch वरील push आणि `feature/smart-clipboard-assistant` ला उघडलेल्या Pull Request वर Quality Checks चालणे अपेक्षित आहे.
+- CI run न दिसल्यास त्याला PASS समजू नये; GitHub Actions मधील trigger किंवा repository permission तपासणे आवश्यक आहे.
