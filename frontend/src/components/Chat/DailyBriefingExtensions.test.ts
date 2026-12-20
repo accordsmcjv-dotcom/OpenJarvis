@@ -25,6 +25,12 @@ describe('summarizeBriefingPriorities', () => {
     expect(result.map((item) => item.id)).toEqual(['reminder:overdue', 'reminder:tomorrow']);
   });
 
+  it('ignores reminders with invalid due dates', () => {
+    expect(summarizeBriefingPriorities([], [
+      { id: 'bad', title: 'Invalid date', due_at: 'not-a-date' },
+    ], now)).toEqual([]);
+  });
+
   it('limits the summary to five items', () => {
     const reminders = Array.from({ length: 8 }, (_, index) => ({
       id: String(index),
