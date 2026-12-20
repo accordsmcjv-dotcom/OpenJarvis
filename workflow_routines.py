@@ -142,7 +142,8 @@ class WorkflowStore:
     def mark_started(self, routine_id, minute_key=None):
         def apply(data):
             routine = next((item for item in data["routines"] if item.get("id") == routine_id), None)
-            if not routine or not routine.get("enabled") or routine.get("status") == "running":
+            if (not routine or not routine.get("enabled") or routine.get("status") == "running"
+                    or (minute_key is not None and routine.get("last_schedule_minute") == minute_key)):
                 return None
             routine["status"] = "running"
             routine["last_run_at"] = _now()
