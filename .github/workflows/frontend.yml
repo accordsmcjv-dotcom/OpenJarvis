@@ -7,7 +7,7 @@ on:
       - 'frontend/**'
       - '.github/workflows/frontend.yml'
   pull_request:
-    branches: [main]
+    branches: [main, feature/1-smart-daily-briefing]
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend.yml'
