@@ -2,12 +2,11 @@
 
 The Agent Manager > Messaging Channels panel includes account authorization for the following services:
 
-- Google: Gmail, Calendar, Meet (Calendar events), Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
-- Microsoft: Outlook (mail/calendar) and OneDrive.
-- Slack, Discord, Notion, GitHub, and Zoom.
+- Google: Gmail, Calendar, Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
+- Microsoft: Outlook Mail and OneDrive.
+- Notion and GitHub.
 - Home Assistant, WhatsApp Cloud API, Facebook Pages, and Instagram Professional (Meta OAuth).
 - Dropbox, Asana, Spotify, Jira, GitLab, and Linear (OAuth 2.0).
-- Twilio (Account SID/Auth Token) and iCloud CalDAV (Apple ID app-specific password).
 - Telegram remains on its existing Bot API connector.
 
 ## OAuth server configuration\n\nAlso set `SHIVAM_CONNECTOR_REDIRECT_BASE` to the public base URL of the SHIVAM API (no trailing slash). It is used to allowlist the exact OAuth callback URI and prevent redirect-code theft.
@@ -16,11 +15,8 @@ Set the following environment variables on the SHIVAM API host. Never commit val
 
 - Google: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 - Microsoft: `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`
-- Slack: `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`
-- Discord: `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`
 - Notion: `NOTION_CLIENT_ID`, `NOTION_CLIENT_SECRET`
 - GitHub: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`
-- Zoom: `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`
 - Dropbox: `DROPBOX_CLIENT_ID`, `DROPBOX_CLIENT_SECRET`
 - Asana: `ASANA_CLIENT_ID`, `ASANA_CLIENT_SECRET`
 - Spotify: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`
@@ -41,14 +37,11 @@ OAuth uses a random state and PKCE verifier with a ten-minute state lifetime. Pr
 - Home Assistant: instance base URL and a long-lived access token.
 - WhatsApp Cloud API: Meta access token and WhatsApp Phone Number ID. This is the official Cloud API, not a direct link to the WhatsApp consumer/business mobile app.
 - Facebook Pages and Instagram Professional: `META_APP_ID`, `META_APP_SECRET`, and the exact OAuth callback URLs. Instagram must be a Professional (Business/Creator) account linked to a Facebook Page. Meta app permissions/review and business verification may be required before publishing or messaging permissions are granted. Meta long-lived user tokens eventually expire and may require reauthorization.
-- Twilio: Account SID and Auth Token; the connection check reads the account resource only.
-- iCloud CalDAV: Apple ID and an app-specific password; this is limited to CalDAV connectivity, not full iCloud Drive/Photos access.
 
 Enter credentials only in the SHIVAM app. The API stores them in the local credentials file with restrictive OS file permissions (0600 where supported); status and catalog endpoints never return secret values. This is file-permission protection, not encryption at rest. Protect the device and its app data accordingly.
 
 ## Current implementation boundary
 
-This change provides the connector catalog, OAuth/API-key setup, local credential storage, disconnect, and provider connection checks. Gmail now supports explicit user-composed plain-text email sending through the Gmail API; WhatsApp text sending and Facebook/Instagram publishing have dedicated actions described below. Dropbox, Asana, Spotify, Jira, GitLab, and Linear use OAuth 2.0; Twilio uses account credentials; iCloud support is limited to CalDAV connectivity. Trello now uses a dedicated OAuth 1.0a request-token/authorization/access-token flow and a signed account connection check. Alexa Smart Home's skill-specific account-linking/webhook model remains outstanding. Other provider business actions (editing calendar events, uploading files, and more) still need dedicated API adapters and tests. Live account verification requires the user's own provider credentials and consent; no real secrets are needed in GitHub CI.
 
 ## Messaging and publishing actions
 
@@ -88,3 +81,8 @@ Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files create
 ## Trello OAuth 1.0a
 
 Configure `TRELLO_API_KEY`, `TRELLO_API_SECRET`, and the shared `SHIVAM_CONNECTOR_REDIRECT_BASE` on the SHIVAM API host. Register the exact callback URI `<SHIVAM_API_BASE>/v1/connectors/trello/oauth/callback` in the Trello Power-Up/API settings. SHIVAM obtains a short-lived request token, redirects the user to Trello for consent, validates the returned request token, and exchanges the verifier for an access token. Access-token values and token secrets are stored only in the protected local credentials file and are never returned by status/catalog responses. The connection check signs a read-only request for the authorized Trello member profile. OAuth tests mock Trello responses; live authorization requires the user's own Trello API key/secret and explicit consent.
+
+
+## Excluded integrations
+
+Slack, Twilio, iCloud, Google Meet, Discord, Zoom, and Outlook Calendar are intentionally not offered in SHIVAM.
