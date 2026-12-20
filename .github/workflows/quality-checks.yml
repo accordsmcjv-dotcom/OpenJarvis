@@ -33,6 +33,7 @@ on:
   pull_request:
     branches:
       - feature/trello-board-card-readonly
+      - feature/smart-clipboard-assistant
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/evernote-enex-import
