@@ -17,6 +17,9 @@ Calendar access is read-only and requires an existing Google Calendar connection
 
 ## Verification
 
+- Frontend lockfile security remediation: `npm audit fix` updated Vite to 8.4.4 and semver to 6.3.2; `npm audit --audit-level=moderate`, frontend unit tests, TypeScript, and production build passed in GitHub Actions.
+- Python/Rust advisory checks retain a narrow, exact-version exception for optional transitive packages where upstream has no safe replacement or the advisory is informational/maintenance-only. These are time-limited and re-reviewed through 2027-03-20; this is a tracked risk exception, not a claim that the upstream packages are patched.
+
 - A focused GitHub Actions workflow runs the frontend tests and production build for this extension PR.
 
 - Frontend unit tests cover priority selection, completed-task exclusion, reminder time windows, ordering, and result limits.
