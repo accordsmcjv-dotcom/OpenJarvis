@@ -1,4 +1,5 @@
 name: CI
+# Keep dependency lock refresh ahead of follow-up validation retries.
 
 on:
   push:
