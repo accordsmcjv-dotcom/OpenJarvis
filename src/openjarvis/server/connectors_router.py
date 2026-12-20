@@ -1053,13 +1053,22 @@ def create_connectors_router():
             return {"connected": True, "items": items}
         except Exception as exc:
             logger.warning("Daily briefing calendar lookup failed: %s", exc)
-            raise HTTPException(status_code=503, detail="Google Calendar events are temporarily unavailable")
+            raise HTTPException(
+                status_code=503,
+                detail="Google Calendar events are temporarily unavailable",
+            )
 
     @router.get("/briefing/weather")
-    def briefing_weather(request: Request, location: str = "Badnera, Maharashtra, India"):
-        """Return current weather for the daily briefing through the secured tool path."""
+    def briefing_weather(
+        request: Request,
+        location: str = "Badnera, Maharashtra, India",
+    ):
+        """Return current weather through the secured daily-briefing tool path."""
         if not location.strip() or len(location) > 200:
-            raise HTTPException(status_code=400, detail="A valid weather location is required")
+            raise HTTPException(
+                status_code=400,
+                detail="A valid weather location is required",
+            )
         try:
             from openjarvis.security.runtime import execute_secured_tool
             from openjarvis.tools.weather import WeatherTool
@@ -1067,7 +1076,11 @@ def create_connectors_router():
             tool = WeatherTool()
             result = execute_secured_tool(
                 tool,
-                {"location": location.strip(), "language": "mr", "include_forecast": False},
+                {
+                    "location": location.strip(),
+                    "language": "mr",
+                    "include_forecast": False,
+                },
                 bus=getattr(request.app.state, "bus", None),
                 capability_policy=getattr(request.app.state, "capability_policy", None),
                 rate_limiter=getattr(request.app.state, "rate_limiter", None),
@@ -1081,7 +1094,10 @@ def create_connectors_router():
             raise
         except Exception as exc:
             logger.warning("Daily briefing weather lookup failed: %s", exc)
-            raise HTTPException(status_code=503, detail="Weather information is temporarily unavailable")
+            raise HTTPException(
+                status_code=503,
+                detail="Weather information is temporarily unavailable",
+            )
 
     return router
 
