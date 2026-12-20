@@ -36,6 +36,8 @@ import {
   fetchServiceConnectors,
   fetchGoogleDriveFiles,
   fetchGoogleContacts,
+  searchGmailMessages,
+  analyzeGmailMessage,
   geocodeGoogleMapsAddress,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
@@ -43,7 +45,7 @@ import {
   disconnectServiceConnector,
   performServiceConnectorAction,
 } from '../lib/api';
-import type { AgentTask, ChannelBinding, AgentTemplate, ManagedAgent, LearningLogEntry, AgentTrace, AgentTraceDetail, ToolInfo } from '../lib/api';
+import type { AgentTask, ChannelBinding, AgentTemplate, ManagedAgent, LearningLogEntry, AgentTrace, AgentTraceDetail, ToolInfo, GmailSearchMessage } from '../lib/api';
 import { useAgentEvents } from '../lib/useAgentEvents';
 import type { AgentEvent } from '../lib/useAgentEvents';
 import {
@@ -2886,6 +2888,9 @@ function ServiceConnectorsPanel() {
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
   const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
   const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
+  const [gmailQuery, setGmailQuery] = useState('in:inbox');
+  const [gmailMessages, setGmailMessages] = useState<GmailSearchMessage[]>([]);
+  const [gmailAnalysis, setGmailAnalysis] = useState<Record<string, string>>({});
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
   const searchGoogleMaps = async () => {
     setBusy('google_maps');
@@ -2916,6 +2921,26 @@ function ServiceConnectorsPanel() {
       setNotice((p) => ({...p,google_contacts:'Google Contacts मधील ' + contacts.length + ' संपर्क मिळाले.'}));
     } catch (e) {
       setNotice((p) => ({...p,google_contacts:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
+  const searchGmail = async () => {
+    setBusy('google_gmail_search');
+    try {
+      const messages = await searchGmailMessages(gmailQuery, 10);
+      setGmailMessages(messages);
+      setGmailAnalysis({});
+      setNotice((p) => ({...p,google_gmail:'Gmail मधील ' + messages.length + ' ईमेल मिळाले.'}));
+    } catch (e) {
+      setNotice((p) => ({...p,google_gmail:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
+  const analyzeGmail = async (messageId: string, action: 'summarize' | 'classify') => {
+    setBusy('google_gmail_' + action);
+    try {
+      const result = await analyzeGmailMessage(action, messageId);
+      setGmailAnalysis((p) => ({...p,[messageId + ':' + action]: action === 'summarize' ? String(result.summary || '') : JSON.stringify(result, null, 2)}));
+    } catch (e) {
+      setNotice((p) => ({...p,google_gmail:(e as Error).message}));
     } finally { setBusy(null); }
   };
   const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
@@ -3075,6 +3100,24 @@ function ServiceConnectorsPanel() {
                     <textarea aria-label="Event description" placeholder="वर्णन (ऐच्छिक)" value={actionValues[item.id]?.description || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),description:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                   </>}
                   {item.id === 'google_gmail' && <>
+                    <div style={{ display: 'grid', gap: 6, padding: 8, border: '1px solid var(--color-border)', borderRadius: 6 }}>
+                      <strong style={{ fontSize: 11 }}>Smart Email — शोध, सारांश आणि वर्गीकरण</strong>
+                      <input aria-label="Gmail search query" placeholder="Gmail शोध (उदा. in:inbox is:unread)" value={gmailQuery} onChange={(e) => setGmailQuery(e.target.value)} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                      <button onClick={searchGmail} disabled={busy === 'google_gmail_search' || !gmailQuery.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                        {busy === 'google_gmail_search' ? 'ईमेल शोधत आहे…' : 'Gmail शोधा'}
+                      </button>
+                      {gmailMessages.map((message) => <div key={message.id} style={{ display: 'grid', gap: 5, padding: 7, borderTop: '1px solid var(--color-border)' }}>
+                        <strong style={{ fontSize: 10 }}>{message.subject || '(विषय नाही)'}</strong>
+                        <span style={{ fontSize: 9, color: 'var(--color-text-secondary)' }}>{message.from} · {message.date}</span>
+                        <span style={{ fontSize: 10 }}>{message.snippet}</span>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                          <button onClick={() => analyzeGmail(message.id, 'summarize')} disabled={busy === 'google_gmail_summarize'} style={{ fontSize: 9, padding: '4px 7px' }}>मराठी सारांश</button>
+                          <button onClick={() => analyzeGmail(message.id, 'classify')} disabled={busy === 'google_gmail_classify'} style={{ fontSize: 9, padding: '4px 7px' }}>वर्गीकरण</button>
+                        </div>
+                        {gmailAnalysis[message.id + ':summarize'] && <p style={{ fontSize: 10, whiteSpace: 'pre-wrap' }}>{gmailAnalysis[message.id + ':summarize']}</p>}
+                        {gmailAnalysis[message.id + ':classify'] && <pre style={{ fontSize: 9, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{gmailAnalysis[message.id + ':classify']}</pre>}
+                      </div>)}
+                    </div>
                     <input aria-label="Email recipient" type="email" placeholder="Recipient email address" value={actionValues[item.id]?.to || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),to:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <input aria-label="Email subject" placeholder="Email subject" value={actionValues[item.id]?.subject || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),subject:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <textarea aria-label="Email message" placeholder="Email message" value={actionValues[item.id]?.body || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),body:e.target.value}}))} style={{ minHeight: 90, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
