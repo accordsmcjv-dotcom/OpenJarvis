@@ -242,7 +242,7 @@ const CATEGORY_ORDER = [
 ];
 
 const POPULAR_TOOLS = new Set([
-  'slack', 'email', 'telegram', 'whatsapp',
+  'email', 'telegram', 'whatsapp',
   'web_search', 'browser',
   'code_interpreter', 'shell_exec', 'git_status', 'git_diff',
   'file_read', 'file_write', 'pdf_extract',
@@ -2041,7 +2041,7 @@ function ChannelsTab({ agentId }: { agentId: string }) {
     SOURCE_CATALOG.find((s) => s.connector_id === id);
 
   const iconMap: Record<string, string> = {
-    gmail: '\u2709\uFE0F', gmail_imap: '\u2709\uFE0F', slack: '#',
+    gmail: '\u2709\uFE0F', gmail_imap: '\u2709\uFE0F',
     imessage: '\uD83D\uDCAC', gdrive: '\uD83D\uDCC1', notion: '\uD83D\uDCC4',
     obsidian: '\uD83D\uDCC1', granola: '\uD83C\uDF99\uFE0F', gcalendar: '\uD83D\uDCC5',
     gcontacts: '\uD83D\uDCC7', outlook: '\u2709\uFE0F', apple_notes: '\uD83C\uDF4E',
@@ -2378,28 +2378,6 @@ interface MessagingChannelConfig {
 const MESSAGING_CHANNELS: MessagingChannelConfig[] = [
   // SendBlue (iMessage + SMS) is handled by the dedicated SendBlueWizard above.
   // These are the other supported channels.
-  {
-    type: 'slack',
-    name: 'Slack',
-    icon: '#',
-    description: 'DM your agent in any Slack workspace',
-    setupSteps: [
-      '1. Go to api.slack.com/apps → click "Create New App" → choose "From an app manifest"',
-      '2. Select your workspace. When asked for the manifest format, choose JSON. Then paste the manifest below (click "Copy" to copy it):',
-      'COPYABLE:{"display_information":{"name":"OpenJarvis"},"features":{"app_home":{"home_tab_enabled":true,"messages_tab_enabled":true,"messages_tab_read_only_enabled":false},"bot_user":{"display_name":"OpenJarvis","always_online":true}},"oauth_config":{"scopes":{"bot":["chat:write","im:write","im:read","im:history","mpim:read","mpim:history","users:read","channels:read","channels:history","channels:join","groups:read","groups:history","app_mentions:read"]}},"settings":{"event_subscriptions":{"bot_events":["message.im"]},"socket_mode_enabled":true}}',
-      '3. Click "Next" → review the summary → click "Create". Then go to "Install App" in the left sidebar → click "Install to Workspace" → click "Allow"',
-      '4. In the left sidebar, click "OAuth & Permissions". Copy the "Bot User OAuth Token" (starts with xoxb-...)',
-      '5. In the left sidebar, click "Basic Information" → scroll to "App-Level Tokens" → click "Generate Token and Scopes" → name it "socket" → click "Add Scope" → select "connections:write" → click "Generate" → copy the token (starts with xapp-...)',
-      '6. (Optional) Still in "Basic Information", scroll to "Display Information" → upload the OpenJarvis icon as the app icon',
-      '7. Paste both tokens below and click Connect',
-    ],
-    fields: [
-      { key: 'bot_token', label: 'Bot Token', placeholder: 'xoxb-...', type: 'password', required: true },
-      { key: 'app_token', label: 'App Token', placeholder: 'xapp-...', type: 'password', required: true },
-    ],
-    activeLabel: () => 'Connected to Slack',
-    howToUse: () => 'Open Slack and DM @OpenJarvis to talk to your agent.',
-  },
   {
     type: 'telegram',
     name: 'Telegram',
@@ -2950,8 +2928,6 @@ function ServiceConnectorsPanel() {
     google_maps: [{key:'api_key',label:'Google Maps API Key',type:'password'}],
     home_assistant: [{key:'base_url',label:'Home Assistant URL'}, {key:'token',label:'Long-lived access token',type:'password'}],
     whatsapp: [{key:'access_token',label:'WhatsApp Cloud API access token',type:'password'}, {key:'phone_number_id',label:'Phone Number ID'}],
-    twilio: [{key:'account_sid',label:'Twilio Account SID'}, {key:'auth_token',label:'Twilio Auth Token',type:'password'}],
-    icloud: [{key:'apple_id',label:'Apple ID'}, {key:'app_specific_password',label:'iCloud app-specific password',type:'password'}],
   };
   const oauth = (id:string) => async () => {
     setBusy(id); setNotice({});
