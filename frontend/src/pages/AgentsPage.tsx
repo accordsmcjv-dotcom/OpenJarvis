@@ -70,6 +70,7 @@ import type { ConnectRequest } from '../types/connectors';
 import { listConnectors, connectSource } from '../lib/connectors-api';
 import type { ToolCallInfo } from '../types';
 import { ToolCallCard } from '../components/Chat/ToolCallCard';
+import { WorkflowRoutinesPanel } from '../components/Agents/WorkflowRoutinesPanel';
 import { getAgentSchedule, normalizeAgentSchedule, buildAgentExecutionInstruction } from '../lib/agent-schedule';
 
 // ---------------------------------------------------------------------------
@@ -4014,6 +4015,8 @@ export function AgentsPage() {
           Long-running autonomous agents that can monitor sources, run tasks on a schedule, and message you through connected channels.
         </p>
       </header>
+
+      {agentManagerAvailable !== false && <WorkflowRoutinesPanel agents={managedAgents.map((agent) => ({ id: agent.id, name: agent.name }))} />}
 
       {agentManagerAvailable === false && (
         <div
