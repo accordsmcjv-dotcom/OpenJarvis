@@ -1,0 +1,22 @@
+# Smart Daily Briefing Extensions
+
+This change extends the existing Marathi Daily Briefing without replacing its task/reminder summary.
+
+## Included extensions
+
+- **Upcoming Google Calendar events** — read-only, fetched from the connected Google Calendar connector. Returns at most eight future events. If Google Calendar is not connected, the panel says so and keeps the rest of the briefing available.
+- **Current weather** — uses the existing secured `get_weather` tool path and the configured OpenWeatherMap credential. The default briefing location is Badnera, Maharashtra, India. Weather failures or missing credentials are shown as unavailable; no API key is exposed to the browser.
+- **Priority work** — highlights open tasks explicitly marked urgent/high/critical, overdue tasks with a due date, and active reminders due within the next 24 hours. It displays at most five items, sorted by due time.
+
+## API
+
+- `GET /v1/connectors/briefing/calendar?limit=8`
+- `GET /v1/connectors/briefing/weather?location=Badnera%2C%20Maharashtra%2C%20India`
+
+Calendar access is read-only and requires an existing Google Calendar connection. Weather uses the server's secured tool execution path and requires a configured Weather credential and the `network:fetch` capability. The extension never changes calendar events, sends notifications, or runs scheduled delivery.
+
+## Verification
+
+- Frontend unit tests cover priority selection, completed-task exclusion, reminder time windows, ordering, and result limits.
+- Frontend production build and Python server tests run in GitHub Actions for this PR.
+- Live Google OAuth and OpenWeatherMap calls require the user's own connected credentials and are not claimed as tested by mocked/CI checks.
