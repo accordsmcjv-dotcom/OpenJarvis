@@ -838,7 +838,8 @@ def handle_request(handler, method, directory):
             result = geocode_google_maps_address(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "values" and method == "GET" and connector_id == "google_sheets":
-            result = read_google_sheet(directory, parse_qs(urlsplit(handler.path).query))
+            query = parse_qs(urlsplit(handler.path).query)
+            result = read_google_sheet(directory, {"spreadsheet_id": query.get("spreadsheet_id", [""])[0], "range": query.get("range", ["A1:Z50"])[0]})
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "append" and method == "POST" and connector_id == "google_sheets":
             result = append_google_sheet_rows(directory, _body(handler))
