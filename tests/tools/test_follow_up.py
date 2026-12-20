@@ -12,6 +12,7 @@ from openjarvis.tools.follow_up import (
     CreateFollowUpTool,
     FollowUpStore,
     ListFollowUpsTool,
+    SnoozeFollowUpTool,
 )
 
 
@@ -88,3 +89,45 @@ def test_tools_reject_invalid_input(store):
     assert CreateFollowUpTool(store).execute(title="No due date").success is False
     assert ListFollowUpsTool(store).execute(status="unknown").success is False
     assert CompleteFollowUpTool(store).execute().success is False
+
+
+def test_snooze_moves_active_follow_up_by_allowed_minutes(store):
+    item = store.create("Call back", datetime.now(timezone.utc).isoformat())
+    before = datetime.now(timezone.utc)
+    assert store.snooze(item["id"], 10) is True
+    after = datetime.now(timezone.utc)
+    due = datetime.fromisoformat(store.list()[0]["due_at"])
+    latest_due = after + timedelta(minutes=10, seconds=1)
+    assert before + timedelta(minutes=10) <= due <= latest_due
+
+
+def test_snooze_rejects_unsupported_minutes_and_completed_items(store):
+    item = store.create("Review quote", datetime.now(timezone.utc).isoformat())
+    with pytest.raises(ValueError, match="5, 10, or 15"):
+        store.snooze(item["id"], 20)
+    assert store.complete(item["id"]) is True
+    assert store.snooze(item["id"], 5) is False
+
+
+def test_snooze_follow_up_tool_snoozes_active_item(store):
+    item = store.create("Call the customer", datetime.now(timezone.utc).isoformat())
+    result = SnoozeFollowUpTool(store).execute(follow_up_id=item["id"], minutes=5)
+    assert result.success is True
+    assert result.metadata == {
+        "follow_up_id": item["id"],
+        "minutes": 5,
+        "snoozed": True,
+    }
+    due = datetime.fromisoformat(store.list()[0]["due_at"])
+    assert due >= datetime.now(timezone.utc) + timedelta(minutes=4, seconds=59)
+
+
+@pytest.mark.parametrize(
+    ("follow_up_id", "minutes"),
+    [("", 5), ("missing-id", 5), ("some-id", 20), ("some-id", True), ("some-id", "5")],
+)
+def test_snooze_follow_up_tool_rejects_invalid_requests(store, follow_up_id, minutes):
+    result = SnoozeFollowUpTool(store).execute(
+        follow_up_id=follow_up_id, minutes=minutes
+    )
+    assert result.success is False

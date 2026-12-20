@@ -300,6 +300,7 @@ DEFAULT_TOOL_CAPABILITIES: Dict[str, List[str]] = {
     "scan_chunks": [Capability.MEMORY_READ],
     "schedule_task": [Capability.SCHEDULE_CREATE],
     "shell_exec": [Capability.CODE_EXECUTE],
+    "snooze_follow_up": [Capability.SCHEDULE_CREATE],
     "skill_manage": [Capability.FILE_READ, Capability.FILE_WRITE],
     "text_to_speech": [Capability.NETWORK_FETCH, Capability.FILE_WRITE],
     "think": [],
