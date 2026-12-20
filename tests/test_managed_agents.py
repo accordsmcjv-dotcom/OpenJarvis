@@ -106,7 +106,7 @@ class AgentStoreTests(unittest.TestCase):
         agent = self.store.create_agent("Telegram Agent")
         self.store.add_record("channels", {
             "id": "channel1", "agent_id": agent["id"], "channel_type": "telegram",
-            "config": {"enabled": True, "chat_id": "42"}
+            "config": {"enabled": True, "chat_id": "42", "allowed_user_ids": ["9"]}
         })
         with patch("managed_agents.AgentStore", return_value=self.store), \
              patch("managed_agents._execute_agent") as execute, \
