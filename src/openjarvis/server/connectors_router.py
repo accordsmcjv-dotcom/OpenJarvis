@@ -1021,7 +1021,10 @@ def create_connectors_router():
         from datetime import datetime, timedelta, timezone
 
         if not 1 <= limit <= 25:
-            raise HTTPException(status_code=400, detail="limit must be between 1 and 25")
+            raise HTTPException(
+                status_code=400,
+                detail="limit must be between 1 and 25",
+            )
         _ensure_connectors_registered()
         if not ConnectorRegistry.contains("gcalendar"):
             return {"connected": False, "items": []}
