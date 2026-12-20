@@ -1043,13 +1043,15 @@ def create_connectors_router():
                     stamp = stamp.replace(tzinfo=timezone.utc)
                 if stamp < now:
                     continue
-                items.append({
-                    "id": str(getattr(doc, "doc_id", "")),
-                    "title": str(getattr(doc, "title", "") or "Untitled event"),
-                    "starts_at": stamp.isoformat(),
-                    "details": str(getattr(doc, "content", ""))[:500],
-                    "url": getattr(doc, "url", None),
-                })
+                items.append(
+                    {
+                        "id": str(getattr(doc, "doc_id", "")),
+                        "title": str(getattr(doc, "title", "") or "Untitled event"),
+                        "starts_at": stamp.isoformat(),
+                        "details": str(getattr(doc, "content", ""))[:500],
+                        "url": getattr(doc, "url", None),
+                    }
+                )
                 if len(items) >= limit:
                     break
             items.sort(key=lambda item: item["starts_at"])
@@ -1092,6 +1094,7 @@ def create_connectors_router():
             if not result.success:
                 raise HTTPException(status_code=503, detail=result.content)
             import json
+
             return {"available": True, "weather": json.loads(result.content)}
         except HTTPException:
             raise
