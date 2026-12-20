@@ -1,6 +1,7 @@
 import { ChatArea } from '../components/Chat/ChatArea';
 import { FollowUpsPanel } from '../components/Chat/FollowUpsPanel';
 import { DailyBriefingPanel } from '../components/Chat/DailyBriefingPanel';
+import { DailyBriefingExtensions } from '../components/Chat/DailyBriefingExtensions';
 import { WhatsAppSharePanel } from '../components/Chat/WhatsAppSharePanel';
 import { DeviceActionsPanel } from '../components/Chat/DeviceActionsPanel';
 import { SystemPanel } from '../components/Chat/SystemPanel';
@@ -18,6 +19,7 @@ export function ChatPage() {
       <div className="flex-1 min-w-0 overflow-y-auto">
         <ChatArea />
         <DailyBriefingPanel />
+        <DailyBriefingExtensions />
         <FollowUpsPanel />
         <WhatsAppSharePanel />
         <DeviceActionsPanel />
