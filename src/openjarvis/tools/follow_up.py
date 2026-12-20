@@ -285,10 +285,74 @@ class CompleteFollowUpTool(BaseTool):
         )
 
 
+@ToolRegistry.register("snooze_follow_up")
+class SnoozeFollowUpTool(BaseTool):
+    tool_id = "snooze_follow_up"
+
+    def __init__(self, store: Optional[FollowUpStore] = None) -> None:
+        self._store = store
+
+    @property
+    def spec(self) -> ToolSpec:
+        return ToolSpec(
+            name="snooze_follow_up",
+            description=(
+                "Snooze an active follow-up reminder for exactly 5, 10, or 15 minutes. "
+                "Use the follow_up_id returned when the reminder was created or listed."
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "follow_up_id": {"type": "string"},
+                    "minutes": {"type": "integer", "enum": [5, 10, 15]},
+                },
+                "required": ["follow_up_id", "minutes"],
+            },
+            category="proactive",
+        )
+
+    def execute(self, **params: Any) -> ToolResult:
+        follow_up_id = params.get("follow_up_id", "")
+        minutes = params.get("minutes")
+        if not isinstance(follow_up_id, str) or not follow_up_id.strip():
+            return ToolResult(
+                tool_name=self.spec.name,
+                content="follow_up_id is required",
+                success=False,
+            )
+        if isinstance(minutes, bool) or not isinstance(minutes, int):
+            return ToolResult(
+                tool_name=self.spec.name,
+                content="minutes must be 5, 10, or 15",
+                success=False,
+            )
+        try:
+            snoozed = (self._store or get_follow_up_store()).snooze(
+                follow_up_id, minutes
+            )
+        except ValueError as exc:
+            return ToolResult(tool_name=self.spec.name, content=str(exc), success=False)
+        return ToolResult(
+            tool_name=self.spec.name,
+            content=(
+                f"Follow-up snoozed for {minutes} minutes."
+                if snoozed
+                else "Active follow-up not found."
+            ),
+            success=snoozed,
+            metadata={
+                "follow_up_id": follow_up_id,
+                "minutes": minutes,
+                "snoozed": snoozed,
+            },
+        )
+
+
 __all__ = [
     "CompleteFollowUpTool",
     "CreateFollowUpTool",
     "FollowUpStore",
     "ListFollowUpsTool",
+    "SnoozeFollowUpTool",
     "get_follow_up_store",
 ]
