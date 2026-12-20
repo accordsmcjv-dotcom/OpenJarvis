@@ -124,7 +124,12 @@ class WorkflowStore:
 
     def add_history(self, record):
         def apply(data):
-            data["history"].append(record)
+            existing = next((index for index, item in enumerate(data["history"])
+                             if item.get("id") == record.get("id")), None)
+            if existing is None:
+                data["history"].append(record)
+            else:
+                data["history"][existing] = record
             data["history"] = data["history"][-_MAX_HISTORY:]
             return record
         return self._mutate(apply)
