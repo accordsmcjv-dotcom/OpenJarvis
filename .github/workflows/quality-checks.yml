@@ -59,6 +59,7 @@ on:
       - feature/smart-watchman-monitoring
       - feature/smart-clipboard-assistant
       - feature/agent-channels-safe-tools
+      - feature/smart-clipboard-assistant
     types:
       - opened
       - synchronize
