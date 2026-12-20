@@ -36,6 +36,8 @@ import {
   fetchServiceConnectors,
   fetchGoogleDriveFiles,
   fetchGoogleContacts,
+  readGoogleSheet,
+  appendGoogleSheetRows,
   geocodeGoogleMapsAddress,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
@@ -2909,6 +2911,41 @@ function ServiceConnectorsPanel() {
   const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
   const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
+  const [sheetResult, setSheetResult] = useState<{range:string;values:unknown[][]} | null>(null);
+  const readSheet = async () => {
+    setBusy('google_sheets_read');
+    try {
+      const result = await readGoogleSheet(actionValues.google_sheets?.spreadsheet_id || '', actionValues.google_sheets?.range || 'A1:Z50');
+      setSheetResult(result);
+      setNotice((p) => ({...p,google_sheets:'Google Sheets मधील डेटा मिळाला.'}));
+    } catch (e) {
+      setNotice((p) => ({...p,google_sheets:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
+  const appendSheet = async () => {
+    setBusy('google_sheets_append');
+    try {
+      const values = JSON.parse(actionValues.google_sheets?.values || '[]');
+      if (!Array.isArray(values)) throw new Error('Rows JSON array स्वरूपात द्या.');
+      if (!window.confirm('हे rows Google Sheets मध्ये जोडायचे आहेत का?')) return;
+      await appendGoogleSheetRows(actionValues.google_sheets?.spreadsheet_id || '', actionValues.google_sheets?.range || 'A1', values);
+      setNotice((p) => ({...p,google_sheets:'Google Sheets मध्ये rows जोडले.'}));
+    } catch (e) {
+      setNotice((p) => ({...p,google_sheets:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
+  const sendZapier = async () => {
+    setBusy('zapier_webhook');
+    try {
+      const payload = JSON.parse(actionValues.zapier_webhook?.payload || '{}');
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Zapier payload JSON object असावा.');
+      if (!window.confirm('हा payload Zapier ला पाठवून जोडलेला Zap चालवायचा आहे का?')) return;
+      await performServiceConnectorAction('zapier_webhook', 'send', payload);
+      setNotice((p) => ({...p,zapier_webhook:'Zapier ने payload स्वीकारला.'}));
+    } catch (e) {
+      setNotice((p) => ({...p,zapier_webhook:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
   const searchGoogleMaps = async () => {
     setBusy('google_maps');
     try {
@@ -2950,6 +2987,7 @@ function ServiceConnectorsPanel() {
     google_maps: [{key:'api_key',label:'Google Maps API Key',type:'password'}],
     home_assistant: [{key:'base_url',label:'Home Assistant URL'}, {key:'token',label:'Long-lived access token',type:'password'}],
     whatsapp: [{key:'access_token',label:'WhatsApp Cloud API access token',type:'password'}, {key:'phone_number_id',label:'Phone Number ID'}],
+    zapier_webhook: [{key:'webhook_url',label:'Zapier Webhook URL'}],
     twilio: [{key:'account_sid',label:'Twilio Account SID'}, {key:'auth_token',label:'Twilio Auth Token',type:'password'}],
     icloud: [{key:'apple_id',label:'Apple ID'}, {key:'app_specific_password',label:'iCloud app-specific password',type:'password'}],
   };
@@ -3050,6 +3088,22 @@ function ServiceConnectorsPanel() {
                   <button onClick={save(item.id)} disabled={busy === item.id || manual.some((f) => !values[item.id]?.[f.key]?.trim())} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
                     {busy === item.id ? 'Saving…' : 'Save & Test'}
                   </button>
+                </div>
+              )}
+              {item.configured && item.id === 'google_sheets' && (
+                <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
+                  <input aria-label="Google Spreadsheet ID" placeholder="Google Spreadsheet ID" value={actionValues.google_sheets?.spreadsheet_id || ''} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),spreadsheet_id:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  <input aria-label="Google Sheet range" placeholder="Sheet1!A1:Z50" value={actionValues.google_sheets?.range || 'A1:Z50'} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),range:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  <button onClick={readSheet} disabled={busy === 'google_sheets_read' || !actionValues.google_sheets?.spreadsheet_id?.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Sheet डेटा वाचा</button>
+                  {sheetResult && <pre style={{ fontSize: 9, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{sheetResult.range + '\\n' + JSON.stringify(sheetResult.values, null, 2)}</pre>}
+                  <textarea aria-label="Google Sheet rows JSON" placeholder='Rows JSON: [["Name","Value"],["Test",42]]' value={actionValues.google_sheets?.values || ''} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),values:e.target.value}}))} style={{ minHeight: 70, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  <button onClick={appendSheet} disabled={busy === 'google_sheets_append' || !actionValues.google_sheets?.spreadsheet_id?.trim() || !actionValues.google_sheets?.values?.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Rows जोडा</button>
+                </div>
+              )}
+              {item.configured && item.id === 'zapier_webhook' && (
+                <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
+                  <textarea aria-label="Zapier webhook JSON payload" placeholder='JSON payload: {"event":"new_task","title":"Review"}' value={actionValues.zapier_webhook?.payload || ''} onChange={(e) => setActionValues((p) => ({...p,zapier_webhook:{...(p.zapier_webhook || {}),payload:e.target.value}}))} style={{ minHeight: 70, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  <button onClick={sendZapier} disabled={busy === 'zapier_webhook' || !actionValues.zapier_webhook?.payload?.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Zapier ला पाठवा</button>
                 </div>
               )}
               {item.configured && item.id === 'google_maps' && (
