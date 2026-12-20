@@ -104,6 +104,52 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertFalse(result["success"])
         self.assertNotIn("secret", json.dumps(result))
 
+    def test_google_sheets_read_uses_authorized_token_and_validates_range(self):
+        sc._write(self.directory, {"service_connectors": {"google_sheets": {"access_token": "sheets-token"}}})
+        response = Mock(status_code=200)
+        response.json.return_value = {"range": "Sheet1!A1:B2", "values": [["A", "B"], ["1", "2"]]}
+        with patch("httpx.get", return_value=response) as get:
+            result = sc.read_google_sheet(self.directory, {"spreadsheet_id": "abcdefghij123456", "range": "Sheet1!A1:B2"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["values"][1], ["1", "2"])
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer sheets-token")
+        with self.assertRaises(ValueError):
+            sc.read_google_sheet(self.directory, {"spreadsheet_id": "../bad", "range": "A1"})
+
+    def test_google_sheets_append_validates_rows_and_uses_insert_rows(self):
+        sc._write(self.directory, {"service_connectors": {"google_sheets": {"access_token": "sheets-token"}}})
+        response = Mock(status_code=200)
+        response.json.return_value = {"updates": {"updatedRange": "Sheet1!A2:B2"}}
+        with patch("httpx.post", return_value=response) as post:
+            result = sc.append_google_sheet_rows(self.directory, {
+                "spreadsheet_id": "abcdefghij123456", "range": "Sheet1!A2",
+                "values": [["Name", "Value"], ["Test", 42]],
+            })
+        self.assertTrue(result["success"])
+        self.assertEqual(result["updated_range"], "Sheet1!A2:B2")
+        self.assertEqual(post.call_args.kwargs["params"]["insertDataOption"], "INSERT_ROWS")
+        with self.assertRaises(ValueError):
+            sc.append_google_sheet_rows(self.directory, {
+                "spreadsheet_id": "abcdefghij123456", "values": "not rows",
+            })
+
+    def test_zapier_webhook_url_is_validated_and_send_is_explicit(self):
+        with self.assertRaises(ValueError):
+            sc.save_credentials(self.directory, "zapier_webhook", {"webhook_url": "https://example.com/hook"})
+        with self.assertRaises(ValueError):
+            sc.save_credentials(self.directory, "zapier_webhook", {"webhook_url": "https://hooks.zapier.com:8443/hooks/catch/123/abc/"})
+        sc.save_credentials(self.directory, "zapier_webhook", {
+            "webhook_url": "https://hooks.zapier.com/hooks/catch/123456/abcdef/"
+        })
+        status = sc.test_connection(self.directory, "zapier_webhook")
+        self.assertTrue(status["success"])
+        with patch("httpx.post") as post:
+            response = Mock(status_code=200)
+            post.return_value = response
+            result = sc.send_zapier_webhook(self.directory, {"event": "user_confirmed", "value": 7})
+        self.assertTrue(result["success"])
+        self.assertEqual(post.call_args.args[0], "https://hooks.zapier.com/hooks/catch/123456/abcdef/")
+
     def test_gmail_send_builds_plain_text_message_and_uses_authorized_token(self):
         sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "gmail-private-token"}}})
         with patch("httpx.post") as post:
@@ -336,7 +382,7 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertTrue(post.call_args.kwargs["headers"]["Authorization"].startswith("Basic "))
 
     def test_additional_oauth_connectors_are_in_catalog_and_have_provider_config(self):
-        expected = {"dropbox", "asana", "spotify", "jira", "gitlab", "linear"}
+        expected = {"dropbox", "asana", "spotify", "jira", "gitlab", "linear", "google_sheets"}
         self.assertTrue(expected.issubset({item["id"] for item in sc.catalog(self.directory)}))
         for connector_id in expected:
             self.assertIn(sc.CONNECTORS[connector_id]["auth"], sc.OAUTH)
