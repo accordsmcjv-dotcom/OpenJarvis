@@ -4258,7 +4258,12 @@ class JarvisAPI(BaseHTTPRequestHandler):
             messages.extend(conversation)
             if vision_message and messages and messages[-1].get("role") == "user":
                 messages[-1] = vision_message
-            model_id = request.get("model") or os.getenv("JARVIS_MODEL", "gemini-direct/gemini-2.5-flash")
+            requested_model = request.get("model")
+            if requested_model is None or requested_model == "":
+                configured_model = os.getenv("JARVIS_MODEL", "")
+                model_id = configured_model if isinstance(configured_model, str) and configured_model.startswith(("gemini-direct/", "gemini-")) else "gemini-direct/gemini-2.5-flash"
+            else:
+                model_id = requested_model
             if not isinstance(model_id, str) or not model_id.startswith(("gemini-direct/", "gemini-")):
                 self.send_json(400, {"error": "SHIVAM मध्ये फक्त Gemini Direct मॉडेल उपलब्ध आहे."})
                 return
