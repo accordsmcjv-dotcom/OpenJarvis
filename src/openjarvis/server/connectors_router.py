@@ -1014,7 +1014,6 @@ def create_connectors_router():
             "error": effective_error,
         }
 
-
     @router.get("/briefing/calendar")
     def briefing_calendar_events(limit: int = 8):
         """Return a small read-only window of upcoming Google Calendar events."""
