@@ -1837,3 +1837,75 @@ export async function deleteShivamWorkflow(workflow_id: string) {
   if (!r.ok) throw new Error(d.error || "Workflow हटवता आला नाही.");
   return d;
 }
+
+
+// ---------------------------------------------------------------------------
+// SHIVAM workflow routines
+// ---------------------------------------------------------------------------
+
+export interface WorkflowRoutine {
+  id: string;
+  name: string;
+  agent_id: string;
+  steps: string[];
+  enabled: boolean;
+  status: string;
+  schedule_type: 'manual' | 'daily' | 'weekly' | 'interval' | 'cron';
+  schedule_value: string;
+  created_at: number;
+  updated_at: number;
+  last_run_at?: number | null;
+}
+
+export interface WorkflowRunRecord {
+  id: string;
+  routine_id: string;
+  name: string;
+  source: string;
+  status: string;
+  started_at: number;
+  completed_at?: number;
+  steps: Array<{ step: number; prompt: string; status: string; result?: string }>;
+  error?: string;
+}
+
+async function workflowRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await apiFetch(path, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(init.headers as Record<string, string> | undefined) },
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.detail || `Workflow request failed (${response.status})`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function fetchWorkflowRoutines(): Promise<WorkflowRoutine[]> {
+  const data = await workflowRequest<{ workflows: WorkflowRoutine[] }>('/v1/workflows');
+  return data.workflows || [];
+}
+
+export async function createWorkflowRoutine(input: {
+  name: string; agent_id: string; steps: string[]; schedule_type: string; schedule_value: string;
+}): Promise<WorkflowRoutine> {
+  return workflowRequest<WorkflowRoutine>('/v1/workflows', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function updateWorkflowRoutine(id: string, changes: Partial<Pick<WorkflowRoutine, 'name' | 'agent_id' | 'steps' | 'schedule_type' | 'schedule_value' | 'enabled'>>): Promise<WorkflowRoutine> {
+  return workflowRequest<WorkflowRoutine>(`/v1/workflows/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(changes) });
+}
+
+export async function deleteWorkflowRoutine(id: string): Promise<void> {
+  await workflowRequest<{ success: boolean }>(`/v1/workflows/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export async function runWorkflowRoutine(id: string): Promise<WorkflowRunRecord> {
+  const data = await workflowRequest<{ success: boolean; run: WorkflowRunRecord }>(`/v1/workflows/${encodeURIComponent(id)}/run`, { method: 'POST', body: '{}' });
+  return data.run;
+}
+
+export async function fetchWorkflowHistory(id: string): Promise<WorkflowRunRecord[]> {
+  const data = await workflowRequest<{ history: WorkflowRunRecord[] }>(`/v1/workflows/${encodeURIComponent(id)}/history`);
+  return data.history || [];
+}
