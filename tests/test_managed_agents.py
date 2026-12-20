@@ -108,8 +108,8 @@ class AgentStoreTests(unittest.TestCase):
             "id": "channel1", "agent_id": agent["id"], "channel_type": "telegram",
             "config": {"enabled": True, "chat_id": "42"}
         })
-        with patch("managed_agents.AgentStore", return_value=self.store), \\
-             patch("managed_agents._execute_agent") as execute, \\
+        with patch("managed_agents.AgentStore", return_value=self.store), \
+             patch("managed_agents._execute_agent") as execute, \
              patch("managed_agents.telegram_send_message") as send:
             managed_agents._process_telegram_message(self.temp.name, {
                 "chat": {"id": 42}, "from": {"id": 9, "is_bot": False}, "text": "नमस्कार"
