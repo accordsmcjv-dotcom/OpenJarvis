@@ -380,7 +380,7 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertTrue(post.call_args.kwargs["headers"]["Authorization"].startswith("Basic "))
 
     def test_additional_oauth_connectors_are_in_catalog_and_have_provider_config(self):
-        expected = {"dropbox", "asana", "spotify", "jira", "gitlab", "linear"}
+        expected = {"dropbox", "asana", "spotify", "jira", "gitlab", "linear", "google_sheets"}
         self.assertTrue(expected.issubset({item["id"] for item in sc.catalog(self.directory)}))
         for connector_id in expected:
             self.assertIn(sc.CONNECTORS[connector_id]["auth"], sc.OAUTH)
