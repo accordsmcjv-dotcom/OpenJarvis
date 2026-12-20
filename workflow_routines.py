@@ -79,7 +79,7 @@ class WorkflowStore:
             return next((item for item in self._read()["routines"] if item.get("id") == routine_id), None)
 
     def create(self, name, agent_id, steps, schedule_type="manual", schedule_value=""):
-        name, steps, schedule_type, schedule_value = _validate(name, agent_id, steps, schedule_type, schedule_value)
+        name, agent_id, steps, schedule_type, schedule_value = _validate(name, agent_id, steps, schedule_type, schedule_value)
         routine = {"id": _id(), "name": name, "agent_id": agent_id, "steps": steps,
                    "enabled": True, "status": "idle", "schedule_type": schedule_type,
                    "schedule_value": schedule_value, "created_at": _now(), "updated_at": _now(),
