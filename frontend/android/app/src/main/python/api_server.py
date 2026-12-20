@@ -2727,53 +2727,38 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 "message": "SHIVAM API Server चालू आहे."
             })
         elif self.path == "/v1/models":
-            # The public Gemini Direct model catalogue can be fetched without an API key.
-            # A key is still required separately for chat/completion inference.
-            api_key = get_gemini_api_key()
-            try:
-                headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-                response = httpx.get(
-                    "https://gemini.ai/api/v1/models",
-                    headers=headers,
-                    timeout=30
-                )
-                response.raise_for_status()
-                catalog = response.json().get("data", [])
-                models = [{
-                    "id": "gemini-direct/gemini-2.5-flash",
-                    "object": "model",
-                    "created": 0,
-                    "owned_by": "gemini",
-                    "name": "Gemini 2.5 Flash"
-                }]
-                for model in catalog:
-                    if not isinstance(model, dict) or not model.get("id"):
-                        continue
-                    models.append({
-                        "id": model["id"],
-                        "object": "model",
-                        "created": model.get("created", 0),
-                        "owned_by": model.get("id", "gemini").split("/")[0],
-                        "name": model.get("name", model["id"])
-                    })
-                result = {"object": "list", "data": models}
-                if len(models) > 1:
-                    save_json(MODELS_CACHE_FILE, result)
-                self.send_json(200, result)
-            except Exception as exc:
-                cached = load_json(MODELS_CACHE_FILE, None)
-                if isinstance(cached, dict) and isinstance(cached.get("data"), list) and cached["data"]:
-                    print("[SHIVAM] शेवटची जतन केलेली Model List वापरत आहे.")
-                    self.send_json(200, cached)
-                else:
-                    self.send_json(502, {
-                        "error": "Model Catalog आणि Cache दोन्ही उपलब्ध नाहीत",
-                        "details": str(exc)[:250]
-                    })
-        elif route == "/v1/tools/gemini-direct/credentials/status":
-            self.send_json(200, {
-                "GEMINI_API_KEY": bool(get_gemini_api_key())
-            })
+            gemini_key = get_gemini_api_key()
+            models = []
+            if gemini_key:
+                try:
+                    response = httpx.get(
+                        "https://generativelanguage.googleapis.com/v1beta/openai/models",
+                        headers={"Authorization": "Bearer " + gemini_key},
+                        timeout=30
+                    )
+                    response.raise_for_status()
+                    for model in response.json().get("data", []):
+                        if not isinstance(model, dict) or not model.get("id"):
+                            continue
+                        model_id = str(model["id"]).split("/")[-1]
+                        if model_id.startswith("gemini-"):
+                            models.append({
+                                "id": "gemini-direct/" + model_id,
+                                "object": "model",
+                                "created": model.get("created", 0),
+                                "owned_by": "google",
+                                "name": model.get("name", model_id)
+                            })
+                except Exception as exc:
+                    print("[SHIVAM] Gemini model catalogue unavailable:", type(exc).__name__)
+            existing = {item.get("id") for item in models}
+            for model_id, model_name in (("gemini-2.5-flash", "Gemini 2.5 Flash"),
+                                         ("gemini-2.5-pro", "Gemini 2.5 Pro")):
+                direct_id = "gemini-direct/" + model_id
+                if direct_id not in existing:
+                    models.append({"id": direct_id, "object": "model", "created": 0,
+                                   "owned_by": "google", "name": model_name})
+            self.send_json(200, {"object": "list", "data": models})
         elif route == "/v1/tools/gemini/credentials/status":
             credentials = load_tool_credentials()
             gemini = credentials.get("gemini", {}) if isinstance(credentials, dict) else {}
@@ -3709,27 +3694,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(201, result)
             except Exception as exc:
                 self.send_json(400, {"error": str(exc)[:220] or "फाइल रूपांतरित करता आली नाही."})
-            return
-
-        if self.path.split("?", 1)[0] == "/v1/tools/gemini-direct/credentials":
-            try:
-                length = int(self.headers.get("Content-Length", 0))
-                if length <= 0 or length > 5000:
-                    self.send_json(400, {"error": "Credential request आकार अवैध आहे"})
-                    return
-                data = json.loads(self.rfile.read(length))
-                key = data.get("GEMINI_API_KEY") if isinstance(data, dict) and set(data) == {"GEMINI_API_KEY"} else None
-                if not isinstance(key, str) or not key.strip() or len(key.strip()) > 500:
-                    self.send_json(400, {"error": "Gemini Direct API Key अवैध आहे"})
-                    return
-                credentials = load_tool_credentials()
-                if not isinstance(credentials.get("gemini"), dict):
-                    credentials["gemini"] = {}
-                credentials["gemini"]["GEMINI_API_KEY"] = key.strip()
-                save_tool_credentials(credentials)
-                self.send_json(200, {"success": True})
-            except Exception:
-                self.send_json(400, {"error": "Gemini Direct Credential सेव्ह करता आली नाही"})
             return
 
         if self.path == "/v1/tools/gemini/credentials":
@@ -5177,19 +5141,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
         if handle_managed_agent_request(self, "DELETE"):
             return
         route = self.path.split("?", 1)[0]
-        if route == "/v1/tools/gemini-direct/credentials/GEMINI_API_KEY":
-            try:
-                credentials = load_tool_credentials()
-                saved = credentials.get("gemini", {})
-                if isinstance(saved, dict):
-                    saved.pop("GEMINI_API_KEY", None)
-                    if not saved:
-                        credentials.pop("gemini", None)
-                save_tool_credentials(credentials)
-                self.send_json(200, {"success": True})
-            except Exception:
-                self.send_json(500, {"error": "Gemini Direct Credential हटवता आली नाही"})
-            return
         if route == "/v1/tools/gemini/credentials/GEMINI_API_KEY":
             try:
                 credentials = load_tool_credentials()
