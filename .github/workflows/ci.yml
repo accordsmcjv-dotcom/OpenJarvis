@@ -45,6 +45,9 @@ jobs:
       - name: Ruff check
         run: uv run ruff check src/ tests/
 
+      - name: Diagnose briefing route formatting
+        run: uv run ruff format --diff src/openjarvis/server/connectors_router.py || true
+
       - name: Ruff format check
         run: uv run ruff format --check src/ tests/
 
