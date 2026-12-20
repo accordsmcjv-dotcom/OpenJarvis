@@ -12,7 +12,7 @@ on:
       - '.github/workflows/briefing-extension-tests.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: briefing-extension-tests-${{ github.event.pull_request.number }}
@@ -26,6 +26,9 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: true
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -34,9 +37,25 @@ jobs:
       - name: Use the reviewed npm toolchain
         run: npm install --global npm@11.19.0
       - run: npm ci
+      - name: Apply available non-breaking security fixes
+        run: npm audit fix
+      - name: Require no moderate-or-higher npm advisories
+        run: npm audit --audit-level=moderate
+      - name: Run audit policy tests
+        run: node --test scripts/check-audit.node-test.mjs
       - name: Run frontend unit tests
         run: npm test
       - name: TypeScript check
         run: npx tsc --noEmit
       - name: Production build
         run: npm run build
+      - name: Commit the verified dependency lockfile update
+        run: |
+          git diff --check
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "fix(frontend): update vulnerable npm dependencies"
+            git push origin HEAD:${{ github.event.pull_request.head.ref }}
+          fi
