@@ -317,7 +317,7 @@ def save_credentials(directory, connector_id, payload):
         raise ValueError("Credential खूप मोठे आहे.")
     if connector_id == "zapier_webhook":
         parsed = urlsplit(payload["webhook_url"].strip())
-        if parsed.scheme != "https" or parsed.hostname != "hooks.zapier.com" or parsed.username or parsed.password or not parsed.path.startswith("/hooks/catch/"):
+        if parsed.scheme != "https" or parsed.hostname != "hooks.zapier.com" or parsed.port not in (None, 443) or parsed.username or parsed.password or not parsed.path.startswith("/hooks/catch/"):
             raise ValueError("Zapier Webhook URL अधिकृत https://hooks.zapier.com/hooks/catch/ पत्त्याचा असावा.")
     if connector_id == "home_assistant" and not payload["base_url"].startswith(("http://", "https://")):
         raise ValueError("Home Assistant URL http किंवा https असणे आवश्यक आहे.")
@@ -390,7 +390,7 @@ def test_connection(directory, connector_id):
     if connector_id == "zapier_webhook":
         url = saved.get("webhook_url", "")
         parsed = urlsplit(url)
-        if parsed.scheme != "https" or parsed.hostname != "hooks.zapier.com" or not parsed.path.startswith("/hooks/catch/"):
+        if parsed.scheme != "https" or parsed.hostname != "hooks.zapier.com" or parsed.port not in (None, 443) or parsed.username or parsed.password or not parsed.path.startswith("/hooks/catch/"):
             raise RuntimeError("वैध Zapier Webhook URL सेव्ह केलेला नाही.")
         return {"success": True, "connector": connector_id,
                 "detail": "Webhook URL वैध आहे. चाचणीसाठी कोणताही Zap चालवलेला नाही."}
