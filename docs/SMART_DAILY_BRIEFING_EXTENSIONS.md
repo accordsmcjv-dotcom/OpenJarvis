@@ -17,6 +17,8 @@ Calendar access is read-only and requires an existing Google Calendar connection
 
 ## Verification
 
+- A focused GitHub Actions workflow runs the frontend tests and production build for this extension PR.
+
 - Frontend unit tests cover priority selection, completed-task exclusion, reminder time windows, ordering, and result limits.
 - Frontend production build and Python server tests run in GitHub Actions for this PR.
 - Live Google OAuth and OpenWeatherMap calls require the user's own connected credentials and are not claimed as tested by mocked/CI checks.
