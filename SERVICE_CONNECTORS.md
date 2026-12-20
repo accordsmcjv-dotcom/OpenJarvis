@@ -78,6 +78,24 @@ Google Maps accepts a manually entered API key. Enable the Geocoding API and con
 Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files created or explicitly opened with the app. Existing broad Drive access is not requested. After reconnecting Google Drive, the app can list up to 20 recent non-trashed files with `GET /v1/connectors/google_drive/files` and create a plain-text file with `POST /v1/connectors/google_drive/upload` using `{"name":"notes.txt","content":"Notes" }`. File creation requires explicit user action in the app. Automated tests mock Google APIs; live listing/upload still requires user OAuth consent and account verification.
 
 
+
+## Google Sheets
+
+Authorize Google Sheets with the `spreadsheets` and `drive.file` scopes. The Agent Manager
+can read a bounded A1 range using `GET /v1/connectors/google_sheets/values?spreadsheet_id=ID&range=Sheet1!A1:Z50`
+and append rows using `POST /v1/connectors/google_sheets/append` with a JSON body containing
+`spreadsheet_id`, `range`, and a `values` array. Appending rows requires an explicit
+confirmation in the SHIVAM UI. Automated tests mock the Google API; live use requires Google
+OAuth client configuration and account consent.
+
+## Zapier Webhook
+
+Create a Zapier Catch Hook and save its HTTPS `hooks.zapier.com/hooks/catch/...` URL in
+the Agent Manager. SHIVAM validates the hostname and path before storing it. A JSON payload
+is sent only after the user presses the send button and confirms the action. The connection
+test validates the saved URL format only; it deliberately does not send a test payload or
+trigger a Zap.
+
 ## Trello OAuth 1.0a
 
 Configure `TRELLO_API_KEY`, `TRELLO_API_SECRET`, and the shared `SHIVAM_CONNECTOR_REDIRECT_BASE` on the SHIVAM API host. Register the exact callback URI `<SHIVAM_API_BASE>/v1/connectors/trello/oauth/callback` in the Trello Power-Up/API settings. SHIVAM obtains a short-lived request token, redirects the user to Trello for consent, validates the returned request token, and exchanges the verifier for an access token. Access-token values and token secrets are stored only in the protected local credentials file and are never returned by status/catalog responses. The connection check signs a read-only request for the authorized Trello member profile. OAuth tests mock Trello responses; live authorization requires the user's own Trello API key/secret and explicit consent.
