@@ -29,6 +29,7 @@ on:
       - feature/google-maps-directions-places
       - feature/smart-watchman-monitoring
       - feature/smart-clipboard-assistant
+      - feature/agent-channels-safe-tools
   pull_request:
     branches:
       - feature/trello-board-card-readonly
