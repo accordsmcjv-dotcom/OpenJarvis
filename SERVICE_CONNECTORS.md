@@ -2,9 +2,9 @@
 
 The Agent Manager > Messaging Channels panel includes account authorization for the following services:
 
-- Google: Gmail, Calendar, Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
+- Google: Gmail, Calendar, Drive, Sheets, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
 - Microsoft: Outlook Mail and OneDrive.
-- Notion and GitHub.
+- Notion, GitHub, and Zapier Webhook.
 - Home Assistant, WhatsApp Cloud API, Facebook Pages, and Instagram Professional (Meta OAuth).
 - Dropbox, Asana, Spotify, Jira, GitLab, and Linear (OAuth 2.0).
 - Telegram remains on its existing Bot API connector.
@@ -77,6 +77,24 @@ Google Maps accepts a manually entered API key. Enable the Geocoding API and con
 
 Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files created or explicitly opened with the app. Existing broad Drive access is not requested. After reconnecting Google Drive, the app can list up to 20 recent non-trashed files with `GET /v1/connectors/google_drive/files` and create a plain-text file with `POST /v1/connectors/google_drive/upload` using `{"name":"notes.txt","content":"Notes" }`. File creation requires explicit user action in the app. Automated tests mock Google APIs; live listing/upload still requires user OAuth consent and account verification.
 
+
+
+## Google Sheets
+
+Authorize Google Sheets with the `spreadsheets` and `drive.file` scopes. The Agent Manager
+can read a bounded A1 range using `GET /v1/connectors/google_sheets/values?spreadsheet_id=ID&range=Sheet1!A1:Z50`
+and append rows using `POST /v1/connectors/google_sheets/append` with a JSON body containing
+`spreadsheet_id`, `range`, and a `values` array. Appending rows requires an explicit
+confirmation in the SHIVAM UI. Automated tests mock the Google API; live use requires Google
+OAuth client configuration and account consent.
+
+## Zapier Webhook
+
+Create a Zapier Catch Hook and save its HTTPS `hooks.zapier.com/hooks/catch/...` URL in
+the Agent Manager. SHIVAM validates the hostname and path before storing it. A JSON payload
+is sent only after the user presses the send button and confirms the action. The connection
+test validates the saved URL format only; it deliberately does not send a test payload or
+trigger a Zap.
 
 ## Trello OAuth 1.0a
 
