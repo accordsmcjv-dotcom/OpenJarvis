@@ -36,18 +36,29 @@ jobs:
           cargo update --manifest-path rust/Cargo.toml -p serde --precise 1.0.230
           cargo update --manifest-path frontend/src-tauri/Cargo.toml -p serde --precise 1.0.230
 
+      - name: Set up Node for frontend security refresh
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22.22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Refresh vulnerable frontend lockfile dependencies
+        working-directory: frontend
+        run: npm audit fix --package-lock-only --ignore-scripts
+
       - name: Commit refreshed lockfiles
         env:
           BRANCH: ${{ github.head_ref }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --quiet -- rust/Cargo.lock frontend/src-tauri/Cargo.lock; then
-            echo "Cargo lockfiles already use the refreshed serde release."
+          if git diff --quiet -- rust/Cargo.lock frontend/src-tauri/Cargo.lock frontend/package-lock.json; then
+            echo "Dependency lockfiles are already current."
             exit 0
           fi
-          git add rust/Cargo.lock frontend/src-tauri/Cargo.lock
-          git commit -m "chore: refresh yanked serde lockfiles"
+          git add rust/Cargo.lock frontend/src-tauri/Cargo.lock frontend/package-lock.json
+          git commit -m "chore: refresh security dependency lockfiles"
           git push origin "HEAD:refs/heads/$BRANCH"
 
   security:
