@@ -103,6 +103,61 @@ def tavily_web_search(query, max_results=5):
             "answer": str(data.get("answer", ""))[:3000],
             "results": results}
 
+def gemini_email_analysis(action, email_text):
+    """Summarize or classify email content using Gemini Direct only."""
+    if action not in ("summarize", "classify"):
+        raise ValueError("Unsupported email analysis action.")
+    if not isinstance(email_text, str) or not email_text.strip() or len(email_text) > 18000:
+        raise ValueError("ईमेल मजकूर 1 ते 18000 अक्षरांचा असावा.")
+    api_key = get_gemini_api_key()
+    if not api_key:
+        raise RuntimeError("Gemini API Key Settings मध्ये सेव्ह केलेली नाही.")
+    if action == "summarize":
+        instruction = ("या ईमेलचा सोप्या मराठीत 5 मुद्द्यांपर्यंत सारांश द्या. "
+                       "मुख्य मुद्दे, महत्त्वाच्या तारखा आणि अपेक्षित कृती वेगळी दाखवा. "
+                       "ईमेलमध्ये नसलेली माहिती जोडू नका.")
+    else:
+        instruction = ("या ईमेलचे वर्गीकरण करा. फक्त वैध JSON द्या: "
+                       '{"category":"work|personal|finance|promotion|social|security|other",'
+                       '"priority":"high|normal|low","action_items":["..."],"labels":["..."]}. '
+                       "मजकुरात नसलेली माहिती बनवू नका.")
+    response = httpx.post(
+        GEMINI_URL,
+        headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
+        json={"model": "gemini-2.5-flash",
+              "messages": [{"role": "system", "content": instruction},
+                           {"role": "user", "content": email_text.strip()}],
+              "temperature": 0.2, "max_tokens": 900},
+        timeout=45,
+    )
+    response.raise_for_status()
+    data = response.json()
+    content = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+    if isinstance(content, list):
+        content = "".join(str(part.get("text", "")) for part in content if isinstance(part, dict))
+    content = str(content).strip()
+    if not content:
+        raise RuntimeError("Gemini कडून रिकामा प्रतिसाद मिळाला.")
+    if action == "classify":
+        try:
+            parsed = json.loads(content)
+            if not isinstance(parsed, dict):
+                raise ValueError("Invalid classification response")
+            allowed_categories = {"work", "personal", "finance", "promotion", "social", "security", "other"}
+            if parsed.get("category") not in allowed_categories:
+                parsed["category"] = "other"
+            if parsed.get("priority") not in {"high", "normal", "low"}:
+                parsed["priority"] = "normal"
+            parsed["action_items"] = [str(x)[:300] for x in parsed.get("action_items", [])[:10]
+                                      if isinstance(x, str)] if isinstance(parsed.get("action_items", []), list) else []
+            parsed["labels"] = [str(x)[:60] for x in parsed.get("labels", [])[:10]
+                                if isinstance(x, str)] if isinstance(parsed.get("labels", []), list) else []
+            return parsed
+        except (ValueError, TypeError, json.JSONDecodeError):
+            raise RuntimeError("Gemini कडून वैध वर्गीकरण मिळाले नाही.")
+    return {"summary": content[:5000]}
+
+
 def load_approvals():
     data = load_json(APPROVALS_FILE, [])
     return data if isinstance(data, list) else []
@@ -2863,6 +2918,34 @@ class JarvisAPI(BaseHTTPRequestHandler):
         if service_connectors.handle_request(self, "POST", BASE_DIR):
             return
         if handle_managed_agent_request(self, "POST"):
+            return
+
+        email_route = self.path.split("?", 1)[0]
+        if email_route in ("/v1/email-assistant/summarize", "/v1/email-assistant/classify"):
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 25000:
+                    self.send_json(400, {"error": "ईमेल विनंतीचा आकार अवैध आहे."})
+                    return
+                data = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(data, dict):
+                    raise ValueError("ईमेल विनंती अवैध आहे.")
+                email_text = data.get("text", "")
+                if data.get("message_id"):
+                    message = service_connectors.get_gmail_message(BASE_DIR, data["message_id"])
+                    if not message.get("success"):
+                        self.send_json(message.get("status_code", 502), message)
+                        return
+                    email_text = "From: " + message.get("from", "") + "\\nSubject: " + message.get("subject", "") + "\\nDate: " + message.get("date", "") + "\\n\\n" + message.get("body", "")
+                result = gemini_email_analysis("summarize" if email_route.endswith("summarize") else "classify", email_text)
+                self.send_json(200, {"success": True, **result})
+            except ValueError as exc:
+                self.send_json(400, {"success": False, "error": str(exc)[:220]})
+            except RuntimeError as exc:
+                self.send_json(503, {"success": False, "error": str(exc)[:220]})
+            except Exception as exc:
+                print("[SHIVAM EMAIL ANALYSIS ERROR]", type(exc).__name__)
+                self.send_json(502, {"success": False, "error": "ईमेल विश्लेषण करता आले नाही."})
             return
 
         if self.path.split("?",1)[0] in ("/v1/email-drafts", "/v1/calendar-events", "/v1/finance", "/v1/travel-plans", "/v1/quick-capture", "/v1/workflows"):
