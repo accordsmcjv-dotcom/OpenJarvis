@@ -136,6 +136,8 @@ class ServiceConnectorTests(unittest.TestCase):
     def test_zapier_webhook_url_is_validated_and_send_is_explicit(self):
         with self.assertRaises(ValueError):
             sc.save_credentials(self.directory, "zapier_webhook", {"webhook_url": "https://example.com/hook"})
+        with self.assertRaises(ValueError):
+            sc.save_credentials(self.directory, "zapier_webhook", {"webhook_url": "https://hooks.zapier.com:8443/hooks/catch/123/abc/"})
         sc.save_credentials(self.directory, "zapier_webhook", {
             "webhook_url": "https://hooks.zapier.com/hooks/catch/123456/abcdef/"
         })
