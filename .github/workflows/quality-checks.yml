@@ -5,11 +5,12 @@ on:
     branches:
       - personal-jarvis
       - shivam-reactor-final-layout
+      - feature/smart-workflow-routine-automation
   pull_request:
     branches:
       - personal-jarvis
       - shivam-reactor-final-layout
-      - feature/smart-workflow-routine-automation
+      - feature/agent-manager-task-history-backend
     types:
       - opened
       - synchronize
