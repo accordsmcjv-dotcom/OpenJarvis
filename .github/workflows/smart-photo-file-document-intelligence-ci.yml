@@ -21,6 +21,10 @@ on:
       - feature/smart-file-manager-operations
     paths:
       - "frontend/src/components/Chat/InputArea.tsx"
+      - "frontend/src/components/Dashboard/SmartFileManager.tsx"
+      - "frontend/src/lib/api.ts"
+      - "api_server.py"
+      - "frontend/android/app/src/main/python/api_server.py"
       - "frontend/android/app/src/main/java/com/openjarvis/app/ScreenUnderstandingPlugin.java"
       - "frontend/android/app/build.gradle"
       - "frontend/capacitor.config.ts"
