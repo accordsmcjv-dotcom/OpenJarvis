@@ -38,6 +38,7 @@ function openPrintView(title: string, content: string): boolean {
     if (!line.trim()) return '<div class="space"></div>';
     return `<p>${safe}</p>`;
   }).join('');
+  printWindow.onload = () => printWindow.print();
   printWindow.document.open();
   printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
     body{font-family:Arial,"Noto Sans Devanagari",sans-serif;color:#111;max-width:800px;margin:40px auto;padding:0 24px;line-height:1.6}
@@ -46,7 +47,6 @@ function openPrintView(title: string, content: string): boolean {
   </style></head><body><h1>${escapeHtml(title)}</h1>${rendered}</body></html>`);
   printWindow.document.close();
   printWindow.focus();
-  printWindow.onload = () => printWindow.print();
   return true;
 }
 
