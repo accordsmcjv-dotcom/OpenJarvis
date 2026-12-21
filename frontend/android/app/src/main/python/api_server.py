@@ -3061,7 +3061,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                         result = {"success": True, "deleted": record_id}
                     elif action == "budget":
                         month_value, category, amount = data.get("month"), data.get("category"), data.get("amount")
-                        if not isinstance(month_value, str) or not re.fullmatch(r"\\d{4}-\\d{2}", month_value):
+                        if not isinstance(month_value, str) or not re.fullmatch(r"\d{4}-\d{2}", month_value):
                             raise ValueError("बजेटचा महिना YYYY-MM स्वरूपात द्या.")
                         datetime.date.fromisoformat(month_value + "-01")
                         if not isinstance(category, str) or not category.strip() or len(category) > 100:
