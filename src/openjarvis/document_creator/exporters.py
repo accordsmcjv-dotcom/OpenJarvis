@@ -37,18 +37,16 @@ def render_docx(title: str, content: str) -> bytes:
         )
     document_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        '<w:document '
+        "<w:document "
         'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-        "<w:body>"
-        + "".join(paragraphs)
-        + '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/>'
+        "<w:body>" + "".join(paragraphs) + '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/>'
         '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" '
         'w:left="1440"/>'
         "</w:sectPr></w:body></w:document>"
     )
     styles_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        '<w:styles '
+        "<w:styles "
         'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
         '<w:style w:type="paragraph" w:default="1" w:styleId="Normal">'
         '<w:name w:val="Normal"/><w:rPr><w:sz w:val="22"/></w:rPr></w:style>'
@@ -70,7 +68,7 @@ def render_docx(title: str, content: str) -> bytes:
     parts = {
         "[Content_Types].xml": (
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            '<Types '
+            "<Types "
             'xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
             '<Default Extension="rels" '
             'ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
@@ -85,7 +83,7 @@ def render_docx(title: str, content: str) -> bytes:
         ),
         "_rels/.rels": (
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            '<Relationships '
+            "<Relationships "
             'xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
             '<Relationship Id="rId1" '
             'Type="http://schemas.openxmlformats.org/officeDocument/2006/'
