@@ -43,6 +43,8 @@ jobs:
         run: |
           python -m py_compile api_server.py
           python -m py_compile frontend/android/app/src/main/python/api_server.py
+      - name: Install required npm version
+        run: npm install --global npm@11.19.0
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci
