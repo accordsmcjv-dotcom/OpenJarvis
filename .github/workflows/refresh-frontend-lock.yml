@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/smart-follow-up-ui
+      - feature/smart-document-creator-independent
     paths:
       - "frontend/package.json"
       - ".github/workflows/refresh-frontend-lock.yml"
@@ -18,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feature/smart-follow-up-ui
+          ref: ${{ github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,7 +33,7 @@ jobs:
       - name: Verify patched dependency versions
         working-directory: frontend
         run: |
-          node -e "const p=require('./package-lock.json'); const m={dompurify:'3.5.0',glob:'14.0.6',minimatch:'11.0.8',terser:'5.51.3'}; for (const [n,v] of Object.entries(m)) { const a=p.packages['node_modules/'+n]?.version; console.log(n+': '+a+' (need >= '+v+')'); if (!a || a.localeCompare(v,undefined,{numeric:true})<0) process.exitCode=1; }"
+          node -e "const p=require('./package-lock.json'); const m={dompurify:'3.5.0',glob:'14.0.6',minimatch:'11.0.8',terser:'5.51.3',semver:'6.3.2',vite:'8.3.7'}; for (const [n,v] of Object.entries(m)) { const a=p.packages['node_modules/'+n]?.version; console.log(n+': '+a+' (need >= '+v+')'); if (!a || a.localeCompare(v,undefined,{numeric:true})<0) process.exitCode=1; }"
       - name: Commit lockfile
         run: |
           git config user.name "github-actions[bot]"
@@ -43,4 +44,4 @@ jobs:
             exit 0
           fi
           git commit -m "fix(frontend): refresh security dependency lockfile"
-          git push
+          git push origin "HEAD:${GITHUB_REF_NAME}"
