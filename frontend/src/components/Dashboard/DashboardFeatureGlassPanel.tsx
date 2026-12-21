@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { BrainCircuit, BriefcaseBusiness, ShieldCheck, Cpu, Sparkles } from 'lucide-react';
 
 type Feature = { id: number; name: string; match?: string[]; path?: string };
