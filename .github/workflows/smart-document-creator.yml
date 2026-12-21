@@ -3,7 +3,7 @@ name: Smart Document Creator
 on:
   pull_request:
     paths:
-      - "src/openjarvis/document_creator/**"\n      - "src/openjarvis/server/document_creator_routes.py"
+      - "src/openjarvis/document_creator/**"
       - "src/openjarvis/server/document_creator_routes.py"
       - "src/openjarvis/server/api_routes.py"
       - "tests/document_creator/**"
