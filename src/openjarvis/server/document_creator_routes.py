@@ -223,8 +223,7 @@ def export_document_docx(document_id: str, request: Request):
     return Response(
         content=content,
         media_type=(
-            "application/vnd.openxmlformats-officedocument."
-            "wordprocessingml.document"
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         ),
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
