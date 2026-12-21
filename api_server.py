@@ -3068,6 +3068,13 @@ class JarvisAPI(BaseHTTPRequestHandler):
                         new_name = data.get("new_name") or os.path.basename(source)
                     if not os.path.isdir(destination_dir) or os.path.islink(destination_dir):
                         raise ValueError("गंतव्य फोल्डर उपलब्ध नाही.")
+                    if source_is_dir and action == "move":
+                        try:
+                            if os.path.commonpath((os.path.realpath(source), os.path.realpath(destination_dir))) == os.path.realpath(source):
+                                raise ValueError("फोल्डर स्वतःच्या आत हलवता येत नाही.")
+                        except ValueError as error:
+                            if "स्वतःच्या आत" in str(error):
+                                raise
                     if not isinstance(new_name, str) or not new_name.strip() or len(new_name.strip()) > 180 or new_name.strip() in (".", "..") or "/" in new_name or "\\\\" in new_name:
                         raise ValueError("नवीन फाइलचे नाव अवैध आहे.")
                     target = os.path.join(destination_dir, new_name.strip())
