@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, IndianRupee, Plus, Pencil, Trash2, Wallet, Target, RefreshCw } from 'lucide-react';
+import type { FormEvent } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Plus, Pencil, Trash2, Wallet, Target, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '../lib/api';
 import { FinanceBudget, FinanceRecord, formatRupees, getBudgetStatus, summarizeFinance } from '../lib/finance';
@@ -40,7 +41,7 @@ export function CostExpensePage() {
   const monthBudgets = budgets.filter(b=>b.month===month);
   const spendFor = (category:string) => monthItems.filter(x=>x.type==='expense'&&(category==='एकूण खर्च'||x.category===category)).reduce((s,x)=>s+x.amount,0);
 
-  const submitRecord = async (event: React.FormEvent) => {
+  const submitRecord = async (event: FormEvent) => {
     event.preventDefault();
     const amount = Number(form.amount);
     if (!Number.isFinite(amount)||amount<=0||amount>1000000000) { toast.error('योग्य रक्कम भरा.'); return; }
