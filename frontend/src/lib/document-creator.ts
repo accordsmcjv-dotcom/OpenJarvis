@@ -65,3 +65,28 @@ export async function exportDocument(id: string): Promise<{ filename: string; me
     await apiFetch(`/v1/document-creator/documents/${encodeURIComponent(id)}/export`),
   );
 }
+
+export async function exportDocumentDocx(id: string): Promise<Blob> {
+  const response = await apiFetch(
+    `/v1/document-creator/documents/${encodeURIComponent(id)}/export/docx`,
+  );
+  if (!response.ok) {
+    const detail = await response.text().catch(() => response.statusText);
+    throw new Error(detail || `DOCX export failed: ${response.status}`);
+  }
+  return response.blob();
+}
+
+export async function generateDocument(input: {
+  title: string;
+  template: string;
+  instructions: string;
+}): Promise<{ title: string; template: string; content: string }> {
+  return readJson(
+    await apiFetch('/v1/document-creator/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    }),
+  );
+}
