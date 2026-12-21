@@ -73,7 +73,6 @@ export function SmartTravelPlanner() {
         const url = `https://www.google.com/maps/dir/?api=1${start.trim() ? `&origin=${encodeURIComponent(start.trim())}` : ""}&destination=${encodeURIComponent(place.trim())}${via.length ? `&waypoints=${encodeURIComponent(via.join("|"))}` : ""}${travelMode === "flight" ? "" : `&travelmode=${mapModes[travelMode]}`}`;
         window.open(url, "_blank", "noopener,noreferrer");
         return;
-        window.open(url, "_blank", "noopener,noreferrer");
       }
     } catch (e: any) { setStatus(e.message || "Navigation सुरू करता आले नाही."); }
   };
