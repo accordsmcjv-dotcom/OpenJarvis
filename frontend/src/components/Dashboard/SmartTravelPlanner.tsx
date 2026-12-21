@@ -12,7 +12,7 @@ type Trip = {
   return_date?: string; budget?: number; accommodation?: string; stops?: string[]; companions?: string;
 };
 type Place = { name: string; latitude: number; longitude: number };
-type RouteInfo = { distance_km: number; duration_minutes: number; alternatives: number; provider: string };
+type RouteInfo = { distance_km: number; duration_minutes: number; alternatives: number; provider: string; legs: { distance_km: number; duration_minutes: number }[]; via: string[] };
 type WeatherInfo = { temperature: number; apparent_temperature: number; precipitation: number; wind_speed: number; weather_code: number; time: string };
 
 const modes: { value: Mode; label: string }[] = [
@@ -52,6 +52,8 @@ export function SmartTravelPlanner() {
   const [weather, setWeather] = useState<{ place: string; info: WeatherInfo } | null>(null);
   const [liveFindings, setLiveFindings] = useState<{ title: string; summary: string; url: string }[]>([]);
   const [liveSummary, setLiveSummary] = useState("");
+  const [researchUpdatedAt, setResearchUpdatedAt] = useState("");
+  const [tripForecast, setTripForecast] = useState<{ date: string; min: number; max: number; rain: number; code: number } | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -76,35 +78,63 @@ export function SmartTravelPlanner() {
 
   const loadLiveRouteAndWeather = async () => {
     if (!origin.trim() || !destination.trim()) { setStatus("Live मार्गासाठी सुरुवात आणि गंतव्य भरा."); return; }
-    setLiveBusy(true); setRouteInfo(null); setWeather(null); setStatus("");
+    if (returnDate && date && returnDate < date) { setStatus("परतीची तारीख प्रवासाच्या तारखेपूर्वी असू शकत नाही."); return; }
+    setLiveBusy(true); setRouteInfo(null); setWeather(null); setTripForecast(null); setStatus("");
     try {
-      const [from, to] = await Promise.all([geocodePlace(origin.trim()), geocodePlace(destination.trim())]);
+      const stopNames = stops.split(/\\r?\\n/).map(x => x.trim()).filter(Boolean).slice(0, 8);
+      const places = await Promise.all([origin.trim(), ...stopNames, destination.trim()].map(geocodePlace));
+      const from = places[0];
+      const to = places[places.length - 1];
       if (mode === "car") {
-        const routeUrl = `https://router.project-osrm.org/route/v1/driving/${from.longitude},${from.latitude};${to.longitude},${to.latitude}?overview=false&alternatives=true&steps=false`;
-        const routeResponse = await fetch(routeUrl);
-        if (routeResponse.ok) {
-          const routeData = await routeResponse.json();
-          if (routeData.code === "Ok" && routeData.routes?.[0]) {
-            setRouteInfo({ distance_km: routeData.routes[0].distance / 1000, duration_minutes: routeData.routes[0].duration / 60, alternatives: Math.max(0, routeData.routes.length - 1), provider: "OpenStreetMap / OSRM" });
+        try {
+          const coordinates = places.map(p => `${p.longitude},${p.latitude}`).join(";");
+          const routeUrl = `https://router.project-osrm.org/route/v1/driving/${coordinates}?overview=false&alternatives=true&steps=false`;
+          const routeResponse = await fetch(routeUrl);
+          if (routeResponse.ok) {
+            const routeData = await routeResponse.json();
+            if (routeData.code === "Ok" && routeData.routes?.[0]) {
+              const selected = routeData.routes[0];
+              setRouteInfo({
+                distance_km: selected.distance / 1000,
+                duration_minutes: selected.duration / 60,
+                alternatives: Math.max(0, routeData.routes.length - 1),
+                provider: "OpenStreetMap / OSRM",
+                legs: (selected.legs || []).map((leg: any) => ({ distance_km: (leg.distance || 0) / 1000, duration_minutes: (leg.duration || 0) / 60 })),
+                via: stopNames,
+              });
+            }
           }
-        }
+        } catch { /* Route estimate is optional; weather is still useful. */ }
       }
-      const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${to.latitude}&longitude=${to.longitude}&current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m,weather_code&timezone=auto`;
+      const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${to.latitude}&longitude=${to.longitude}&current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=16&timezone=auto`;
       const forecastResponse = await fetch(forecastUrl);
       if (!forecastResponse.ok) throw new Error("हवामानाची माहिती मिळाली नाही.");
       const forecast = await forecastResponse.json();
       const current = forecast.current;
       if (current) setWeather({ place: to.name, info: { temperature: current.temperature_2m, apparent_temperature: current.apparent_temperature, precipitation: current.precipitation ?? 0, wind_speed: current.wind_speed_10m, weather_code: current.weather_code, time: current.time } });
-      if (mode !== "car") setStatus("या प्रवासप्रकारासाठी अधिकृत वेळापत्रक Live शोधातून तपासा; नकाशा अॅपमध्ये Navigation उघडता येईल.");
+      const daily = forecast.daily;
+      if (date && Array.isArray(daily?.time)) {
+        const dayIndex = daily.time.indexOf(date);
+        if (dayIndex >= 0) setTripForecast({
+          date,
+          min: daily.temperature_2m_min?.[dayIndex],
+          max: daily.temperature_2m_max?.[dayIndex],
+          rain: daily.precipitation_probability_max?.[dayIndex] ?? 0,
+          code: daily.weather_code?.[dayIndex] ?? 0,
+        });
+        else setStatus("प्रवासाची तारीख पुढील १६ दिवसांच्या हवामान अंदाजाबाहेर आहे; सध्याचे हवामान दाखवले आहे.");
+      }
+      if (mode !== "car") setStatus("या प्रवासप्रकारासाठी OSRM मार्गाचा अंदाज उपलब्ध नाही. अधिकृत वेळापत्रक शोधा किंवा नकाशा अॅपमध्ये Navigation उघडा.");
     } catch (e: any) { setStatus(e.message || "Live माहिती मिळवता आली नाही."); }
     finally { setLiveBusy(false); }
   };
 
   const searchTravelServices = async () => {
     if (!origin.trim() || !destination.trim() || !date) { setStatus("वाहतूक / हॉटेल शोधण्यासाठी सुरुवात, गंतव्य आणि प्रवासाची तारीख भरा."); return; }
+    if (returnDate && returnDate < date) { setStatus("परतीची तारीख प्रवासाच्या तारखेपूर्वी असू शकत नाही."); return; }
     setSearchBusy(true); setLiveFindings([]); setLiveSummary(""); setStatus("");
     try {
-      const query = `Current travel information for a trip from ${origin.trim()} to ${destination.trim()} on ${date}${returnDate ? " returning " + returnDate : ""}. Find current bus, train and flight schedules, official operator booking pages, hotel accommodation options and publicly listed prices near ${destination.trim()}. Budget INR ${budget || "not specified"}. Clearly distinguish schedules and published prices from actual real-time seat/room availability. Prefer official provider sources and include source URLs.`;
+      const query = `India travel ${origin.trim()} to ${destination.trim()}, date ${date}, return ${returnDate || "one way"}: official bus train flight schedules and booking pages; hotels near destination with published prices; budget INR ${budget || "unspecified"}. State source date and do not claim live seat or room availability unless verified by the provider.`.slice(0, 500);
       const result = await runDeepResearch(query, true);
       setLiveSummary(result.summary || "");
       setLiveFindings((result.findings || []).filter(item => item.url && /^https?:\/\//i.test(item.url)));
@@ -124,7 +154,7 @@ export function SmartTravelPlanner() {
         checklist: packing.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
       });
       setOrigin(""); setDestination(""); setDate(""); setReturnDate(""); setBudget(""); setAccommodation(""); setStops(""); setCompanions(""); setNotes(""); setPacking(""); setMode("car");
-      setRouteInfo(null); setWeather(null); setLiveFindings([]); setLiveSummary("");
+      setRouteInfo(null); setWeather(null); setTripForecast(null); setLiveFindings([]); setLiveSummary(""); setResearchUpdatedAt("");
       setStatus("प्रवासाचे नियोजन जतन झाले."); await refresh();
     } catch (e: any) { setStatus(e.message || "नोंद जतन झाली नाही."); }
     finally { setBusy(false); }
@@ -160,7 +190,9 @@ export function SmartTravelPlanner() {
     {routeInfo && <div className="rounded-lg border border-cyan-400/30 p-3 space-y-1">
       <p className="font-medium text-sm">मार्गाचा अंदाज · {routeInfo.provider}</p>
       <p className="text-sm">{routeInfo.distance_km.toFixed(1)} किमी · अंदाजे {Math.round(routeInfo.duration_minutes)} मिनिटे · पर्यायी मार्ग: {routeInfo.alternatives}</p>
-      <p className="text-xs opacity-70">हा नकाशावरील अंतर / वेळेचा अंदाज आहे; Live traffic समाविष्ट नाही. प्रत्यक्ष वाहतूक वळणांसाठी Google Maps उघडा.</p>
+      <p className="text-xs opacity-70">हा रस्त्यावरील अंतर / वेळेचा अंदाज आहे; Live traffic समाविष्ट नाही. प्रत्यक्ष वाहतूक वळणांसाठी Google Maps उघडा.</p>
+      {routeInfo.legs.map((leg, i) => <p key={i} className="text-xs opacity-70">टप्पा {i + 1}: {leg.distance_km.toFixed(1)} किमी · {Math.round(leg.duration_minutes)} मिनिटे</p>)}
+      {routeInfo.via.length > 0 && <p className="text-xs opacity-70">मधली ठिकाणे: {routeInfo.via.join(" → ")}</p>}
     </div>}
     {weather && <div className="rounded-lg border p-3 space-y-1">
       <p className="font-medium text-sm">गंतव्याचे सध्याचे हवामान · {weather.place}</p>
@@ -168,9 +200,11 @@ export function SmartTravelPlanner() {
       <p className="text-xs opacity-75">सध्याचा पाऊस {weather.info.precipitation} मिमी · वारा {weather.info.wind_speed} किमी/तास</p>
       <p className="text-xs opacity-60">अद्ययावत: {weather.info.time} (स्थानिक वेळ)</p>
     </div>}
+    {tripForecast && <div className="rounded-lg border p-3 space-y-1"><p className="font-medium text-sm">प्रवासाच्या दिवशीचा अंदाज · {tripForecast.date}</p><p className="text-sm">{weatherLabel(tripForecast.code)} · {tripForecast.min}°C ते {tripForecast.max}°C</p><p className="text-xs opacity-75">पावसाची शक्यता {tripForecast.rain}%</p><p className="text-xs opacity-60">Open-Meteo · उपलब्ध १६-दिवसीय अंदाज</p></div>}
     {(liveSummary || liveFindings.length > 0) && <div className="rounded-lg border p-3 space-y-2">
       <h3 className="font-medium text-sm">ताजे प्रवास शोध</h3>
       {liveSummary && <p className="text-sm whitespace-pre-wrap">{liveSummary}</p>}
+      {researchUpdatedAt && <p className="text-xs opacity-60">शोध वेळ: {researchUpdatedAt}</p>}
       {liveFindings.map((item, i) => <article key={item.url + i} className="border-t pt-2 space-y-1">
         <a href={item.url} target="_blank" rel="noreferrer" className="text-sm text-cyan-500 underline">{item.title || item.url}</a>
         <p className="text-xs opacity-75">{item.summary}</p>
