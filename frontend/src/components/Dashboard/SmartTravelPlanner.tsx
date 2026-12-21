@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { addShivamTravelPlan, fetchShivamTravelPlans, runDeepResearch } from "../../lib/api";
 import { registerPlugin, Capacitor } from "@capacitor/core";
+import { buildGoogleMapsDirectionsUrl, buildTravelSearchQuery, getForecastForDate, isSafeTravelSourceUrl, parseTravelStops } from "../../lib/travel-planner";
 
 interface ShivamNavigationBridge { startNavigation(options: { origin?: string; destination: string; mode: string }): Promise<void>; }
 const ShivamNavigation = registerPlugin<ShivamNavigationBridge>("ShivamNavigation");
@@ -69,8 +70,7 @@ export function SmartTravelPlanner() {
       if (Capacitor.isNativePlatform()) {
         await ShivamNavigation.startNavigation({ origin: start.trim(), destination: place.trim(), mode: travelMode });
       } else {
-        const mapModes: Record<Mode, string> = { car: "driving", bike: "bicycling", bus: "transit", train: "transit", flight: "transit", walk: "walking" };
-        const url = `https://www.google.com/maps/dir/?api=1${start.trim() ? `&origin=${encodeURIComponent(start.trim())}` : ""}&destination=${encodeURIComponent(place.trim())}${via.length ? `&waypoints=${encodeURIComponent(via.join("|"))}` : ""}${travelMode === "flight" ? "" : `&travelmode=${mapModes[travelMode]}`}`;
+        const url = buildGoogleMapsDirectionsUrl({ origin: start, destination: place, mode: travelMode, stops: via });
         window.open(url, "_blank", "noopener,noreferrer");
         return;
       }
@@ -82,7 +82,7 @@ export function SmartTravelPlanner() {
     if (returnDate && date && returnDate < date) { setStatus("परतीची तारीख प्रवासाच्या तारखेपूर्वी असू शकत नाही."); return; }
     setLiveBusy(true); setRouteInfo(null); setWeather(null); setTripForecast(null); setStatus("");
     try {
-      const stopNames = stops.split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 8);
+      const stopNames = parseTravelStops(stops);
       const places = await Promise.all([origin.trim(), ...stopNames, destination.trim()].map(geocodePlace));
       const from = places[0];
       const to = places[places.length - 1];
@@ -115,14 +115,8 @@ export function SmartTravelPlanner() {
       if (current) setWeather({ place: to.name, info: { temperature: current.temperature_2m, apparent_temperature: current.apparent_temperature, precipitation: current.precipitation ?? 0, wind_speed: current.wind_speed_10m, weather_code: current.weather_code, time: current.time } });
       const daily = forecast.daily;
       if (date && Array.isArray(daily?.time)) {
-        const dayIndex = daily.time.indexOf(date);
-        if (dayIndex >= 0) setTripForecast({
-          date,
-          min: daily.temperature_2m_min?.[dayIndex],
-          max: daily.temperature_2m_max?.[dayIndex],
-          rain: daily.precipitation_probability_max?.[dayIndex] ?? 0,
-          code: daily.weather_code?.[dayIndex] ?? 0,
-        });
+        const dayForecast = getForecastForDate(daily, date);
+        if (dayForecast) setTripForecast(dayForecast);
         else setStatus("प्रवासाची तारीख पुढील १६ दिवसांच्या हवामान अंदाजाबाहेर आहे; सध्याचे हवामान दाखवले आहे.");
       }
       if (mode !== "car") setStatus("या प्रवासप्रकारासाठी OSRM मार्गाचा अंदाज उपलब्ध नाही. अधिकृत वेळापत्रक शोधा किंवा नकाशा अॅपमध्ये Navigation उघडा.");
@@ -135,7 +129,7 @@ export function SmartTravelPlanner() {
     if (returnDate && returnDate < date) { setStatus("परतीची तारीख प्रवासाच्या तारखेपूर्वी असू शकत नाही."); return; }
     setSearchBusy(true); setLiveFindings([]); setLiveSummary(""); setStatus("");
     try {
-      const query = `India travel ${origin.trim()} to ${destination.trim()}, date ${date}, return ${returnDate || "one way"}: official bus train flight schedules and booking pages; hotels near destination with published prices; budget INR ${budget || "unspecified"}. State source date and do not claim live seat or room availability unless verified by the provider.`.slice(0, 500);
+      const query = buildTravelSearchQuery({ origin, destination, date, returnDate, budget });
       const result = await runDeepResearch(query, true);
       setLiveSummary(result.summary || "");
       setLiveFindings((result.findings || []).filter(item => item.url && /^https?:\/\//i.test(item.url)));
@@ -151,7 +145,7 @@ export function SmartTravelPlanner() {
       await addShivamTravelPlan({
         origin: origin.trim(), destination: destination.trim(), date, mode, notes: notes.trim(),
         return_date: returnDate, budget: budget ? Number(budget) : 0, accommodation: accommodation.trim(),
-        stops: stops.split(/\r?\n/).map(x => x.trim()).filter(Boolean), companions: companions.trim(),
+        stops: parseTravelStops(stops), companions: companions.trim(),
         checklist: packing.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
       });
       setOrigin(""); setDestination(""); setDate(""); setReturnDate(""); setBudget(""); setAccommodation(""); setStops(""); setCompanions(""); setNotes(""); setPacking(""); setMode("car");
