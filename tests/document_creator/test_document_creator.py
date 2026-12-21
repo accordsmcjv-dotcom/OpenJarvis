@@ -144,7 +144,9 @@ def test_ai_generation_requires_gemini_key(tmp_path, monkeypatch):
 def test_ai_generation_uses_gemini_and_returns_editable_draft(tmp_path, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
-    endpoint = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    endpoint = (
+        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+    )
     with respx.mock(assert_all_called=True) as router_mock:
         request = router_mock.post(endpoint).mock(
             return_value=httpx.Response(
