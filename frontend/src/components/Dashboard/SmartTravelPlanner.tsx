@@ -63,14 +63,16 @@ export function SmartTravelPlanner() {
   }, []);
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const navigate = async (place: string, travelMode: Mode) => {
+  const navigate = async (place: string, travelMode: Mode, start: string = origin, via: string[] = []) => {
     if (!place.trim()) { setStatus("जाण्याचे ठिकाण भरा."); return; }
     try {
       if (Capacitor.isNativePlatform()) {
-        await ShivamNavigation.startNavigation({ origin: origin.trim(), destination: place.trim(), mode: travelMode });
+        await ShivamNavigation.startNavigation({ origin: start.trim(), destination: place.trim(), mode: travelMode });
       } else {
         const mapModes: Record<Mode, string> = { car: "driving", bike: "bicycling", bus: "transit", train: "transit", flight: "transit", walk: "walking" };
-        const url = `https://www.google.com/maps/dir/?api=1${origin.trim() ? `&origin=${encodeURIComponent(origin.trim())}` : ""}&destination=${encodeURIComponent(place.trim())}${travelMode === "flight" ? "" : `&travelmode=${mapModes[travelMode]}`}`;
+        const url = `https://www.google.com/maps/dir/?api=1${start.trim() ? `&origin=${encodeURIComponent(start.trim())}` : ""}&destination=${encodeURIComponent(place.trim())}${via.length ? `&waypoints=${encodeURIComponent(via.join("|"))}` : ""}${travelMode === "flight" ? "" : `&travelmode=${mapModes[travelMode]}`}`;
+        window.open(url, "_blank", "noopener,noreferrer");
+        return;
         window.open(url, "_blank", "noopener,noreferrer");
       }
     } catch (e: any) { setStatus(e.message || "Navigation सुरू करता आले नाही."); }
@@ -223,7 +225,7 @@ export function SmartTravelPlanner() {
         {t.accommodation && <p className="text-xs opacity-75">राहण्याचे ठिकाण: {t.accommodation}</p>}
         {t.companions && <p className="text-xs opacity-75">प्रवासी: {t.companions}</p>}
         {(t.stops?.length ?? 0) > 0 && <p className="text-xs opacity-75">मधली ठिकाणे: {(t.stops ?? []).join(" → ")}</p>}
-        <button type="button" onClick={() => void navigate(t.destination, t.mode)} className="mt-2 rounded-lg border border-cyan-400/50 px-3 py-1.5 text-xs">या ठिकाणी Navigation सुरू करा</button>
+        <button type="button" onClick={() => void navigate(t.destination, t.mode, t.origin, t.stops || [])} className="mt-2 rounded-lg border border-cyan-400/50 px-3 py-1.5 text-xs">या ठिकाणी Navigation सुरू करा</button>
         {t.checklist?.length > 0 && <div className="text-xs space-y-1"><p className="font-medium">सामानाची यादी</p>{t.checklist.map((item, i) => <p key={`${t.id}-${i}`}>☐ {item}</p>)}</div>}
       </article>)}
       {trips.length === 0 && <p className="text-xs opacity-60">अजून प्रवास जतन केलेला नाही.</p>}
