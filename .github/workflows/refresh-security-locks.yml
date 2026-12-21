@@ -21,7 +21,7 @@ jobs:
           ref: ${{ github.ref_name }}
       - uses: astral-sh/setup-uv@v6
       - name: Update Python filelock
-        run: uv lock --upgrade-package filelock --upgrade-package diskcache
+        run: uv lock --upgrade-package filelock --upgrade-package diskcache --upgrade-package orjson
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.97.0
@@ -29,6 +29,7 @@ jobs:
         working-directory: rust
         run: |
           cargo update -p url --precise 2.5.9
+          cargo update -p serde
           cargo update -p serde_json --precise 1.0.157
           cargo update -p curve25519-dalek --precise 5.1.0
           cargo update -p pin-project-lite
