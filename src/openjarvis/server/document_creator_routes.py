@@ -86,24 +86,32 @@ async def generate_document(body: GenerateDocumentRequest):
     if not api_key:
         raise HTTPException(
             status_code=503,
-            detail="Gemini API key is not configured. Add GEMINI_API_KEY to enable AI drafting.",
+            detail=(
+                "Gemini API key is not configured. Add GEMINI_API_KEY "
+                "to enable AI drafting."
+            ),
         )
     if body.template not in TEMPLATES:
         raise HTTPException(status_code=400, detail="Unsupported document template")
 
     sections = TEMPLATES[body.template]
-    section_text = "\n".join(f"- {section}" for section in sections) or "- Use a clear structure"
+    section_text = "\\n".join(f"- {section}" for section in sections)
+    section_text = section_text or "- Use a clear structure"
     prompt = (
         "Write a useful first draft for the document described below. "
         "Use the requested language from the instructions. Do not invent personal, "
         "financial, legal, or factual details; mark missing facts as [माहिती आवश्यक]. "
-        "Return only the document body as plain paragraphs, without the title, section headings, Markdown headings, or code fences. The editor will add the chosen template structure.\n\n"
+        "Return only the document body as plain paragraphs, without the title, "
+        "section headings, Markdown headings, or code fences. The editor will "
+        "add the chosen template structure.\\n\\n"
         f"Title: {body.title}\nTemplate sections:\n{section_text}\n"
         f"User instructions: {body.instructions}"
     )
     model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=10.0)) as client:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(45.0, connect=10.0)
+        ) as client:
             response = await client.post(
                 "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}"},
@@ -114,24 +122,41 @@ async def generate_document(body: GenerateDocumentRequest):
                 },
             )
     except httpx.TimeoutException as exc:
-        raise HTTPException(status_code=504, detail="Gemini drafting request timed out") from exc
+        raise HTTPException(
+            status_code=504, detail="Gemini drafting request timed out"
+        ) from exc
     except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail="Gemini drafting service is unavailable") from exc
+        raise HTTPException(
+            status_code=502, detail="Gemini drafting service is unavailable"
+        ) from exc
 
     if response.status_code in {401, 403}:
-        raise HTTPException(status_code=502, detail="Gemini rejected the configured API key")
+        raise HTTPException(
+            status_code=502, detail="Gemini rejected the configured API key"
+        )
     if response.status_code == 429:
-        raise HTTPException(status_code=503, detail="Gemini request quota is currently unavailable")
+        raise HTTPException(
+            status_code=503,
+            detail="Gemini request quota is currently unavailable",
+        )
     if response.is_error:
-        raise HTTPException(status_code=502, detail="Gemini could not generate this document")
+        raise HTTPException(
+            status_code=502, detail="Gemini could not generate this document"
+        )
     try:
         payload = response.json()
         generated = payload["choices"][0]["message"]["content"]
         if not isinstance(generated, str) or not generated.strip():
             raise ValueError("empty generated content")
     except (ValueError, KeyError, IndexError, TypeError) as exc:
-        raise HTTPException(status_code=502, detail="Gemini returned an invalid document draft") from exc
-    return {"title": body.title, "template": body.template, "content": generated.strip()}
+        raise HTTPException(
+            status_code=502, detail="Gemini returned an invalid document draft"
+        ) from exc
+    return {
+        "title": body.title,
+        "template": body.template,
+        "content": generated.strip(),
+    }
 
 
 @router.get("/documents/{document_id}")
