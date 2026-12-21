@@ -421,12 +421,12 @@ export const SOURCE_CATALOG: ConnectorMeta[] = [
   },
   {
     connector_id: 'outlook',
-    display_name: 'Outlook',
+    display_name: 'Microsoft Outlook Mail',
     auth_type: 'oauth',
     category: 'communication',
     icon: 'Mail',
     color: 'text-blue-400',
-    description: 'Microsoft email and calendar',
+    description: 'Microsoft Outlook email messages only; calendar integration is not included.',
     unitLabel: 'emails',
     steps: [
       {
