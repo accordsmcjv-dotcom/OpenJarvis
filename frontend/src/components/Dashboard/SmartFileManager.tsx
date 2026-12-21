@@ -86,11 +86,11 @@ export function SmartFileManager(){
         <p className="mt-1 text-xs opacity-60 break-all">{f.path}</p>
         <div className="mt-1 flex flex-wrap justify-between gap-2 text-xs opacity-70"><span>{f.category}</span><span>{f.is_dir?"फोल्डर":size(f.size)}</span></div>
         <p className="mt-1 text-xs opacity-60">{new Date(f.modified).toLocaleString("mr-IN")}</p>
-        {!f.is_dir&&f.category!=="वैयक्तिक डेटा"&&<div className="mt-2 flex flex-wrap gap-2">
+        {f.category!=="वैयक्तिक डेटा"&&<div className="mt-2 flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={()=>manageFile(f,"rename")} className="rounded border px-2 py-1 text-xs">नाव बदला</button>
-          <button type="button" disabled={busy} onClick={()=>manageFile(f,"copy")} className="rounded border px-2 py-1 text-xs">प्रत करा</button>
+          {!f.is_dir&&<button type="button" disabled={busy} onClick={()=>manageFile(f,"copy")} className="rounded border px-2 py-1 text-xs">प्रत करा</button>}
           <button type="button" disabled={busy} onClick={()=>manageFile(f,"move")} className="rounded border px-2 py-1 text-xs">हलवा</button>
-          <button type="button" disabled={busy} onClick={()=>manageFile(f,"delete")} className="rounded border px-2 py-1 text-xs text-red-500">हटवा</button>
+          <button type="button" disabled={busy} onClick={()=>manageFile(f,"delete")} className="rounded border px-2 py-1 text-xs text-red-500">{f.is_dir?"रिकामा फोल्डर हटवा":"हटवा"}</button>
         </div>}
       </article>)}
       {!busy&&items.length===0&&<p className="text-sm opacity-70">या शोधात फाइल सापडली नाही.</p>}
