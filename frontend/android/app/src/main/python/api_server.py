@@ -3002,7 +3002,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     os.makedirs(source_root, mode=0o700, exist_ok=True)
 
                     def safe_relative(value, allow_empty=False):
-                        if not isinstance(value, str) or len(value) > 512 or "\\\\" in value:
+                        if not isinstance(value, str) or len(value) > 512 or "\\" in value:
                             raise ValueError("फाइलचा मार्ग अवैध आहे.")
                         value = value.strip().strip("/")
                         if not value and allow_empty:
@@ -3034,7 +3034,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
                         if not os.path.isdir(parent_path):
                             raise ValueError("निवडलेला फोल्डर उपलब्ध नाही.")
                         name = data.get("name")
-                        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 100 or name.strip() in (".", "..") or "/" in name or "\\\\" in name:
+                        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 100 or name.strip() in (".", "..") or "/" in name or "\\" in name:
                             raise ValueError("फोल्डरचे नाव 1 ते 100 अक्षरांचे असावे.")
                         target = os.path.join(parent_path, name.strip())
                         if os.path.lexists(target):
@@ -3047,14 +3047,21 @@ class JarvisAPI(BaseHTTPRequestHandler):
                         raise ValueError("ही कृती करण्यासाठी पुष्टीकरण आवश्यक आहे.")
                     source_rel = safe_relative(data.get("path"))
                     source = safe_path(source_root, source_rel, True)
-                    if os.path.islink(source) or not os.path.isfile(source):
-                        raise ValueError("फक्त सुरक्षित नियमित फाइलवर ही कृती करता येते.")
+                    if os.path.islink(source) or not (os.path.isfile(source) or os.path.isdir(source)):
+                        raise ValueError("फक्त सुरक्षित फाइल किंवा फोल्डरवर ही कृती करता येते.")
+                    source_is_dir = os.path.isdir(source)
                     if action == "delete":
-                        os.remove(source)
-                        self.send_json(200, {"success": True, "message": "फाइल हटवली."})
+                        if source_is_dir:
+                            os.rmdir(source)
+                            self.send_json(200, {"success": True, "message": "रिकामा फोल्डर हटवला."})
+                        else:
+                            os.remove(source)
+                            self.send_json(200, {"success": True, "message": "फाइल हटवली."})
                         return
                     if action not in ("rename", "copy", "move"):
                         raise ValueError("कृती rename, copy, move किंवा delete असावी.")
+                    if source_is_dir and action == "copy":
+                        raise ValueError("सुरक्षेसाठी फोल्डरची प्रत करण्याऐवजी स्वतंत्र फोल्डर तयार करा.")
                     destination_category = data.get("destination_category", category)
                     if destination_category not in roots:
                         raise ValueError("गंतव्य फोल्डर अवैध आहे.")
@@ -3075,6 +3082,8 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     if os.path.lexists(target):
                         raise ValueError("या नावाची फाइल आधीपासून आहे; जुनी फाइल बदलली जाणार नाही.")
                     if action == "copy":
+                        if source_is_dir:
+                            raise ValueError("फोल्डरची प्रत समर्थित नाही.")
                         shutil.copy2(source, target, follow_symlinks=False)
                     elif action == "move":
                         shutil.move(source, target)
