@@ -124,7 +124,17 @@ case "$ARCHIVE_TYPE" in
         fi
         ;;
     zip)
-        unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        if command -v unzip >/dev/null 2>&1; then
+            unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
+        elif command -v powershell.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
+            archive_win="$(cygpath -w "$ARCHIVE_FILE")"
+            destination_win="$(cygpath -w "$OLLAMA_TMP_DIR")"
+            powershell.exe -NoProfile -NonInteractive -Command \
+                "Expand-Archive -LiteralPath '$archive_win' -DestinationPath '$destination_win' -Force"
+        else
+            echo "ZIP extraction requires unzip or Windows PowerShell with cygpath"
+            exit 1
+        fi
         ;;
 esac
 
