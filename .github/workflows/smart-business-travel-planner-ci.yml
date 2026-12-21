@@ -13,8 +13,6 @@ on:
       - "frontend/android/app/src/main/java/com/openjarvis/app/ShivamNavigationPlugin.java"
       - "frontend/src/lib/travel-planner.ts"
       - "frontend/src/lib/travel-planner.test.ts"
-      - "frontend/src/lib/travel-planner.ts"
-      - "frontend/src/lib/travel-planner.test.ts"
       - ".github/workflows/smart-business-travel-planner-ci.yml"
   push:
     branches:
