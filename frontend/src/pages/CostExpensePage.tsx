@@ -63,7 +63,7 @@ export function CostExpensePage() {
     try { const response=await apiFetch('/v1/finance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',id})}); const data=await response.json(); if(!response.ok) throw new Error(data.error||'हटवता आले नाही.'); toast.success('नोंद हटवली.'); await refresh(); }
     catch(error){toast.error(error instanceof Error?error.message:'हटवता आले नाही.');}
   };
-  const saveBudget = async (event:React.FormEvent) => {
+  const saveBudget = async (event:FormEvent) => {
     event.preventDefault(); const amount=Number(budgetAmount);
     if(!Number.isFinite(amount)||amount<=0||amount>1000000000){toast.error('योग्य बजेट रक्कम भरा.');return;}
     try {const response=await apiFetch('/v1/finance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'budget',month,category:budgetCategory,amount})});const data=await response.json();if(!response.ok)throw new Error(data.error||'बजेट जतन झाले नाही.');setBudgetAmount('');toast.success('मासिक बजेट जतन झाले.');await refresh();}
