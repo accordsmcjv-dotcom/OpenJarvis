@@ -110,7 +110,9 @@ def safe_eval(expression: str) -> float:
         if isinstance(node, ast.Constant) and isinstance(node.value, bool):
             raise ValueError("Boolean constants are not supported")
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
-            if not isinstance(node.right, ast.Constant) or not isinstance(node.right.value, (int, float)):
+            if not isinstance(node.right, ast.Constant) or not isinstance(
+                node.right.value, (int, float)
+            ):
                 raise ValueError("Exponent must be a numeric literal")
             if abs(node.right.value) > 1000:
                 raise ValueError("Exponent is too large (maximum absolute value 1000)")
@@ -120,8 +122,6 @@ def safe_eval(expression: str) -> float:
         _rust = get_rust_module()
         return float(_rust.CalculatorTool().execute(expression))
     except ImportError:
-        import ast as _ast
-
         # Support ^ as the power operator (common math/calculator notation).
         try:
             return float(_safe_eval_node(parsed.body))
