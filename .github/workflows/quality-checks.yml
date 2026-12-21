@@ -6,6 +6,7 @@ on:
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
+      - feature/google-photos-picker
       - feature/google-tasks-actions
   pull_request:
     branches:

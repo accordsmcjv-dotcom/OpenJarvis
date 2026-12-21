@@ -106,9 +106,10 @@ def tavily_web_search(query, max_results=5):
         raise ValueError("Settings मध्ये Tavily API Key सेव्ह करा.")
     response = httpx.post(
         "https://api.tavily.com/search",
-        json={"api_key": key.strip(), "query": query.strip(),
-              "search_depth": "basic", "max_results": max_results,
-              "include_answer": True},
+        headers={"Authorization": "Bearer " + key.strip(),
+                 "Content-Type": "application/json"},
+        json={"query": query.strip(), "search_depth": "basic",
+              "max_results": max_results, "include_answer": True},
         timeout=30
     )
     response.raise_for_status()
@@ -124,7 +125,6 @@ def tavily_web_search(query, max_results=5):
     return {"query": query.strip(),
             "answer": str(data.get("answer", ""))[:3000],
             "results": results}
-
 
 def load_approvals():
     data = load_json(APPROVALS_FILE, [])
