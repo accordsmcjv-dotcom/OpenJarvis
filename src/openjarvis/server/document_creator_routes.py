@@ -113,7 +113,8 @@ async def generate_document(body: GenerateDocumentRequest):
             timeout=httpx.Timeout(45.0, connect=10.0)
         ) as client:
             response = await client.post(
-                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                "https://generativelanguage.googleapis.com/v1beta/"
+                "openai/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}"},
                 json={
                     "model": model,
@@ -221,6 +222,9 @@ def export_document_docx(document_id: str, request: Request):
     content = render_docx(item["title"], item["content"])
     return Response(
         content=content,
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        media_type=(
+            "application/vnd.openxmlformats-officedocument."
+            "wordprocessingml.document"
+        ),
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
