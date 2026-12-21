@@ -3,7 +3,7 @@ import { addShivamTravelPlan, fetchShivamTravelPlans, runDeepResearch } from "..
 import { registerPlugin, Capacitor } from "@capacitor/core";
 import { buildGoogleMapsDirectionsUrl, buildTravelSearchQuery, getForecastForDate, isSafeTravelSourceUrl, parseTravelStops } from "../../lib/travel-planner";
 
-interface ShivamNavigationBridge { startNavigation(options: { origin?: string; destination: string; mode: string }): Promise<void>; }
+interface ShivamNavigationBridge { startNavigation(options: { origin?: string; destination: string; mode: string; waypoints?: string }): Promise<void>; }
 const ShivamNavigation = registerPlugin<ShivamNavigationBridge>("ShivamNavigation");
 
 type Mode = "car" | "bike" | "bus" | "train" | "flight" | "walk";
@@ -68,7 +68,7 @@ export function SmartTravelPlanner() {
     if (!place.trim()) { setStatus("जाण्याचे ठिकाण भरा."); return; }
     try {
       if (Capacitor.isNativePlatform()) {
-        await ShivamNavigation.startNavigation({ origin: start.trim(), destination: place.trim(), mode: travelMode });
+        await ShivamNavigation.startNavigation({ origin: start.trim(), destination: place.trim(), mode: travelMode, waypoints: via.join("|") });
       } else {
         const url = buildGoogleMapsDirectionsUrl({ origin: start, destination: place, mode: travelMode, stops: via });
         window.open(url, "_blank", "noopener,noreferrer");
