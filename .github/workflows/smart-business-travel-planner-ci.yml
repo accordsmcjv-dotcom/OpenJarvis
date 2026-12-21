@@ -65,6 +65,9 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-36 build-tools;36.0.0"
+      - name: Generate Capacitor Android projects
+        working-directory: frontend
+        run: npx cap sync android
       - name: Compile Android Java only (no APK)
         working-directory: frontend/android
         run: chmod +x gradlew && ./gradlew :app:compileDebugJavaWithJavac --no-daemon
