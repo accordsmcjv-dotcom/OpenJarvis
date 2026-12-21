@@ -35,7 +35,7 @@ export function SmartFileManager(){
     void run({action:"create_folder",category:type, name:name.trim(),parent_path:"",confirm:true});
   };
   const manageFile=(item:ShivamFileManagerItem,action:"rename"|"copy"|"move"|"delete")=>{
-    if(item.is_dir||item.category==="वैयक्तिक डेटा")return;
+    if(item.category==="वैयक्तिक डेटा"||(item.is_dir&&action==="copy"))return;
     const category=item.category==="बॅकअप"?"backups":"documents";
     if(action==="delete"){
       if(!window.confirm(`“${item.name}” कायमची हटवायची आहे का? ही कृती परत करता येणार नाही.`))return;
