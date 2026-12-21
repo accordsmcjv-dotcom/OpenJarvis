@@ -732,5 +732,65 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(result["account"]["username"], "shivam")
         self.assertTrue(get.call_args.kwargs["headers"]["Authorization"].startswith("OAuth "))
 
+
+    def test_onedrive_lists_bounded_root_file_metadata(self):
+        sc._write(self.directory, {"service_connectors": {"microsoft_onedrive": {"access_token": "drive-token"}}})
+        response = Mock(status_code=200)
+        response.json.return_value = {"value": [
+            {"id":"f1","name":"notes.txt","size":12,"file":{"mimeType":"text/plain"},
+             "lastModifiedDateTime":"2026-12-18T10:00:00Z","webUrl":"https://drive.example/f1"},
+            {"id":"d1","name":"Docs","size":0,"folder":{"childCount":2}}], "@odata.nextLink":"https://graph.microsoft.com/next"}
+        with patch("httpx.get", return_value=response) as get:
+            result = sc.list_onedrive_files(self.directory, 20)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["files"][0]["name"], "notes.txt")
+        self.assertFalse(result["files"][0]["is_folder"])
+        self.assertTrue(result["files"][1]["is_folder"])
+        self.assertEqual(result["next_link"], "https://graph.microsoft.com/next")
+        self.assertEqual(get.call_args.kwargs["params"]["$top"], 20)
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer drive-token")
+
+    def test_onedrive_list_requires_auth_validates_limit_and_hides_provider_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_onedrive_files(self.directory)
+        sc._write(self.directory, {"service_connectors": {"microsoft_onedrive": {"access_token":"secret-drive-token"}}})
+        for size in (0, 101, "bad"):
+            with self.assertRaises(ValueError):
+                sc.list_onedrive_files(self.directory, size)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            result = sc.list_onedrive_files(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+        self.assertNotIn("secret-drive-token", json.dumps(result))
+
+    def test_onedrive_text_upload_validates_and_sends_utf8_content(self):
+        sc._write(self.directory, {"service_connectors": {"microsoft_onedrive": {"access_token":"drive-token"}}})
+        with patch("httpx.put") as put:
+            put.return_value.status_code = 201
+            put.return_value.json.return_value = {"id":"new-file","name":"notes.txt","size":8,"webUrl":"https://drive.example/new-file"}
+            result = sc.upload_onedrive_text_file(self.directory, {"name":" notes.txt ","content":"नमस्कार"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["file"]["id"], "new-file")
+        self.assertEqual(put.call_args.kwargs["content"], "नमस्कार".encode("utf-8"))
+        self.assertIn("notes.txt", put.call_args.args[0])
+        for payload in ({"name":"../secret.txt","content":"x"}, {"name":"a.txt","content":""},
+                        {"name":"a.txt","content":"x"*1_000_001}, {"name":"bad/name","content":"x"}):
+            with self.assertRaises(ValueError):
+                sc.upload_onedrive_text_file(self.directory, payload)
+
+    def test_onedrive_routes_list_and_upload(self):
+        handler = Handler("/v1/connectors/microsoft_onedrive/files?max_results=12")
+        expected = {"success":True,"files":[]}
+        with patch.object(sc,"list_onedrive_files",return_value=expected) as listing:
+            self.assertTrue(sc.handle_request(handler,"GET",self.directory))
+        listing.assert_called_once_with(self.directory,"12")
+        handler = Handler("/v1/connectors/microsoft_onedrive/upload",method="POST",body=json.dumps({"name":"a.txt","content":"x"}).encode())
+        expected = {"success":True,"file":{"id":"1"}}
+        with patch.object(sc,"upload_onedrive_text_file",return_value=expected) as upload:
+            self.assertTrue(sc.handle_request(handler,"POST",self.directory))
+        self.assertEqual(handler.payload,expected)
+        upload.assert_called_once_with(self.directory,{"name":"a.txt","content":"x"})
+
 if __name__ == "__main__":
     unittest.main()
