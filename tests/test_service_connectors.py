@@ -792,5 +792,66 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(handler.payload,expected)
         upload.assert_called_once_with(self.directory,{"name":"a.txt","content":"x"})
 
+
+    def test_dropbox_lists_root_metadata_with_bounded_limit(self):
+        sc._write(self.directory, {"service_connectors": {"dropbox": {"access_token": "drop-token"}}})
+        response = Mock(status_code=200)
+        response.json.return_value = {"entries": [
+            {".tag":"file","id":"id:file1","name":"notes.txt","path_display":"/notes.txt","size":12,
+             "server_modified":"2026-12-18T10:00:00Z"},
+            {".tag":"folder","id":"id:folder1","name":"Docs","path_display":"/Docs"}],
+            "has_more":True,"cursor":"cursor-value"}
+        with patch("httpx.post", return_value=response) as post:
+            result = sc.list_dropbox_files(self.directory, 25)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["files"][0]["name"], "notes.txt")
+        self.assertFalse(result["files"][0]["is_folder"])
+        self.assertTrue(result["files"][1]["is_folder"])
+        self.assertTrue(result["has_more"])
+        self.assertEqual(post.call_args.kwargs["json"]["limit"], 25)
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer drop-token")
+
+    def test_dropbox_list_auth_validation_and_provider_error(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_dropbox_files(self.directory)
+        sc._write(self.directory, {"service_connectors": {"dropbox": {"access_token":"private-token"}}})
+        for size in (0, 101, "bad"):
+            with self.assertRaises(ValueError):
+                sc.list_dropbox_files(self.directory, size)
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 403
+            result = sc.list_dropbox_files(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+        self.assertNotIn("private-token", json.dumps(result))
+
+    def test_dropbox_upload_validates_utf8_and_uses_add_mode(self):
+        sc._write(self.directory, {"service_connectors": {"dropbox": {"access_token":"drop-token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id":"id:new","name":"notes.txt","size":9,"path_display":"/notes.txt"}
+            result = sc.upload_dropbox_text_file(self.directory, {"name":" notes.txt ","content":"नमस्कार"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["file"]["id"], "id:new")
+        self.assertEqual(post.call_args.kwargs["content"], "नमस्कार".encode("utf-8"))
+        self.assertEqual(json.loads(post.call_args.kwargs["headers"]["Dropbox-API-Arg"])["mode"], "add")
+        for payload in ({"name":"../secret.txt","content":"x"},{"name":"bad/name","content":"x"},
+                        {"name":"bad\\\\name","content":"x"},{"name":"a.txt","content":""},
+                        {"name":"a.txt","content":"x"*1_000_001}):
+            with self.assertRaises(ValueError):
+                sc.upload_dropbox_text_file(self.directory, payload)
+
+    def test_dropbox_routes_list_and_upload(self):
+        handler = Handler("/v1/connectors/dropbox/files?max_results=12")
+        expected = {"success":True,"files":[]}
+        with patch.object(sc,"list_dropbox_files",return_value=expected) as listing:
+            self.assertTrue(sc.handle_request(handler,"GET",self.directory))
+        listing.assert_called_once_with(self.directory,"12")
+        handler = Handler("/v1/connectors/dropbox/upload",method="POST",
+            body=json.dumps({"name":"a.txt","content":"x"}).encode())
+        with patch.object(sc,"upload_dropbox_text_file",return_value={"success":True}) as upload:
+            self.assertTrue(sc.handle_request(handler,"POST",self.directory))
+        upload.assert_called_once_with(self.directory,{"name":"a.txt","content":"x"})
+
 if __name__ == "__main__":
     unittest.main()

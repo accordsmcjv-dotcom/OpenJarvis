@@ -1962,6 +1962,23 @@ export async function uploadOneDriveTextFile(name:string, content:string): Promi
   return data.file;
 }
 
+export interface DropboxFile { id:string; name:string; path:string; size:number; is_folder:boolean; modified_at?:string; }
+export async function fetchDropboxFiles(maxResults = 50): Promise<DropboxFile[]> {
+  const params = new URLSearchParams({max_results:String(maxResults)});
+  const res = await apiFetch('/v1/connectors/dropbox/files?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Dropbox फाइल्स मिळाल्या नाहीत.');
+  return Array.isArray(data.files) ? data.files : [];
+}
+export async function uploadDropboxTextFile(name:string, content:string): Promise<{id:string;name:string;size:number;path:string}> {
+  const res = await apiFetch('/v1/connectors/dropbox/upload', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,content}),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Dropbox अपलोड अयशस्वी.');
+  return data.file;
+}
+
 export interface OutlookMessage { id:string; subject:string; from_name:string; from_address:string; received_at?:string; is_read:boolean; preview:string; web_link?:string; has_attachments:boolean; }
 export async function fetchOutlookInbox(maxResults = 25): Promise<OutlookMessage[]> {
   const params = new URLSearchParams({max_results:String(maxResults)});
