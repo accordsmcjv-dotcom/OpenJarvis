@@ -70,6 +70,11 @@ export function CostExpensePage() {
     catch(error){toast.error(error instanceof Error?error.message:'बजेट जतन झाले नाही.');}
   };
 
+  const budgetRows = monthBudgets.map((budget) => ({
+    budget,
+    spent: spendFor(budget.category),
+    status: getBudgetStatus(budget, spendFor(budget.category)),
+  }));
   const card='hud-panel rounded-2xl border p-4';
   return <main className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6"><div className="mx-auto max-w-5xl space-y-5">
     <header className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs tracking-[.25em] opacity-60">SHIVAM · SMART FINANCE</p><h1 className="text-2xl font-bold">Cost & Expense Intelligence</h1><p className="text-sm opacity-65">खर्च, उत्पन्न आणि मासिक बजेट — सर्व नोंदी तुमच्या स्थानिक SHIVAM मध्ये.</p></div><button onClick={()=>void refresh()} className="rounded-xl border px-3 py-2 text-sm flex items-center gap-2"><RefreshCw size={15}/> ताजे करा</button></header>
@@ -92,7 +97,16 @@ export function CostExpensePage() {
       <div className="space-y-4">
         <form onSubmit={saveBudget} className={card+' space-y-3'}>
           <h2 className="font-semibold flex items-center gap-2"><Target size={17}/> मासिक बजेट ठरवा</h2>
-          <label className="block text-sm">बजेटचा प्रकार<select value={budgetCategory} onChange={e=>setBudgetCategory(e.target.value)} className="mt-1 w-full rounded-lg border bg-[var(--color-bg-secondary)] px-3 py-2 text-[var(--color-text)]">{['एकूण खर्च',...categories.filter(c=>!['पगार','व्यवसाय'].includes(c))].map(c=><option key={c}>{c}</option>)}</select></label>
+        <section className={card+' space-y-3'}>
+          <h2 className="font-semibold">बजेट वापर</h2>
+          {budgetRows.length ? budgetRows.map(({budget, spent, status}) => (
+            <div key={budget.category} className="space-y-1">
+              <div className="flex justify-between gap-2 text-sm"><span>{budget.category}</span><span>{formatRupees(spent)} / {formatRupees(budget.amount)}</span></div>
+              <div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full" style={{width:status.percent+'%',background:status.exceeded?'#ef4444':'var(--color-accent)'}} /></div>
+              <p className={'text-xs '+(status.exceeded?'text-rose-400':'opacity-60')}>{status.exceeded?'बजेटपेक्षा '+formatRupees(Math.abs(status.remaining))+' जास्त':formatRupees(status.remaining)+' शिल्लक'}</p>
+            </div>
+          )) : <p className="text-sm opacity-55">या महिन्यासाठी बजेट ठरवलेले नाही.</p>}
+        </section>
           <label className="block text-sm">बजेट मर्यादा (₹)<input required type="number" min="0.01" max="1000000000" step="0.01" value={budgetAmount} onChange={e=>setBudgetAmount(e.target.value)} className="mt-1 w-full rounded-lg border bg-transparent px-3 py-2"/></label>
           <button className="w-full rounded-xl border p-2" style={{background:'var(--color-accent-subtle)'}}>बजेट जतन करा</button>
           <p className="text-xs opacity-55">बजेट निवडलेल्या महिन्यासाठी आणि प्रकारासाठी जतन होईल.</p>
