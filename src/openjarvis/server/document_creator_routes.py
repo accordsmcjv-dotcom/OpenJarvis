@@ -95,7 +95,7 @@ async def generate_document(body: GenerateDocumentRequest):
         raise HTTPException(status_code=400, detail="Unsupported document template")
 
     sections = TEMPLATES[body.template]
-    section_text = "\\n".join(f"- {section}" for section in sections)
+    section_text = "\n".join(f"- {section}" for section in sections)
     section_text = section_text or "- Use a clear structure"
     prompt = (
         "Write a useful first draft for the document described below. "
@@ -103,7 +103,7 @@ async def generate_document(body: GenerateDocumentRequest):
         "financial, legal, or factual details; mark missing facts as [माहिती आवश्यक]. "
         "Return only the document body as plain paragraphs, without the title, "
         "section headings, Markdown headings, or code fences. The editor will "
-        "add the chosen template structure.\\n\\n"
+        "add the chosen template structure.\n\n"
         f"Title: {body.title}\nTemplate sections:\n{section_text}\n"
         f"User instructions: {body.instructions}"
     )
