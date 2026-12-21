@@ -5,7 +5,14 @@ on:
     branches:
       - shivam-apk-build
       - shivam-reactor-final-layout
-      - feature/shivam-lockscreen-wake-fallback
+  pull_request:
+    branches:
+      - shivam-reactor-final-layout
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
   workflow_dispatch:
     inputs:
       build_mode:
@@ -85,7 +92,7 @@ jobs:
         run: npx --yes --package=@capacitor/cli@8.6.0 cap sync android
 
       - name: Compile Java only (no APK)
-        if: inputs.build_mode == 'compile_only' || github.event_name == 'push'
+        if: inputs.build_mode == 'compile_only' || github.event_name == 'push' || github.event_name == 'pull_request'
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition || 'full' }}
