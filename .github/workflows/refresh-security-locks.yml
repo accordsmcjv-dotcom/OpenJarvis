@@ -7,6 +7,9 @@ on:
       - feature/calculator-input-safety
     paths:
       - .github/workflows/refresh-security-locks.yml
+      - uv.lock
+      - rust/Cargo.lock
+      - frontend/src-tauri/Cargo.lock
   workflow_dispatch:
 
 permissions:
