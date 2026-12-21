@@ -2145,13 +2145,16 @@ class JarvisAPI(BaseHTTPRequestHandler):
             self.send_json(200, {"items": items[-500:], "count": len(items)})
             return
         if route == "/v1/finance":
-            data = load_json(FINANCE_FILE, {"items": []})
-            if not isinstance(data, dict): data = {"items": []}
+            data = load_json(FINANCE_FILE, {"items": [], "budgets": []})
+            if not isinstance(data, dict): data = {"items": [], "budgets": []}
             items = data.get("items", [])
+            budgets = data.get("budgets", [])
             if not isinstance(items, list): items = []
-            total_income = sum(float(x.get("amount", 0)) for x in items if isinstance(x, dict) and x.get("type") == "income")
-            total_expense = sum(float(x.get("amount", 0)) for x in items if isinstance(x, dict) and x.get("type") == "expense")
-            self.send_json(200, {"items": items[-500:], "count": len(items), "income": round(total_income,2), "expense": round(total_expense,2), "balance": round(total_income-total_expense,2)})
+            if not isinstance(budgets, list): budgets = []
+            valid_items = [x for x in items if isinstance(x, dict)]
+            total_income = sum(float(x.get("amount", 0)) for x in valid_items if x.get("type") == "income")
+            total_expense = sum(float(x.get("amount", 0)) for x in valid_items if x.get("type") == "expense")
+            self.send_json(200, {"items": valid_items[-500:], "budgets": [x for x in budgets if isinstance(x, dict)][-300:], "count": len(valid_items), "income": round(total_income,2), "expense": round(total_expense,2), "balance": round(total_income-total_expense,2)})
             return
         if route == "/v1/travel-plans":
             items = load_json(TRAVEL_PLANS_FILE, [])
@@ -3040,25 +3043,66 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     except OSError: pass
                     self.send_json(200,{"success":True,"item":item}); return
                 if route == "/v1/finance":
-                    kind, amount, category, note, date_value = (data.get(k) for k in ("type","amount","category","note","date"))
-                    if kind not in ("income","expense"): raise ValueError("प्रकार income किंवा expense असावा.")
-                    if isinstance(amount,bool) or not isinstance(amount,(int,float)) or not math.isfinite(amount) or amount<=0 or amount>1000000000:
-                        raise ValueError("रक्कम वैध असावी.")
-                    if not all(isinstance(x,str) for x in (category,note,date_value)):
-                        raise ValueError("आर्थिक नोंद मजकूर स्वरूपात द्या.")
-                    if not category.strip() or not date_value.strip(): raise ValueError("Category आणि तारीख आवश्यक.")
-                    datetime.date.fromisoformat(date_value.strip())
-                    if len(category)>100 or len(note)>2000: raise ValueError("माहितीची मर्यादा ओलांडली.")
-                    store=load_json(FINANCE_FILE,{"items":[]})
-                    if not isinstance(store,dict): store={"items":[]}
-                    items=store.get("items",[])
-                    if not isinstance(items,list): items=[]
-                    item={"id":str(uuid.uuid4()),"type":kind,"amount":round(float(amount),2),"category":category.strip(),"note":note.strip(),"date":date_value.strip(),"created_at":now}
-                    items.append(item); store["items"]=items[-2000:]
-                    save_json(FINANCE_FILE,store)
-                    try: os.chmod(FINANCE_FILE,0o600)
+                    action = data.get("action", "create")
+                    store = load_json(FINANCE_FILE, {"items": [], "budgets": []})
+                    if not isinstance(store, dict): store = {"items": [], "budgets": []}
+                    items = store.get("items", [])
+                    budgets = store.get("budgets", [])
+                    if not isinstance(items, list): items = []
+                    if not isinstance(budgets, list): budgets = []
+                    if action == "delete":
+                        record_id = data.get("id")
+                        if not isinstance(record_id, str) or not record_id.strip():
+                            raise ValueError("नोंदीचा क्रमांक आवश्यक आहे.")
+                        updated = [x for x in items if not isinstance(x, dict) or x.get("id") != record_id]
+                        if len(updated) == len(items):
+                            self.send_json(404, {"error": "नोंद सापडली नाही."}); return
+                        store["items"] = updated
+                        result = {"success": True, "deleted": record_id}
+                    elif action == "budget":
+                        month_value, category, amount = data.get("month"), data.get("category"), data.get("amount")
+                        if not isinstance(month_value, str) or not re.fullmatch(r"\\d{4}-\\d{2}", month_value):
+                            raise ValueError("बजेटचा महिना YYYY-MM स्वरूपात द्या.")
+                        datetime.date.fromisoformat(month_value + "-01")
+                        if not isinstance(category, str) or not category.strip() or len(category) > 100:
+                            raise ValueError("बजेटचा प्रकार आवश्यक आहे.")
+                        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount) or amount <= 0 or amount > 1000000000:
+                            raise ValueError("बजेटची रक्कम वैध असावी.")
+                        budget = {"month": month_value, "category": category.strip(), "amount": round(float(amount), 2), "updated_at": now}
+                        budgets = [x for x in budgets if not (isinstance(x, dict) and x.get("month") == month_value and x.get("category") == category.strip())]
+                        budgets.append(budget)
+                        store["budgets"] = budgets[-300:]
+                        result = {"success": True, "budget": budget}
+                    elif action in ("create", "update"):
+                        kind, amount, category, note, date_value = (data.get(k) for k in ("type", "amount", "category", "note", "date"))
+                        if kind not in ("income", "expense"): raise ValueError("प्रकार income किंवा expense असावा.")
+                        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount) or amount <= 0 or amount > 1000000000:
+                            raise ValueError("रक्कम वैध असावी.")
+                        if not all(isinstance(x, str) for x in (category, note, date_value)):
+                            raise ValueError("आर्थिक नोंद मजकूर स्वरूपात द्या.")
+                        if not category.strip() or not date_value.strip(): raise ValueError("वर्ग आणि तारीख आवश्यक आहे.")
+                        datetime.date.fromisoformat(date_value.strip())
+                        if len(category) > 100 or len(note) > 2000: raise ValueError("माहितीची मर्यादा ओलांडली.")
+                        if action == "update":
+                            record_id = data.get("id")
+                            if not isinstance(record_id, str) or not record_id.strip():
+                                raise ValueError("नोंदीचा क्रमांक आवश्यक आहे.")
+                            existing = next((x for x in items if isinstance(x, dict) and x.get("id") == record_id), None)
+                            if existing is None:
+                                self.send_json(404, {"error": "नोंद सापडली नाही."}); return
+                            item = {"id": record_id, "type": kind, "amount": round(float(amount), 2), "category": category.strip(), "note": note.strip(), "date": date_value.strip(), "created_at": existing.get("created_at", now), "updated_at": now}
+                            items = [item if isinstance(x, dict) and x.get("id") == record_id else x for x in items]
+                        else:
+                            item = {"id": str(uuid.uuid4()), "type": kind, "amount": round(float(amount), 2), "category": category.strip(), "note": note.strip(), "date": date_value.strip(), "created_at": now}
+                            items.append(item)
+                        store["items"] = items[-2000:]
+                        result = {"success": True, "item": item}
+                    else:
+                        raise ValueError("अवैध आर्थिक कृती.")
+                    save_json(FINANCE_FILE, store)
+                    try: os.chmod(FINANCE_FILE, 0o600)
                     except OSError: pass
-                    self.send_json(200,{"success":True,"item":item}); return
+                    self.send_json(200, result); return
                 if route == "/v1/travel-plans":
                     origin = data.get("origin", "")
                     destination = data.get("destination", "")
