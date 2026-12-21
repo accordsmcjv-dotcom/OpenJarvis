@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import zipfile
 from io import BytesIO
-from xml.sax.saxutils import escape
+from html import escape
 
 
 def render_docx(title: str, content: str) -> bytes:
