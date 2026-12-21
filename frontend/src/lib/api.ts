@@ -1714,12 +1714,27 @@ export async function addShivamFinance(input:{type:"income"|"expense";amount:num
 }
 
 
-// SHIVAM Feature 44: Read-only File Manager
-export async function fetchShivamFileManager(query="", type="all") {
+// SHIVAM Feature 44: Managed local documents and backup files.
+export type ShivamFileManagerItem = {
+  name: string; path: string; category: string; size: number;
+  modified: string; is_dir: boolean;
+};
+export async function fetchShivamFileManager(query="", type="all"): Promise<{items:ShivamFileManagerItem[];count:number;read_only:boolean;message:string}> {
   const params = new URLSearchParams({query, type});
   const r = await apiFetch(`/v1/file-manager?${params.toString()}`);
   if (!r.ok) throw new Error("फाइल माहिती मिळाली नाही.");
   return r.json();
+}
+export async function manageShivamFile(input:{
+  action:"create_folder"|"rename"|"copy"|"move"|"delete";
+  category:"documents"|"backups"; path?:string; parent_path?:string;
+  name?:string; new_name?:string; destination_path?:string;
+  destination_category?:"documents"|"backups"; confirm:true;
+}):Promise<{success:boolean;message:string}> {
+  const r=await apiFetch("/v1/file-manager",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
+  const data=await r.json();
+  if(!r.ok) throw new Error(data.error||"फाइल व्यवस्थापन करता आले नाही.");
+  return data;
 }
 
 
