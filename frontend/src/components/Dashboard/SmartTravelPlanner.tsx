@@ -82,7 +82,7 @@ export function SmartTravelPlanner() {
     if (returnDate && date && returnDate < date) { setStatus("परतीची तारीख प्रवासाच्या तारखेपूर्वी असू शकत नाही."); return; }
     setLiveBusy(true); setRouteInfo(null); setWeather(null); setTripForecast(null); setStatus("");
     try {
-      const stopNames = stops.split(/\\r?\\n/).map(x => x.trim()).filter(Boolean).slice(0, 8);
+      const stopNames = stops.split(/\r?\n/).map(x => x.trim()).filter(Boolean).slice(0, 8);
       const places = await Promise.all([origin.trim(), ...stopNames, destination.trim()].map(geocodePlace));
       const from = places[0];
       const to = places[places.length - 1];
