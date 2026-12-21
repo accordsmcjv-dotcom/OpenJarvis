@@ -97,7 +97,7 @@ async def generate_document(body: GenerateDocumentRequest):
         "Write a useful first draft for the document described below. "
         "Use the requested language from the instructions. Do not invent personal, "
         "financial, legal, or factual details; mark missing facts as [माहिती आवश्यक]. "
-        "Return only the document body in Markdown, without code fences.\n\n"
+        "Return only the document body as plain paragraphs, without the title, section headings, Markdown headings, or code fences. The editor will add the chosen template structure.\n\n"
         f"Title: {body.title}\nTemplate sections:\n{section_text}\n"
         f"User instructions: {body.instructions}"
     )
