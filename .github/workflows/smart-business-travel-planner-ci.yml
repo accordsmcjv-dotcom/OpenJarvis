@@ -10,6 +10,8 @@ on:
       - "frontend/src/lib/api.ts"
       - "frontend/src/components/Dashboard/SmartBusinessAssistant.tsx"
       - "frontend/src/components/Dashboard/SmartTravelPlanner.tsx"
+      - "frontend/src/lib/travel-planner.ts"
+      - "frontend/src/lib/travel-planner.test.ts"
       - ".github/workflows/smart-business-travel-planner-ci.yml"
   push:
     branches:
