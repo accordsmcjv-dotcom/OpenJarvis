@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - fix/security-audit-dependency-updates
+      - feature/calculator-input-safety
     paths:
       - .github/workflows/refresh-security-locks.yml
   workflow_dispatch:
@@ -20,7 +21,7 @@ jobs:
           ref: ${{ github.ref_name }}
       - uses: astral-sh/setup-uv@v6
       - name: Update Python filelock
-        run: uv lock --upgrade-package filelock
+        run: uv lock --upgrade-package filelock --upgrade-package diskcache
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.97.0
