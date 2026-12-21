@@ -32,9 +32,7 @@ def render_docx(title: str, content: str) -> bytes:
             f'<w:r><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p>'
         )
     if not paragraphs:
-        paragraphs.append(
-            f'<w:p><w:r><w:t>{escape(title)}</w:t></w:r></w:p>'
-        )
+        paragraphs.append(f"<w:p><w:r><w:t>{escape(title)}</w:t></w:r></w:p>")
     document_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         "<w:document "
@@ -94,7 +92,7 @@ def render_docx(title: str, content: str) -> bytes:
         "word/styles.xml": styles_xml,
         "word/_rels/document.xml.rels": (
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            '<Relationships '
+            "<Relationships "
             'xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
             '<Relationship Id="rIdStyles" '
             'Type="http://schemas.openxmlformats.org/officeDocument/2006/'
