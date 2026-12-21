@@ -70,4 +70,4 @@ jobs:
         run: npx cap sync android
       - name: Compile Android Java only (no APK)
         working-directory: frontend/android
-        run: chmod +x gradlew && ./gradlew :app:compileDebugJavaWithJavac --no-daemon
+        run: chmod +x gradlew && ./gradlew :app:compileFullDebugJavaWithJavac :app:compileSafeDebugJavaWithJavac --no-daemon
