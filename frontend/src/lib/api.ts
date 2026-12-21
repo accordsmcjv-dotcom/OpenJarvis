@@ -1328,3 +1328,47 @@ export async function fetchTraceHistory(options: { limit?: number; query?: strin
   if (options.outcome?.trim()) params.set('outcome', options.outcome.trim());
   return readFeatureResponse(`/v1/traces/history?${params.toString()}`);
 }
+
+
+// ---------------------------------------------------------------------------
+// Risk & Mistake Predictor — user-entered risk register
+// ---------------------------------------------------------------------------
+export interface RiskAssessment {
+  id: string;
+  title: string;
+  details: string;
+  likelihood: number;
+  impact: number;
+  risk_score: number;
+  risk_level: 'low' | 'medium' | 'high' | 'critical';
+  status: 'open' | 'reviewed' | 'resolved';
+  mistake_count: number;
+  omissions: Array<{ field: string; message: string; severity: string }>;
+  recommendations: string[];
+  created_at: number;
+}
+export async function fetchRiskAssessments(): Promise<RiskAssessment[]> {
+  const data = await readFeatureResponse<{ assessments: RiskAssessment[] }>('/v1/risk-mistake-predictor/assessments');
+  return data.assessments;
+}
+export async function createRiskAssessment(input: {
+  title: string; details?: string; likelihood: number; impact: number;
+  owner?: string; deadline?: string; budget?: string; dependencies?: string;
+  backup_plan?: string; confirmation?: string;
+}): Promise<RiskAssessment> {
+  const response = await apiFetch('/v1/risk-mistake-predictor/assessments', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Save failed: ${response.status}`);
+  return (await response.json()).assessment as RiskAssessment;
+}
+export async function updateRiskAssessmentStatus(id: string, status: RiskAssessment['status']): Promise<void> {
+  const response = await apiFetch(`/v1/risk-mistake-predictor/assessments/${encodeURIComponent(id)}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }),
+  });
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Update failed: ${response.status}`);
+}
+export async function deleteRiskAssessment(id: string): Promise<void> {
+  const response = await apiFetch(`/v1/risk-mistake-predictor/assessments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Delete failed: ${response.status}`);
+}
