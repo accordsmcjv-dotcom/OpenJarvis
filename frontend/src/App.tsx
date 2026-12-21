@@ -25,6 +25,7 @@ import { SiteRemindersPage } from './pages/SiteRemindersPage';
 import { AppDrawerPage } from './pages/AppDrawerPage';
 import { SiteManagementPage } from './pages/SiteManagementPage';
 import { SmartCalculatorPage } from './pages/SmartCalculatorPage';
+import { CostExpensePage } from './pages/CostExpensePage';
 import { useTtsStore } from './lib/tts';
 
 export default function App() {
@@ -292,6 +293,7 @@ export default function App() {
           <Route path="app-drawer" element={<AppDrawerPage />} />
           <Route path="site-management" element={<SiteManagementPage />} />
           <Route path="smart-calculator" element={<SmartCalculatorPage />} />
+          <Route path="cost-expense" element={<CostExpensePage />} />
         </Route>
       </Routes>
       <Toaster position="bottom-right" />
