@@ -13,7 +13,7 @@ type Trip = {
 };
 type Place = { name: string; latitude: number; longitude: number };
 type RouteInfo = { distance_km: number; duration_minutes: number; alternatives: number; provider: string };
-type WeatherInfo = { temperature: number; apparent_temperature: number; precipitation_probability: number; wind_speed: number; weather_code: number; time: string };
+type WeatherInfo = { temperature: number; apparent_temperature: number; precipitation: number; wind_speed: number; weather_code: number; time: string };
 
 const modes: { value: Mode; label: string }[] = [
   { value: "car", label: "कार" }, { value: "bike", label: "दुचाकी" }, { value: "bus", label: "बस" },
@@ -79,9 +79,8 @@ export function SmartTravelPlanner() {
     setLiveBusy(true); setRouteInfo(null); setWeather(null); setStatus("");
     try {
       const [from, to] = await Promise.all([geocodePlace(origin.trim()), geocodePlace(destination.trim())]);
-      if (mode === "car" || mode === "bike" || mode === "walk") {
-        const profile = mode === "bike" ? "cycling" : mode === "walk" ? "foot" : "driving";
-        const routeUrl = `https://router.project-osrm.org/route/v1/${profile}/${from.longitude},${from.latitude};${to.longitude},${to.latitude}?overview=false&alternatives=true&steps=false`;
+      if (mode === "car") {
+        const routeUrl = `https://router.project-osrm.org/route/v1/driving/${from.longitude},${from.latitude};${to.longitude},${to.latitude}?overview=false&alternatives=true&steps=false`;
         const routeResponse = await fetch(routeUrl);
         if (routeResponse.ok) {
           const routeData = await routeResponse.json();
@@ -90,13 +89,13 @@ export function SmartTravelPlanner() {
           }
         }
       }
-      const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${to.latitude}&longitude=${to.longitude}&current=temperature_2m,apparent_temperature,precipitation_probability,wind_speed_10m,weather_code&timezone=auto`;
+      const forecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${to.latitude}&longitude=${to.longitude}&current=temperature_2m,apparent_temperature,precipitation,wind_speed_10m,weather_code&timezone=auto`;
       const forecastResponse = await fetch(forecastUrl);
       if (!forecastResponse.ok) throw new Error("हवामानाची माहिती मिळाली नाही.");
       const forecast = await forecastResponse.json();
       const current = forecast.current;
-      if (current) setWeather({ place: to.name, info: { temperature: current.temperature_2m, apparent_temperature: current.apparent_temperature, precipitation_probability: current.precipitation_probability ?? 0, wind_speed: current.wind_speed_10m, weather_code: current.weather_code, time: current.time } });
-      if (!routeInfo && !["car", "bike", "walk"].includes(mode)) setStatus("या प्रवासप्रकारासाठी अधिकृत वेळापत्रक Live शोधातून तपासा; नकाशा अॅपमध्ये Navigation उघडता येईल.");
+      if (current) setWeather({ place: to.name, info: { temperature: current.temperature_2m, apparent_temperature: current.apparent_temperature, precipitation: current.precipitation ?? 0, wind_speed: current.wind_speed_10m, weather_code: current.weather_code, time: current.time } });
+      if (mode !== "car") setStatus("या प्रवासप्रकारासाठी अधिकृत वेळापत्रक Live शोधातून तपासा; नकाशा अॅपमध्ये Navigation उघडता येईल.");
     } catch (e: any) { setStatus(e.message || "Live माहिती मिळवता आली नाही."); }
     finally { setLiveBusy(false); }
   };
@@ -166,7 +165,7 @@ export function SmartTravelPlanner() {
     {weather && <div className="rounded-lg border p-3 space-y-1">
       <p className="font-medium text-sm">गंतव्याचे सध्याचे हवामान · {weather.place}</p>
       <p className="text-sm">{weatherLabel(weather.info.weather_code)} · {weather.info.temperature}°C · जाणवणारे {weather.info.apparent_temperature}°C</p>
-      <p className="text-xs opacity-75">पावसाची शक्यता {weather.info.precipitation_probability}% · वारा {weather.info.wind_speed} किमी/तास</p>
+      <p className="text-xs opacity-75">सध्याचा पाऊस {weather.info.precipitation} मिमी · वारा {weather.info.wind_speed} किमी/तास</p>
       <p className="text-xs opacity-60">अद्ययावत: {weather.info.time} (स्थानिक वेळ)</p>
     </div>}
     {(liveSummary || liveFindings.length > 0) && <div className="rounded-lg border p-3 space-y-2">
