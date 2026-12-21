@@ -58,3 +58,15 @@ jobs:
       - name: TypeScript and production build
         working-directory: frontend
         run: npm run build
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android compile SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Compile Android Java only (no APK)
+        working-directory: frontend/android
+        run: chmod +x gradlew && ./gradlew :app:compileDebugJavaWithJavac --no-daemon
