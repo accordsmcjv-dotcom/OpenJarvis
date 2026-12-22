@@ -1658,7 +1658,8 @@ export async function createSmartDocument(input:{format:"word"|"excel";title:str
 
 export interface BusinessFollowup {
   id: string; client: string; project: string; due_date: string;
-  note: string; status: "pending" | "completed";
+  note: string; status: "pending" | "in_progress" | "completed";
+  phone?: string; email?: string; category?: string; priority?: "low" | "normal" | "high";
   created_at: string; updated_at: string;
 }
 
@@ -1671,6 +1672,7 @@ export async function fetchBusinessFollowups(): Promise<BusinessFollowup[]> {
 
 export async function createBusinessFollowup(input: {
   client: string; project: string; due_date: string; note: string;
+  phone?: string; email?: string; category?: string; priority?: "low" | "normal" | "high";
 }): Promise<BusinessFollowup> {
   const res = await apiFetch("/v1/business-followups", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -1679,6 +1681,17 @@ export async function createBusinessFollowup(input: {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || "फॉलो-अप जतन करता आला नाही.");
   return data.item;
+}
+
+export async function updateBusinessFollowup(input: {id: string; status?: "pending" | "in_progress" | "completed"; priority?: "low" | "normal" | "high"}): Promise<void> {
+  const res = await apiFetch("/v1/business-followups", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "update", ...input }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || "फॉलो-अप अद्ययावत करता आला नाही.");
+  }
 }
 
 export async function completeBusinessFollowup(id: string): Promise<void> {
@@ -1714,27 +1727,12 @@ export async function addShivamFinance(input:{type:"income"|"expense";amount:num
 }
 
 
-// SHIVAM Feature 44: Managed local documents and backup files.
-export type ShivamFileManagerItem = {
-  name: string; path: string; category: string; size: number;
-  modified: string; is_dir: boolean;
-};
-export async function fetchShivamFileManager(query="", type="all"): Promise<{items:ShivamFileManagerItem[];count:number;read_only:boolean;message:string}> {
+// SHIVAM Feature 44: Read-only File Manager
+export async function fetchShivamFileManager(query="", type="all") {
   const params = new URLSearchParams({query, type});
   const r = await apiFetch(`/v1/file-manager?${params.toString()}`);
   if (!r.ok) throw new Error("फाइल माहिती मिळाली नाही.");
   return r.json();
-}
-export async function manageShivamFile(input:{
-  action:"create_folder"|"rename"|"copy"|"move"|"delete";
-  category:"documents"|"backups"; path?:string; parent_path?:string;
-  name?:string; new_name?:string; destination_path?:string;
-  destination_category?:"documents"|"backups"; confirm:true;
-}):Promise<{success:boolean;message:string}> {
-  const r=await apiFetch("/v1/file-manager",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(input)});
-  const data=await r.json();
-  if(!r.ok) throw new Error(data.error||"फाइल व्यवस्थापन करता आले नाही.");
-  return data;
 }
 
 
@@ -1751,6 +1749,8 @@ export async function addShivamTravelPlan(input: {
   mode: "car" | "bike" | "bus" | "train" | "flight" | "walk";
   notes: string;
   checklist: string[];
+  return_date?: string; budget?: number; accommodation?: string;
+  stops?: string[]; companions?: string;
 }) {
   const r = await apiFetch("/v1/travel-plans", {
     method: "POST",
