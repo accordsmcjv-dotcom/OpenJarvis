@@ -145,7 +145,7 @@ energy-all = [
     "amdsmi>=6.1",
     "zeus-apple-silicon>=1.1.0; sys_platform == 'darwin'",
 ]
-orchestrator-training = ["torch>=2.0", "transformers>=4.40"]
+orchestrator-training = ["torch>=2.0", "transformers>=5.25.0"]
 learning-dspy = ["dspy>=3.5.0"]
 learning-gepa = ["gepa>=0.1"]
 channel-telegram = ["python-telegram-bot>=21.0"]
@@ -204,6 +204,7 @@ mining-pearl-cpu = [
 ]
 framework-comparison = ["polars>=1.0"]
 docs = [
+    "docutils>=0.23.1",
     "mkdocs>=1.6",
     "mkdocs-material>=9.5",
     "mkdocstrings[python]>=0.25",
