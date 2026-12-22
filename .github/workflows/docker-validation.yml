@@ -60,7 +60,9 @@ jobs:
   build-gpu-images:
     # These builds need no GPU. Run them explicitly when changing the GPU
     # Python/runtime packaging; avoid pulling both large bases on every PR.
-    if: github.event_name == 'workflow_dispatch'
+    # GPU images need no physical GPU; run them on PRs when the feature changes,
+    # and keep manual dispatch available for targeted rebuilds.
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     strategy:

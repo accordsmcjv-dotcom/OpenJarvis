@@ -98,6 +98,32 @@ def messages_to_dicts(messages: Sequence[Message]) -> List[Dict[str, Any]]:
     return out
 
 
+def messages_to_openai_dicts(messages: Sequence[Message]) -> List[Dict[str, Any]]:
+    """Convert core messages to OpenAI chat format, including vision image_url parts."""
+    out = messages_to_dicts(messages)
+    for message, payload in zip(messages, out):
+        if not getattr(message, "images", None):
+            continue
+        payload.pop("images", None)
+        parts: List[Dict[str, Any]] = []
+        if message.content:
+            parts.append({"type": "text", "text": message.content})
+        mime_types = message.metadata.get("image_mime_types", [])
+        for index, image in enumerate(message.images or []):
+            mime_type = mime_types[index] if index < len(mime_types) else "image/png"
+            parts.append(
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": "data:" + mime_type + ";base64," + image,
+                        "detail": "high",
+                    },
+                }
+            )
+        payload["content"] = parts
+    return out
+
+
 def estimate_prompt_tokens(messages: Sequence[Message]) -> int:
     """Estimate full prompt token count from message content.
 
@@ -127,4 +153,5 @@ __all__ = [
     "estimate_prompt_tokens",
     "looks_like_context_length_error",
     "messages_to_dicts",
+    "messages_to_openai_dicts",
 ]
