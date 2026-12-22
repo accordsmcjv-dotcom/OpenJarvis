@@ -491,10 +491,12 @@ def create_app(
     from openjarvis.server.intelligence_memory_routes import (
         router as intelligence_memory_router,
     )
+
     app.include_router(intelligence_memory_router)
     from openjarvis.server.memory_search_routes import (
         router as memory_search_router,
     )
+
     app.include_router(memory_search_router)
 
     # Restore SendBlue channel bindings from database on startup
