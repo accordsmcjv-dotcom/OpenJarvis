@@ -7,6 +7,7 @@ on:
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
       - feature/google-photos-picker
+      - feature/google-tasks-actions
   pull_request:
     branches:
       - personal-jarvis
@@ -131,3 +132,5 @@ jobs:
             echo "Gradle dependency/compile attempt $attempt failed; retrying in ${delay}s."
             sleep "$delay"
           done
+
+# Google Tasks CI trigger

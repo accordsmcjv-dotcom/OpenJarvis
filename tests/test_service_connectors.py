@@ -104,93 +104,6 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertFalse(result["success"])
         self.assertNotIn("secret", json.dumps(result))
 
-    def test_gmail_search_returns_bounded_metadata_with_authorized_token(self):
-        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "gmail-token"}}})
-        listing = Mock(status_code=200)
-        listing.json.return_value = {"messages": [{"id": "msg-1"}], "resultSizeEstimate": 1}
-        detail = Mock(status_code=200)
-        detail.json.return_value = {"id": "msg-1", "threadId": "thread-1",
-            "snippet": "Hello", "payload": {"headers": [
-                {"name": "From", "value": "sender@example.com"},
-                {"name": "Subject", "value": "Test subject"}]}}
-        with patch("httpx.get", side_effect=[listing, detail]) as get:
-            result = sc.search_gmail_messages(self.directory, "from:sender@example.com", 5)
-        self.assertTrue(result["success"])
-        self.assertEqual(result["messages"][0]["subject"], "Test subject")
-        self.assertEqual(result["messages"][0]["from"], "sender@example.com")
-        self.assertEqual(get.call_args_list[0].kwargs["params"]["q"], "from:sender@example.com")
-        self.assertEqual(get.call_args_list[0].kwargs["headers"]["Authorization"], "Bearer gmail-token")
-
-    def test_gmail_search_requires_authorization_and_valid_limit(self):
-        with self.assertRaises(RuntimeError):
-            sc.search_gmail_messages(self.directory, "inbox", 5)
-        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "token"}}})
-        with self.assertRaises(ValueError):
-            sc.search_gmail_messages(self.directory, "inbox", 21)
-
-    def test_gmail_message_fetch_decodes_plain_text_and_validates_id(self):
-        import base64
-        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "gmail-token"}}})
-        encoded = base64.urlsafe_b64encode("नमस्कार".encode()).decode().rstrip("=")
-        response = Mock(status_code=200)
-        response.json.return_value = {"id": "msg-1", "snippet": "नमस्कार",
-            "payload": {"mimeType": "text/plain", "headers": [
-                {"name": "Subject", "value": "नमस्कार"}],
-                "body": {"data": encoded}}}
-        with patch("httpx.get", return_value=response) as get:
-            result = sc.get_gmail_message(self.directory, "msg-1")
-        self.assertTrue(result["success"])
-        self.assertEqual(result["body"], "नमस्कार")
-        self.assertEqual(get.call_args.kwargs["params"], {"format": "full"})
-        with self.assertRaises(ValueError):
-            sc.get_gmail_message(self.directory, "../invalid")
-
-    def test_google_sheets_read_uses_authorized_token_and_validates_range(self):
-        sc._write(self.directory, {"service_connectors": {"google_sheets": {"access_token": "sheets-token"}}})
-        response = Mock(status_code=200)
-        response.json.return_value = {"range": "Sheet1!A1:B2", "values": [["A", "B"], ["1", "2"]]}
-        with patch("httpx.get", return_value=response) as get:
-            result = sc.read_google_sheet(self.directory, {"spreadsheet_id": "abcdefghij123456", "range": "Sheet1!A1:B2"})
-        self.assertTrue(result["success"])
-        self.assertEqual(result["values"][1], ["1", "2"])
-        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer sheets-token")
-        with self.assertRaises(ValueError):
-            sc.read_google_sheet(self.directory, {"spreadsheet_id": "../bad", "range": "A1"})
-
-    def test_google_sheets_append_validates_rows_and_uses_insert_rows(self):
-        sc._write(self.directory, {"service_connectors": {"google_sheets": {"access_token": "sheets-token"}}})
-        response = Mock(status_code=200)
-        response.json.return_value = {"updates": {"updatedRange": "Sheet1!A2:B2"}}
-        with patch("httpx.post", return_value=response) as post:
-            result = sc.append_google_sheet_rows(self.directory, {
-                "spreadsheet_id": "abcdefghij123456", "range": "Sheet1!A2",
-                "values": [["Name", "Value"], ["Test", 42]],
-            })
-        self.assertTrue(result["success"])
-        self.assertEqual(result["updated_range"], "Sheet1!A2:B2")
-        self.assertEqual(post.call_args.kwargs["params"]["insertDataOption"], "INSERT_ROWS")
-        with self.assertRaises(ValueError):
-            sc.append_google_sheet_rows(self.directory, {
-                "spreadsheet_id": "abcdefghij123456", "values": "not rows",
-            })
-
-    def test_zapier_webhook_url_is_validated_and_send_is_explicit(self):
-        with self.assertRaises(ValueError):
-            sc.save_credentials(self.directory, "zapier_webhook", {"webhook_url": "https://example.com/hook"})
-        with self.assertRaises(ValueError):
-            sc.save_credentials(self.directory, "zapier_webhook", {"webhook_url": "https://hooks.zapier.com:8443/hooks/catch/123/abc/"})
-        sc.save_credentials(self.directory, "zapier_webhook", {
-            "webhook_url": "https://hooks.zapier.com/hooks/catch/123456/abcdef/"
-        })
-        status = sc.test_connection(self.directory, "zapier_webhook")
-        self.assertTrue(status["success"])
-        with patch("httpx.post") as post:
-            response = Mock(status_code=200)
-            post.return_value = response
-            result = sc.send_zapier_webhook(self.directory, {"event": "user_confirmed", "value": 7})
-        self.assertTrue(result["success"])
-        self.assertEqual(post.call_args.args[0], "https://hooks.zapier.com/hooks/catch/123456/abcdef/")
-
     def test_gmail_send_builds_plain_text_message_and_uses_authorized_token(self):
         sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "gmail-private-token"}}})
         with patch("httpx.post") as post:
@@ -423,7 +336,7 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertTrue(post.call_args.kwargs["headers"]["Authorization"].startswith("Basic "))
 
     def test_additional_oauth_connectors_are_in_catalog_and_have_provider_config(self):
-        expected = {"dropbox", "asana", "spotify", "jira", "gitlab", "linear", "google_sheets"}
+        expected = {"dropbox", "asana", "spotify", "jira", "gitlab", "linear"}
         self.assertTrue(expected.issubset({item["id"] for item in sc.catalog(self.directory)}))
         for connector_id in expected:
             self.assertIn(sc.CONNECTORS[connector_id]["auth"], sc.OAUTH)
@@ -537,6 +450,64 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(handler.payload, expected)
         list_contacts.assert_called_once_with(self.directory)
 
+
+    def test_google_tasks_lists_normalized_tasks_with_bearer_token(self):
+        sc._write(self.directory, {"service_connectors": {"google_tasks": {"access_token": "tasks-token"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"items": [
+                {"id": "task-1", "title": "Pay bill", "notes": "Electricity", "status": "needsAction", "due": "2026-12-20T00:00:00.000Z"},
+                {"id": "task-2", "title": "Done", "status": "completed"}], "nextPageToken": "next"}
+            result = sc.list_google_tasks(self.directory)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["tasks"][0]["title"], "Pay bill")
+        self.assertEqual(result["tasks"][1]["status"], "completed")
+        self.assertEqual(result["nextPageToken"], "next")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer tasks-token")
+        self.assertEqual(get.call_args.kwargs["params"]["maxResults"], 100)
+
+    def test_google_tasks_create_validates_and_posts_task(self):
+        sc._write(self.directory, {"service_connectors": {"google_tasks": {"access_token": "tasks-token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "new-1", "title": "Buy milk", "status": "needsAction"}
+            result = sc.create_google_task(self.directory, {"title": " Buy milk ", "notes": "2 litres",
+                "due": "2026-12-20T10:00:00+05:30"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["task"]["id"], "new-1")
+        self.assertEqual(post.call_args.kwargs["json"]["title"], "Buy milk")
+        self.assertEqual(post.call_args.kwargs["json"]["due"], "2026-12-20T04:30:00Z")
+        for payload in ({}, {"title": " "}, {"title": "x", "notes": "n" * 8193},
+                        {"title": "x", "due": "2026-12-20"}):
+            with self.assertRaises(ValueError):
+                sc.create_google_task(self.directory, payload)
+
+    def test_google_tasks_requires_auth_bounds_page_and_handles_provider_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_google_tasks(self.directory)
+        sc._write(self.directory, {"service_connectors": {"google_tasks": {"access_token": "tasks-token"}}})
+        for size in (0, 101, "bad"):
+            with self.assertRaises(ValueError):
+                sc.list_google_tasks(self.directory, size)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            result = sc.list_google_tasks(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+
+    def test_google_tasks_routes_list_and_create(self):
+        handler = Handler("/v1/connectors/google_tasks/tasks")
+        expected = {"success": True, "tasks": []}
+        with patch.object(sc, "list_google_tasks", return_value=expected):
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.payload, expected)
+        body = json.dumps({"title": "Task"}).encode()
+        handler = Handler("/v1/connectors/google_tasks/tasks", method="POST", body=body)
+        expected = {"success": True, "task": {"id": "1"}}
+        with patch.object(sc, "create_google_task", return_value=expected) as create:
+            self.assertTrue(sc.handle_request(handler, "POST", self.directory))
+        self.assertEqual(handler.payload, expected)
+        create.assert_called_once_with(self.directory, {"title": "Task"})
 
     def test_trello_oauth1_request_token_and_authorize_url(self):
         with patch.dict(os.environ, {"TRELLO_API_KEY": "trello-key", "TRELLO_API_SECRET": "trello-secret",

@@ -36,12 +36,8 @@ import {
   fetchServiceConnectors,
   fetchGoogleDriveFiles,
   fetchGoogleContacts,
-  searchGmailMessages,
-  analyzeGmailMessage,
-  fetchEmailDrafts,
-  saveEmailDraft,
-  readGoogleSheet,
-  appendGoogleSheetRows,
+  fetchGoogleTasks,
+  createGoogleTask,
   geocodeGoogleMapsAddress,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
@@ -49,7 +45,7 @@ import {
   disconnectServiceConnector,
   performServiceConnectorAction,
 } from '../lib/api';
-import type { AgentTask, ChannelBinding, AgentTemplate, ManagedAgent, LearningLogEntry, AgentTrace, AgentTraceDetail, ToolInfo, GmailSearchMessage, EmailDraft } from '../lib/api';
+import type { AgentTask, ChannelBinding, AgentTemplate, ManagedAgent, LearningLogEntry, AgentTrace, AgentTraceDetail, ToolInfo } from '../lib/api';
 import { useAgentEvents } from '../lib/useAgentEvents';
 import type { AgentEvent } from '../lib/useAgentEvents';
 import {
@@ -2892,46 +2888,8 @@ function ServiceConnectorsPanel() {
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
   const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
   const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
-  const [gmailQuery, setGmailQuery] = useState('in:inbox');
-  const [gmailMessages, setGmailMessages] = useState<GmailSearchMessage[]>([]);
-  const [gmailAnalysis, setGmailAnalysis] = useState<Record<string, string>>({});
-  const [emailDrafts, setEmailDrafts] = useState<EmailDraft[]>([]);
+  const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
-  const [sheetResult, setSheetResult] = useState<{range:string;values:unknown[][]} | null>(null);
-  const readSheet = async () => {
-    setBusy('google_sheets_read');
-    try {
-      const result = await readGoogleSheet(actionValues.google_sheets?.spreadsheet_id || '', actionValues.google_sheets?.range || 'A1:Z50');
-      setSheetResult(result);
-      setNotice((p) => ({...p,google_sheets:'Google Sheets मधील डेटा मिळाला.'}));
-    } catch (e) {
-      setNotice((p) => ({...p,google_sheets:(e as Error).message}));
-    } finally { setBusy(null); }
-  };
-  const appendSheet = async () => {
-    setBusy('google_sheets_append');
-    try {
-      const values = JSON.parse(actionValues.google_sheets?.values || '[]');
-      if (!Array.isArray(values)) throw new Error('Rows JSON array स्वरूपात द्या.');
-      if (!window.confirm('हे rows Google Sheets मध्ये जोडायचे आहेत का?')) return;
-      await appendGoogleSheetRows(actionValues.google_sheets?.spreadsheet_id || '', actionValues.google_sheets?.range || 'A1', values);
-      setNotice((p) => ({...p,google_sheets:'Google Sheets मध्ये rows जोडले.'}));
-    } catch (e) {
-      setNotice((p) => ({...p,google_sheets:(e as Error).message}));
-    } finally { setBusy(null); }
-  };
-  const sendZapier = async () => {
-    setBusy('zapier_webhook');
-    try {
-      const payload = JSON.parse(actionValues.zapier_webhook?.payload || '{}');
-      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Zapier payload JSON object असावा.');
-      if (!window.confirm('हा payload Zapier ला पाठवून जोडलेला Zap चालवायचा आहे का?')) return;
-      await performServiceConnectorAction('zapier_webhook', 'send', payload);
-      setNotice((p) => ({...p,zapier_webhook:'Zapier ने payload स्वीकारला.'}));
-    } catch (e) {
-      setNotice((p) => ({...p,zapier_webhook:(e as Error).message}));
-    } finally { setBusy(null); }
-  };
   const searchGoogleMaps = async () => {
     setBusy('google_maps');
     try {
@@ -2963,40 +2921,28 @@ function ServiceConnectorsPanel() {
       setNotice((p) => ({...p,google_contacts:(e as Error).message}));
     } finally { setBusy(null); }
   };
-  const refreshEmailDrafts = async () => {
-    try { setEmailDrafts(await fetchEmailDrafts()); }
-    catch (e) { setNotice((p) => ({...p,google_gmail:(e as Error).message})); }
-  };
-  const saveCurrentEmailDraft = async () => {
-    const draft = actionValues.google_gmail || {};
-    setBusy('google_gmail_draft');
+  const refreshGoogleTasks = async () => {
+    setBusy('google_tasks');
     try {
-      await saveEmailDraft({ to: draft.to || '', subject: draft.subject || '', body: draft.body || '' });
-      await refreshEmailDrafts();
-      setNotice((p) => ({...p,google_gmail:'ईमेल मसुदा जतन झाला; ईमेल पाठवलेला नाही.'}));
+      const tasks = await fetchGoogleTasks();
+      setGoogleTasks(tasks);
+      setNotice((p) => ({...p,google_tasks:'Google Tasks मधील ' + tasks.length + ' कामे मिळाली.'}));
     } catch (e) {
-      setNotice((p) => ({...p,google_gmail:(e as Error).message}));
+      setNotice((p) => ({...p,google_tasks:(e as Error).message}));
     } finally { setBusy(null); }
   };
-  const searchGmail = async () => {
-    setBusy('google_gmail_search');
+  const createTask = async () => {
+    const title = actionValues.google_tasks?.title || '';
+    if (!title.trim()) { setNotice((p) => ({...p,google_tasks:'कामाचे नाव लिहा.'})); return; }
+    setBusy('google_tasks');
     try {
-      const messages = await searchGmailMessages(gmailQuery, 10);
-      setGmailMessages(messages);
-      setGmailAnalysis({});
-      setNotice((p) => ({...p,google_gmail:'Gmail मधील ' + messages.length + ' ईमेल मिळाले.'}));
-    } catch (e) {
-      setNotice((p) => ({...p,google_gmail:(e as Error).message}));
-    } finally { setBusy(null); }
-  };
-  const analyzeGmail = async (messageId: string, action: 'summarize' | 'classify') => {
-    setBusy('google_gmail_' + action);
-    try {
-      const result = await analyzeGmailMessage(action, messageId);
-      setGmailAnalysis((p) => ({...p,[messageId + ':' + action]: action === 'summarize' ? String(result.summary || '') : JSON.stringify(result, null, 2)}));
-    } catch (e) {
-      setNotice((p) => ({...p,google_gmail:(e as Error).message}));
-    } finally { setBusy(null); }
+      await createGoogleTask({title, notes: actionValues.google_tasks?.notes || undefined,
+        due: actionValues.google_tasks?.due ? actionValues.google_tasks.due + 'T23:59:00+05:30' : undefined});
+      setNotice((p) => ({...p,google_tasks:'Google Tasks मध्ये काम तयार झाले.'}));
+      setActionValues((p) => ({...p,google_tasks:{}}));
+      const tasks = await fetchGoogleTasks(); setGoogleTasks(tasks);
+    } catch (e) { setNotice((p) => ({...p,google_tasks:(e as Error).message})); }
+    finally { setBusy(null); }
   };
   const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
   const [personalWhatsAppText, setPersonalWhatsAppText] = useState('');
@@ -3008,7 +2954,6 @@ function ServiceConnectorsPanel() {
     google_maps: [{key:'api_key',label:'Google Maps API Key',type:'password'}],
     home_assistant: [{key:'base_url',label:'Home Assistant URL'}, {key:'token',label:'Long-lived access token',type:'password'}],
     whatsapp: [{key:'access_token',label:'WhatsApp Cloud API access token',type:'password'}, {key:'phone_number_id',label:'Phone Number ID'}],
-    zapier_webhook: [{key:'webhook_url',label:'Zapier Webhook URL'}],
   };
   const oauth = (id:string) => async () => {
     setBusy(id); setNotice({});
@@ -3109,22 +3054,6 @@ function ServiceConnectorsPanel() {
                   </button>
                 </div>
               )}
-              {item.configured && item.id === 'google_sheets' && (
-                <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
-                  <input aria-label="Google Spreadsheet ID" placeholder="Google Spreadsheet ID" value={actionValues.google_sheets?.spreadsheet_id || ''} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),spreadsheet_id:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
-                  <input aria-label="Google Sheet range" placeholder="Sheet1!A1:Z50" value={actionValues.google_sheets?.range || 'A1:Z50'} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),range:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
-                  <button onClick={readSheet} disabled={busy === 'google_sheets_read' || !actionValues.google_sheets?.spreadsheet_id?.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Sheet डेटा वाचा</button>
-                  {sheetResult && <pre style={{ fontSize: 9, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{sheetResult.range + '\\n' + JSON.stringify(sheetResult.values, null, 2)}</pre>}
-                  <textarea aria-label="Google Sheet rows JSON" placeholder='Rows JSON: [["Name","Value"],["Test",42]]' value={actionValues.google_sheets?.values || ''} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),values:e.target.value}}))} style={{ minHeight: 70, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
-                  <button onClick={appendSheet} disabled={busy === 'google_sheets_append' || !actionValues.google_sheets?.spreadsheet_id?.trim() || !actionValues.google_sheets?.values?.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Rows जोडा</button>
-                </div>
-              )}
-              {item.configured && item.id === 'zapier_webhook' && (
-                <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
-                  <textarea aria-label="Zapier webhook JSON payload" placeholder='JSON payload: {"event":"new_task","title":"Review"}' value={actionValues.zapier_webhook?.payload || ''} onChange={(e) => setActionValues((p) => ({...p,zapier_webhook:{...(p.zapier_webhook || {}),payload:e.target.value}}))} style={{ minHeight: 70, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
-                  <button onClick={sendZapier} disabled={busy === 'zapier_webhook' || !actionValues.zapier_webhook?.payload?.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Zapier ला पाठवा</button>
-                </div>
-              )}
               {item.configured && item.id === 'google_maps' && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
                   <input aria-label="Google Maps address" placeholder="पत्ता किंवा ठिकाण शोधा (उदा. Sitabuldi, Nagpur)" value={actionValues.google_maps?.address || ''} onChange={(e) => setActionValues((p) => ({...p,google_maps:{...(p.google_maps || {}),address:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
@@ -3138,8 +3067,24 @@ function ServiceConnectorsPanel() {
                   </div>}
                 </div>
               )}
-              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
+              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
+                  {item.id === 'google_tasks' && <>
+                    <button onClick={refreshGoogleTasks} disabled={busy === 'google_tasks'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                      {busy === 'google_tasks' ? 'कामे मिळवत आहे…' : 'Google Tasks दाखवा'}
+                    </button>
+                    {googleTasks.length > 0 && <div style={{ display: 'grid', gap: 5, fontSize: 10 }}>
+                      {googleTasks.map((task) => <div key={task.id} style={{ padding: 7, border: '1px solid var(--color-border)', borderRadius: 5 }}>
+                        <strong>{task.title}</strong><div>{task.status === 'completed' ? 'पूर्ण' : 'बाकी'}</div>
+                        {task.due && <div>मुदत: {new Date(task.due).toLocaleDateString()}</div>}
+                        {task.notes && <div>{task.notes}</div>}
+                      </div>)}
+                    </div>}
+                    <input aria-label="Task title" placeholder="नवीन काम" value={actionValues.google_tasks?.title || ''} onChange={(e) => setActionValues((p) => ({...p,google_tasks:{...(p.google_tasks || {}),title:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <textarea aria-label="Task notes" placeholder="कामाची नोंद (ऐच्छिक)" value={actionValues.google_tasks?.notes || ''} onChange={(e) => setActionValues((p) => ({...p,google_tasks:{...(p.google_tasks || {}),notes:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Task due date" type="date" value={actionValues.google_tasks?.due || ''} onChange={(e) => setActionValues((p) => ({...p,google_tasks:{...(p.google_tasks || {}),due:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <button onClick={createTask} disabled={busy === 'google_tasks'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Google Tasks मध्ये काम जोडा</button>
+                  </>}
                   {item.id === 'google_contacts' && <>
                     <button onClick={refreshGoogleContacts} disabled={busy === 'google_contacts'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
                       {busy === 'google_contacts' ? 'संपर्क मिळवत आहे…' : 'Google Contacts दाखवा'}
@@ -3172,32 +3117,11 @@ function ServiceConnectorsPanel() {
                     <textarea aria-label="Event description" placeholder="वर्णन (ऐच्छिक)" value={actionValues[item.id]?.description || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),description:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                   </>}
                   {item.id === 'google_gmail' && <>
-                    <div style={{ display: 'grid', gap: 6, padding: 8, border: '1px solid var(--color-border)', borderRadius: 6 }}>
-                      <strong style={{ fontSize: 11 }}>Smart Email — शोध, सारांश आणि वर्गीकरण</strong>
-                      <input aria-label="Gmail search query" placeholder="Gmail शोध (उदा. in:inbox is:unread)" value={gmailQuery} onChange={(e) => setGmailQuery(e.target.value)} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
-                      <button onClick={searchGmail} disabled={busy === 'google_gmail_search' || !gmailQuery.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
-                        {busy === 'google_gmail_search' ? 'ईमेल शोधत आहे…' : 'Gmail शोधा'}
-                      </button>
-                      {gmailMessages.map((message) => <div key={message.id} style={{ display: 'grid', gap: 5, padding: 7, borderTop: '1px solid var(--color-border)' }}>
-                        <strong style={{ fontSize: 10 }}>{message.subject || '(विषय नाही)'}</strong>
-                        <span style={{ fontSize: 9, color: 'var(--color-text-secondary)' }}>{message.from} · {message.date}</span>
-                        <span style={{ fontSize: 10 }}>{message.snippet}</span>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                          <button onClick={() => analyzeGmail(message.id, 'summarize')} disabled={busy === 'google_gmail_summarize'} style={{ fontSize: 9, padding: '4px 7px' }}>मराठी सारांश</button>
-                          <button onClick={() => analyzeGmail(message.id, 'classify')} disabled={busy === 'google_gmail_classify'} style={{ fontSize: 9, padding: '4px 7px' }}>वर्गीकरण</button>
-                        </div>
-                        {gmailAnalysis[message.id + ':summarize'] && <p style={{ fontSize: 10, whiteSpace: 'pre-wrap' }}>{gmailAnalysis[message.id + ':summarize']}</p>}
-                        {gmailAnalysis[message.id + ':classify'] && <pre style={{ fontSize: 9, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{gmailAnalysis[message.id + ':classify']}</pre>}
-                      </div>)}
-                    </div>
                     <input aria-label="Email recipient" type="email" placeholder="Recipient email address" value={actionValues[item.id]?.to || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),to:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <input aria-label="Email subject" placeholder="Email subject" value={actionValues[item.id]?.subject || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),subject:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <textarea aria-label="Email message" placeholder="Email message" value={actionValues[item.id]?.body || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),body:e.target.value}}))} style={{ minHeight: 90, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
-                    <button onClick={saveCurrentEmailDraft} disabled={busy === 'google_gmail_draft' || !actionValues[item.id]?.subject?.trim() || !actionValues[item.id]?.body?.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>{busy === 'google_gmail_draft' ? 'जतन करत आहे…' : 'ईमेल मसुदा जतन करा'}</button>
-                    <button onClick={refreshEmailDrafts} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>जतन केलेले मसुदे दाखवा</button>
-                    {emailDrafts.map((draft) => <div key={draft.id} style={{ fontSize: 9, padding: 6, borderTop: '1px solid var(--color-border)' }}><strong>{draft.subject}</strong><div>{draft.to || 'प्राप्तकर्ता नाही'}</div><div style={{ whiteSpace: 'pre-wrap' }}>{draft.body.slice(0, 300)}</div></div>)}
                   </>}
-                  {['facebook_pages','instagram_business'].includes(item.id) && <input aria-label="Facebook Page ID" placeholder="Facebook Page ID" value={actionValues[item.id]?.page_id || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),page_id:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
+                  {!['whatsapp','google_calendar','google_drive'].includes(item.id) && <input aria-label="Facebook Page ID" placeholder="Facebook Page ID" value={actionValues[item.id]?.page_id || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),page_id:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
                   {item.id === 'whatsapp' && <input aria-label="Recipient phone number" placeholder="Recipient phone (country code)" value={actionValues[item.id]?.to || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),to:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
                   {item.id === 'whatsapp' && <textarea aria-label="WhatsApp message" placeholder="WhatsApp text message" value={actionValues[item.id]?.text || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),text:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
                   {item.id === 'facebook_pages' && <textarea aria-label="Facebook post" placeholder="Facebook Page post text" value={actionValues[item.id]?.message || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),message:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
