@@ -18,7 +18,6 @@ import hmac
 import mimetypes
 from tools_engine import execute_tool, get_available_tools
 from managed_agents import handle_managed_agent_request, start_scheduler
-import service_connectors
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -102,10 +101,9 @@ def tavily_web_search(query, max_results=5):
         raise ValueError("Settings मध्ये Tavily API Key सेव्ह करा.")
     response = httpx.post(
         "https://api.tavily.com/search",
-        headers={"Authorization": "Bearer " + key.strip(),
-                 "Content-Type": "application/json"},
-        json={"query": query.strip(), "search_depth": "basic",
-              "max_results": max_results, "include_answer": True},
+        json={"api_key": key.strip(), "query": query.strip(),
+              "search_depth": "basic", "max_results": max_results,
+              "include_answer": True},
         timeout=30
     )
     response.raise_for_status()
@@ -121,6 +119,7 @@ def tavily_web_search(query, max_results=5):
     return {"query": query.strip(),
             "answer": str(data.get("answer", ""))[:3000],
             "results": results}
+
 
 def load_approvals():
     data = load_json(APPROVALS_FILE, [])
@@ -2018,8 +2017,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
         self.send_json(200, {"status": "ok"})
 
     def do_GET(self):
-        if service_connectors.handle_request(self, "GET", BASE_DIR):
-            return
         if handle_managed_agent_request(self, "GET"):
             return
         route = self.path.split("?", 1)[0]
@@ -2963,8 +2960,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(500, {"error": "Static file read failed"})
 
     def do_POST(self):
-        if service_connectors.handle_request(self, "POST", BASE_DIR):
-            return
         if handle_managed_agent_request(self, "POST"):
             return
 
@@ -5229,15 +5224,11 @@ class JarvisAPI(BaseHTTPRequestHandler):
             self.send_json(400, {"error": "नोंद बदलता आली नाही: " + str(exc)[:180]})
 
     def do_PATCH(self):
-        if service_connectors.handle_request(self, "PATCH", BASE_DIR):
-            return
         if handle_managed_agent_request(self, "PATCH"):
             return
         self.send_json(404, {"detail": "Route not found"})
 
     def do_DELETE(self):
-        if service_connectors.handle_request(self, "DELETE", BASE_DIR):
-            return
         if handle_managed_agent_request(self, "DELETE"):
             return
         route = self.path.split("?", 1)[0]
