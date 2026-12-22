@@ -131,3 +131,5 @@ jobs:
             echo "Gradle dependency/compile attempt $attempt failed; retrying in ${delay}s."
             sleep "$delay"
           done
+
+# Google Tasks CI trigger
