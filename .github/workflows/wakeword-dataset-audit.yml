@@ -1,0 +1,24 @@
+name: Wake Word Dataset Audit Tests
+
+on:
+  pull_request:
+    paths:
+      - "tools/wakeword/**"
+      - ".github/workflows/wakeword-dataset-audit.yml"
+  push:
+    branches:
+      - "feature/offline-wakeword-data-pipeline"
+    paths:
+      - "tools/wakeword/**"
+      - ".github/workflows/wakeword-dataset-audit.yml"
+
+jobs:
+  dataset-audit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run wake-word dataset audit unit tests
+        run: python -m unittest discover -s tools/wakeword -p "test_*.py" -v
