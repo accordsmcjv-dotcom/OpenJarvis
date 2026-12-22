@@ -57,6 +57,27 @@ These actions make real provider API calls and can publish/send externally. They
 
 Gmail sending uses the authorized Google OAuth access token and the Gmail API `users.messages.send` endpoint. It sends only after the user explicitly presses Send and confirms the recipient/content in the SHIVAM UI. Automated tests mock the provider API; live delivery requires the user's Google OAuth client configuration, authorized Gmail account, and any Google OAuth verification/consent requirements.
 
+
+## Smart Email Assistant
+
+After authorizing Gmail, SHIVAM can search the mailbox with
+`GET /v1/connectors/google_gmail/search?q=in:inbox&limit=10` and open one message with
+`GET /v1/connectors/google_gmail/message?id=MESSAGE_ID`. Search results contain bounded
+message metadata and snippets; full message content is fetched only when the user requests
+that message. The Gmail OAuth `gmail.modify` scope permits reading and sending; SHIVAM
+does not send mail during search, summary, or classification.
+
+Gemini Direct powers email analysis:
+- `POST /v1/email-assistant/summarize` with `{"message_id":"MESSAGE_ID"}` or
+  `{"text":"Email text"}` returns a concise Marathi summary.
+- `POST /v1/email-assistant/classify` with the same payload returns category, priority,
+  action items, and labels as structured JSON.
+
+These analysis actions are read-only. Draft saving remains separate from sending. Sending
+still requires a separate explicit user confirmation through the Gmail send action. Provider
+requests are covered by mocked automated tests; live use requires the user's Gmail OAuth
+consent and Gemini API key.
+
 ## WhatsApp app handoff and Business Coexistence
 
 - Regular WhatsApp is supported as a user-controlled handoff from the SHIVAM Agent Manager panel. SHIVAM opens the official `wa.me` link with a prefilled draft; the user reviews and sends it in WhatsApp. This does not grant access to personal chat history, contacts, incoming messages, or background sending.
