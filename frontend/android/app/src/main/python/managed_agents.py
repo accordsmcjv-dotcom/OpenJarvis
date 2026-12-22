@@ -13,6 +13,7 @@ import time
 import uuid
 from urllib.parse import urlsplit, parse_qs
 from telegram_connector import handle_telegram_request, send_message as telegram_send_message, start_polling as start_telegram_polling
+from workflow_routines import handle_workflow_request, process_due_workflows
 
 _STORE_LOCK = threading.RLock()
 _RUN_LOCKS = {}
@@ -462,6 +463,7 @@ def _scheduler_loop(directory):
                 if task:
                     threading.Thread(target=_scheduled_run, args=(store, agent["id"], task["id"], task_text),
                                      daemon=True).start()
+            process_due_workflows(directory, store, _execute_agent, now=now)
         except Exception as exc:
             print("[SHIVAM AGENT SCHEDULER]", type(exc).__name__, str(exc)[:200])
         time.sleep(30)
@@ -550,6 +552,8 @@ def start_scheduler(directory=None):
 def handle_managed_agent_request(handler, method):
     directory = _data_directory()
     if handle_telegram_request(handler, method, directory):
+        return True
+    if handle_workflow_request(handler, method, directory, AgentStore(directory), _execute_agent):
         return True
     route = urlsplit(handler.path).path
     params = parse_qs(urlsplit(handler.path).query)
