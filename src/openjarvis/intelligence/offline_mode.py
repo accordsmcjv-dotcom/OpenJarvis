@@ -161,3 +161,5 @@ __all__ = [
     "OfflineIntelligenceStatus",
     "OfflineModelUnavailable",
 ]
+
+# CI refresh after main-base integration.
