@@ -5,6 +5,8 @@ type DeviceActionsPlugin = {
   openDialer(options: { number?: string }): Promise<void>;
   lockScreen(): Promise<void>;
   wakeScreen(): Promise<void>;
+  openSettings(options: { section: 'general' | 'wifi' | 'bluetooth' | 'display' | 'sound' | 'location' }): Promise<void>;
+  composeSms(options: { number: string; message: string }): Promise<void>;
 };
 
 type CapacitorBridge = {
@@ -33,4 +35,6 @@ export const androidDeviceActions = {
   openDialer: (number?: string) => getPlugin().openDialer({ number }),
   lockScreen: () => getPlugin().lockScreen(),
   wakeScreen: () => getPlugin().wakeScreen(),
+  openSettings: (section: 'general' | 'wifi' | 'bluetooth' | 'display' | 'sound' | 'location') => getPlugin().openSettings({ section }),
+  composeSms: (number: string, message: string) => getPlugin().composeSms({ number, message }),
 };

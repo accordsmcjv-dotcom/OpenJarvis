@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/4-smart-phone-actions-completion, feature/voice-command-intelligence-completion]
   pull_request:
-    branches: [main]
+    branches: [main, feature/4-smart-phone-actions-completion]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -224,3 +224,4 @@ jobs:
           cargo fmt --manifest-path ../examples/cross_device_travel/Cargo.toml --check
           cargo clippy --locked --manifest-path ../examples/cross_device_travel/Cargo.toml --all-targets -- -D warnings
           cargo test --locked --manifest-path ../examples/cross_device_travel/Cargo.toml
+# Voice command dependency refresh
