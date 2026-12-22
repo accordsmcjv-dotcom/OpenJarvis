@@ -13,7 +13,6 @@ import time
 import uuid
 from urllib.parse import urlsplit, parse_qs
 from telegram_connector import handle_telegram_request, send_message as telegram_send_message, start_polling as start_telegram_polling
-import service_connectors
 
 _STORE_LOCK = threading.RLock()
 _RUN_LOCKS = {}
@@ -550,8 +549,6 @@ def start_scheduler(directory=None):
 
 def handle_managed_agent_request(handler, method):
     directory = _data_directory()
-    if service_connectors.handle_request(handler, method, directory):
-        return True
     if handle_telegram_request(handler, method, directory):
         return True
     route = urlsplit(handler.path).path
