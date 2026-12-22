@@ -1,0 +1,36 @@
+name: Regenerate Privacy Guardian dependency lock
+on:
+  push:
+    branches:
+      - feature/privacy-guardian
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: feature/privacy-guardian
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: astral-sh/setup-uv@v7
+      - name: Regenerate and verify lockfile
+        run: |
+          uv lock --verbose
+          if grep -qE '^name = "orjson"$' uv.lock; then
+            echo "::error::Vulnerable upstream orjson is still present in uv.lock"
+            exit 1
+          fi
+          grep -qE '^name = "meteorjson"$' uv.lock
+      - name: Commit regenerated lockfile
+        run: |
+          if git diff --quiet -- uv.lock; then
+            echo "uv.lock is already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add uv.lock
+          git commit -m "Regenerate lockfile with meteorjson security replacement"
+          git push
