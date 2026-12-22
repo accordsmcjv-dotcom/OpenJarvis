@@ -22,3 +22,4 @@ jobs:
           python-version: "3.12"
       - name: Run wake-word dataset audit unit tests
         run: python -m unittest discover -s tools/wakeword -p "test_*.py" -v
+# Re-run after Device Telemetry base integration.
