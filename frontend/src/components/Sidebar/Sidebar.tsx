@@ -22,6 +22,7 @@ import {
   Image as ImageIcon,
   Grid3X3,
   Building2,
+  Wallet,
 } from 'lucide-react';
 import { ConversationList } from './ConversationList';
 import { useAppStore } from '../../lib/store';
@@ -63,6 +64,7 @@ export function Sidebar() {
     { path: '/notes', icon: StickyNote, label: 'Notes' },
     { path: '/photo-editor', icon: ImageIcon, label: 'Photo Editor' },
     { path: '/smart-calculator', icon: Calculator, label: 'Smart Calculator' },
+    { path: '/cost-expense', icon: Wallet, label: 'Cost & Expense' },
     { path: '/site-management', icon: Building2, label: 'Site Management' },
     { path: '/app-drawer', icon: Grid3X3, label: 'Smart App Drawer' },
     { path: '/data-sources', icon: Database, label: 'Data Sources' },
