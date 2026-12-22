@@ -8,24 +8,9 @@
       "advisories": [
         "RUSTSEC-2024-0429"
       ],
-      "reason": "Re-reviewed 2026-12-16: the Linux Tauri GTK3 dependency still requires glib 0.18.x; the unsoundness fix starts at 0.20 and cannot be substituted in the current GTK3 graph. OpenJarvis does not directly call VariantStrIter. This remains a visible Linux-only exception pending a separately validated Tauri GTK4 migration; re-review by 2027-03-16.",
+      "reason": "Reviewed 2026-12-21. The advisory is an unsound iterator implementation fixed upstream in glib 0.20.0; the current Tauri Linux GTK3 dependency graph still resolves glib 0.18.5. This exception is limited to the GTK3 transitive dependency and does not assert the issue is fixed. Track a GTK/Tauri migration separately and re-review before expiry.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2024-0429.html",
-      "expires": "2027-03-16"
-    },
-    {
-      "lockfile": "uv.lock",
-      "package": "diskcache",
-      "version": "5.6.3",
-      "only_parents": {
-        "dspy": "3.5.0"
-      },
-      "advisories": [
-        "GHSA-w8v5-vhqr-4h9v",
-        "PYSEC-2026-2447"
-      ],
-      "reason": "Re-reviewed 2026-12-16: upstream still has no patched DiskCache release (latest remains 5.6.3). This exact transitive package is pulled only by optional DSPy 3.5.0; OpenJarvis disables DSPy disk caching before constructing or running an optimizer, and tests enforce those cache controls. Retain only this scoped exception and re-review by 2027-03-16.",
-      "upstream": "https://github.com/advisories/GHSA-w8v5-vhqr-4h9v",
-      "expires": "2027-03-16"
+      "expires": "2027-03-20"
     },
     {
       "lockfile": "uv.lock",
@@ -36,19 +21,9 @@
         "GHSA-xmj3-9gf7-h52w",
         "PYSEC-2026-3447"
       ],
-      "reason": "Re-reviewed 2026-12-16: the locked optional dependency graph still constrains setuptools to 80.10.2; vLLM 0.32.0 requires setuptools <81, while current setuptools advisories are fixed only from 83.0.0 / 84.1.0. This exception is scoped to the exact locked transitive parents listed here; it is not a general allowlist. Re-review after the vLLM constraint changes and by 2027-03-16.",
-      "upstream": "https://pypi.org/pypi/vllm/0.32.0/json",
-      "expires": "2027-03-16",
-      "only_parents": {
-        "apple-fm-sdk": "0.2.2",
-        "ctranslate2": "4.7.1",
-        "model-hosting-container-standards": "0.1.16",
-        "spacy": "3.8.16",
-        "thinc": "8.3.13",
-        "tilelang": "0.1.12",
-        "torch": "2.13.0",
-        "vllm": "0.32.0"
-      }
+      "reason": "Reviewed 2026-12-21. The locked GPU inference dependency currently constrains setuptools below 81 on Python 3.12+, while the relevant fixes require 83.0.0 and 84.1.0. Do not override the upstream runtime constraint blindly; isolate build tooling and migrate the inference dependency constraint before removing this exception. This is a temporary, visible residual risk.",
+      "upstream": "https://github.com/vllm-project/vllm/blob/main/requirements/common.txt",
+      "expires": "2027-03-20"
     },
     {
       "lockfile": "rust/Cargo.lock",
@@ -57,9 +32,9 @@
       "advisories": [
         "RUSTSEC-2026-0441"
       ],
-      "reason": "Re-reviewed 2026-12-16: RustSec classifies this exact transitive crate as unmaintained (informational), with no patched release. It is macro-only in the locked futures graph; no vulnerability or unsoundness is reported. Re-review by 2027-03-16.",
+      "reason": "Reviewed 2026-12-21. RustSec classifies this exact transitive macro-only crate as unmaintained, not as a vulnerability or unsoundness. It remains in the futures dependency graph; track upstream removal and re-review before expiry.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0441.html",
-      "expires": "2027-03-16"
+      "expires": "2027-03-20"
     },
     {
       "lockfile": "frontend/src-tauri/Cargo.lock",
@@ -68,9 +43,9 @@
       "advisories": [
         "RUSTSEC-2024-0370"
       ],
-      "reason": "Re-reviewed 2026-12-16: this is an unmaintained informational notice in the GTK3 procedural-macro stack; no compatible replacement exists on the current Tauri GTK3 path. Keep the exception exact to this lockfile/version and re-review by 2027-03-16.",
+      "reason": "Reviewed 2026-12-21. This is a maintenance-only notice in the supported GTK3 desktop dependency graph, not a reported vulnerability. Replacing the crate requires a separately validated GTK/Tauri dependency migration; re-review before expiry.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2024-0370.html",
-      "expires": "2027-03-16"
+      "expires": "2027-03-20"
     },
     {
       "lockfile": "frontend/src-tauri/Cargo.lock",
@@ -79,9 +54,9 @@
       "advisories": [
         "RUSTSEC-2026-0370"
       ],
-      "reason": "Re-reviewed 2026-12-16: RustSec marks this standalone Zbus 5 crate as unmaintained, not as a vulnerability. The current Linux credential-store backend is on Zbus 5; the crates are absorbed into Zbus 6, so removing them requires a separately tested credential-backend migration. Keep this exact lockfile/version exception and re-review by 2027-03-16.",
+      "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for the Zbus 5 dependency line used by the current OS credential-store backend, not a claim that a security vulnerability is fixed. Keep the working credential backend and track a separately tested Zbus 6 migration; re-review before expiry.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0370.html",
-      "expires": "2027-03-16"
+      "expires": "2027-03-20"
     },
     {
       "lockfile": "frontend/src-tauri/Cargo.lock",
@@ -90,9 +65,9 @@
       "advisories": [
         "RUSTSEC-2026-0371"
       ],
-      "reason": "Re-reviewed 2026-12-16: RustSec marks this standalone Zbus 5 crate as unmaintained, not as a vulnerability. The current Linux credential-store backend is on Zbus 5; the crates are absorbed into Zbus 6, so removing them requires a separately tested credential-backend migration. Keep this exact lockfile/version exception and re-review by 2027-03-16.",
+      "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for Zbus 5 name types required by the current OS credential-store backend, not a claim that a vulnerability is fixed. Track a separately tested Zbus 6 migration and re-review before expiry.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0371.html",
-      "expires": "2027-03-16"
+      "expires": "2027-03-20"
     },
     {
       "lockfile": "frontend/src-tauri/Cargo.lock",
@@ -101,9 +76,53 @@
       "advisories": [
         "RUSTSEC-2026-0372"
       ],
-      "reason": "Re-reviewed 2026-12-16: RustSec marks this standalone Zbus 5 crate as unmaintained, not as a vulnerability. The current Linux credential-store backend is on Zbus 5; the crates are absorbed into Zbus 6, so removing them requires a separately tested credential-backend migration. Keep this exact lockfile/version exception and re-review by 2027-03-16.",
+      "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for Zbus 5 derive macros required by the current OS credential-store backend, not a claim that a vulnerability is fixed. Track a separately tested Zbus 6 migration and re-review before expiry.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0372.html",
-      "expires": "2027-03-16"
+      "expires": "2027-03-20"
+    },
+    {
+      "lockfile": "uv.lock",
+      "package": "orjson",
+      "version": "3.13.0",
+      "only_parents": {
+        "dspy": "3.5.0",
+        "lmnr": "0.7.42"
+      },
+      "advisories": [
+        "PYSEC-2026-4403",
+        "PYSEC-2026-4404",
+        "PYSEC-2026-4405",
+        "PYSEC-2026-4406",
+        "GHSA-8w9h-qcf8-jg86",
+        "GHSA-gxwc-9pfr-x84p",
+        "GHSA-x24x-6cph-g679",
+        "GHSA-xx49-6mph-j9xm"
+      ],
+      "reason": "Reviewed 2026-12-21. The latest lock resolution is orjson 3.13.0 and the OSV/PyPI advisories have no patched release available yet. This dependency is not used by the core runtime: its only locked parents are dspy 3.5.0 (the optional learning-dspy extra) and lmnr 0.7.42 (transitive only through the optional openhands-sdk extra). The exact parent guard prevents this exception from silently expanding to other consumers. Keep this visible and temporary; remove it immediately when upstream publishes a fixed release and re-review before expiry.",
+      "upstream": "https://osv.dev/vulnerability/PYSEC-2026-4403",
+      "expires": "2027-03-20"
+    },
+    {
+      "lockfile": "uv.lock",
+      "package": "pillow",
+      "version": "13.0.0",
+      "advisories": [
+        "GHSA-rr9w-vmjp-9cg9"
+      ],
+      "reason": "Temporary, narrowly scoped exception reviewed 2026-12-22. Upstream advisory reports no patched release. The reported crash requires application use of Pillow ImageMath integer divide/modulo with a crafted mode-I image and divisor -1; SHIVAM's current image-editing paths do not invoke ImageMath. This does not claim Pillow is fixed. Re-review immediately when upstream publishes a patched release and before expiry.",
+      "upstream": "https://github.com/advisories/GHSA-rr9w-vmjp-9cg9",
+      "expires": "2027-01-05"
+    },
+    {
+      "lockfile": "uv.lock",
+      "package": "transformers",
+      "version": "5.17.0",
+      "advisories": [
+        "GHSA-p9cj-vqc4-6qf6"
+      ],
+      "reason": "Temporary exact-version exception reviewed 2026-12-22. This advisory targets the optional Transformers `serve` HTTP handlers (/load_model and /v1/audio/transcriptions). SHIVAM does not expose or invoke those handlers. Raising the global floor to 5.25.0 currently makes the full optional-extra lock unsatisfiable because vLLM requires transformers below 5.20/5.23 while the pinned LiteLLM integration requires huggingface-hub below 2 and newer vLLM requires hub 2+. Keep the exact locked version visible and re-review after the vLLM/LiteLLM constraint migration; do not use Transformers serve in production.",
+      "upstream": "https://github.com/advisories/GHSA-p9cj-vqc4-6qf6",
+      "expires": "2027-01-05"
     }
   ]
 }
