@@ -4,8 +4,13 @@ on:
   pull_request:
     branches:
       - feature/smart-app-device-control
+      - feature/smart-photo-file-document-intelligence
     paths:
       - "frontend/src/components/Chat/InputArea.tsx"
+      - "frontend/src/components/Dashboard/SmartFileManager.tsx"
+      - "frontend/src/lib/api.ts"
+      - "api_server.py"
+      - "frontend/android/app/src/main/python/api_server.py"
       - "frontend/android/app/src/main/java/com/openjarvis/app/ScreenUnderstandingPlugin.java"
       - "frontend/android/app/build.gradle"
       - "frontend/capacitor.config.ts"
@@ -13,8 +18,13 @@ on:
   push:
     branches:
       - feature/smart-photo-file-document-intelligence
+      - feature/smart-file-manager-operations
     paths:
       - "frontend/src/components/Chat/InputArea.tsx"
+      - "frontend/src/components/Dashboard/SmartFileManager.tsx"
+      - "frontend/src/lib/api.ts"
+      - "api_server.py"
+      - "frontend/android/app/src/main/python/api_server.py"
       - "frontend/android/app/src/main/java/com/openjarvis/app/ScreenUnderstandingPlugin.java"
       - "frontend/android/app/build.gradle"
       - "frontend/capacitor.config.ts"
@@ -44,6 +54,9 @@ jobs:
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci --include=dev
+
+      - name: Validate desktop and Android Python server syntax
+        run: python -m py_compile api_server.py frontend/android/app/src/main/python/api_server.py
 
       - name: Frontend tests
         working-directory: frontend
