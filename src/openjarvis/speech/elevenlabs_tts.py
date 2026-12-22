@@ -192,5 +192,3 @@ class ElevenLabsTTSBackend(TTSBackend):
 
     def health(self) -> bool:
         return bool(self._api_key)
-
-# CI refresh after latest voice memory base integration.
