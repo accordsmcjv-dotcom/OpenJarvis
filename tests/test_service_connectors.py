@@ -451,6 +451,64 @@ class ServiceConnectorTests(unittest.TestCase):
         list_contacts.assert_called_once_with(self.directory)
 
 
+    def test_google_tasks_lists_normalized_tasks_with_bearer_token(self):
+        sc._write(self.directory, {"service_connectors": {"google_tasks": {"access_token": "tasks-token"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"items": [
+                {"id": "task-1", "title": "Pay bill", "notes": "Electricity", "status": "needsAction", "due": "2026-12-20T00:00:00.000Z"},
+                {"id": "task-2", "title": "Done", "status": "completed"}], "nextPageToken": "next"}
+            result = sc.list_google_tasks(self.directory)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["tasks"][0]["title"], "Pay bill")
+        self.assertEqual(result["tasks"][1]["status"], "completed")
+        self.assertEqual(result["nextPageToken"], "next")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer tasks-token")
+        self.assertEqual(get.call_args.kwargs["params"]["maxResults"], 100)
+
+    def test_google_tasks_create_validates_and_posts_task(self):
+        sc._write(self.directory, {"service_connectors": {"google_tasks": {"access_token": "tasks-token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "new-1", "title": "Buy milk", "status": "needsAction"}
+            result = sc.create_google_task(self.directory, {"title": " Buy milk ", "notes": "2 litres",
+                "due": "2026-12-20T10:00:00+05:30"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["task"]["id"], "new-1")
+        self.assertEqual(post.call_args.kwargs["json"]["title"], "Buy milk")
+        self.assertEqual(post.call_args.kwargs["json"]["due"], "2026-12-20T04:30:00Z")
+        for payload in ({}, {"title": " "}, {"title": "x", "notes": "n" * 8193},
+                        {"title": "x", "due": "2026-12-20"}):
+            with self.assertRaises(ValueError):
+                sc.create_google_task(self.directory, payload)
+
+    def test_google_tasks_requires_auth_bounds_page_and_handles_provider_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_google_tasks(self.directory)
+        sc._write(self.directory, {"service_connectors": {"google_tasks": {"access_token": "tasks-token"}}})
+        for size in (0, 101, "bad"):
+            with self.assertRaises(ValueError):
+                sc.list_google_tasks(self.directory, size)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            result = sc.list_google_tasks(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+
+    def test_google_tasks_routes_list_and_create(self):
+        handler = Handler("/v1/connectors/google_tasks/tasks")
+        expected = {"success": True, "tasks": []}
+        with patch.object(sc, "list_google_tasks", return_value=expected):
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.payload, expected)
+        body = json.dumps({"title": "Task"}).encode()
+        handler = Handler("/v1/connectors/google_tasks/tasks", method="POST", body=body)
+        expected = {"success": True, "task": {"id": "1"}}
+        with patch.object(sc, "create_google_task", return_value=expected) as create:
+            self.assertTrue(sc.handle_request(handler, "POST", self.directory))
+        self.assertEqual(handler.payload, expected)
+        create.assert_called_once_with(self.directory, {"title": "Task"})
+
     def test_trello_oauth1_request_token_and_authorize_url(self):
         with patch.dict(os.environ, {"TRELLO_API_KEY": "trello-key", "TRELLO_API_SECRET": "trello-secret",
                                      "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://api.example.test"}):
