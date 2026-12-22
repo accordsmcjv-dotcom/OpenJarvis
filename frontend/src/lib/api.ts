@@ -612,6 +612,42 @@ export async function fetchAgentChannels(agentId: string): Promise<ChannelBindin
   return data.bindings || [];
 }
 
+export interface TelegramConnectorStatus {
+  configured: boolean;
+  transport: 'long_polling' | string;
+  public_webhook_required: boolean;
+}
+
+export async function fetchTelegramStatus(): Promise<TelegramConnectorStatus> {
+  const res = await apiFetch('/v1/telegram/status');
+  if (!res.ok) throw new Error(`Telegram status failed: ${res.status}`);
+  return res.json();
+}
+
+export async function saveTelegramBotToken(botToken: string): Promise<void> {
+  const res = await apiFetch('/v1/telegram/credentials', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bot_token: botToken }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(body.detail || `Telegram credential save failed: ${res.status}`);
+  }
+}
+
+export async function sendTelegramMessage(chatId: string, text: string): Promise<void> {
+  const res = await apiFetch('/v1/telegram/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: chatId, text }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(body.detail || `Telegram send failed: ${res.status}`);
+  }
+}
+
 export async function bindAgentChannel(
   agentId: string,
   channelType: string,

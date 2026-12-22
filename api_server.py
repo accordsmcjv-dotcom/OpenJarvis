@@ -17,6 +17,7 @@ import urllib.parse
 import hmac
 import mimetypes
 from tools_engine import execute_tool, get_available_tools
+from managed_agents import handle_managed_agent_request, start_scheduler
 
 HOST = "127.0.0.1"
 PORT = 8000
@@ -2016,6 +2017,8 @@ class JarvisAPI(BaseHTTPRequestHandler):
         self.send_json(200, {"status": "ok"})
 
     def do_GET(self):
+        if handle_managed_agent_request(self, "GET"):
+            return
         route = self.path.split("?", 1)[0]
         params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
         document_match = re.fullmatch(r"/v1/documents/download/([a-f0-9-]{36})", route)
@@ -2856,6 +2859,11 @@ class JarvisAPI(BaseHTTPRequestHandler):
                         "error": "Model Catalog आणि Cache दोन्ही उपलब्ध नाहीत",
                         "details": str(exc)[:250]
                     })
+        elif route == "/v1/tools/gemini/credentials/status":
+            credentials = load_tool_credentials()
+            gemini = credentials.get("gemini", {}) if isinstance(credentials, dict) else {}
+            has_key = isinstance(gemini, dict) and bool(gemini.get("GEMINI_API_KEY"))
+            self.send_json(200, {"GEMINI_API_KEY": has_key})
         elif route == "/v1/tools/web_search/credentials/status":
             credentials = load_tool_credentials().get("web_search", {})
             self.send_json(200, {
@@ -2952,6 +2960,8 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(500, {"error": "Static file read failed"})
 
     def do_POST(self):
+        if handle_managed_agent_request(self, "POST"):
+            return
 
         if self.path.split("?",1)[0] in ("/v1/email-drafts", "/v1/calendar-events", "/v1/finance", "/v1/travel-plans", "/v1/quick-capture", "/v1/workflows"):
             route = self.path.split("?",1)[0]
@@ -3782,6 +3792,27 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(201, result)
             except Exception as exc:
                 self.send_json(400, {"error": str(exc)[:220] or "फाइल रूपांतरित करता आली नाही."})
+            return
+
+        if self.path == "/v1/tools/gemini/credentials":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if length <= 0 or length > 5000:
+                    self.send_json(400, {"error": "Credential request आकार अवैध आहे"})
+                    return
+                data = json.loads(self.rfile.read(length))
+                key = data.get("GEMINI_API_KEY") if isinstance(data, dict) and set(data) == {"GEMINI_API_KEY"} else None
+                if not isinstance(key, str) or not key.strip() or len(key.strip()) > 500:
+                    self.send_json(400, {"error": "Gemini API Key अवैध आहे"})
+                    return
+                credentials = load_tool_credentials()
+                if not isinstance(credentials.get("gemini"), dict):
+                    credentials["gemini"] = {}
+                credentials["gemini"]["GEMINI_API_KEY"] = key.strip()
+                save_tool_credentials(credentials)
+                self.send_json(200, {"success": True})
+            except Exception:
+                self.send_json(400, {"error": "Gemini Credential सेव्ह करता आली नाही"})
             return
 
         if self.path == "/v1/tools/web_search/credentials":
@@ -5192,8 +5223,28 @@ class JarvisAPI(BaseHTTPRequestHandler):
         except Exception as exc:
             self.send_json(400, {"error": "नोंद बदलता आली नाही: " + str(exc)[:180]})
 
+    def do_PATCH(self):
+        if handle_managed_agent_request(self, "PATCH"):
+            return
+        self.send_json(404, {"detail": "Route not found"})
+
     def do_DELETE(self):
+        if handle_managed_agent_request(self, "DELETE"):
+            return
         route = self.path.split("?", 1)[0]
+        if route == "/v1/tools/gemini/credentials/GEMINI_API_KEY":
+            try:
+                credentials = load_tool_credentials()
+                gemini = credentials.get("gemini", {})
+                if isinstance(gemini, dict):
+                    gemini.pop("GEMINI_API_KEY", None)
+                    if not gemini:
+                        credentials.pop("gemini", None)
+                save_tool_credentials(credentials)
+                self.send_json(200, {"success": True})
+            except Exception:
+                self.send_json(500, {"error": "Gemini Credential हटवता आली नाही"})
+            return
         if route == "/v1/tools/web_search/credentials/TAVILY_API_KEY":
             try:
                 credentials = load_tool_credentials()
@@ -5266,6 +5317,7 @@ def _shivam_marathi_quality_wrapper():
 build_system_prompt = _shivam_marathi_quality_wrapper
 
 if __name__ == "__main__":
+    start_scheduler(BASE_DIR)
     server = ThreadingHTTPServer((HOST, PORT), JarvisAPI)
     print(f"SHIVAM API Server: http://{HOST}:{PORT}")
     print("Health Check: http://127.0.0.1:8000/health")
