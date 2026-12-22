@@ -1,0 +1,54 @@
+name: Refresh PR dependency lockfiles
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - integration/group3-memory-features-2026-12
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: integration/group3-memory-features-2026-12
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Update npm
+        run: npm install --global npm@11.19.0
+      - name: Regenerate and commit frontend lockfile
+        working-directory: frontend
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          cd ..
+          if ! git diff --quiet -- frontend/package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+users.noreply.github.com"
+            git add frontend/package-lock.json
+            git commit -m "Refresh frontend lockfile with patched parse5"
+            git push origin integration/group3-memory-features-2026-12
+          fi
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+      - name: Upgrade patched Docutils and commit Python lockfile
+        run: |
+          uv lock --upgrade-package docutils
+          if ! git diff --quiet -- uv.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+users.noreply.github.com"
+            git add uv.lock
+            git commit -m "Upgrade Docutils to patched release"
+            git push origin integration/group3-memory-features-2026-12
+          fi

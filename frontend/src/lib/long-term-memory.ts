@@ -12,9 +12,28 @@ export interface LongTermMemory {
   updated_at: string;
 }
 
+export interface LongTermMemorySearchResult extends LongTermMemory {
+  score: number;
+}
+
 export async function fetchLongTermMemories(): Promise<LongTermMemory[]> {
   const response = await apiFetch('/v1/long-term-memory');
   if (!response.ok) throw new Error((await response.text()) || 'दीर्घकालीन स्मरणशक्ती मिळाली नाही.');
+  const data = await response.json();
+  return data.items || [];
+}
+
+export async function searchLongTermMemories(
+  query: string,
+  limit = 20,
+): Promise<LongTermMemorySearchResult[]> {
+  const cleaned = query.trim();
+  if (!cleaned) return [];
+  const params = new URLSearchParams({ q: cleaned, limit: String(limit) });
+  const response = await apiFetch(`/v1/memory-search?${params.toString()}`);
+  if (!response.ok) {
+    throw new Error((await response.text()) || 'स्मरणशक्ती शोधता आली नाही.');
+  }
   const data = await response.json();
   return data.items || [];
 }
