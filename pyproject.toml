@@ -38,6 +38,7 @@ dependencies = [
     "fsspec>=2026.6.0",
     "lxml>=6.1.0",
     "multidict>=6.9.1",
+    "meteorjson[orjson]",
     "openai>=1.30",
     "nvidia-ml-py>=12.560.30",
     "posthog>=3.0",
@@ -244,6 +245,9 @@ git_describe_command = [
 # hard-fail the build. Mirror the runtime sentinel in src/openjarvis/__init__.py.
 # Such builds can inject the real version via SETUPTOOLS_SCM_PRETEND_VERSION.
 fallback_version = "0.0.0+unknown"
+
+[tool.uv]
+exclude-dependencies = ["orjson"]
 
 [tool.uv.sources]
 openjarvis-rust = { path = "rust/crates/openjarvis-python" }
