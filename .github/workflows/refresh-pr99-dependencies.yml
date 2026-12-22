@@ -42,7 +42,7 @@ jobs:
         uses: astral-sh/setup-uv@v5
       - name: Upgrade patched Python dependencies
         run: |
-          uv lock --upgrade-package docutils --upgrade-package transformers
+          uv lock --upgrade-package docutils
       - name: Commit refreshed lockfiles
         run: |
           if git diff --quiet -- frontend/package-lock.json uv.lock; then
