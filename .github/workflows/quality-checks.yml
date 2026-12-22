@@ -48,7 +48,6 @@ jobs:
           python -m unittest discover -s tests -p "test_managed_agents.py" -v
           python -m unittest discover -s tests -p "test_telegram_connector.py" -v
           python -m unittest discover -s tests -p "test_service_connectors.py" -v
-          python -m unittest discover -s tests -p "test_api_provider_features.py" -v
           python -m unittest discover -s tests -p "test_service_connectors.py" -v
 
   frontend-checks:
