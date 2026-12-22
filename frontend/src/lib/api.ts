@@ -612,6 +612,42 @@ export async function fetchAgentChannels(agentId: string): Promise<ChannelBindin
   return data.bindings || [];
 }
 
+export interface TelegramConnectorStatus {
+  configured: boolean;
+  transport: 'long_polling' | string;
+  public_webhook_required: boolean;
+}
+
+export async function fetchTelegramStatus(): Promise<TelegramConnectorStatus> {
+  const res = await apiFetch('/v1/telegram/status');
+  if (!res.ok) throw new Error(`Telegram status failed: ${res.status}`);
+  return res.json();
+}
+
+export async function saveTelegramBotToken(botToken: string): Promise<void> {
+  const res = await apiFetch('/v1/telegram/credentials', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bot_token: botToken }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(body.detail || `Telegram credential save failed: ${res.status}`);
+  }
+}
+
+export async function sendTelegramMessage(chatId: string, text: string): Promise<void> {
+  const res = await apiFetch('/v1/telegram/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: chatId, text }),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(body.detail || `Telegram send failed: ${res.status}`);
+  }
+}
+
 export async function bindAgentChannel(
   agentId: string,
   channelType: string,
@@ -1800,4 +1836,87 @@ export async function deleteShivamWorkflow(workflow_id: string) {
   const d = await r.json();
   if (!r.ok) throw new Error(d.error || "Workflow हटवता आला नाही.");
   return d;
+}
+
+
+// ---------------------------------------------------------------------------
+// SHIVAM service connectors (OAuth/API-key integrations)
+// ---------------------------------------------------------------------------
+export interface ServiceConnector {
+  id: string;
+  name: string;
+  auth: string;
+  configured: boolean;
+  setup_required: boolean;
+}
+export async function fetchServiceConnectors(): Promise<ServiceConnector[]> {
+  const res = await apiFetch('/v1/connectors');
+  if (!res.ok) throw new Error(`Connector list failed: ${res.status}`);
+  const data = await res.json();
+  return data.connectors || [];
+}
+export async function startServiceConnectorOAuth(id: string): Promise<string> {
+  const redirect_uri = `${getBase()}/v1/connectors/${encodeURIComponent(id)}/oauth/callback`;
+  const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/oauth/start`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ redirect_uri }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'OAuth setup failed');
+  return data.authorization_url;
+}
+export async function saveServiceConnectorCredentials(id: string, credentials: Record<string, string>): Promise<void> {
+  const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/credentials`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(credentials),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'Credential save failed');
+}
+export async function testServiceConnector(id: string): Promise<{ success: boolean; status_code?: number; detail?: string }> {
+  const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/test`, { method: 'POST' });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || 'Connection test failed');
+  return data;
+}
+export interface GoogleMapsGeocodeResult {
+  success: boolean;
+  formatted_address: string;
+  latitude: number;
+  longitude: number;
+  place_id?: string;
+  maps_url: string;
+}
+export async function geocodeGoogleMapsAddress(address: string): Promise<GoogleMapsGeocodeResult> {
+  const res = await apiFetch('/v1/connectors/google_maps/geocode', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ address }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Maps पत्ता शोधता आला नाही.');
+  return data as GoogleMapsGeocodeResult;
+}
+export interface GoogleContact { resourceName?: string; name: string; emails: string[]; phones: string[]; organization: string; }
+export async function fetchGoogleContacts(): Promise<GoogleContact[]> {
+  const res = await apiFetch('/v1/connectors/google_contacts/contacts');
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Contacts यादी मिळाली नाही.');
+  return Array.isArray(data.contacts) ? data.contacts : [];
+}
+export async function fetchGoogleDriveFiles(): Promise<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>> {
+  const res = await apiFetch('/v1/connectors/google_drive/files');
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Drive file list failed');
+  return Array.isArray(data.files) ? data.files : [];
+}
+export async function performServiceConnectorAction(id: string, action: 'send' | 'publish' | 'create' | 'upload', payload: Record<string, string>): Promise<{success:boolean;detail?:string;message_id?:string;post_id?:string;media_id?:string}> {
+  const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/${action}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Provider action failed');
+  return data;
+}
+export async function disconnectServiceConnector(id: string): Promise<void> {
+  const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/disconnect`, { method: 'POST' });
+  if (!res.ok) throw new Error('Disconnect failed');
 }

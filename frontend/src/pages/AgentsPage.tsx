@@ -30,6 +30,18 @@ import {
   sendblueRegisterWebhook,
   sendblueTest,
   sendblueHealth,
+  fetchTelegramStatus,
+  saveTelegramBotToken,
+  sendTelegramMessage,
+  fetchServiceConnectors,
+  fetchGoogleDriveFiles,
+  fetchGoogleContacts,
+  geocodeGoogleMapsAddress,
+  startServiceConnectorOAuth,
+  saveServiceConnectorCredentials,
+  testServiceConnector,
+  disconnectServiceConnector,
+  performServiceConnectorAction,
 } from '../lib/api';
 import type { AgentTask, ChannelBinding, AgentTemplate, ManagedAgent, LearningLogEntry, AgentTrace, AgentTraceDetail, ToolInfo } from '../lib/api';
 import { useAgentEvents } from '../lib/useAgentEvents';
@@ -230,7 +242,7 @@ const CATEGORY_ORDER = [
 ];
 
 const POPULAR_TOOLS = new Set([
-  'slack', 'email', 'telegram', 'whatsapp',
+  'email', 'telegram', 'whatsapp',
   'web_search', 'browser',
   'code_interpreter', 'shell_exec', 'git_status', 'git_diff',
   'file_read', 'file_write', 'pdf_extract',
@@ -2029,7 +2041,7 @@ function ChannelsTab({ agentId }: { agentId: string }) {
     SOURCE_CATALOG.find((s) => s.connector_id === id);
 
   const iconMap: Record<string, string> = {
-    gmail: '\u2709\uFE0F', gmail_imap: '\u2709\uFE0F', slack: '#',
+    gmail: '\u2709\uFE0F', gmail_imap: '\u2709\uFE0F',
     imessage: '\uD83D\uDCAC', gdrive: '\uD83D\uDCC1', notion: '\uD83D\uDCC4',
     obsidian: '\uD83D\uDCC1', granola: '\uD83C\uDF99\uFE0F', gcalendar: '\uD83D\uDCC5',
     gcontacts: '\uD83D\uDCC7', outlook: '\u2709\uFE0F', apple_notes: '\uD83C\uDF4E',
@@ -2367,26 +2379,21 @@ const MESSAGING_CHANNELS: MessagingChannelConfig[] = [
   // SendBlue (iMessage + SMS) is handled by the dedicated SendBlueWizard above.
   // These are the other supported channels.
   {
-    type: 'slack',
-    name: 'Slack',
-    icon: '#',
-    description: 'DM your agent in any Slack workspace',
+    type: 'telegram',
+    name: 'Telegram',
+    icon: '✈️',
+    description: 'Chat with your agent directly from Telegram',
     setupSteps: [
-      '1. Go to api.slack.com/apps → click "Create New App" → choose "From an app manifest"',
-      '2. Select your workspace. When asked for the manifest format, choose JSON. Then paste the manifest below (click "Copy" to copy it):',
-      'COPYABLE:{"display_information":{"name":"OpenJarvis"},"features":{"app_home":{"home_tab_enabled":true,"messages_tab_enabled":true,"messages_tab_read_only_enabled":false},"bot_user":{"display_name":"OpenJarvis","always_online":true}},"oauth_config":{"scopes":{"bot":["chat:write","im:write","im:read","im:history","mpim:read","mpim:history","users:read","channels:read","channels:history","channels:join","groups:read","groups:history","app_mentions:read"]}},"settings":{"event_subscriptions":{"bot_events":["message.im"]},"socket_mode_enabled":true}}',
-      '3. Click "Next" → review the summary → click "Create". Then go to "Install App" in the left sidebar → click "Install to Workspace" → click "Allow"',
-      '4. In the left sidebar, click "OAuth & Permissions". Copy the "Bot User OAuth Token" (starts with xoxb-...)',
-      '5. In the left sidebar, click "Basic Information" → scroll to "App-Level Tokens" → click "Generate Token and Scopes" → name it "socket" → click "Add Scope" → select "connections:write" → click "Generate" → copy the token (starts with xapp-...)',
-      '6. (Optional) Still in "Basic Information", scroll to "Display Information" → upload the OpenJarvis icon as the app icon',
-      '7. Paste both tokens below and click Connect',
+      '1. Open Telegram and message @BotFather. Use /newbot, follow the prompts, and copy the bot token.',
+      '2. Open your new bot and send it /start. To find your numeric chat ID, message @userinfobot and copy the ID.',
+      '3. Paste the bot token and chat ID below. The token is saved in the protected local credentials file and is never stored in the channel binding.',
     ],
     fields: [
-      { key: 'bot_token', label: 'Bot Token', placeholder: 'xoxb-...', type: 'password', required: true },
-      { key: 'app_token', label: 'App Token', placeholder: 'xapp-...', type: 'password', required: true },
+      { key: 'bot_token', label: 'Telegram Bot Token', placeholder: '123456789:AA...', type: 'password', required: true },
+      { key: 'chat_id', label: 'Your Telegram Chat ID', placeholder: '123456789', required: true },
     ],
-    activeLabel: () => 'Connected to Slack',
-    howToUse: () => 'Open Slack and DM @OpenJarvis to talk to your agent.',
+    activeLabel: (cfg) => 'Connected to Telegram · Chat ' + String(cfg.chat_id || 'configured'),
+    howToUse: () => 'Send a message to your Telegram bot. SHIVAM will process it with the selected Agent and reply in the same chat.',
   },
 ];
 
@@ -2870,14 +2877,259 @@ function SendBlueWizard({
   );
 }
 
+
+function ServiceConnectorsPanel() {
+  const [items, setItems] = useState<Array<{id:string;name:string;auth:string;configured:boolean;setup_required:boolean}>>([]);
+  const [values, setValues] = useState<Record<string, Record<string,string>>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Record<string,string>>({});
+  const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
+  const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
+  const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
+  const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
+  const searchGoogleMaps = async () => {
+    setBusy('google_maps');
+    try {
+      const result = await geocodeGoogleMapsAddress(actionValues.google_maps?.address || '');
+      setMapsResult(result);
+      setNotice((p) => ({...p,google_maps:'पत्ता सापडला.'}));
+    } catch (e) {
+      setMapsResult(null);
+      setNotice((p) => ({...p,google_maps:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
+  const refreshDriveFiles = async () => {
+    setBusy('google_drive');
+    try {
+      const files = await fetchGoogleDriveFiles();
+      setDriveFiles(files);
+      setNotice((p) => ({...p,google_drive: 'Drive मधील ' + files.length + ' फाइल्स मिळाल्या.'}));
+    } catch (e) {
+      setNotice((p) => ({...p,google_drive:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
+  const refreshGoogleContacts = async () => {
+    setBusy('google_contacts');
+    try {
+      const contacts = await fetchGoogleContacts();
+      setGoogleContacts(contacts);
+      setNotice((p) => ({...p,google_contacts:'Google Contacts मधील ' + contacts.length + ' संपर्क मिळाले.'}));
+    } catch (e) {
+      setNotice((p) => ({...p,google_contacts:(e as Error).message}));
+    } finally { setBusy(null); }
+  };
+  const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
+  const [personalWhatsAppText, setPersonalWhatsAppText] = useState('');
+  const [personalWhatsAppError, setPersonalWhatsAppError] = useState('');
+  const load = useCallback(() => { fetchServiceConnectors().then(setItems).catch(() => setItems([])); }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const fields: Record<string, Array<{key:string;label:string;type?:string}>> = {
+    google_maps: [{key:'api_key',label:'Google Maps API Key',type:'password'}],
+    home_assistant: [{key:'base_url',label:'Home Assistant URL'}, {key:'token',label:'Long-lived access token',type:'password'}],
+    whatsapp: [{key:'access_token',label:'WhatsApp Cloud API access token',type:'password'}, {key:'phone_number_id',label:'Phone Number ID'}],
+  };
+  const oauth = (id:string) => async () => {
+    setBusy(id); setNotice({});
+    try { const url = await startServiceConnectorOAuth(id); window.location.assign(url); }
+    catch (e) { setNotice((p) => ({...p,[id]:(e as Error).message})); setBusy(null); }
+  };
+  const save = (id:string) => async () => {
+    setBusy(id);
+    try {
+      await saveServiceConnectorCredentials(id, values[id] || {});
+      const result = await testServiceConnector(id);
+      setNotice((p) => ({...p,[id]:result.success ? 'Connection test passed.' : 'Saved, but provider rejected the connection (' + result.status_code + ').'}));
+      load();
+    } catch(e) { setNotice((p) => ({...p,[id]:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const test = (id:string) => async () => {
+    setBusy(id);
+    try { const r = await testServiceConnector(id); setNotice((p) => ({...p,[id]:r.success ? 'Connection test passed.' : 'Provider rejected the connection (' + r.status_code + ').'})); }
+    catch(e) { setNotice((p) => ({...p,[id]:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const disconnect = (id:string) => async () => {
+    setBusy(id);
+    try { await disconnectServiceConnector(id); setNotice((p) => ({...p,[id]:'Disconnected.'})); load(); }
+    catch(e) { setNotice((p) => ({...p,[id]:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+
+  return (
+    <section style={{ marginTop: 22 }}>
+      <div style={{ fontSize: 11, color: 'var(--color-text-secondary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8, fontWeight: 700 }}>
+        Personal service connectors
+      </div>
+      <p style={{ fontSize: 11, color: 'var(--color-text-secondary)', marginBottom: 10 }}>
+        Authorize accounts or enter API credentials here. Secrets are saved locally and never shown in status responses.
+      </p>
+      <div style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: 11, marginBottom: 10, background: 'var(--color-bg-secondary)' }}>
+        <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>Regular WhatsApp app</div>
+        <p style={{ fontSize: 10, color: 'var(--color-text-secondary)', marginBottom: 8 }}>
+          Opens the installed WhatsApp app (or WhatsApp Web) with a recipient and draft message. You review and send it yourself; SHIVAM does not read personal chats or send in the background.
+        </p>
+        <input aria-label="WhatsApp recipient number" inputMode="tel" placeholder="Recipient number with country code, e.g. 919876543210" value={personalWhatsAppNumber} onChange={(e) => { setPersonalWhatsAppNumber(e.target.value); setPersonalWhatsAppError(''); }} style={{ display: 'block', width: '100%', marginBottom: 7, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)', boxSizing: 'border-box' }} />
+        <textarea aria-label="Regular WhatsApp draft message" placeholder="Message to review in WhatsApp" value={personalWhatsAppText} onChange={(e) => setPersonalWhatsAppText(e.target.value)} style={{ display: 'block', width: '100%', minHeight: 58, marginBottom: 7, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)', boxSizing: 'border-box' }} />
+        <button onClick={() => {
+          const number = personalWhatsAppNumber.replace(/[^0-9]/g, '');
+          if (number.length < 8 || number.length > 15) {
+            setPersonalWhatsAppError('Enter a valid international phone number (8–15 digits).');
+            return;
+          }
+          if (!personalWhatsAppText.trim() || personalWhatsAppText.length > 4096) {
+            setPersonalWhatsAppError('Enter a message between 1 and 4096 characters.');
+            return;
+          }
+          window.location.assign('https://wa.me/' + number + '?text=' + encodeURIComponent(personalWhatsAppText.trim()));
+        }} disabled={!personalWhatsAppNumber.trim() || !personalWhatsAppText.trim()} style={{ fontSize: 10, padding: '5px 10px' }}>
+          Open WhatsApp with draft
+        </button>
+        {personalWhatsAppError && <div role="alert" style={{ fontSize: 10, color: 'var(--color-error)', marginTop: 6 }}>{personalWhatsAppError}</div>}
+      </div>
+      <div style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: 11, marginBottom: 10 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 4 }}>WhatsApp Business app — Coexistence</div>
+        <div style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>
+          Setup pending: Meta Tech Provider/Solution Partner eligibility, an approved Embedded Signup configuration, and a verified webhook are required before an existing Business app number can be linked alongside Cloud API. This is not shown as connected until Meta onboarding succeeds.
+        </div>
+      </div>
+      <div style={{ display: 'grid', gap: 8 }}>
+        {items.map((item) => {
+          const manual = fields[item.id] || [];
+          return (
+            <div key={item.id} style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: 11, background: 'var(--color-bg-secondary)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600 }}>{item.name}</div>
+                  <div style={{ fontSize: 10, color: item.configured ? 'var(--color-success)' : 'var(--color-text-tertiary)' }}>
+                    {item.configured ? 'Credentials saved' : item.setup_required ? 'Server OAuth setup required' : 'Not connected'}
+                  </div>
+                </div>
+                {item.configured && <button onClick={test(item.id)} disabled={busy === item.id} style={{ fontSize: 10, padding: '4px 8px' }}>Test</button>}
+                {item.configured && <button onClick={disconnect(item.id)} disabled={busy === item.id} style={{ fontSize: 10, padding: '4px 8px' }}>Disconnect</button>}
+                {!manual.length && !item.configured && (
+                  <button onClick={oauth(item.id)} disabled={busy === item.id || item.setup_required} style={{ fontSize: 10, padding: '4px 10px', opacity: item.setup_required ? .45 : 1 }}>
+                    {busy === item.id ? 'Opening…' : 'Connect account'}
+                  </button>
+                )}
+              </div>
+              {manual.length > 0 && !item.configured && (
+                <div style={{ display: 'grid', gap: 7, marginTop: 9 }}>
+                  {manual.map((field) => (
+                    <label key={field.key} style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>
+                      {field.label}
+                      <input type={field.type || 'text'} value={values[item.id]?.[field.key] || ''} onChange={(e) => setValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),[field.key]:e.target.value}}))}
+                        style={{ display: 'block', width: '100%', marginTop: 3, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)', boxSizing: 'border-box' }} />
+                    </label>
+                  ))}
+                  <button onClick={save(item.id)} disabled={busy === item.id || manual.some((f) => !values[item.id]?.[f.key]?.trim())} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                    {busy === item.id ? 'Saving…' : 'Save & Test'}
+                  </button>
+                </div>
+              )}
+              {item.configured && item.id === 'google_maps' && (
+                <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
+                  <input aria-label="Google Maps address" placeholder="पत्ता किंवा ठिकाण शोधा (उदा. Sitabuldi, Nagpur)" value={actionValues.google_maps?.address || ''} onChange={(e) => setActionValues((p) => ({...p,google_maps:{...(p.google_maps || {}),address:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  <button onClick={searchGoogleMaps} disabled={busy === 'google_maps' || !actionValues.google_maps?.address?.trim()} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                    {busy === 'google_maps' ? 'शोधत आहे…' : 'Google Maps मध्ये ठिकाण शोधा'}
+                  </button>
+                  {mapsResult && <div style={{ display: 'grid', gap: 4, fontSize: 10 }}>
+                    <strong>{mapsResult.formatted_address}</strong>
+                    <span>Latitude: {mapsResult.latitude} · Longitude: {mapsResult.longitude}</span>
+                    <a href={mapsResult.maps_url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>Google Maps मध्ये उघडा</a>
+                  </div>}
+                </div>
+              )}
+              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
+                <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
+                  {item.id === 'google_contacts' && <>
+                    <button onClick={refreshGoogleContacts} disabled={busy === 'google_contacts'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                      {busy === 'google_contacts' ? 'संपर्क मिळवत आहे…' : 'Google Contacts दाखवा'}
+                    </button>
+                    {googleContacts.length > 0 && <div style={{ display: 'grid', gap: 7, fontSize: 10 }}>
+                      {googleContacts.map((contact, index) => <div key={contact.resourceName || index} style={{ padding: 7, border: '1px solid var(--color-border)', borderRadius: 5 }}>
+                        <strong>{contact.name || 'नाव उपलब्ध नाही'}</strong>
+                        {contact.emails.map((email) => <div key={email}>{email}</div>)}
+                        {contact.phones.map((phone) => <div key={phone}>{phone}</div>)}
+                        {contact.organization && <div>{contact.organization}</div>}
+                      </div>)}
+                    </div>}
+                  </>}
+                  {item.id === 'google_drive' && <>
+                    <button onClick={refreshDriveFiles} disabled={busy === 'google_drive'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                      {busy === 'google_drive' ? 'Loading…' : 'Drive फाइल्स दाखवा'}
+                    </button>
+                    {driveFiles.length > 0 && <div style={{ display: 'grid', gap: 4, fontSize: 10 }}>
+                      {driveFiles.map((file) => <a key={file.id} href={file.webViewLink || '#'} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>
+                        {file.name || file.id}
+                      </a>)}
+                    </div>}
+                    <input aria-label="Drive file name" placeholder="फाइलचे नाव (उदा. notes.txt)" value={actionValues[item.id]?.name || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),name:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <textarea aria-label="Drive file content" placeholder="फाइलमधील मजकूर" value={actionValues[item.id]?.content || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),content:e.target.value}}))} style={{ minHeight: 90, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  </>}
+                  {item.id === 'google_calendar' && <>
+                    <input aria-label="Event title" placeholder="कार्यक्रमाचे नाव" value={actionValues[item.id]?.summary || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),summary:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Event start" type="datetime-local" value={actionValues[item.id]?.start || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),start:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Event end" type="datetime-local" value={actionValues[item.id]?.end || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),end:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <textarea aria-label="Event description" placeholder="वर्णन (ऐच्छिक)" value={actionValues[item.id]?.description || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),description:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  </>}
+                  {item.id === 'google_gmail' && <>
+                    <input aria-label="Email recipient" type="email" placeholder="Recipient email address" value={actionValues[item.id]?.to || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),to:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Email subject" placeholder="Email subject" value={actionValues[item.id]?.subject || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),subject:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <textarea aria-label="Email message" placeholder="Email message" value={actionValues[item.id]?.body || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),body:e.target.value}}))} style={{ minHeight: 90, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  </>}
+                  {!['whatsapp','google_calendar','google_drive'].includes(item.id) && <input aria-label="Facebook Page ID" placeholder="Facebook Page ID" value={actionValues[item.id]?.page_id || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),page_id:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
+                  {item.id === 'whatsapp' && <input aria-label="Recipient phone number" placeholder="Recipient phone (country code)" value={actionValues[item.id]?.to || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),to:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
+                  {item.id === 'whatsapp' && <textarea aria-label="WhatsApp message" placeholder="WhatsApp text message" value={actionValues[item.id]?.text || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),text:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
+                  {item.id === 'facebook_pages' && <textarea aria-label="Facebook post" placeholder="Facebook Page post text" value={actionValues[item.id]?.message || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),message:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />}
+                  {item.id === 'instagram_business' && <>
+                    <input aria-label="Public image URL" placeholder="Public HTTPS image URL" value={actionValues[item.id]?.image_url || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),image_url:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <textarea aria-label="Instagram caption" placeholder="Instagram caption (optional)" value={actionValues[item.id]?.caption || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),caption:e.target.value}}))} style={{ minHeight: 64, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                  </>}
+                  <button onClick={async () => {
+                    setBusy(item.id);
+                    try {
+                      const payload = actionValues[item.id] || {};
+                      if (item.id === 'google_calendar') {
+                        const start = new Date(payload.start), end = new Date(payload.end);
+                        if (!payload.start || !payload.end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) throw new Error('कार्यक्रमाची योग्य सुरुवात आणि समाप्ती वेळ द्या.');
+                        if (!window.confirm('हा कार्यक्रम Google Calendar मध्ये तयार करायचा आहे?')) return;
+                        payload.start = start.toISOString(); payload.end = end.toISOString();
+                      }
+                      if (item.id === 'google_gmail' && !window.confirm('Send this email now? Please verify the recipient and message.')) return;
+                      if (item.id === 'google_drive' && !window.confirm('ही मजकूर फाइल Google Drive मध्ये तयार करायची आहे?')) return;
+                      const action = item.id === 'google_calendar' ? 'create' : item.id === 'google_drive' ? 'upload' : ['whatsapp','google_gmail'].includes(item.id) ? 'send' : 'publish';
+                      await performServiceConnectorAction(item.id, action, payload);
+                      setNotice((p) => ({...p,[item.id]:item.id === 'google_calendar' ? 'Calendar event created.' : item.id === 'google_drive' ? 'Google Drive file created.' : item.id === 'google_gmail' ? 'Gmail accepted the email.' : item.id === 'whatsapp' ? 'Message accepted by WhatsApp.' : item.id === 'facebook_pages' ? 'Facebook post published.' : 'Instagram media published.'}));
+                    } catch (e) { setNotice((p) => ({...p,[item.id]:(e as Error).message})); }
+                    finally { setBusy(null); }
+                  }} disabled={busy === item.id || (item.id === 'google_drive' ? !actionValues[item.id]?.name?.trim() || !actionValues[item.id]?.content?.trim() : item.id === 'google_calendar' ? !actionValues[item.id]?.summary?.trim() || !actionValues[item.id]?.start || !actionValues[item.id]?.end : item.id === 'google_gmail' ? !actionValues[item.id]?.to?.trim() || !actionValues[item.id]?.subject?.trim() || !actionValues[item.id]?.body?.trim() : item.id === 'whatsapp' ? !actionValues[item.id]?.to?.trim() || !actionValues[item.id]?.text?.trim() : !actionValues[item.id]?.page_id?.trim() || (item.id === 'facebook_pages' ? !actionValues[item.id]?.message?.trim() : !actionValues[item.id]?.image_url?.trim()))} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
+                    {busy === item.id ? 'Working…' : item.id === 'google_calendar' ? 'Create calendar event' : item.id === 'google_drive' ? 'Create Drive text file' : item.id === 'google_gmail' ? 'Send email' : item.id === 'whatsapp' ? 'Send WhatsApp message' : item.id === 'facebook_pages' ? 'Publish Facebook post' : 'Publish Instagram image'}
+                  </button>
+                </div>
+              )}
+              {notice[item.id] && <div style={{ fontSize: 10, marginTop: 7, color: 'var(--color-text-secondary)' }}>{notice[item.id]}</div>}
+            </div>
+          );
+        })}
+      </div>
+      <button onClick={load} style={{ marginTop: 8, fontSize: 10, textDecoration: 'underline' }}>Refresh connector status</button>
+    </section>
+  );
+}
+
 function MessagingTab({ agentId }: { agentId: string }) {
   const [bindings, setBindings] = useState<ChannelBinding[]>([]);
   const [setupType, setSetupType] = useState<string | null>(null);
   const [formValues, setFormValues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+  const [telegramConfigured, setTelegramConfigured] = useState(false);
+  const [telegramTestBusy, setTelegramTestBusy] = useState(false);
 
   const loadBindings = useCallback(() => {
     fetchAgentChannels(agentId).then(setBindings).catch(() => setBindings([]));
+    fetchTelegramStatus().then((status) => setTelegramConfigured(status.configured)).catch(() => setTelegramConfigured(false));
   }, [agentId]);
 
   useEffect(() => { loadBindings(); }, [loadBindings]);
@@ -2895,16 +3147,28 @@ function MessagingTab({ agentId }: { agentId: string }) {
 
     setLoading(true);
     try {
-      const config: Record<string, string> = {};
-      for (const f of ch.fields) {
-        const v = formValues[f.key]?.trim();
-        if (v) config[f.key] = v;
+      const config: Record<string, unknown> = {};
+      if (ch.type === 'telegram') {
+        // Bot credentials are stored separately; never put secrets in channel bindings.
+        await saveTelegramBotToken(formValues.bot_token.trim());
+        const chatId = formValues.chat_id.trim();
+        const existing = bindings.find((item) => item.channel_type === 'telegram');
+        if (existing) await unbindAgentChannel(agentId, existing.id);
+        config.enabled = true;
+        config.chat_id = chatId;
+      } else {
+        for (const f of ch.fields) {
+          const v = formValues[f.key]?.trim();
+          if (v) config[f.key] = v;
+        }
       }
       await bindAgentChannel(agentId, ch.type, config);
       setSetupType(null);
       setFormValues({});
       loadBindings();
-    } catch { /* */ } finally { setLoading(false); }
+    } catch (e) {
+      toast.error((e as Error).message || 'Channel connection failed');
+    } finally { setLoading(false); }
   };
 
   const handleRemove = async (bindingId: string) => {
@@ -2912,6 +3176,19 @@ function MessagingTab({ agentId }: { agentId: string }) {
       await unbindAgentChannel(agentId, bindingId);
       loadBindings();
     } catch { /* */ }
+  };
+
+  const handleTelegramTest = async (chatId: string) => {
+    if (!chatId.trim()) return;
+    setTelegramTestBusy(true);
+    try {
+      await sendTelegramMessage(chatId, 'SHIVAM Telegram Connector चाचणी यशस्वी झाली.');
+      toast.success('Telegram test message sent');
+    } catch (e) {
+      toast.error((e as Error).message || 'Telegram test message failed');
+    } finally {
+      setTelegramTestBusy(false);
+    }
   };
 
   const inputStyle: React.CSSProperties = {
@@ -2982,16 +3259,28 @@ function MessagingTab({ agentId }: { agentId: string }) {
                   fontSize: 11,
                   color: binding ? 'var(--color-success)' : 'var(--color-text-secondary)',
                 }}>
-                  {binding ? ch.activeLabel(cfg) : ch.description}
+                  {binding
+                    ? (ch.type === 'telegram' && !telegramConfigured ? 'Bot Token not configured' : ch.activeLabel(cfg))
+                    : ch.description}
                 </div>
               </div>
               {binding ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {ch.type === 'telegram' && (
+                    <button
+                      onClick={() => { setSetupType(ch.type); setFormValues({}); }}
+                      style={{
+                        fontSize: 10, padding: '2px 8px', background: 'transparent',
+                        color: 'var(--color-text-secondary)', border: '1px solid var(--color-border)',
+                        borderRadius: 4, cursor: 'pointer',
+                      }}
+                    >Update</button>
+                  )}
                   <span style={{
                     background: 'color-mix(in srgb, var(--color-success) 22%, transparent)', color: 'var(--color-success)',
                     padding: '2px 8px', borderRadius: 10,
                     fontSize: 10, fontWeight: 600,
-                  }}>Active</span>
+                  }}>{ch.type === 'telegram' && !telegramConfigured ? 'Needs setup' : 'Active'}</span>
                   <button
                     onClick={() => handleRemove(binding.id)}
                     style={{
@@ -3035,6 +3324,21 @@ function MessagingTab({ agentId }: { agentId: string }) {
                   <span style={{ flexShrink: 0 }}>{'\u2192'}</span>
                   <span>{ch.howToUse(cfg)}</span>
                 </div>
+                {ch.type === 'telegram' && (
+                  <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <button
+                      onClick={() => handleTelegramTest(String(cfg.chat_id || ''))}
+                      disabled={!telegramConfigured || telegramTestBusy || !String(cfg.chat_id || '').trim()}
+                      style={{
+                        fontSize: 11, padding: '6px 12px',
+                        background: 'var(--color-accent-purple)', color: 'var(--color-on-accent)',
+                        border: 'none', borderRadius: 5, cursor: 'pointer',
+                        opacity: !telegramConfigured || telegramTestBusy ? 0.5 : 1,
+                      }}
+                    >{telegramTestBusy ? 'Sending...' : 'Send Test Message'}</button>
+                    {!telegramConfigured && <span style={{ fontSize: 10, color: 'var(--color-warning)' }}>Update the bot token to enable Telegram.</span>}
+                  </div>
+                )}
               </div>
             )}
 
@@ -3132,6 +3436,7 @@ function MessagingTab({ agentId }: { agentId: string }) {
           </div>
         );
       })}
+      <ServiceConnectorsPanel />
     </div>
   );
 }
