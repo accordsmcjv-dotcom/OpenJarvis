@@ -9,6 +9,7 @@ import { stripThinkTags } from '../../lib/message-text';
 import { PanelRightOpen, PanelRightClose, Database, MessageSquare, X, Grid3X3, Search, ArrowLeft } from 'lucide-react';
 import { listConnectors } from '../../lib/connectors-api';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { buildWeatherSnapshot, getDeviceTelemetryWarnings } from '../../lib/device-telemetry';
 
 interface ShivamLocationPlugin {
   getCurrentLocation(): Promise<{ latitude: number; longitude: number; accuracy: number }>;
@@ -200,39 +201,12 @@ export function ChatArea() {
         };
         const current = data.current;
         if (!current || typeof current.temperature_2m !== 'number') throw new Error('Weather data missing');
-        const code = current.weather_code ?? -1;
-        const condition = code === 0 ? 'CLEAR' : [1, 2, 3].includes(code) ? 'CLOUDY'
-          : [45, 48].includes(code) ? 'FOG' : [51, 53, 55, 56, 57].includes(code) ? 'DRIZZLE'
-          : [61, 63, 65, 66, 67, 80, 81, 82].includes(code) ? 'RAIN'
-          : [71, 73, 75, 77, 85, 86].includes(code) ? 'SNOW'
-          : [95, 96, 99].includes(code) ? 'STORM' : 'WEATHER';
+        const snapshot = buildWeatherSnapshot(data);
         if (!cancelled) {
-          setWeatherSummary(`${Math.round(current.temperature_2m)}°C · ${condition}`);
-          setWeatherHumidity(typeof current.relative_humidity_2m === 'number' ? Math.round(current.relative_humidity_2m) : null);
-          const daily = data.daily;
-          if (daily?.time && daily.temperature_2m_max && daily.temperature_2m_min) {
-            const forecast = daily.time.map((date, index) => ({
-              date,
-              max: Math.round(daily.temperature_2m_max?.[index] ?? 0),
-              min: Math.round(daily.temperature_2m_min?.[index] ?? 0),
-              rain: Math.round(daily.precipitation_probability_max?.[index] ?? 0),
-            }));
-            setWeatherForecast(forecast);
-            const today = forecast[0];
-            const rainyDay = forecast.find((day) => day.rain >= 70);
-            const hotDay = forecast.find((day) => day.max >= 38);
-            const coldDay = forecast.find((day) => day.min <= 12);
-            setWeatherAlert(today && today.rain >= 60
-              ? 'आज पावसाची शक्यता जास्त आहे. बाहेर पडताना छत्री ठेवा.'
-              : today && today.max >= 38
-                ? 'आज उष्णता जास्त असू शकते. पाणी पित राहा.'
-                : today && today.min <= 12
-                  ? 'आज थंडी जाणवेल. उबदार कपडे वापरा.'
-                  : rainyDay ? new Date(rainyDay.date + 'T12:00:00').toLocaleDateString('mr-IN', { weekday: 'long' }) + ' पावसाची शक्यता जास्त आहे.'
-                    : hotDay ? 'पुढील आठवड्यात उष्ण दिवस अपेक्षित आहेत.'
-                      : coldDay ? 'पुढील आठवड्यात थंडी वाढू शकते.'
-                        : '');
-          }
+          setWeatherSummary(snapshot.summary);
+          setWeatherHumidity(snapshot.humidity);
+          setWeatherForecast(snapshot.forecast);
+          setWeatherAlert(snapshot.alert);
         }
       } catch {
         if (!cancelled) { setWeatherSummary('UNAVAILABLE'); setWeatherHumidity(null); setWeatherForecast([]); setWeatherAlert(''); }
@@ -337,8 +311,9 @@ export function ChatArea() {
         const info = await ShivamDevice.getTelemetry();
         if (!cancelled) {
           setDeviceTelemetry(info);
+          const warnings = getDeviceTelemetryWarnings(info);
           if (typeof info.storageFreeGb === 'number' && typeof info.storageTotalGb === 'number' && info.storageTotalGb > 0) {
-            const lowStorage = info.storageFreeGb <= Math.max(5, info.storageTotalGb * 0.1);
+            const lowStorage = warnings.lowStorage;
             if (lowStorage && !lowStorageAlerted.current) {
               lowStorageAlerted.current = true;
               void useTtsStore.getState().speak(`storage-low-${Date.now()}`, `फोनमधील जागा कमी उरली आहे. फक्त ${info.storageFreeGb.toFixed(1)} जीबी जागा उपलब्ध आहे.`);
@@ -347,7 +322,7 @@ export function ChatArea() {
             }
           }
           if (typeof info.memoryAvailableGb === 'number' && typeof info.memoryTotalGb === 'number' && info.memoryTotalGb > 0) {
-            const lowRam = info.memoryAvailableGb <= Math.max(0.8, info.memoryTotalGb * 0.1);
+            const lowRam = warnings.lowMemory;
             if (lowRam && !lowRamAlerted.current) {
               lowRamAlerted.current = true;
               void useTtsStore.getState().speak(`ram-low-${Date.now()}`, `फोनची RAM कमी उपलब्ध आहे. फक्त ${info.memoryAvailableGb.toFixed(1)} जीबी RAM मोकळी आहे. काही न वापरलेले अॅप बंद करा.`);
@@ -416,14 +391,14 @@ export function ChatArea() {
           }
           if (typeof info.batteryPercent === 'number') {
             setBatteryLevel(info.batteryPercent);
-            if (info.batteryPercent <= 20 && info.charging === false && !lowBatteryAlerted.current) {
+            if (warnings.lowBattery && !lowBatteryAlerted.current) {
               lowBatteryAlerted.current = true;
               void useTtsStore.getState().speak(`battery-low-${Date.now()}`, `बॅटरी ${info.batteryPercent} टक्के आहे. कृपया फोन चार्ज करा.`);
             } else if (info.batteryPercent > 25 || info.charging === true) {
               lowBatteryAlerted.current = false;
             }
 
-            if (info.batteryPercent >= 100 && info.charging === true && !fullBatteryAlerted.current) {
+            if (warnings.batteryFull && !fullBatteryAlerted.current) {
               fullBatteryAlerted.current = true;
               void useTtsStore.getState().speak(`battery-full-${Date.now()}`, 'बॅटरी पूर्ण चार्ज झाली आहे. चार्जर काढू शकता.');
             } else if (info.batteryPercent < 98 || info.charging === false) {
@@ -431,7 +406,7 @@ export function ChatArea() {
             }
           }
           if (typeof info.batteryTemperatureC === 'number') {
-            if (info.batteryTemperatureC >= 45 && !hotBatteryAlerted.current) {
+            if (warnings.batteryHot && !hotBatteryAlerted.current) {
               hotBatteryAlerted.current = true;
               void useTtsStore.getState().speak(`battery-hot-${Date.now()}`, 'फोनची बॅटरी खूप गरम झाली आहे. काही वेळ फोनचा वापर थांबवा.');
             } else if (info.batteryTemperatureC <= 42) {
