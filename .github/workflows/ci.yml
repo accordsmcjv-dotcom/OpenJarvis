@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, feature/4-smart-phone-actions-completion]
+    branches: [main, feature/4-smart-phone-actions-completion, feature/voice-command-intelligence-completion]
   pull_request:
     branches: [main, feature/4-smart-phone-actions-completion]
 
