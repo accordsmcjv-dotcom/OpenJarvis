@@ -1,0 +1,57 @@
+name: Visual Screen Intelligence Focused Tests
+
+on:
+  push:
+    branches: [feature/visual-screen-intelligence]
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/openjarvis/engine/**'
+      - 'src/openjarvis/server/**'
+      - 'tests/engine/test_multimodal_messages.py'
+      - 'tests/memory/test_ingest.py'
+      - 'tests/server/test_multimodal_chat.py'
+      - 'tests/server/test_upload_router.py'
+      - 'frontend/src/components/Chat/VisualScreenIntelligencePanel.tsx'
+      - 'frontend/src/pages/ChatPage.tsx'
+      - '.github/workflows/visual-screen-intelligence-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-screen-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-focused:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+      - name: Install test dependencies
+        run: uv sync --extra dev --extra server --extra inference-cloud
+      - name: Run multimodal and upload tests
+        run: uv run pytest tests/engine/test_multimodal_messages.py tests/memory/test_ingest.py tests/server/test_multimodal_chat.py tests/server/test_upload_router.py -q
+      - name: Lint changed Python modules
+        run: uv run ruff check src/openjarvis/engine/_base.py src/openjarvis/engine/_openai_compat.py src/openjarvis/engine/cloud.py src/openjarvis/server/models.py src/openjarvis/server/routes.py src/openjarvis/server/upload_router.py
+
+  frontend-focused:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --global npm@11.19.0
+      - run: npm ci --include=dev
+      - run: npm test
+      - run: npm run build
