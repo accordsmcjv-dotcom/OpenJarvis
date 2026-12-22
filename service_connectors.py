@@ -15,6 +15,7 @@ CONNECTORS = {
     "google_calendar": {"name": "Google Calendar", "auth": "google", "scopes": ["https://www.googleapis.com/auth/calendar"], "test_url": "https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1"},
     "google_drive": {"name": "Google Drive", "auth": "google", "scopes": ["https://www.googleapis.com/auth/drive.file"], "test_url": "https://www.googleapis.com/drive/v3/about?fields=user"},
     "google_contacts": {"name": "Google Contacts", "auth": "google", "scopes": ["https://www.googleapis.com/auth/contacts.readonly"], "test_url": "https://people.googleapis.com/v1/people/me?personFields=names"},
+    "google_sheets": {"name": "Google Sheets", "auth": "google", "scopes": ["https://www.googleapis.com/auth/spreadsheets", "https://www.googleapis.com/auth/drive.file"], "test_url": "https://www.googleapis.com/oauth2/v3/userinfo"},
     "google_tasks": {"name": "Google Tasks", "auth": "google", "scopes": ["https://www.googleapis.com/auth/tasks"], "test_url": "https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=1"},
     "google_photos": {"name": "Google Photos", "auth": "google", "scopes": ["https://www.googleapis.com/auth/photospicker.mediaitems.readonly"], "test_url": "https://photospicker.googleapis.com/v1/sessions"},
     "youtube": {"name": "YouTube", "auth": "google", "scopes": ["https://www.googleapis.com/auth/youtube.readonly"], "test_url": "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true"},
@@ -22,6 +23,7 @@ CONNECTORS = {
     "microsoft_outlook": {"name": "Microsoft Outlook Mail", "auth": "microsoft", "scopes": ["User.Read", "Mail.ReadWrite", "Mail.Send"], "test_url": "https://graph.microsoft.com/v1.0/me"},
     "microsoft_onedrive": {"name": "OneDrive", "auth": "microsoft", "scopes": ["User.Read", "Files.ReadWrite"], "test_url": "https://graph.microsoft.com/v1.0/me/drive"},
     "notion": {"name": "Notion", "auth": "notion", "scopes": [], "test_url": "https://api.notion.com/v1/users/me"},
+    "zapier_webhook": {"name": "Zapier Webhook", "auth": "personal_token", "credential_fields": ["webhook_url"], "test_url": ""},
     "github": {"name": "GitHub", "auth": "github", "scopes": ["repo", "read:user"], "test_url": "https://api.github.com/user"},
     "home_assistant": {"name": "Home Assistant", "auth": "personal_token", "credential_fields": ["base_url", "token"], "test_url": "/api/"},
     "whatsapp": {"name": "WhatsApp Cloud API", "auth": "personal_token", "credential_fields": ["access_token", "phone_number_id"], "test_url": "https://graph.facebook.com/v21.0/{phone_number_id}"},
@@ -313,6 +315,10 @@ def save_credentials(directory, connector_id, payload):
         raise ValueError("आवश्यक credential fields अपूर्ण किंवा अवैध आहेत.")
     if any(len(payload[k]) > 4096 for k in required):
         raise ValueError("Credential खूप मोठे आहे.")
+    if connector_id == "zapier_webhook":
+        parsed = urlsplit(payload["webhook_url"].strip())
+        if parsed.scheme != "https" or parsed.hostname != "hooks.zapier.com" or parsed.port not in (None, 443) or parsed.username or parsed.password or not parsed.path.startswith("/hooks/catch/"):
+            raise ValueError("Zapier Webhook URL अधिकृत https://hooks.zapier.com/hooks/catch/ पत्त्याचा असावा.")
     if connector_id == "home_assistant" and not payload["base_url"].startswith(("http://", "https://")):
         raise ValueError("Home Assistant URL http किंवा https असणे आवश्यक आहे.")
     if connector_id == "twilio" and not payload["account_sid"].startswith("AC"):
@@ -381,6 +387,13 @@ def test_connection(directory, connector_id):
     if not item:
         raise ValueError("अज्ञात connector.")
     saved = _credentials(directory).get(connector_id, {})
+    if connector_id == "zapier_webhook":
+        url = saved.get("webhook_url", "")
+        parsed = urlsplit(url)
+        if parsed.scheme != "https" or parsed.hostname != "hooks.zapier.com" or parsed.port not in (None, 443) or parsed.username or parsed.password or not parsed.path.startswith("/hooks/catch/"):
+            raise RuntimeError("वैध Zapier Webhook URL सेव्ह केलेला नाही.")
+        return {"success": True, "connector": connector_id,
+                "detail": "Webhook URL वैध आहे. चाचणीसाठी कोणताही Zap चालवलेला नाही."}
     if connector_id == "trello":
         api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
         if not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
@@ -608,6 +621,78 @@ def get_gmail_message(directory, message_id):
             "from": header_map.get("from", ""), "to": header_map.get("to", ""),
             "subject": header_map.get("subject", ""), "date": header_map.get("date", ""),
             "snippet": str(message.get("snippet", ""))[:1200], "body": content[:20000]}
+
+
+def read_google_sheet(directory, payload):
+    """Read a bounded A1 range from an authorized Google spreadsheet."""
+    import re
+    import httpx
+    token = _credentials(directory).get("google_sheets", {}).get("access_token")
+    if not token:
+        raise RuntimeError("Google Sheets खाते आधी authorize करा.")
+    spreadsheet_id = str(payload.get("spreadsheet_id", "")).strip()
+    cell_range = str(payload.get("range", "A1:Z50")).strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", spreadsheet_id):
+        raise ValueError("Google Spreadsheet ID अवैध आहे.")
+    if not cell_range or len(cell_range) > 120 or not re.fullmatch(r"[A-Za-z0-9_ '!:$-]+", cell_range):
+        raise ValueError("Sheet range अवैध आहे.")
+    from urllib.parse import quote
+    url = "https://sheets.googleapis.com/v4/spreadsheets/" + spreadsheet_id + "/values/" + quote(cell_range, safe="!:$")
+    response = httpx.get(url, headers={"Authorization": "Bearer " + token},
+                         params={"valueRenderOption": "FORMATTED_VALUE"}, timeout=20)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Google Sheets range वाचता आला नाही."}
+    data = response.json()
+    values = data.get("values", []) if isinstance(data, dict) else []
+    return {"success": True, "range": data.get("range", cell_range), "values": values[:100]}
+
+
+def append_google_sheet_rows(directory, payload):
+    """Append user-confirmed bounded rows to a Google spreadsheet."""
+    import re
+    import httpx
+    token = _credentials(directory).get("google_sheets", {}).get("access_token")
+    if not token:
+        raise RuntimeError("Google Sheets खाते आधी authorize करा.")
+    spreadsheet_id = str(payload.get("spreadsheet_id", "")).strip()
+    cell_range = str(payload.get("range", "A1")).strip()
+    rows = payload.get("values")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", spreadsheet_id):
+        raise ValueError("Google Spreadsheet ID अवैध आहे.")
+    if not cell_range or len(cell_range) > 120 or not re.fullmatch(r"[A-Za-z0-9_ '!:$-]+", cell_range):
+        raise ValueError("Sheet range अवैध आहे.")
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 100 or any(
+        not isinstance(row, list) or not 1 <= len(row) <= 50 or any(
+            not isinstance(value, (str, int, float, bool)) and value is not None for value in row
+        ) for row in rows
+    ):
+        raise ValueError("1 ते 100 वैध rows द्या; प्रत्येक row मध्ये 1 ते 50 cells असावेत.")
+    from urllib.parse import quote
+    url = "https://sheets.googleapis.com/v4/spreadsheets/" + spreadsheet_id + "/values/" + quote(cell_range, safe="!:$") + ":append"
+    response = httpx.post(url, headers={"Authorization": "Bearer " + token},
+                          params={"valueInputOption": "USER_ENTERED", "insertDataOption": "INSERT_ROWS"},
+                          json={"values": rows}, timeout=25)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Google Sheets मध्ये rows जोडता आल्या नाहीत."}
+    data = response.json()
+    return {"success": True, "updated_range": data.get("updates", {}).get("updatedRange", "")}
+
+
+def send_zapier_webhook(directory, payload):
+    """Send one explicit user-approved JSON payload to a configured Zapier hook."""
+    import httpx
+    saved = _credentials(directory).get("zapier_webhook", {})
+    url = saved.get("webhook_url", "")
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or parsed.hostname != "hooks.zapier.com" or not parsed.path.startswith("/hooks/catch/"):
+        raise RuntimeError("Zapier Webhook URL आधी configure करा.")
+    if not isinstance(payload, dict) or not payload or len(json.dumps(payload, ensure_ascii=False)) > 12000:
+        raise ValueError("Zapier साठी 1 ते 12000 अक्षरांचा JSON object द्या.")
+    response = httpx.post(url, json=payload, timeout=20)
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Zapier Webhook ने विनंती नाकारली."}
+    return {"success": True, "status_code": response.status_code, "detail": "Zapier Webhook ने payload स्वीकारला."}
+
 
 def send_gmail_message(directory, payload):
     """Send one user-composed plain-text email through the authorized Gmail account."""
@@ -914,6 +999,16 @@ def handle_request(handler, method, directory):
             handler.send_json(200, test_connection(directory, connector_id))
         elif action == "geocode" and method == "POST" and connector_id == "google_maps":
             result = geocode_google_maps_address(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "values" and method == "GET" and connector_id == "google_sheets":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = read_google_sheet(directory, {"spreadsheet_id": query.get("spreadsheet_id", [""])[0], "range": query.get("range", ["A1:Z50"])[0]})
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "append" and method == "POST" and connector_id == "google_sheets":
+            result = append_google_sheet_rows(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "send" and method == "POST" and connector_id == "zapier_webhook":
+            result = send_zapier_webhook(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
             result = list_google_contacts(directory)

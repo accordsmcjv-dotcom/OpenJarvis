@@ -1954,7 +1954,22 @@ export async function analyzeGmailMessage(action: 'summarize' | 'classify', mess
   if (!res.ok || !data.success) throw new Error(data.error || 'ईमेल विश्लेषण अयशस्वी.');
   return data;
 }
-export async function performServiceConnectorAction(id: string, action: 'send' | 'publish' | 'create' | 'upload', payload: Record<string, string>): Promise<{success:boolean;detail?:string;message_id?:string;post_id?:string;media_id?:string}> {
+export async function readGoogleSheet(spreadsheetId: string, range = 'A1:Z50'): Promise<{ range: string; values: unknown[][] }> {
+  const params = new URLSearchParams({ spreadsheet_id: spreadsheetId, range });
+  const res = await apiFetch('/v1/connectors/google_sheets/values?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Sheets माहिती वाचता आली नाही.');
+  return { range: data.range || range, values: Array.isArray(data.values) ? data.values : [] };
+}
+export async function appendGoogleSheetRows(spreadsheetId: string, range: string, values: unknown[][]): Promise<void> {
+  const res = await apiFetch('/v1/connectors/google_sheets/append', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ spreadsheet_id: spreadsheetId, range, values }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Sheets मध्ये rows जोडता आल्या नाहीत.');
+}
+export async function performServiceConnectorAction(id: string, action: 'send' | 'publish' | 'create' | 'upload', payload: Record<string, unknown>): Promise<{success:boolean;detail?:string;message_id?:string;post_id?:string;media_id?:string}> {
   const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/${action}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
   });
