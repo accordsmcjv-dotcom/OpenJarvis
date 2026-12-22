@@ -112,6 +112,17 @@
       "reason": "Temporary, narrowly scoped exception reviewed 2026-12-22. Upstream advisory reports no patched release. The reported crash requires application use of Pillow ImageMath integer divide/modulo with a crafted mode-I image and divisor -1; SHIVAM's current image-editing paths do not invoke ImageMath. This does not claim Pillow is fixed. Re-review immediately when upstream publishes a patched release and before expiry.",
       "upstream": "https://github.com/advisories/GHSA-rr9w-vmjp-9cg9",
       "expires": "2027-01-05"
+    },
+    {
+      "lockfile": "uv.lock",
+      "package": "transformers",
+      "version": "5.17.0",
+      "advisories": [
+        "GHSA-p9cj-vqc4-6qf6"
+      ],
+      "reason": "Temporary exact-version exception reviewed 2026-12-22. This advisory targets the optional Transformers `serve` HTTP handlers (/load_model and /v1/audio/transcriptions). SHIVAM does not expose or invoke those handlers. Raising the global floor to 5.25.0 currently makes the full optional-extra lock unsatisfiable because vLLM requires transformers below 5.20/5.23 while the pinned LiteLLM integration requires huggingface-hub below 2 and newer vLLM requires hub 2+. Keep the exact locked version visible and re-review after the vLLM/LiteLLM constraint migration; do not use Transformers serve in production.",
+      "upstream": "https://github.com/advisories/GHSA-p9cj-vqc4-6qf6",
+      "expires": "2027-01-05"
     }
   ]
 }
