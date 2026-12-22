@@ -2,9 +2,9 @@
 
 The Agent Manager > Messaging Channels panel includes account authorization for the following services:
 
-- Google: Gmail, Calendar, Drive, Sheets, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
+- Google: Gmail, Calendar, Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
 - Microsoft: Outlook Mail and OneDrive.
-- Notion, GitHub, and Zapier Webhook.
+- Notion and GitHub.
 - Home Assistant, WhatsApp Cloud API, Facebook Pages, and Instagram Professional (Meta OAuth).
 - Dropbox, Asana, Spotify, Jira, GitLab, and Linear (OAuth 2.0).
 - Telegram remains on its existing Bot API connector.
@@ -57,27 +57,6 @@ These actions make real provider API calls and can publish/send externally. They
 
 Gmail sending uses the authorized Google OAuth access token and the Gmail API `users.messages.send` endpoint. It sends only after the user explicitly presses Send and confirms the recipient/content in the SHIVAM UI. Automated tests mock the provider API; live delivery requires the user's Google OAuth client configuration, authorized Gmail account, and any Google OAuth verification/consent requirements.
 
-
-## Smart Email Assistant
-
-After authorizing Gmail, SHIVAM can search the mailbox with
-`GET /v1/connectors/google_gmail/search?q=in:inbox&limit=10` and open one message with
-`GET /v1/connectors/google_gmail/message?id=MESSAGE_ID`. Search results contain bounded
-message metadata and snippets; full message content is fetched only when the user requests
-that message. The Gmail OAuth `gmail.modify` scope permits reading and sending; SHIVAM
-does not send mail during search, summary, or classification.
-
-Gemini Direct powers email analysis:
-- `POST /v1/email-assistant/summarize` with `{"message_id":"MESSAGE_ID"}` or
-  `{"text":"Email text"}` returns a concise Marathi summary.
-- `POST /v1/email-assistant/classify` with the same payload returns category, priority,
-  action items, and labels as structured JSON.
-
-These analysis actions are read-only. Draft saving remains separate from sending. Sending
-still requires a separate explicit user confirmation through the Gmail send action. Provider
-requests are covered by mocked automated tests; live use requires the user's Gmail OAuth
-consent and Gemini API key.
-
 ## WhatsApp app handoff and Business Coexistence
 
 - Regular WhatsApp is supported as a user-controlled handoff from the SHIVAM Agent Manager panel. SHIVAM opens the official `wa.me` link with a prefilled draft; the user reviews and sends it in WhatsApp. This does not grant access to personal chat history, contacts, incoming messages, or background sending.
@@ -99,27 +78,14 @@ Google Maps accepts a manually entered API key. Enable the Geocoding API and con
 Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files created or explicitly opened with the app. Existing broad Drive access is not requested. After reconnecting Google Drive, the app can list up to 20 recent non-trashed files with `GET /v1/connectors/google_drive/files` and create a plain-text file with `POST /v1/connectors/google_drive/upload` using `{"name":"notes.txt","content":"Notes" }`. File creation requires explicit user action in the app. Automated tests mock Google APIs; live listing/upload still requires user OAuth consent and account verification.
 
 
-
-## Google Sheets
-
-Authorize Google Sheets with the `spreadsheets` and `drive.file` scopes. The Agent Manager
-can read a bounded A1 range using `GET /v1/connectors/google_sheets/values?spreadsheet_id=ID&range=Sheet1!A1:Z50`
-and append rows using `POST /v1/connectors/google_sheets/append` with a JSON body containing
-`spreadsheet_id`, `range`, and a `values` array. Appending rows requires an explicit
-confirmation in the SHIVAM UI. Automated tests mock the Google API; live use requires Google
-OAuth client configuration and account consent.
-
-## Zapier Webhook
-
-Create a Zapier Catch Hook and save its HTTPS `hooks.zapier.com/hooks/catch/...` URL in
-the Agent Manager. SHIVAM validates the hostname and path before storing it. A JSON payload
-is sent only after the user presses the send button and confirms the action. The connection
-test validates the saved URL format only; it deliberately does not send a test payload or
-trigger a Zap.
-
 ## Trello OAuth 1.0a
 
 Configure `TRELLO_API_KEY`, `TRELLO_API_SECRET`, and the shared `SHIVAM_CONNECTOR_REDIRECT_BASE` on the SHIVAM API host. Register the exact callback URI `<SHIVAM_API_BASE>/v1/connectors/trello/oauth/callback` in the Trello Power-Up/API settings. SHIVAM obtains a short-lived request token, redirects the user to Trello for consent, validates the returned request token, and exchanges the verifier for an access token. Access-token values and token secrets are stored only in the protected local credentials file and are never returned by status/catalog responses. The connection check signs a read-only request for the authorized Trello member profile. OAuth tests mock Trello responses; live authorization requires the user's own Trello API key/secret and explicit consent.
+
+
+## Google Tasks actions
+
+Google Tasks uses the Google OAuth `tasks` scope. After authorizing Google Tasks, SHIVAM can list up to 100 tasks from the default task list using `GET /v1/connectors/google_tasks/tasks` and create a task using `POST /v1/connectors/google_tasks/tasks` with `{"title":"Pay electricity bill","notes":"Before Friday","due":"2026-12-20T23:59:00+05:30"}`. Task creation is initiated only by the user in the Agent Manager panel. Due dates must include a timezone and are normalized to UTC. Automated tests mock Google Tasks; live listing/creation requires Google OAuth client configuration and explicit account consent.
 
 
 ## Excluded integrations

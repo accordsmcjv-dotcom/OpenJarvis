@@ -1902,74 +1902,28 @@ export async function fetchGoogleContacts(): Promise<GoogleContact[]> {
   if (!res.ok || !data.success) throw new Error(data.detail || 'Google Contacts यादी मिळाली नाही.');
   return Array.isArray(data.contacts) ? data.contacts : [];
 }
+export interface GoogleTask { id: string; title: string; notes?: string; status: string; due?: string; }
+export async function fetchGoogleTasks(): Promise<GoogleTask[]> {
+  const res = await apiFetch('/v1/connectors/google_tasks/tasks');
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Tasks यादी मिळाली नाही.');
+  return Array.isArray(data.tasks) ? data.tasks : [];
+}
+export async function createGoogleTask(payload: {title:string;notes?:string;due?:string}): Promise<GoogleTask> {
+  const res = await apiFetch('/v1/connectors/google_tasks/tasks', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Tasks मध्ये काम तयार झाले नाही.');
+  return data.task as GoogleTask;
+}
 export async function fetchGoogleDriveFiles(): Promise<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>> {
   const res = await apiFetch('/v1/connectors/google_drive/files');
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.detail || 'Google Drive file list failed');
   return Array.isArray(data.files) ? data.files : [];
 }
-export interface EmailDraft {
-  id: string;
-  to: string;
-  subject: string;
-  body: string;
-  created_at: string;
-}
-export async function fetchEmailDrafts(): Promise<EmailDraft[]> {
-  const res = await apiFetch('/v1/email-drafts');
-  const data = await res.json();
-  if (!res.ok) throw new Error('ईमेल मसुदे मिळवता आले नाहीत.');
-  return Array.isArray(data.items) ? data.items : [];
-}
-export async function saveEmailDraft(draft: { to: string; subject: string; body: string }): Promise<EmailDraft> {
-  const res = await apiFetch('/v1/email-drafts', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
-  });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.error || 'ईमेल मसुदा जतन करता आला नाही.');
-  return data.item as EmailDraft;
-}
-export interface GmailSearchMessage {
-  id: string;
-  thread_id: string;
-  from: string;
-  to: string;
-  subject: string;
-  date: string;
-  snippet: string;
-}
-export async function searchGmailMessages(query: string, limit = 10): Promise<GmailSearchMessage[]> {
-  const params = new URLSearchParams({ q: query, limit: String(limit) });
-  const res = await apiFetch('/v1/connectors/google_gmail/search?' + params.toString());
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.detail || 'Gmail शोध अयशस्वी.');
-  return Array.isArray(data.messages) ? data.messages : [];
-}
-export async function analyzeGmailMessage(action: 'summarize' | 'classify', messageId: string): Promise<Record<string, unknown>> {
-  const res = await apiFetch('/v1/email-assistant/' + action, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message_id: messageId }),
-  });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.error || 'ईमेल विश्लेषण अयशस्वी.');
-  return data;
-}
-export async function readGoogleSheet(spreadsheetId: string, range = 'A1:Z50'): Promise<{ range: string; values: unknown[][] }> {
-  const params = new URLSearchParams({ spreadsheet_id: spreadsheetId, range });
-  const res = await apiFetch('/v1/connectors/google_sheets/values?' + params.toString());
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Sheets माहिती वाचता आली नाही.');
-  return { range: data.range || range, values: Array.isArray(data.values) ? data.values : [] };
-}
-export async function appendGoogleSheetRows(spreadsheetId: string, range: string, values: unknown[][]): Promise<void> {
-  const res = await apiFetch('/v1/connectors/google_sheets/append', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ spreadsheet_id: spreadsheetId, range, values }),
-  });
-  const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Sheets मध्ये rows जोडता आल्या नाहीत.');
-}
-export async function performServiceConnectorAction(id: string, action: 'send' | 'publish' | 'create' | 'upload', payload: Record<string, unknown>): Promise<{success:boolean;detail?:string;message_id?:string;post_id?:string;media_id?:string}> {
+export async function performServiceConnectorAction(id: string, action: 'send' | 'publish' | 'create' | 'upload', payload: Record<string, string>): Promise<{success:boolean;detail?:string;message_id?:string;post_id?:string;media_id?:string}> {
   const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/${action}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
   });
