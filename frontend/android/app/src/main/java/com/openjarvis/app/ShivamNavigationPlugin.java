@@ -15,6 +15,7 @@ public class ShivamNavigationPlugin extends Plugin {
         String origin = call.getString("origin", "").trim();
         String destination = call.getString("destination");
         String mode = call.getString("mode", "car");
+        String waypoints = call.getString("waypoints", "").trim();
         if (destination == null || destination.trim().isEmpty()) {
             call.reject("कृपया जाण्याचे ठिकाण भरा.");
             return;
@@ -33,6 +34,7 @@ public class ShivamNavigationPlugin extends Plugin {
                 .appendQueryParameter("api", "1")
                 .appendQueryParameter("destination", destination.trim());
             if (!origin.isEmpty()) builder.appendQueryParameter("origin", origin);
+            if (!waypoints.isEmpty()) builder.appendQueryParameter("waypoints", waypoints);
             if (travelMode != null) builder.appendQueryParameter("travelmode", travelMode);
             Uri uri = builder.build();
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);

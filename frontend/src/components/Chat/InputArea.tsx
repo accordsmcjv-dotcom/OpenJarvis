@@ -73,6 +73,7 @@ async function readShivamClipboard() {
 interface ShivamScreenUnderstandingApi {
   captureAndReadScreen(): Promise<{ text: string; message: string }>;
   pickImageAndRead(): Promise<{ text: string; message: string }>;
+  pickTextFileAndRead(): Promise<{ text: string; message: string; filename?: string }>;
   pickDrawingImageAndRead(): Promise<{ text: string; message: string; pageImages?: string[] }>;
   pickImageAndDescribe(): Promise<{ text: string; message: string }>;
   pickPdfAndRead(): Promise<{ text: string; message: string; pagesRead: number; totalPages: number }>;
@@ -1342,32 +1343,43 @@ export function InputArea() {
 
   sendVoiceCommandRef.current = (command: string) => { void sendMessage(command); };
 
-  const runScreenTool = async (kind: 'screen' | 'pdf' | 'image-text' | 'image-describe' | 'drawing-pdf' | 'drawing-image') => {
+  const runScreenTool = async (kind: 'screen' | 'pdf' | 'text-file' | 'image-text' | 'image-describe' | 'drawing-pdf' | 'drawing-image') => {
     if (!Capacitor.isNativePlatform()) {
       toast.error('ही सुविधा Android अॅपमध्ये उपलब्ध आहे.');
       return;
     }
     if (documentAction) return;
-    const labels = { screen: 'स्क्रीन वाचत आहे…', pdf: 'PDF वाचत आहे…', 'image-text': 'फोटोतील मजकूर वाचत आहे…', 'image-describe': 'फोटोचे विश्लेषण करत आहे…', 'drawing-pdf': 'बांधकामाचे Drawing PDF वाचत आहे…', 'drawing-image': 'बांधकामाच्या Drawing मधील मजकूर वाचत आहे…' };
+    const labels = { screen: 'स्क्रीन वाचत आहे…', pdf: 'PDF वाचत आहे…', 'text-file': 'फाइल वाचत आहे…', 'image-text': 'फोटोतील मजकूर वाचत आहे…', 'image-describe': 'फोटोचे विश्लेषण करत आहे…', 'drawing-pdf': 'बांधकामाचे Drawing PDF वाचत आहे…', 'drawing-image': 'बांधकामाच्या Drawing मधील मजकूर वाचत आहे…' };
     setDocumentAction(labels[kind]);
     try {
       const result: { text: string; message: string; pagesRead?: number; totalPages?: number; pageImages?: string[] } = kind === 'screen'
         ? await ShivamScreenUnderstanding.captureAndReadScreen()
         : kind === 'pdf'
           ? await ShivamScreenUnderstanding.pickPdfAndRead()
+          : kind === 'text-file'
+            ? await ShivamScreenUnderstanding.pickTextFileAndRead()
            : kind === 'image-text' || kind === 'drawing-image'
             ? kind === 'drawing-image' ? await ShivamScreenUnderstanding.pickDrawingImageAndRead() : await ShivamScreenUnderstanding.pickImageAndRead()
             : kind === 'drawing-pdf'
               ? await ShivamScreenUnderstanding.pickDrawingPdfAndRead()
               : await ShivamScreenUnderstanding.pickImageAndDescribe();
       const text = (result.text || '').trim();
-      if (kind === 'drawing-pdf' || kind === 'drawing-image') setPendingDrawingImages(result.pageImages ?? []);
-      if (!text && !(kind === 'drawing-image' && (result.pageImages?.length ?? 0) > 0)) throw new Error('वाचता येण्याजोगी माहिती मिळाली नाही.');
+      if (kind === 'pdf' || kind === 'drawing-pdf' || kind === 'drawing-image' || kind === 'image-text' || kind === 'image-describe') setPendingDrawingImages(result.pageImages ?? []);
+      const hasPageImages = (result.pageImages?.length ?? 0) > 0;
+      if (!text && !((kind === 'pdf' || kind === 'drawing-pdf' || kind === 'drawing-image' || kind === 'image-text' || kind === 'image-describe') && hasPageImages)) throw new Error('वाचता येण्याजोगी माहिती मिळाली नाही.');
       const drawingPrompt = 'तुम्ही माझे बांधकाम साइट आणि Drawing Assistant आहात. उपलब्ध Drawing PDF किंवा फोटोच्या प्रतिमा प्रत्यक्ष पाहून Plan layout, भिंती, दरवाजे, खिडक्या, grid, dimensions, levels, symbols, section आणि elevation यांचे निरीक्षण करा. प्रतिमेत स्पष्ट दिसणारी माहिती आणि अंदाज/अस्पष्ट माहिती वेगळी सांगा. प्रतिमेत न दिसणारे तपशील गृहीत धरू नका.  Drawing मधील उपलब्ध मजकूर आणि माहिती सोप्या, स्पष्ट मराठीत समजावून सांगा. उत्तर या क्रमाने द्या: (1) Drawing चा प्रकार — Plan, Elevation, Section, Architectural की Structural; (2) दिसणाऱ्या खोल्या, जागा, grid, levels आणि notes; (3) स्पष्ट वाचता येणारी मोजमापे आणि त्यांची units; (4) या Drawing नुसार साइटवर कोणते काम समजते आणि कामाचा साधारण क्रम; (5) साइटवर प्रत्यक्ष तपासायच्या गोष्टी; (6) अस्पष्ट किंवा पडताळणी आवश्यक असलेली माहिती. प्रत्येक माप Drawing मध्ये जसे दिसते तसेच लिहा; scale वरून अंदाजे माप काढू नका. OCR मध्ये अक्षरे/अंक चुकीचे असण्याची शक्यता असल्यास ते स्पष्ट सांगा. मजकूर नसलेली चिन्हे किंवा तपशील स्वतःहून ओळखल्याचा दावा करू नका. Structural Drawing मध्ये beam, column, footing, slab, steel किंवा reinforcement चे अंतिम design/size/safety ठरवू नका; त्यासाठी मंजूर Drawing आणि structural engineer ची पडताळणी आवश्यक आहे. माहिती अपुरी असल्यास नेमका कोणता भाग स्पष्ट फोटो किंवा पूर्ण Drawing मध्ये हवा ते सांगा.\\n\\nOCR मधून मिळालेला मजकूर (मजकूर उपलब्ध नसल्यास प्रतिमा पाहून विश्लेषण करा):\\n';
-      const prefix = kind === 'drawing-pdf' || kind === 'drawing-image' ? drawingPrompt : kind === 'screen' ? 'माझ्या स्क्रीनवरील माहिती समजावून सांगा:' : kind === 'pdf' ? 'या PDF मधील माहिती समजावून सांगा:' : kind === 'image-text' ? 'या फोटोतील मजकूर वाचा आणि समजावून सांगा:' : 'या फोटोतील वस्तू आणि दृश्य ओळखा:';
-      const drawingText = text || 'फोटोतील मजकूर OCR ने वाचता आला नाही. कृपया जोडलेली प्रतिमा पाहून विश्लेषण करा.';
+      const prefix = kind === 'drawing-pdf' || kind === 'drawing-image' ? drawingPrompt
+        : kind === 'screen' ? 'माझ्या स्क्रीनवरील माहिती समजावून सांगा:'
+        : kind === 'pdf' ? 'या PDF मधील मजकूर आणि जोडलेल्या पृष्ठांच्या प्रतिमा पाहून संपूर्ण माहिती मराठीत समजावून सांगा. महत्त्वाचे मुद्दे, तारखा, नावे, तक्ते आणि कृती वेगळी नोंदवा. OCR मधील अनिश्चितता स्पष्ट सांगा:'
+        : kind === 'text-file' ? 'या फाइलमधील माहिती वाचा, तिचा संक्षिप्त सारांश द्या आणि आवश्यक असल्यास महत्त्वाचे मुद्दे, नावे, तारखा व तक्ते वेगळे करा:'
+        : kind === 'image-text' ? 'या फोटोतील मजकूर वाचा आणि समजावून सांगा:' : 'या फोटोतील वस्तू आणि दृश्य ओळखा:';
+      const drawingText = text || (kind === 'pdf' || kind === 'drawing-pdf'
+        ? 'PDF मधील मजकूर OCR ने वाचता आला नाही. जोडलेल्या पृष्ठांच्या प्रतिमा पाहून विश्लेषण करा.'
+        : kind === 'image-describe'
+          ? 'फोटोची प्रतिमा प्रत्यक्ष पाहून वस्तू, दृश्य, संदर्भ आणि महत्त्वाचे तपशील समजावून सांगा.'
+          : 'फोटोतील मजकूर OCR ने वाचता आला नाही. जोडलेली प्रतिमा पाहून मजकूर वाचा आणि समजावून सांगा.');
       setInput(current => current ? current + '\n\n' + prefix + '\n' + drawingText : prefix + '\n' + drawingText);
-      toast.success(kind === 'pdf' ? `PDF वाचला: ${result.pagesRead}/${result.totalPages} पाने` : result.message || 'माहिती चॅटमध्ये जोडली.');
+      toast.success(kind === 'pdf' || kind === 'drawing-pdf' ? `PDF वाचला: ${result.pagesRead}/${result.totalPages} पाने` : result.message || 'माहिती चॅटमध्ये जोडली.');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'माहिती वाचता आली नाही.';
       if (!/cancel|रद्द/i.test(message)) toast.error(message);
@@ -1499,6 +1511,9 @@ export function InputArea() {
               </button>
               <button type="button" onClick={() => void runScreenTool('pdf')} disabled={!!documentAction || streamState.isStreaming} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }} title="PDF मधील मजकूर वाचा">
                 <FileText size={12} /> PDF वाचा
+              </button>
+              <button type="button" onClick={() => void runScreenTool('text-file')} disabled={!!documentAction || streamState.isStreaming} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }} title="TXT, CSV, JSON, DOCX आणि XLSX फाइल वाचा">
+                <FileText size={12} /> फाइल वाचा
               </button>
               <button type="button" onClick={() => void runScreenTool('image-text')} disabled={!!documentAction || streamState.isStreaming} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs disabled:opacity-40" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }} title="फोटोतील मजकूर वाचा">
                 <ImageIcon size={12} /> फोटो मजकूर

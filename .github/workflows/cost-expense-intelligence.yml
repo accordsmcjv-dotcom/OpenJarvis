@@ -1,0 +1,59 @@
+name: Cost & Expense Intelligence CI
+
+on:
+  push:
+    branches: [feature/cost-expense-intelligence]
+    paths:
+      - 'api_server.py'
+      - 'frontend/android/app/src/main/python/api_server.py'
+      - 'frontend/src/**'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
+      - 'docs/features/cost-expense-intelligence.md'
+      - '.github/workflows/cost-expense-intelligence.yml'
+  pull_request:
+    branches: [feature/smart-photo-file-document-intelligence]
+    paths:
+      - 'api_server.py'
+      - 'frontend/android/app/src/main/python/api_server.py'
+      - 'frontend/src/**'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
+      - 'docs/features/cost-expense-intelligence.md'
+      - '.github/workflows/cost-expense-intelligence.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  cost-expense:
+    name: Finance tests and builds (no APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check both Python server copies
+        run: |
+          python -m py_compile api_server.py
+          python -m py_compile frontend/android/app/src/main/python/api_server.py
+      - name: Install required npm version
+        run: npm install --global npm@11.19.0
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test
+      - name: TypeScript validation
+        working-directory: frontend
+        run: npx tsc -b
+      - name: Production build
+        working-directory: frontend
+        run: npm run build

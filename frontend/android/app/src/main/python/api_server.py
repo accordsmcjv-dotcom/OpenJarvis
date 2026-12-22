@@ -2055,12 +2055,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
             params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
             query = str(params.get("query", [""])[0]).strip().lower()[:160]
             kind = str(params.get("type", ["all"])[0]).strip().lower()
-            allowed_data = {
-                "memory.json", "chat_history.json", "notes.json",
-                "tasks.json", "reminders.json", "site_visits.json",
-                "email_drafts.json", "calendar_events.json",
-                "finance_records.json", "business_followups.json"
-            }
             roots = [
                 (GENERATED_DOCUMENTS_DIR, "कागदपत्रे"),
                 (os.path.join(BASE_DIR, "MEMORY_BACKUPS"), "बॅकअप")
@@ -2070,50 +2064,76 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 if not os.path.isdir(root):
                     continue
                 try:
-                    for entry in os.scandir(root):
-                        if not entry.is_file(follow_symlinks=False):
-                            continue
-                        name = entry.name
-                        if category == "कागदपत्रे" and not name.lower().endswith((".docx", ".xlsx", ".pdf")):
-                            continue
-                        if category == "बॅकअप" and name.endswith(".tmp"):
-                            continue
-                        if query and query not in name.lower():
-                            continue
-                        try:
-                            stat = entry.stat(follow_symlinks=False)
-                            items.append({
-                                "name": name[:240], "category": category,
-                                "size": stat.st_size,
-                                "modified": datetime.datetime.fromtimestamp(stat.st_mtime).astimezone().isoformat()
-                            })
-                        except OSError:
-                            continue
+                    for current, directories, filenames in os.walk(root, followlinks=False):
+                        directories[:] = sorted(
+                            name for name in directories
+                            if not os.path.islink(os.path.join(current, name))
+                        )
+                        relative_dir = os.path.relpath(current, root)
+                        if relative_dir == ".":
+                            relative_dir = ""
+                        for name in directories:
+                            relative_path = os.path.join(relative_dir, name).replace(os.sep, "/")
+                            if query and query not in relative_path.lower():
+                                continue
+                            full_path = os.path.join(current, name)
+                            try:
+                                stat = os.stat(full_path, follow_symlinks=False)
+                                items.append({
+                                    "name": name[:180], "path": relative_path[:512],
+                                    "category": category, "size": 0, "is_dir": True,
+                                    "modified": datetime.datetime.fromtimestamp(stat.st_mtime).astimezone().isoformat()
+                                })
+                            except OSError:
+                                continue
+                        for name in filenames:
+                            full_path = os.path.join(current, name)
+                            if os.path.islink(full_path):
+                                continue
+                            if category == "कागदपत्रे" and not name.lower().endswith((".docx", ".xlsx", ".pdf")):
+                                continue
+                            if category == "बॅकअप" and name.endswith(".tmp"):
+                                continue
+                            relative_path = os.path.relpath(full_path, root).replace(os.sep, "/")
+                            if query and query not in relative_path.lower():
+                                continue
+                            try:
+                                stat = os.stat(full_path, follow_symlinks=False)
+                                items.append({
+                                    "name": name[:180], "path": relative_path[:512],
+                                    "category": category, "size": stat.st_size, "is_dir": False,
+                                    "modified": datetime.datetime.fromtimestamp(stat.st_mtime).astimezone().isoformat()
+                                })
+                            except OSError:
+                                continue
                 except OSError:
                     continue
-            for name in allowed_data:
-                path = os.path.join(BASE_DIR, name)
-                if not os.path.isfile(path) or (query and query not in name.lower()):
-                    continue
-                try:
-                    stat = os.stat(path, follow_symlinks=False)
-                    items.append({
-                        "name": name, "category": "वैयक्तिक डेटा",
-                        "size": stat.st_size,
-                        "modified": datetime.datetime.fromtimestamp(stat.st_mtime).astimezone().isoformat()
-                    })
-                except OSError:
-                    continue
-            if kind != "all":
-                category_map = {"documents": "कागदपत्रे", "backups": "बॅकअप", "data": "वैयक्तिक डेटा"}
-                selected = category_map.get(kind)
-                if selected:
-                    items = [x for x in items if x["category"] == selected]
-            items.sort(key=lambda x: x["modified"], reverse=True)
+            allowed_data = {
+                "memory.json", "chat_history.json", "notes.json", "tasks.json",
+                "reminders.json", "site_visits.json", "email_drafts.json",
+                "calendar_events.json", "finance_records.json", "business_followups.json"
+            }
+            if kind in ("all", "data"):
+                for name in allowed_data:
+                    path = os.path.join(BASE_DIR, name)
+                    if not os.path.isfile(path) or os.path.islink(path) or (query and query not in name.lower()):
+                        continue
+                    try:
+                        stat = os.stat(path, follow_symlinks=False)
+                        items.append({
+                            "name": name, "path": name, "category": "वैयक्तिक डेटा",
+                            "size": stat.st_size, "is_dir": False,
+                            "modified": datetime.datetime.fromtimestamp(stat.st_mtime).astimezone().isoformat()
+                        })
+                    except OSError:
+                        continue
+            if kind in ("documents", "backups"):
+                selected = {"documents": "कागदपत्रे", "backups": "बॅकअप"}[kind]
+                items = [item for item in items if item["category"] == selected]
+            items.sort(key=lambda item: (not item["is_dir"], item["name"].lower()))
             self.send_json(200, {
-                "items": items[:500], "count": len(items),
-                "read_only": True,
-                "message": "फाइल माहिती वाचण्यापुरती आहे. कोणतीही फाइल बदलली किंवा हटवली जात नाही."
+                "items": items[:1000], "count": len(items), "read_only": False,
+                "message": "कागदपत्रे आणि बॅकअप व्यवस्थापित करता येतात. वैयक्तिक डेटा फक्त वाचता येतो."
             })
             return
 
@@ -2145,13 +2165,16 @@ class JarvisAPI(BaseHTTPRequestHandler):
             self.send_json(200, {"items": items[-500:], "count": len(items)})
             return
         if route == "/v1/finance":
-            data = load_json(FINANCE_FILE, {"items": []})
-            if not isinstance(data, dict): data = {"items": []}
+            data = load_json(FINANCE_FILE, {"items": [], "budgets": []})
+            if not isinstance(data, dict): data = {"items": [], "budgets": []}
             items = data.get("items", [])
+            budgets = data.get("budgets", [])
             if not isinstance(items, list): items = []
-            total_income = sum(float(x.get("amount", 0)) for x in items if isinstance(x, dict) and x.get("type") == "income")
-            total_expense = sum(float(x.get("amount", 0)) for x in items if isinstance(x, dict) and x.get("type") == "expense")
-            self.send_json(200, {"items": items[-500:], "count": len(items), "income": round(total_income,2), "expense": round(total_expense,2), "balance": round(total_income-total_expense,2)})
+            if not isinstance(budgets, list): budgets = []
+            valid_items = [x for x in items if isinstance(x, dict)]
+            total_income = sum(float(x.get("amount", 0)) for x in valid_items if x.get("type") == "income")
+            total_expense = sum(float(x.get("amount", 0)) for x in valid_items if x.get("type") == "expense")
+            self.send_json(200, {"items": valid_items[-500:], "budgets": [x for x in budgets if isinstance(x, dict)][-300:], "count": len(valid_items), "income": round(total_income,2), "expense": round(total_expense,2), "balance": round(total_income-total_expense,2)})
             return
         if route == "/v1/travel-plans":
             items = load_json(TRAVEL_PLANS_FILE, [])
@@ -2961,7 +2984,7 @@ class JarvisAPI(BaseHTTPRequestHandler):
 
     def do_POST(self):
 
-        if self.path.split("?",1)[0] in ("/v1/email-drafts", "/v1/calendar-events", "/v1/finance", "/v1/travel-plans", "/v1/quick-capture", "/v1/workflows"):
+        if self.path.split("?",1)[0] in ("/v1/email-drafts", "/v1/calendar-events", "/v1/finance", "/v1/travel-plans", "/v1/quick-capture", "/v1/workflows", "/v1/file-manager"):
             route = self.path.split("?",1)[0]
             try:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -2969,6 +2992,115 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     self.send_json(400, {"error": "माहितीचा आकार अवैध आहे."}); return
                 data = json.loads(self.rfile.read(length).decode("utf-8"))
                 if not isinstance(data, dict): raise ValueError("माहिती अवैध आहे.")
+                if route == "/v1/file-manager":
+                    action = data.get("action")
+                    category = data.get("category")
+                    if category not in ("documents", "backups"):
+                        raise ValueError("फक्त कागदपत्रे किंवा बॅकअप व्यवस्थापित करता येतात.")
+                    roots = {
+                        "documents": GENERATED_DOCUMENTS_DIR,
+                        "backups": os.path.join(BASE_DIR, "MEMORY_BACKUPS")
+                    }
+                    source_root = os.path.realpath(roots[category])
+                    os.makedirs(source_root, mode=0o700, exist_ok=True)
+
+                    def safe_relative(value, allow_empty=False):
+                        if not isinstance(value, str) or len(value) > 512 or "\\" in value:
+                            raise ValueError("फाइलचा मार्ग अवैध आहे.")
+                        value = value.strip().strip("/")
+                        if not value and allow_empty:
+                            return ""
+                        parts = value.split("/")
+                        if not value or any(part in ("", ".", "..") or len(part) > 180 for part in parts):
+                            raise ValueError("फाइलचा मार्ग अवैध आहे.")
+                        return os.path.join(*parts)
+
+                    def safe_path(root, relative, must_exist=False):
+                        candidate = os.path.join(root, safe_relative(relative))
+                        resolved = os.path.realpath(candidate)
+                        if os.path.commonpath((root, resolved)) != root:
+                            raise ValueError("फोल्डरच्या बाहेर प्रवेश मान्य नाही.")
+                        current = root
+                        for part in safe_relative(relative).split(os.sep):
+                            current = os.path.join(current, part)
+                            if os.path.islink(current):
+                                raise ValueError("Symbolic link व्यवस्थापित करता येत नाही.")
+                        if must_exist and not os.path.exists(candidate):
+                            raise ValueError("फाइल किंवा फोल्डर सापडला नाही.")
+                        return candidate
+
+                    if action == "create_folder":
+                        if data.get("confirm") is not True:
+                            raise ValueError("फोल्डर तयार करण्यासाठी पुष्टीकरण आवश्यक आहे.")
+                        parent = safe_relative(data.get("parent_path", ""), allow_empty=True)
+                        parent_path = source_root if not parent else safe_path(source_root, parent, True)
+                        if not os.path.isdir(parent_path):
+                            raise ValueError("निवडलेला फोल्डर उपलब्ध नाही.")
+                        name = data.get("name")
+                        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 100 or name.strip() in (".", "..") or "/" in name or "\\" in name:
+                            raise ValueError("फोल्डरचे नाव 1 ते 100 अक्षरांचे असावे.")
+                        target = os.path.join(parent_path, name.strip())
+                        if os.path.lexists(target):
+                            raise ValueError("या नावाचा फाइल किंवा फोल्डर आधीपासून आहे.")
+                        os.mkdir(target, 0o700)
+                        self.send_json(200, {"success": True, "message": "फोल्डर तयार केला."})
+                        return
+
+                    if data.get("confirm") is not True:
+                        raise ValueError("ही कृती करण्यासाठी पुष्टीकरण आवश्यक आहे.")
+                    source_rel = safe_relative(data.get("path"))
+                    source = safe_path(source_root, source_rel, True)
+                    if os.path.islink(source) or not (os.path.isfile(source) or os.path.isdir(source)):
+                        raise ValueError("फक्त सुरक्षित फाइल किंवा फोल्डरवर ही कृती करता येते.")
+                    source_is_dir = os.path.isdir(source)
+                    if action == "delete":
+                        if source_is_dir:
+                            os.rmdir(source)
+                            self.send_json(200, {"success": True, "message": "रिकामा फोल्डर हटवला."})
+                        else:
+                            os.remove(source)
+                            self.send_json(200, {"success": True, "message": "फाइल हटवली."})
+                        return
+                    if action not in ("rename", "copy", "move"):
+                        raise ValueError("कृती rename, copy, move किंवा delete असावी.")
+                    if source_is_dir and action == "copy":
+                        raise ValueError("सुरक्षेसाठी फोल्डरची प्रत करण्याऐवजी स्वतंत्र फोल्डर तयार करा.")
+                    destination_category = data.get("destination_category", category)
+                    if destination_category not in roots:
+                        raise ValueError("गंतव्य फोल्डर अवैध आहे.")
+                    destination_root = os.path.realpath(roots[destination_category])
+                    os.makedirs(destination_root, mode=0o700, exist_ok=True)
+                    if action == "rename":
+                        destination_dir = os.path.dirname(source)
+                        new_name = data.get("new_name")
+                    else:
+                        destination_rel = safe_relative(data.get("destination_path", ""), allow_empty=True)
+                        destination_dir = destination_root if not destination_rel else safe_path(destination_root, destination_rel, True)
+                        new_name = data.get("new_name") or os.path.basename(source)
+                    if not os.path.isdir(destination_dir) or os.path.islink(destination_dir):
+                        raise ValueError("गंतव्य फोल्डर उपलब्ध नाही.")
+                    if source_is_dir and action == "move":
+                        try:
+                            if os.path.commonpath((os.path.realpath(source), os.path.realpath(destination_dir))) == os.path.realpath(source):
+                                raise ValueError("फोल्डर स्वतःच्या आत हलवता येत नाही.")
+                        except ValueError as error:
+                            if "स्वतःच्या आत" in str(error):
+                                raise
+                    if not isinstance(new_name, str) or not new_name.strip() or len(new_name.strip()) > 180 or new_name.strip() in (".", "..") or "/" in new_name or "\\\\" in new_name:
+                        raise ValueError("नवीन फाइलचे नाव अवैध आहे.")
+                    target = os.path.join(destination_dir, new_name.strip())
+                    if os.path.lexists(target):
+                        raise ValueError("या नावाची फाइल आधीपासून आहे; जुनी फाइल बदलली जाणार नाही.")
+                    if action == "copy":
+                        if source_is_dir:
+                            raise ValueError("फोल्डरची प्रत समर्थित नाही.")
+                        shutil.copy2(source, target, follow_symlinks=False)
+                    elif action == "move":
+                        shutil.move(source, target)
+                    else:
+                        os.rename(source, target)
+                    self.send_json(200, {"success": True, "message": {"rename": "फाइलचे नाव बदलले.", "copy": "फाइलची प्रत तयार केली.", "move": "फाइल हलवली."}[action]})
+                    return
                 now = datetime.datetime.now().astimezone().isoformat()
                 if route == "/v1/quick-capture":
                     kind = data.get("type")
@@ -3040,25 +3172,66 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     except OSError: pass
                     self.send_json(200,{"success":True,"item":item}); return
                 if route == "/v1/finance":
-                    kind, amount, category, note, date_value = (data.get(k) for k in ("type","amount","category","note","date"))
-                    if kind not in ("income","expense"): raise ValueError("प्रकार income किंवा expense असावा.")
-                    if isinstance(amount,bool) or not isinstance(amount,(int,float)) or not math.isfinite(amount) or amount<=0 or amount>1000000000:
-                        raise ValueError("रक्कम वैध असावी.")
-                    if not all(isinstance(x,str) for x in (category,note,date_value)):
-                        raise ValueError("आर्थिक नोंद मजकूर स्वरूपात द्या.")
-                    if not category.strip() or not date_value.strip(): raise ValueError("Category आणि तारीख आवश्यक.")
-                    datetime.date.fromisoformat(date_value.strip())
-                    if len(category)>100 or len(note)>2000: raise ValueError("माहितीची मर्यादा ओलांडली.")
-                    store=load_json(FINANCE_FILE,{"items":[]})
-                    if not isinstance(store,dict): store={"items":[]}
-                    items=store.get("items",[])
-                    if not isinstance(items,list): items=[]
-                    item={"id":str(uuid.uuid4()),"type":kind,"amount":round(float(amount),2),"category":category.strip(),"note":note.strip(),"date":date_value.strip(),"created_at":now}
-                    items.append(item); store["items"]=items[-2000:]
-                    save_json(FINANCE_FILE,store)
-                    try: os.chmod(FINANCE_FILE,0o600)
+                    action = data.get("action", "create")
+                    store = load_json(FINANCE_FILE, {"items": [], "budgets": []})
+                    if not isinstance(store, dict): store = {"items": [], "budgets": []}
+                    items = store.get("items", [])
+                    budgets = store.get("budgets", [])
+                    if not isinstance(items, list): items = []
+                    if not isinstance(budgets, list): budgets = []
+                    if action == "delete":
+                        record_id = data.get("id")
+                        if not isinstance(record_id, str) or not record_id.strip():
+                            raise ValueError("नोंदीचा क्रमांक आवश्यक आहे.")
+                        updated = [x for x in items if not isinstance(x, dict) or x.get("id") != record_id]
+                        if len(updated) == len(items):
+                            self.send_json(404, {"error": "नोंद सापडली नाही."}); return
+                        store["items"] = updated
+                        result = {"success": True, "deleted": record_id}
+                    elif action == "budget":
+                        month_value, category, amount = data.get("month"), data.get("category"), data.get("amount")
+                        if not isinstance(month_value, str) or not re.fullmatch(r"\d{4}-\d{2}", month_value):
+                            raise ValueError("बजेटचा महिना YYYY-MM स्वरूपात द्या.")
+                        datetime.date.fromisoformat(month_value + "-01")
+                        if not isinstance(category, str) or not category.strip() or len(category) > 100:
+                            raise ValueError("बजेटचा प्रकार आवश्यक आहे.")
+                        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount) or amount <= 0 or amount > 1000000000:
+                            raise ValueError("बजेटची रक्कम वैध असावी.")
+                        budget = {"month": month_value, "category": category.strip(), "amount": round(float(amount), 2), "updated_at": now}
+                        budgets = [x for x in budgets if not (isinstance(x, dict) and x.get("month") == month_value and x.get("category") == category.strip())]
+                        budgets.append(budget)
+                        store["budgets"] = budgets[-300:]
+                        result = {"success": True, "budget": budget}
+                    elif action in ("create", "update"):
+                        kind, amount, category, note, date_value = (data.get(k) for k in ("type", "amount", "category", "note", "date"))
+                        if kind not in ("income", "expense"): raise ValueError("प्रकार income किंवा expense असावा.")
+                        if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount) or amount <= 0 or amount > 1000000000:
+                            raise ValueError("रक्कम वैध असावी.")
+                        if not all(isinstance(x, str) for x in (category, note, date_value)):
+                            raise ValueError("आर्थिक नोंद मजकूर स्वरूपात द्या.")
+                        if not category.strip() or not date_value.strip(): raise ValueError("वर्ग आणि तारीख आवश्यक आहे.")
+                        datetime.date.fromisoformat(date_value.strip())
+                        if len(category) > 100 or len(note) > 2000: raise ValueError("माहितीची मर्यादा ओलांडली.")
+                        if action == "update":
+                            record_id = data.get("id")
+                            if not isinstance(record_id, str) or not record_id.strip():
+                                raise ValueError("नोंदीचा क्रमांक आवश्यक आहे.")
+                            existing = next((x for x in items if isinstance(x, dict) and x.get("id") == record_id), None)
+                            if existing is None:
+                                self.send_json(404, {"error": "नोंद सापडली नाही."}); return
+                            item = {"id": record_id, "type": kind, "amount": round(float(amount), 2), "category": category.strip(), "note": note.strip(), "date": date_value.strip(), "created_at": existing.get("created_at", now), "updated_at": now}
+                            items = [item if isinstance(x, dict) and x.get("id") == record_id else x for x in items]
+                        else:
+                            item = {"id": str(uuid.uuid4()), "type": kind, "amount": round(float(amount), 2), "category": category.strip(), "note": note.strip(), "date": date_value.strip(), "created_at": now}
+                            items.append(item)
+                        store["items"] = items[-2000:]
+                        result = {"success": True, "item": item}
+                    else:
+                        raise ValueError("अवैध आर्थिक कृती.")
+                    save_json(FINANCE_FILE, store)
+                    try: os.chmod(FINANCE_FILE, 0o600)
                     except OSError: pass
-                    self.send_json(200,{"success":True,"item":item}); return
+                    self.send_json(200, result); return
                 if route == "/v1/travel-plans":
                     origin = data.get("origin", "")
                     destination = data.get("destination", "")
@@ -3066,11 +3239,26 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     mode = data.get("mode", "car")
                     notes = data.get("notes", "")
                     checklist = data.get("checklist", [])
-                    if not all(isinstance(x, str) for x in (origin, destination, date_value, mode, notes)):
+                    return_date = data.get("return_date", "")
+                    budget = data.get("budget", 0)
+                    accommodation = data.get("accommodation", "")
+                    stops = data.get("stops", [])
+                    companions = data.get("companions", "")
+                    if not all(isinstance(x, str) for x in (origin, destination, date_value, mode, notes, return_date, accommodation, companions)):
                         raise ValueError("प्रवासाची माहिती मजकूर स्वरूपात द्या.")
                     if not origin.strip() or not destination.strip() or not date_value.strip():
                         raise ValueError("सुरुवात, गंतव्य आणि तारीख आवश्यक आहे.")
                     datetime.date.fromisoformat(date_value.strip())
+                    if return_date.strip():
+                        datetime.date.fromisoformat(return_date.strip())
+                        if return_date.strip() < date_value.strip():
+                            raise ValueError("परतीची तारीख निघण्याच्या तारखेपूर्वी असू शकत नाही.")
+                    if not isinstance(budget, (int, float)) or isinstance(budget, bool) or budget < 0 or budget > 100000000:
+                        raise ValueError("प्रवासाचे बजेट वैध असावे.")
+                    if len(accommodation) > 300 or len(companions) > 500:
+                        raise ValueError("राहण्याची किंवा सहप्रवाशांची माहिती खूप मोठी आहे.")
+                    if not isinstance(stops, list) or len(stops) > 30 or not all(isinstance(x, str) and len(x) <= 200 for x in stops):
+                        raise ValueError("मधली ठिकाणे अवैध आहेत.")
                     if mode not in ("car", "bike", "bus", "train", "flight", "walk"):
                         raise ValueError("प्रवासाचा प्रकार वैध नाही.")
                     if len(origin) > 250 or len(destination) > 250 or len(notes) > 3000:
@@ -3084,6 +3272,11 @@ class JarvisAPI(BaseHTTPRequestHandler):
                         "destination": destination.strip(), "date": date_value.strip(),
                         "mode": mode, "notes": notes.strip(),
                         "checklist": [x.strip() for x in checklist if x.strip()],
+                        "return_date": return_date.strip(),
+                        "budget": round(float(budget), 2),
+                        "accommodation": accommodation.strip(),
+                        "stops": [x.strip() for x in stops if x.strip()],
+                        "companions": companions.strip(),
                         "created_at": now
                     }
                     items.append(item)
@@ -3152,11 +3345,25 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 if not isinstance(items, list): items = []
                 action = data.get("action", "create")
                 now = datetime.datetime.now().astimezone().isoformat()
-                if action == "complete":
+                if action in ("complete", "update"):
                     item = next((x for x in items if isinstance(x, dict) and x.get("id") == data.get("id")), None)
                     if not item:
                         self.send_json(404, {"error": "फॉलो-अप सापडला नाही."}); return
-                    item["status"] = "completed"
+                    if action == "complete":
+                        item["status"] = "completed"
+                    else:
+                        status = data.get("status", item.get("status", "pending"))
+                        priority = data.get("priority", item.get("priority", "normal"))
+                        if status not in ("pending", "in_progress", "completed"):
+                            raise ValueError("फॉलो-अप स्थिती अवैध आहे.")
+                        if priority not in ("low", "normal", "high"):
+                            raise ValueError("प्राधान्य अवैध आहे.")
+                        item["status"], item["priority"] = status, priority
+                        for field, limit in (("phone", 40), ("email", 160), ("category", 80)):
+                            value = data.get(field, item.get(field, ""))
+                            if not isinstance(value, str) or len(value) > limit:
+                                raise ValueError("क्लायंटची संपर्क माहिती अवैध आहे.")
+                            item[field] = value.strip()
                     item["updated_at"] = now
                     save_json(path, items)
                     try: os.chmod(path, 0o600)
@@ -3172,10 +3379,21 @@ class JarvisAPI(BaseHTTPRequestHandler):
                     raise ValueError("क्लायंट, प्रकल्प आणि फॉलो-अप नोंद आवश्यक आहे.")
                 if len(client) > 160 or len(project) > 180 or len(due_date) > 20 or len(note) > 3000:
                     raise ValueError("माहितीची मर्यादा ओलांडली आहे.")
+                priority = data.get("priority", "normal")
+                if priority not in ("low", "normal", "high"):
+                    raise ValueError("प्राधान्य low, normal किंवा high असावे.")
+                for field, limit in (("phone", 40), ("email", 160), ("category", 80)):
+                    value = data.get(field, "")
+                    if not isinstance(value, str) or len(value) > limit:
+                        raise ValueError("क्लायंटची संपर्क माहिती अवैध आहे.")
                 if due_date.strip(): date.fromisoformat(due_date.strip())
                 item = {"id": str(uuid.uuid4()), "client": client.strip(),
                     "project": project.strip(), "due_date": due_date.strip(),
                     "note": note.strip(), "status": "pending",
+                    "phone": data.get("phone", "").strip(),
+                    "email": data.get("email", "").strip(),
+                    "category": data.get("category", "सामान्य").strip(),
+                    "priority": priority,
                     "created_at": now, "updated_at": now}
                 items.append(item)
                 save_json(path, items[-1000:])

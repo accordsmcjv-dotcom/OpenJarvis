@@ -1,0 +1,82 @@
+name: Smart Photo, File & Document Intelligence CI
+
+on:
+  pull_request:
+    branches:
+      - feature/smart-app-device-control
+      - feature/smart-photo-file-document-intelligence
+    paths:
+      - "frontend/src/components/Chat/InputArea.tsx"
+      - "frontend/src/components/Dashboard/SmartFileManager.tsx"
+      - "frontend/src/lib/api.ts"
+      - "api_server.py"
+      - "frontend/android/app/src/main/python/api_server.py"
+      - "frontend/android/app/src/main/java/com/openjarvis/app/ScreenUnderstandingPlugin.java"
+      - "frontend/android/app/build.gradle"
+      - "frontend/capacitor.config.ts"
+      - ".github/workflows/smart-photo-file-document-intelligence-ci.yml"
+  push:
+    branches:
+      - feature/smart-photo-file-document-intelligence
+      - feature/smart-file-manager-operations
+    paths:
+      - "frontend/src/components/Chat/InputArea.tsx"
+      - "frontend/src/components/Dashboard/SmartFileManager.tsx"
+      - "frontend/src/lib/api.ts"
+      - "api_server.py"
+      - "frontend/android/app/src/main/python/api_server.py"
+      - "frontend/android/app/src/main/java/com/openjarvis/app/ScreenUnderstandingPlugin.java"
+      - "frontend/android/app/build.gradle"
+      - "frontend/capacitor.config.ts"
+      - ".github/workflows/smart-photo-file-document-intelligence-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Photo and document checks (no APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Update npm
+        run: npm install -g npm@11.19.0
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --include=dev
+
+      - name: Validate desktop and Android Python server syntax
+        run: python -m py_compile api_server.py frontend/android/app/src/main/python/api_server.py
+
+      - name: Frontend tests
+        working-directory: frontend
+        run: npm test
+
+      - name: TypeScript and production build
+        working-directory: frontend
+        run: npm run build
+
+      - name: Generate Capacitor Android plugin files
+        working-directory: frontend
+        run: npx cap sync android
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Compile Android Java sources only (no APK)
+        working-directory: frontend/android
+        run: bash ./gradlew :app:compileFullDebugJavaWithJavac :app:compileSafeDebugJavaWithJavac --no-daemon
+# Re-run after base integration
