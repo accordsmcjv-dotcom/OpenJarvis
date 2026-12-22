@@ -2,6 +2,7 @@ import { ChatArea } from '../components/Chat/ChatArea';
 import { FollowUpsPanel } from '../components/Chat/FollowUpsPanel';
 import { WhatsAppSharePanel } from '../components/Chat/WhatsAppSharePanel';
 import { DeviceActionsPanel } from '../components/Chat/DeviceActionsPanel';
+import { VisualScreenIntelligencePanel } from '../components/Chat/VisualScreenIntelligencePanel';
 import { SystemPanel } from '../components/Chat/SystemPanel';
 import { WorkspaceIntelligencePanel } from '../components/Chat/WorkspaceIntelligencePanel';
 import { WorkspaceReflectionPanel } from '../components/Chat/WorkspaceReflectionPanel';
@@ -19,6 +20,7 @@ export function ChatPage() {
         <FollowUpsPanel />
         <WhatsAppSharePanel />
         <DeviceActionsPanel />
+        <VisualScreenIntelligencePanel />
         <WorkspaceIntelligencePanel />
         <WorkspaceReflectionPanel />
         <WorkspaceAssistPanel />
