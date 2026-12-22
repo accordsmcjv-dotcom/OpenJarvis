@@ -71,3 +71,4 @@ jobs:
       - name: Compile Android Java only (no APK)
         working-directory: frontend/android
         run: chmod +x gradlew && ./gradlew :app:compileFullDebugJavaWithJavac :app:compileSafeDebugJavaWithJavac --no-daemon
+# Re-run after preserving File Manager API exports
