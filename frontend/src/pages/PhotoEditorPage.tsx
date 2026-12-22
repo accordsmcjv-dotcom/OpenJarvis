@@ -261,7 +261,7 @@ export function PhotoEditorPage() {
               <h1 className="text-xl font-semibold">SHIVAM Photo Studio</h1>
               <span className="rounded-full px-2 py-0.5 text-[10px] font-medium" style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}>FREE • ON DEVICE</span>
             </div>
-            <p className="mt-1 text-sm" style={{ color: 'var(--color-text-secondary)' }}>फोटो तुमच्या फोनवरच edit करा. फोटो कुठेही upload होत नाही.</p>
+            <p className="mt-1 text-sm" style={{ color: 'var(--color-text-secondary)' }}>फोटो तुमच्या फोनवरच edit करा. फोटो कुठेही upload होत नाही. मूळ चेहरा आणि ओळख बदलत नाही; AI face regeneration नाही.</p>
           </div>
           <label className={`${actionClass} cursor-pointer font-medium`} style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}>
             <ImagePlus size={17} /> फोटो निवडा

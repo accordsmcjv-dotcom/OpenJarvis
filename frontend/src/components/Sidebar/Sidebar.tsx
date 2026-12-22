@@ -19,6 +19,7 @@ import {
   ScrollText,
   Database,
   StickyNote,
+  Image as ImageIcon,
   Grid3X3,
   Building2,
 } from 'lucide-react';
@@ -60,6 +61,7 @@ export function Sidebar() {
     { path: '/chat', icon: MessageSquare, label: 'Chat' },
     { path: '/dashboard', icon: BarChart3, label: 'Dashboard' },
     { path: '/notes', icon: StickyNote, label: 'Notes' },
+    { path: '/photo-editor', icon: ImageIcon, label: 'Photo Editor' },
     { path: '/smart-calculator', icon: Calculator, label: 'Smart Calculator' },
     { path: '/site-management', icon: Building2, label: 'Site Management' },
     { path: '/app-drawer', icon: Grid3X3, label: 'Smart App Drawer' },
