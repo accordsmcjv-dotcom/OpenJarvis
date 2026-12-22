@@ -70,6 +70,26 @@ class TestSafeEval:
         with pytest.raises(ValueError, match="unknown variable"):
             safe_eval("x + 1")
 
+    def test_rejects_non_string_input(self):
+        with pytest.raises(ValueError, match="must be a string"):
+            safe_eval(None)
+
+    def test_rejects_oversized_expression_before_backend(self):
+        with pytest.raises(ValueError, match="too long"):
+            safe_eval("1+" + "1+" * 300 + "1")
+
+    def test_rejects_excessive_exponent(self):
+        with pytest.raises(ValueError, match="Exponent is too large"):
+            safe_eval("2^1001")
+
+    def test_rejects_non_literal_exponent(self):
+        with pytest.raises(ValueError, match="Exponent must be a numeric literal"):
+            safe_eval("2^(1+2)")
+
+    def test_rejects_boolean_constant(self):
+        with pytest.raises(ValueError, match="Boolean constants"):
+            safe_eval("True + 1")
+
 
 class TestCalculatorTool:
     def test_spec(self):

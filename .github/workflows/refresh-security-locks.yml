@@ -4,8 +4,12 @@ on:
   push:
     branches:
       - fix/security-audit-dependency-updates
+      - feature/calculator-input-safety
     paths:
       - .github/workflows/refresh-security-locks.yml
+      - uv.lock
+      - rust/Cargo.lock
+      - frontend/src-tauri/Cargo.lock
   workflow_dispatch:
 
 permissions:
@@ -20,7 +24,7 @@ jobs:
           ref: ${{ github.ref_name }}
       - uses: astral-sh/setup-uv@v6
       - name: Update Python filelock
-        run: uv lock --upgrade-package filelock
+        run: uv lock --upgrade-package filelock --upgrade-package diskcache --upgrade-package orjson
       - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: 1.97.0
@@ -28,6 +32,7 @@ jobs:
         working-directory: rust
         run: |
           cargo update -p url --precise 2.5.9
+          cargo update -p serde
           cargo update -p serde_json --precise 1.0.157
           cargo update -p curve25519-dalek --precise 5.1.0
           cargo update -p pin-project-lite
@@ -35,6 +40,7 @@ jobs:
         working-directory: frontend/src-tauri
         run: |
           cargo update -p url --precise 2.5.9
+          cargo update -p serde
           cargo update -p serde_json --precise 1.0.157
           cargo update -p cookie --precise 0.18.3
           cargo update -p pin-project-lite

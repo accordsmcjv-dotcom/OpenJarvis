@@ -90,23 +90,41 @@ def _safe_eval_node(node: ast.AST) -> Any:
 
 
 def safe_eval(expression: str) -> float:
-    """Evaluate a math expression safely — Rust backend with Python fallback."""
+    """Evaluate a bounded math expression safely — Rust backend with Python fallback."""
+    if not isinstance(expression, str):
+        raise ValueError("Expression must be a string")
+    if not expression.strip():
+        raise ValueError("Expression must not be empty")
+    if len(expression) > 512:
+        raise ValueError("Expression is too long (maximum 512 characters)")
+    # Bound the AST before handing it to either backend, including Rust.
+    normalized = expression.replace("^", "**")
+    try:
+        parsed = ast.parse(normalized, mode="eval")
+    except SyntaxError as exc:
+        raise ValueError(f"Syntax error in expression: {exc}") from exc
+    nodes = list(ast.walk(parsed))
+    if len(nodes) > 100:
+        raise ValueError("Expression is too complex (maximum 100 syntax nodes)")
+    for node in nodes:
+        if isinstance(node, ast.Constant) and isinstance(node.value, bool):
+            raise ValueError("Boolean constants are not supported")
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+            if not isinstance(node.right, ast.Constant) or not isinstance(
+                node.right.value, (int, float)
+            ):
+                raise ValueError("Exponent must be a numeric literal")
+            if abs(node.right.value) > 1000:
+                raise ValueError("Exponent is too large (maximum absolute value 1000)")
     try:
         from openjarvis._rust_bridge import get_rust_module
 
         _rust = get_rust_module()
         return float(_rust.CalculatorTool().execute(expression))
     except ImportError:
-        import ast as _ast
-
         # Support ^ as the power operator (common math/calculator notation).
-        expression = expression.replace("^", "**")
         try:
-            tree = _ast.parse(expression, mode="eval")
-        except SyntaxError as exc:
-            raise ValueError(f"Syntax error in expression: {exc}") from exc
-        try:
-            return float(_safe_eval_node(tree.body))
+            return float(_safe_eval_node(parsed.body))
         except ZeroDivisionError:
             return math.inf
 
