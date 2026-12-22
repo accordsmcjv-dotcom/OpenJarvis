@@ -326,3 +326,5 @@ dev = [
 desktop-native = [
     "openjarvis-rust",
 ]
+
+# CI lockfile refresh after main integration.
