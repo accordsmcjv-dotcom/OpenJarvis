@@ -104,6 +104,47 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertFalse(result["success"])
         self.assertNotIn("secret", json.dumps(result))
 
+    def test_gmail_search_returns_bounded_metadata_with_authorized_token(self):
+        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "gmail-token"}}})
+        listing = Mock(status_code=200)
+        listing.json.return_value = {"messages": [{"id": "msg-1"}], "resultSizeEstimate": 1}
+        detail = Mock(status_code=200)
+        detail.json.return_value = {"id": "msg-1", "threadId": "thread-1",
+            "snippet": "Hello", "payload": {"headers": [
+                {"name": "From", "value": "sender@example.com"},
+                {"name": "Subject", "value": "Test subject"}]}}
+        with patch("httpx.get", side_effect=[listing, detail]) as get:
+            result = sc.search_gmail_messages(self.directory, "from:sender@example.com", 5)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["messages"][0]["subject"], "Test subject")
+        self.assertEqual(result["messages"][0]["from"], "sender@example.com")
+        self.assertEqual(get.call_args_list[0].kwargs["params"]["q"], "from:sender@example.com")
+        self.assertEqual(get.call_args_list[0].kwargs["headers"]["Authorization"], "Bearer gmail-token")
+
+    def test_gmail_search_requires_authorization_and_valid_limit(self):
+        with self.assertRaises(RuntimeError):
+            sc.search_gmail_messages(self.directory, "inbox", 5)
+        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "token"}}})
+        with self.assertRaises(ValueError):
+            sc.search_gmail_messages(self.directory, "inbox", 21)
+
+    def test_gmail_message_fetch_decodes_plain_text_and_validates_id(self):
+        import base64
+        sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "gmail-token"}}})
+        encoded = base64.urlsafe_b64encode("नमस्कार".encode()).decode().rstrip("=")
+        response = Mock(status_code=200)
+        response.json.return_value = {"id": "msg-1", "snippet": "नमस्कार",
+            "payload": {"mimeType": "text/plain", "headers": [
+                {"name": "Subject", "value": "नमस्कार"}],
+                "body": {"data": encoded}}}
+        with patch("httpx.get", return_value=response) as get:
+            result = sc.get_gmail_message(self.directory, "msg-1")
+        self.assertTrue(result["success"])
+        self.assertEqual(result["body"], "नमस्कार")
+        self.assertEqual(get.call_args.kwargs["params"], {"format": "full"})
+        with self.assertRaises(ValueError):
+            sc.get_gmail_message(self.directory, "../invalid")
+
     def test_gmail_send_builds_plain_text_message_and_uses_authorized_token(self):
         sc._write(self.directory, {"service_connectors": {"google_gmail": {"access_token": "gmail-private-token"}}})
         with patch("httpx.post") as post:

@@ -1908,6 +1908,52 @@ export async function fetchGoogleDriveFiles(): Promise<Array<{id:string;name?:st
   if (!res.ok || !data.success) throw new Error(data.detail || 'Google Drive file list failed');
   return Array.isArray(data.files) ? data.files : [];
 }
+export interface EmailDraft {
+  id: string;
+  to: string;
+  subject: string;
+  body: string;
+  created_at: string;
+}
+export async function fetchEmailDrafts(): Promise<EmailDraft[]> {
+  const res = await apiFetch('/v1/email-drafts');
+  const data = await res.json();
+  if (!res.ok) throw new Error('ईमेल मसुदे मिळवता आले नाहीत.');
+  return Array.isArray(data.items) ? data.items : [];
+}
+export async function saveEmailDraft(draft: { to: string; subject: string; body: string }): Promise<EmailDraft> {
+  const res = await apiFetch('/v1/email-drafts', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.error || 'ईमेल मसुदा जतन करता आला नाही.');
+  return data.item as EmailDraft;
+}
+export interface GmailSearchMessage {
+  id: string;
+  thread_id: string;
+  from: string;
+  to: string;
+  subject: string;
+  date: string;
+  snippet: string;
+}
+export async function searchGmailMessages(query: string, limit = 10): Promise<GmailSearchMessage[]> {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  const res = await apiFetch('/v1/connectors/google_gmail/search?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Gmail शोध अयशस्वी.');
+  return Array.isArray(data.messages) ? data.messages : [];
+}
+export async function analyzeGmailMessage(action: 'summarize' | 'classify', messageId: string): Promise<Record<string, unknown>> {
+  const res = await apiFetch('/v1/email-assistant/' + action, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message_id: messageId }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.error || 'ईमेल विश्लेषण अयशस्वी.');
+  return data;
+}
 export async function performServiceConnectorAction(id: string, action: 'send' | 'publish' | 'create' | 'upload', payload: Record<string, string>): Promise<{success:boolean;detail?:string;message_id?:string;post_id?:string;media_id?:string}> {
   const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/${action}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),

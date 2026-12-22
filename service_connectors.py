@@ -503,6 +503,112 @@ def send_whatsapp_message(directory, payload):
 
 
 
+
+def search_gmail_messages(directory, query="", max_results=10):
+    """Search the authorized Gmail mailbox and return safe message metadata."""
+    import httpx
+
+    token = _credentials(directory).get("google_gmail", {}).get("access_token")
+    if not token:
+        raise RuntimeError("Gmail खाते आधी authorize करा.")
+    query = str(query or "").strip()
+    if len(query) > 500:
+        raise ValueError("Gmail शोध 500 अक्षरांपेक्षा मोठा असू शकत नाही.")
+    if isinstance(max_results, bool) or not isinstance(max_results, int) or not 1 <= max_results <= 20:
+        raise ValueError("Gmail निकालांची संख्या 1 ते 20 असावी.")
+    response = httpx.get(
+        "https://gmail.googleapis.com/gmail/v1/users/me/messages",
+        headers={"Authorization": "Bearer " + token},
+        params={"q": query, "maxResults": max_results},
+        timeout=20,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Gmail शोध अयशस्वी. खाते परवानग्या तपासा.", "messages": []}
+    data = response.json()
+    messages = []
+    for item in data.get("messages", []) if isinstance(data, dict) else []:
+        if not isinstance(item, dict) or not item.get("id"):
+            continue
+        detail = httpx.get(
+            "https://gmail.googleapis.com/gmail/v1/users/me/messages/" + str(item["id"]),
+            headers={"Authorization": "Bearer " + token},
+            params={"format": "metadata", "metadataHeaders": ["From", "To", "Subject", "Date"]},
+            timeout=20,
+        )
+        if detail.status_code >= 400:
+            continue
+        message = detail.json()
+        headers = message.get("payload", {}).get("headers", [])
+        header_map = {str(h.get("name", "")).lower(): str(h.get("value", ""))[:500]
+                      for h in headers if isinstance(h, dict)}
+        messages.append({
+            "id": str(message.get("id", item["id"])),
+            "thread_id": str(message.get("threadId", "")),
+            "from": header_map.get("from", ""),
+            "to": header_map.get("to", ""),
+            "subject": header_map.get("subject", ""),
+            "date": header_map.get("date", ""),
+            "snippet": str(message.get("snippet", ""))[:1200],
+        })
+    return {"success": True, "messages": messages, "result_size_estimate":
+            int(data.get("resultSizeEstimate", len(messages))) if isinstance(data, dict) else len(messages)}
+
+
+def get_gmail_message(directory, message_id):
+    """Fetch one authorized Gmail message and decode bounded plain-text content."""
+    import base64
+    import re
+    import httpx
+
+    token = _credentials(directory).get("google_gmail", {}).get("access_token")
+    if not token:
+        raise RuntimeError("Gmail खाते आधी authorize करा.")
+    message_id = str(message_id or "").strip()
+    if not message_id or len(message_id) > 200 or not re.fullmatch(r"[A-Za-z0-9_-]+", message_id):
+        raise ValueError("Gmail message ID अवैध आहे.")
+    response = httpx.get(
+        "https://gmail.googleapis.com/gmail/v1/users/me/messages/" + message_id,
+        headers={"Authorization": "Bearer " + token},
+        params={"format": "full"},
+        timeout=20,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Gmail संदेश उघडता आला नाही."}
+    message = response.json()
+    headers = message.get("payload", {}).get("headers", [])
+    header_map = {str(h.get("name", "")).lower(): str(h.get("value", ""))[:500]
+                  for h in headers if isinstance(h, dict)}
+    bodies = []
+
+    def collect(part):
+        if not isinstance(part, dict):
+            return
+        mime = str(part.get("mimeType", "")).lower()
+        body = part.get("body", {})
+        encoded = body.get("data") if isinstance(body, dict) else None
+        if encoded and mime in ("text/plain", "text/html"):
+            try:
+                raw = base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4))
+                value = raw.decode("utf-8", errors="replace")
+                if mime == "text/html":
+                    value = re.sub(r"<[^>]+>", " ", value)
+                    value = re.sub(r"\\s+", " ", value)
+                bodies.append(value)
+            except (ValueError, TypeError):
+                pass
+        for child in part.get("parts", []) if isinstance(part.get("parts", []), list) else []:
+            collect(child)
+
+    collect(message.get("payload", {}))
+    content = next((x for x in bodies if x.strip()), str(message.get("snippet", "")))
+    return {"success": True, "id": str(message.get("id", message_id)),
+            "thread_id": str(message.get("threadId", "")),
+            "from": header_map.get("from", ""), "to": header_map.get("to", ""),
+            "subject": header_map.get("subject", ""), "date": header_map.get("date", ""),
+            "snippet": str(message.get("snippet", ""))[:1200], "body": content[:20000]}
+
 def send_gmail_message(directory, payload):
     """Send one user-composed plain-text email through the authorized Gmail account."""
     import base64
@@ -820,6 +926,15 @@ def handle_request(handler, method, directory):
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "create" and method == "POST" and connector_id == "google_calendar":
             result = create_google_calendar_event(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "search" and method == "GET" and connector_id == "google_gmail":
+            query = parse_qs(urlsplit(handler.path).query).get("q", [""])[0]
+            count = parse_qs(urlsplit(handler.path).query).get("limit", ["10"])[0]
+            result = search_gmail_messages(directory, query, int(count))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "message" and method == "GET" and connector_id == "google_gmail":
+            message_id = parse_qs(urlsplit(handler.path).query).get("id", [""])[0]
+            result = get_gmail_message(directory, message_id)
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "send" and method == "POST" and connector_id == "google_gmail":
             result = send_gmail_message(directory, _body(handler))
