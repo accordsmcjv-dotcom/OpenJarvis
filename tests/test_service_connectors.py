@@ -586,6 +586,56 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(handler.payload, expected)
         create.assert_called_once_with(self.directory, {"title": "Task"})
 
+
+    def test_youtube_channel_and_uploads_use_authorized_readonly_token(self):
+        sc._write(self.directory, {"service_connectors": {"youtube": {"access_token": "youtube-token"}}})
+        channel_response = Mock(status_code=200)
+        channel_response.json.return_value = {"items": [{
+            "id": "channel-1", "snippet": {"title": "My Channel", "customUrl": "@mychannel"},
+            "statistics": {"viewCount": "123", "subscriberCount": "7", "videoCount": "2"},
+            "contentDetails": {"relatedPlaylists": {"uploads": "uploads-1"}},
+        }]}
+        uploads_response = Mock(status_code=200)
+        uploads_response.json.return_value = {"items": [{
+            "snippet": {"title": "First video", "description": "desc", "publishedAt": "2026-01-01T00:00:00Z",
+                        "thumbnails": {"medium": {"url": "https://img.example/thumb.jpg"}},
+                        "resourceId": {"videoId": "video-1"}},
+            "contentDetails": {"videoId": "video-1"}}], "nextPageToken": "next"}
+        with patch("httpx.get", side_effect=[channel_response, channel_response, uploads_response]) as get:
+            channel = sc.get_youtube_channel(self.directory)
+            uploads = sc.list_youtube_uploads(self.directory, 10)
+        self.assertEqual(channel["channel"]["title"], "My Channel")
+        self.assertEqual(uploads["videos"][0]["url"], "https://www.youtube.com/watch?v=video-1")
+        self.assertEqual(uploads["next_page_token"], "next")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer youtube-token")
+
+    def test_youtube_requires_auth_validates_page_size_and_handles_provider_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.get_youtube_channel(self.directory)
+        sc._write(self.directory, {"service_connectors": {"youtube": {"access_token": "token"}}})
+        for size in (0, 51, "invalid"):
+            with self.assertRaises(ValueError):
+                sc.list_youtube_uploads(self.directory, size)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            result = sc.get_youtube_channel(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+        self.assertNotIn("token", json.dumps(result))
+
+    def test_youtube_routes_channel_and_video_list(self):
+        handler = Handler("/v1/connectors/youtube/channel")
+        expected = {"success": True, "channel": {"id": "c1"}}
+        with patch.object(sc, "get_youtube_channel", return_value=expected):
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.payload, expected)
+        handler = Handler("/v1/connectors/youtube/videos?max_results=10&page_token=next")
+        expected = {"success": True, "videos": []}
+        with patch.object(sc, "list_youtube_uploads", return_value=expected) as listing:
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.payload, expected)
+        listing.assert_called_once_with(self.directory, "10", "next")
+
     def test_trello_oauth1_request_token_and_authorize_url(self):
         with patch.dict(os.environ, {"TRELLO_API_KEY": "trello-key", "TRELLO_API_SECRET": "trello-secret",
                                      "SHIVAM_CONNECTOR_REDIRECT_BASE": "https://api.example.test"}):
