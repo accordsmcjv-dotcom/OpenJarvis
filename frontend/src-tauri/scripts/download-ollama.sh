@@ -106,7 +106,7 @@ OLLAMA_TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$OLLAMA_TMP_DIR"' EXIT
 
 echo "Downloading: $ASSET_URL"
-ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive"
+ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive.zip"
 curl -fSL --progress-bar "$ASSET_URL" -o "$ARCHIVE_FILE"
 
 echo "Extracting..."
@@ -127,14 +127,12 @@ case "$ARCHIVE_TYPE" in
         if command -v unzip >/dev/null 2>&1; then
             unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
         elif command -v powershell.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
-            ARCHIVE_FILE_ZIP="${ARCHIVE_FILE}.zip"
-            mv "$ARCHIVE_FILE" "$ARCHIVE_FILE_ZIP"
-            archive_win="$(cygpath -w "$ARCHIVE_FILE_ZIP")"
-            destination_win="$(cygpath -w "$OLLAMA_TMP_DIR")"
+            ARCHIVE_WIN="$(cygpath -w "$ARCHIVE_FILE")"
+            DEST_WIN="$(cygpath -w "$OLLAMA_TMP_DIR")"
             powershell.exe -NoProfile -NonInteractive -Command \
-                "Expand-Archive -LiteralPath '$archive_win' -DestinationPath '$destination_win' -Force"
+                "Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
         else
-            echo "ZIP extraction requires unzip or Windows PowerShell with cygpath"
+            echo "unzip or Windows PowerShell Expand-Archive is required for ZIP extraction"
             exit 1
         fi
         ;;
@@ -174,7 +172,7 @@ if [ "$TARGET" = "aarch64-pc-windows-msvc" ]; then
     mkdir -p "$RUNTIME_DIR"
     for resource in "$OLLAMA_TMP_DIR"/*; do
         case "$(basename "$resource")" in
-            ollama.exe|ollama-archive) continue ;;
+            ollama.exe|ollama-archive.zip) continue ;;
         esac
         cp -R "$resource" "$RUNTIME_DIR/"
     done
