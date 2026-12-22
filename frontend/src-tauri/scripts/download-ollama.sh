@@ -172,7 +172,7 @@ if [ "$TARGET" = "aarch64-pc-windows-msvc" ]; then
     mkdir -p "$RUNTIME_DIR"
     for resource in "$OLLAMA_TMP_DIR"/*; do
         case "$(basename "$resource")" in
-            ollama.exe|ollama-archive) continue ;;
+            ollama.exe|ollama-archive.zip) continue ;;
         esac
         cp -R "$resource" "$RUNTIME_DIR/"
     done
