@@ -77,7 +77,7 @@ export function SmartTravelPlanner() {
 
   return <section className="hud-panel rounded-xl p-4 space-y-3">
     <div>
-      <h2 className="text-lg font-semibold">43. Smart Travel Planner</h2>
+      <h2 className="text-lg font-semibold">32. Smart Travel Planner</h2>
       <p className="text-xs opacity-70">ठिकाण शोधा आणि Google Maps मध्ये प्रत्यक्ष मार्गदर्शन सुरू करा.</p>
     </div>
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
