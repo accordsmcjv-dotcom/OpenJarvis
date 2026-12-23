@@ -68,7 +68,7 @@ def test_release_workflow_passes_updater_config_to_tauri() -> None:
         in workflow
     )
     assert "TAURI_CONFIG:" not in workflow
-    assert (
+    upload_json_setting = (
         "uploadUpdaterJson: ${{ github.event_name != 'workflow_dispatch' }}"
-        in workflow
     )
+    assert upload_json_setting in workflow
