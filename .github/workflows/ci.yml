@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/remove-orjson-optional-integrations]
   pull_request:
     branches: [main, feature/risk-mistake-predictor]
   workflow_dispatch:
