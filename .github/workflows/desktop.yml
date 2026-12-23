@@ -24,7 +24,7 @@ concurrency:
   # All rolling builds publish to the same desktop-edge release. Serialize
   # them even when their v* tags (or dispatch inputs) differ.
   group: desktop-${{ (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/desktop-v')) && github.ref || 'edge' }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
