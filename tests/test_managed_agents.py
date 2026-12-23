@@ -67,6 +67,57 @@ class AgentStoreTests(unittest.TestCase):
         self.assertTrue(delete_handler.payload["success"])
         self.assertEqual(self.store.list_records("channels", agent["id"]), [])
 
+    def test_tool_policy_endpoint_defaults_to_deny_and_persists_allowlist(self):
+        agent = self.store.create_agent("Policy Agent")
+        get_handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/tool-policy")
+        with patch("managed_agents.AgentStore", return_value=self.store):
+            managed_agents.handle_managed_agent_request(get_handler, "GET")
+        self.assertEqual(get_handler.payload["policy"]["default"], "deny")
+        self.assertEqual(get_handler.payload["policy"]["allowed_tools"], [])
+
+        body = json.dumps({"policy": {
+            "default": "deny",
+            "allowed_tools": ["get_current_time", "open_android_app"],
+            "approval_required_tools": ["open_android_app"],
+        }}).encode()
+        patch_handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/tool-policy", "PATCH", body)
+        with patch("managed_agents.AgentStore", return_value=self.store):
+            managed_agents.handle_managed_agent_request(patch_handler, "PATCH")
+        self.assertEqual(patch_handler.status, 200)
+        self.assertEqual(
+            self.store.get_agent(agent["id"])["config"]["tool_policy"]["approval_required_tools"],
+            ["open_android_app"],
+        )
+
+    def test_tool_policy_endpoint_rejects_allow_by_default_and_invalid_tool_names(self):
+        agent = self.store.create_agent("Policy Agent")
+        for policy in (
+            {"default": "allow", "allowed_tools": ["get_current_time"], "approval_required_tools": []},
+            {"default": "deny", "allowed_tools": ["*"], "approval_required_tools": []},
+            {"default": "deny", "allowed_tools": [], "approval_required_tools": ["delete_note"]},
+        ):
+            body = json.dumps({"policy": policy}).encode()
+            handler = FakeHandler(f"/v1/managed-agents/{agent['id']}/tool-policy", "PATCH", body)
+            with patch("managed_agents.AgentStore", return_value=self.store):
+                managed_agents.handle_managed_agent_request(handler, "PATCH")
+            self.assertEqual(handler.status, 400)
+
+    def test_telegram_message_without_sender_allowlist_is_ignored(self):
+        agent = self.store.create_agent("Telegram Agent")
+        self.store.add_record("channels", {
+            "id": "channel1", "agent_id": agent["id"], "channel_type": "telegram",
+            "config": {"enabled": True, "chat_id": "42"}
+        })
+        with patch("managed_agents.AgentStore", return_value=self.store), \
+             patch("managed_agents._execute_agent") as execute, \
+             patch("managed_agents.telegram_send_message") as send:
+            managed_agents._process_telegram_message(self.temp.name, {
+                "chat": {"id": 42}, "from": {"id": 9, "is_bot": False}, "text": "नमस्कार"
+            })
+        execute.assert_not_called()
+        send.assert_not_called()
+        self.assertEqual(self.store.list_records("messages", agent["id"], 10), [])
+
     def test_update_agent_preserves_unmodified_fields(self):
         agent = self.store.create_agent("Agent")
         updated = self.store.update_agent(agent["id"], {"name": "Updated"})
@@ -208,7 +259,7 @@ class AgentStoreTests(unittest.TestCase):
         agent = self.store.create_agent("Telegram Agent")
         self.store.add_record("channels", {
             "id": "channel1", "agent_id": agent["id"], "channel_type": "telegram",
-            "config": {"enabled": True, "chat_id": "42"}
+            "config": {"enabled": True, "chat_id": "42", "allowed_user_ids": ["9"]}
         })
         with patch("managed_agents.AgentStore", return_value=self.store), \
              patch("managed_agents._execute_agent", return_value={"answer": "नमस्कार", "usage": {}, "trace": {}}), \
@@ -225,7 +276,7 @@ class AgentStoreTests(unittest.TestCase):
         agent = self.store.create_agent("Telegram Agent")
         self.store.add_record("channels", {
             "id": "channel1", "agent_id": agent["id"], "channel_type": "telegram",
-            "config": {"enabled": True, "chat_id": "42"}
+            "config": {"enabled": True, "chat_id": "42", "allowed_user_ids": ["9"]}
         })
         with patch("managed_agents.AgentStore", return_value=self.store), \
              patch("managed_agents._execute_agent", return_value={"answer": "नमस्कार", "usage": {}, "trace": {}}), \
