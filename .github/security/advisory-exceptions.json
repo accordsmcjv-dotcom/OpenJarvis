@@ -79,24 +79,6 @@
       "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for Zbus 5 derive macros required by the current OS credential-store backend, not a claim that a vulnerability is fixed. Track a separately tested Zbus 6 migration and re-review before expiry.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0372.html",
       "expires": "2027-03-20"
-    },
-    {
-      "lockfile": "uv.lock",
-      "package": "orjson",
-      "version": "3.13.0",
-      "only_parents": {
-        "dspy": "3.5.0",
-        "lmnr": "0.7.42"
-      },
-      "advisories": [
-        "PYSEC-2026-4403",
-        "PYSEC-2026-4404",
-        "PYSEC-2026-4405",
-        "PYSEC-2026-4406"
-      ],
-      "reason": "Reviewed 2026-12-21. The latest lock resolution is orjson 3.13.0 and the OSV/PyPI advisories have no patched release available yet. This dependency is not used by the core runtime: its only locked parents are dspy 3.5.0 (the optional learning-dspy extra) and lmnr 0.7.42 (transitive only through the optional openhands-sdk extra). The exact parent guard prevents this exception from silently expanding to other consumers. Keep this visible and temporary; remove it immediately when upstream publishes a fixed release and re-review before expiry.",
-      "upstream": "https://osv.dev/vulnerability/PYSEC-2026-4403",
-      "expires": "2027-03-20"
     }
   ]
 }
