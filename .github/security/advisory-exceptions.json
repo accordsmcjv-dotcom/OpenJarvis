@@ -96,6 +96,26 @@
       "reason": "Reviewed 2026-12-23. No patched Pillow release is currently available for GHSA-rr9w-vmjp-9cg9. Repository code does not use PIL.ImageMath; the affected integer division/modulo crash requires that specific API on crafted mode-I TIFF input. Scope this temporary exception to Pillow 13.0.0 and its four exact locked parents; re-review and remove immediately when a fixed Pillow release is published.",
       "upstream": "https://github.com/advisories/GHSA-rr9w-vmjp-9cg9",
       "expires": "2027-01-23"
+    },
+    {
+      "lockfile": "uv.lock",
+      "package": "transformers",
+      "version": "5.17.0",
+      "only_parents": {
+        "colbert-ai": "0.2.22",
+        "compressed-tensors": "0.17.0",
+        "kokoro": "0.9.4",
+        "mlx-lm": "0.31.3",
+        "sentence-transformers": "6.3.0",
+        "vllm": "0.32.0",
+        "xgrammar": "0.2.8"
+      },
+      "advisories": [
+        "GHSA-p9cj-vqc4-6qf6"
+      ],
+      "reason": "Reviewed 2026-12-23. The advisory affects the optional `transformers serve` HTTP handlers; this repository does not expose or invoke that server interface. The current vLLM 0.32.0 dependency requires transformers>=5.16.1,<5.20.0, so upgrading this shared lock entry to the patched 5.25.x line makes the vLLM and training extras unsatisfiable. Scope this temporary exception to transformers 5.17.0 and the exact locked parents; upgrade vLLM and remove this exception together in a separately tested change.",
+      "upstream": "https://github.com/advisories/GHSA-p9cj-vqc4-6qf6",
+      "expires": "2027-01-23"
     }
   ]
 }
