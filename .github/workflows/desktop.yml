@@ -523,7 +523,7 @@ jobs:
             version: process.env.TAURI_VERSION,
             bundle: {
               // Manual workflow_dispatch runs are unsigned validation builds.
-              // Tag/PR release flows retain updater artifacts and signing checks.
+              // Release workflows use createUpdaterArtifacts: true; manual builds keep signing off.
               createUpdaterArtifacts: process.env.CREATE_UPDATER_ARTIFACTS === 'true',
               externalBin: ['binaries/ollama'],
             },
