@@ -507,6 +507,7 @@ jobs:
         env:
           TAURI_VERSION: ${{ steps.release-info.outputs.tauri_version }}
           OLLAMA_TARGET: ${{ matrix.target }}
+          RUNNER_OS: ${{ runner.os }}
         run: |
           # The CLI and tauri-action both read --config. An environment-only
           # TAURI_CONFIG override leaves the action's version at tauri.conf.json.
@@ -525,6 +526,11 @@ jobs:
           };
           if (process.env.OLLAMA_TARGET === 'aarch64-pc-windows-msvc') {
             config.bundle.resources = { 'binaries/ollama-runtime-aarch64-pc-windows-msvc/': './' };
+          }
+          // RPM metadata rejects SemVer prerelease hyphens (for example 0.0.1-1420).
+          // Keep rolling Linux builds on DEB + AppImage; stable releases retain RPM.
+          if (process.env.RUNNER_OS === 'Linux' && process.env.TAURI_VERSION.includes('-')) {
+            config.bundle.targets = ['deb', 'appimage'];
           }
           writeFileSync('frontend/src-tauri/tauri.release.conf.json', JSON.stringify(config));
           NODE
