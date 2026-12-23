@@ -393,6 +393,15 @@ def test_connection(directory, connector_id):
         return {"success": True, "connector": connector_id, "account": response.json()}
     if item["auth"] in OAUTH and saved.get("access_token"):
         saved = _refresh_access_token(directory, connector_id, saved)
+    if connector_id == "google_photos":
+        if not saved.get("access_token"):
+            raise RuntimeError("Google Photos खाते आधी authorize करा.")
+        session = create_google_photos_picker_session(directory, 1)
+        if not session.get("success"):
+            raise RuntimeError(session.get("detail", "Google Photos connection तपासणी अयशस्वी."))
+        cleanup = delete_google_photos_picker_session(directory, session["session_id"])
+        return {"success": True, "connector": connector_id,
+                "account": {"picker_api": "available", "session_cleanup": bool(cleanup.get("success"))}}
     headers = {"Accept": "application/json"}
     url = item["test_url"]
     if item["auth"] in OAUTH:
@@ -667,6 +676,122 @@ def list_google_contacts(directory, page_size=100):
     return {"success": True, "contacts": contacts, "nextPageToken": payload.get("nextPageToken")}
 
 
+
+def create_google_photos_picker_session(directory, max_item_count=200):
+    """Create a user-controlled Google Photos Picker session."""
+    import httpx
+    access_token = _credentials(directory).get("google_photos", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Google Photos खाते आधी authorize करा.")
+    try:
+        limit = int(max_item_count)
+    except (TypeError, ValueError):
+        raise ValueError("फोटो निवड मर्यादा अवैध आहे.")
+    if limit < 1 or limit > 2000:
+        raise ValueError("एका सत्रात 1 ते 2000 फोटो किंवा व्हिडिओ निवडता येतात.")
+    response = httpx.post(
+        "https://photospicker.googleapis.com/v1/sessions",
+        headers={"Authorization": "Bearer " + access_token, "Content-Type": "application/json"},
+        json={"pickingConfig": {"maxItemCount": str(limit)}}, timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Google Photos निवड सत्र तयार करू शकले नाही. API enable आणि OAuth consent तपासा."}
+    data = response.json()
+    if not data.get("id") or not data.get("pickerUri"):
+        return {"success": False, "status_code": 502, "detail": "Google Photos कडून सत्र माहिती अपूर्ण मिळाली."}
+    return {"success": True, "session_id": data["id"], "picker_uri": data["pickerUri"],
+            "expire_time": data.get("expireTime"), "polling_config": data.get("pollingConfig", {})}
+
+
+def get_google_photos_picker_session(directory, session_id):
+    """Check whether the user has completed a Google Photos Picker session."""
+    import httpx
+    access_token = _credentials(directory).get("google_photos", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Google Photos खाते आधी authorize करा.")
+    session_id = str(session_id or "").strip()
+    if not session_id or len(session_id) > 256 or not all(ch.isalnum() or ch in "_-" for ch in session_id):
+        raise ValueError("Google Photos session ID अवैध आहे.")
+    response = httpx.get(
+        "https://photospicker.googleapis.com/v1/sessions/" + session_id,
+        headers={"Authorization": "Bearer " + access_token}, timeout=20,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Google Photos सत्राची स्थिती मिळाली नाही."}
+    data = response.json()
+    return {"success": True, "session_id": data.get("id", session_id),
+            "media_items_set": bool(data.get("mediaItemsSet")),
+            "polling_config": data.get("pollingConfig", {}),
+            "expire_time": data.get("expireTime")}
+
+
+def list_google_photos_picker_items(directory, session_id, page_size=100, page_token=""):
+    """List only the photos/videos explicitly selected in a Picker session."""
+    import httpx
+    access_token = _credentials(directory).get("google_photos", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Google Photos खाते आधी authorize करा.")
+    session_id = str(session_id or "").strip()
+    if not session_id or len(session_id) > 256 or "/" in session_id:
+        raise ValueError("Google Photos session ID अवैध आहे.")
+    try:
+        limit = int(page_size)
+    except (TypeError, ValueError):
+        raise ValueError("Media page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 निवडलेले मीडिया आयटम मागवा.")
+    params = {"sessionId": session_id, "pageSize": limit}
+    if page_token:
+        if not isinstance(page_token, str) or len(page_token) > 2048:
+            raise ValueError("Page token अवैध आहे.")
+        params["pageToken"] = page_token
+    response = httpx.get(
+        "https://photospicker.googleapis.com/v1/mediaItems",
+        headers={"Authorization": "Bearer " + access_token}, params=params, timeout=25,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "निवडलेले Google Photos मिळाले नाहीत. निवड पूर्ण झाली आहे का ते तपासा."}
+    payload = response.json()
+    items = []
+    for item in payload.get("mediaItems", []):
+        if not isinstance(item, dict):
+            continue
+        media = item.get("mediaFile") or {}
+        metadata = media.get("mediaFileMetadata") or {}
+        items.append({
+            "id": item.get("id", ""),
+            "create_time": item.get("createTime"),
+            "type": item.get("type", ""),
+            "filename": media.get("filename", ""),
+            "mime_type": media.get("mimeType", ""),
+            "width": metadata.get("width"),
+            "height": metadata.get("height"),
+            "base_url": media.get("baseUrl"),
+        })
+    return {"success": True, "media_items": items, "next_page_token": payload.get("nextPageToken")}
+
+
+def delete_google_photos_picker_session(directory, session_id):
+    """Delete a Picker session after selected media have been handled."""
+    import httpx
+    access_token = _credentials(directory).get("google_photos", {}).get("access_token")
+    if not access_token:
+        raise RuntimeError("Google Photos खाते आधी authorize करा.")
+    session_id = str(session_id or "").strip()
+    if not session_id or len(session_id) > 256 or "/" in session_id:
+        raise ValueError("Google Photos session ID अवैध आहे.")
+    response = httpx.delete(
+        "https://photospicker.googleapis.com/v1/sessions/" + session_id,
+        headers={"Authorization": "Bearer " + access_token}, timeout=20,
+    )
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Google Photos सत्र हटवता आले नाही."}
+    return {"success": True}
+
 def list_google_tasks(directory, max_results=100):
     """List a bounded page of tasks from the user's default Google Tasks list."""
     import httpx
@@ -893,6 +1018,23 @@ def handle_request(handler, method, directory):
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
             result = list_google_contacts(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "session" and method == "POST" and connector_id == "google_photos":
+            body = _body(handler) if handler.headers.get("Content-Length", "0") != "0" else {}
+            result = create_google_photos_picker_session(directory, body.get("max_item_count", 200))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "session" and method == "GET" and connector_id == "google_photos":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = get_google_photos_picker_session(directory, query.get("session_id", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "session" and method == "DELETE" and connector_id == "google_photos":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = delete_google_photos_picker_session(directory, query.get("session_id", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "media_items" and method == "GET" and connector_id == "google_photos":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_google_photos_picker_items(directory, query.get("session_id", [""])[0],
+                query.get("page_size", ["100"])[0], query.get("page_token", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "tasks" and method == "GET" and connector_id == "google_tasks":
             result = list_google_tasks(directory)
