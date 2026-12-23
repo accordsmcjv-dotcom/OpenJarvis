@@ -3,6 +3,10 @@ import { transcribeAudio, fetchSpeechHealth } from '../lib/api';
 
 export type SpeechState = 'idle' | 'recording' | 'transcribing';
 
+function publishVoiceState(state: SpeechState): void {
+  window.dispatchEvent(new CustomEvent('shivam:voice-state', { detail: state }));
+}
+
 export function useSpeech() {
   const [state, setState] = useState<SpeechState>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -40,9 +44,11 @@ export function useSpeech() {
       recorder.start();
       mediaRecorderRef.current = recorder;
       setState('recording');
+      publishVoiceState('recording');
     } catch (err) {
       setError('Microphone access denied');
       setState('idle');
+      publishVoiceState('idle');
     }
   }, []);
 
@@ -56,6 +62,7 @@ export function useSpeech() {
 
       recorder.onstop = async () => {
         setState('transcribing');
+        publishVoiceState('transcribing');
 
         // Stop all audio tracks
         streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -67,9 +74,11 @@ export function useSpeech() {
         try {
           const result = await transcribeAudio(blob);
           setState('idle');
+          publishVoiceState('idle');
           resolve(result.text);
         } catch (err) {
           setState('idle');
+          publishVoiceState('idle');
           const msg = err instanceof Error ? err.message : 'Transcription failed';
           setError(msg);
           reject(err);
