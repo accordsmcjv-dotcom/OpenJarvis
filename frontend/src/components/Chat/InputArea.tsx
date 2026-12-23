@@ -13,6 +13,8 @@ import {
 import { MicButton } from './MicButton';
 import { VoiceMemoryHistory } from './VoiceMemoryHistory';
 import { useSpeech } from '../../hooks/useSpeech';
+import { parseDeviceVoiceCommand } from '../../lib/device-voice-actions';
+import { androidDeviceActions } from '../../lib/androidDeviceActions';
 import type {
   ChatMessage,
   MessageTelemetry,
@@ -148,6 +150,55 @@ export function InputArea() {
       try {
         const text = await stopRecording();
         if (text) {
+          const deviceAction = parseDeviceVoiceCommand(text);
+          if (deviceAction) {
+            const approved = window.confirm(`SHIVAM ही कृती करणार आहे: ${deviceAction.label}. पुढे जाऊ का?`);
+            if (!approved) {
+              toast.info('कृती रद्द केली.');
+              setInput('');
+              setVoiceTranscript(null);
+              return;
+            }
+            try {
+              switch (deviceAction.type) {
+                case 'launch-app':
+                  if (!androidDeviceActions.isNative()) throw new Error('अॅप उघडण्यासाठी Android अॅप आवश्यक आहे.');
+                  await androidDeviceActions.launchApp(deviceAction.packageName);
+                  break;
+                case 'volume':
+                  if (!androidDeviceActions.isNative()) throw new Error('आवाज नियंत्रणासाठी Android अॅप आवश्यक आहे.');
+                  await androidDeviceActions.adjustVolume(deviceAction.direction);
+                  break;
+                case 'torch':
+                  if (!androidDeviceActions.isNative()) throw new Error('फ्लॅशलाइट नियंत्रणासाठी Android अॅप आवश्यक आहे.');
+                  await androidDeviceActions.setTorch(deviceAction.enabled);
+                  break;
+                case 'screen':
+                  if (!androidDeviceActions.isNative()) throw new Error('स्क्रीन नियंत्रणासाठी Android अॅप आवश्यक आहे.');
+                  if (deviceAction.action === 'lock') await androidDeviceActions.lockScreen();
+                  else await androidDeviceActions.wakeScreen();
+                  break;
+                case 'dial':
+                  if (!androidDeviceActions.isNative()) window.location.href = `tel:${encodeURIComponent(deviceAction.number)}`;
+                  else await androidDeviceActions.openDialer(deviceAction.number);
+                  break;
+                case 'sms':
+                  if (!androidDeviceActions.isNative()) window.location.href = `sms:${encodeURIComponent(deviceAction.number)}?body=${encodeURIComponent(deviceAction.message)}`;
+                  else await androidDeviceActions.composeSms(deviceAction.number, deviceAction.message);
+                  break;
+                case 'settings':
+                  if (!androidDeviceActions.isNative()) window.location.href = 'intent:#Intent;action=android.settings.SETTINGS;end';
+                  else await androidDeviceActions.openSettings(deviceAction.section);
+                  break;
+              }
+              toast.success(`${deviceAction.label} पूर्ण.`);
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : 'फोन कृती करता आली नाही.');
+            }
+            setInput('');
+            setVoiceTranscript(null);
+            return;
+          }
           setInput((prev) => (prev ? prev + ' ' + text : text));
           setVoiceTranscript(text);
         }
