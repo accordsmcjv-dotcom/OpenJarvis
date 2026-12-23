@@ -11,6 +11,8 @@ permissions:
 jobs:
   track-clones:
     runs-on: ubuntu-latest
+    env:
+      TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
 
     steps:
       - uses: actions/checkout@v7
@@ -18,14 +20,14 @@ jobs:
           token: ${{ github.token }}
 
       - name: Fetch clone traffic
-        if: ${{ secrets.TRAFFIC_TOKEN != '' }}
+        if: ${{ env.TRAFFIC_TOKEN != '' }}
         env:
           GH_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
         run: |
           gh api repos/${{ github.repository }}/traffic/clones > /tmp/traffic.json
 
       - name: Update accumulated data
-        if: ${{ secrets.TRAFFIC_TOKEN != '' }}
+        if: ${{ env.TRAFFIC_TOKEN != '' }}
         run: |
           python3 - <<'PYEOF'
           import json
@@ -76,7 +78,7 @@ jobs:
           PYEOF
 
       - name: Commit and push
-        if: ${{ secrets.TRAFFIC_TOKEN != '' }}
+        if: ${{ env.TRAFFIC_TOKEN != '' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
