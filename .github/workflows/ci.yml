@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main, fix/remove-orjson-optional-integrations]
+  # Exercise the remediation branch with the same full security and test matrix.
   pull_request:
     branches: [main, feature/risk-mistake-predictor]
   workflow_dispatch:
