@@ -79,6 +79,23 @@
       "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for Zbus 5 derive macros required by the current OS credential-store backend, not a claim that a vulnerability is fixed. Track a separately tested Zbus 6 migration and re-review before expiry.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0372.html",
       "expires": "2027-03-20"
+    },
+    {
+      "lockfile": "uv.lock",
+      "package": "pillow",
+      "version": "13.0.0",
+      "only_parents": {
+        "mistral-common": "1.11.7",
+        "pdfplumber": "0.11.10",
+        "torchvision": "0.28.0",
+        "vllm": "0.32.0"
+      },
+      "advisories": [
+        "GHSA-rr9w-vmjp-9cg9"
+      ],
+      "reason": "Reviewed 2026-12-23. No patched Pillow release is currently available for GHSA-rr9w-vmjp-9cg9. Repository code does not use PIL.ImageMath; the affected integer division/modulo crash requires that specific API on crafted mode-I TIFF input. Scope this temporary exception to Pillow 13.0.0 and its four exact locked parents; re-review and remove immediately when a fixed Pillow release is published.",
+      "upstream": "https://github.com/advisories/GHSA-rr9w-vmjp-9cg9",
+      "expires": "2027-01-23"
     }
   ]
 }
