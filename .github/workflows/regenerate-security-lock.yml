@@ -17,7 +17,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - name: Regenerate lockfile
         run: |
-          uv lock --verbose
+          uv lock --upgrade-package transformers --verbose
           if grep -qE '^name = "orjson"$' uv.lock; then
             echo "::error::orjson is still present in uv.lock"
             exit 1
