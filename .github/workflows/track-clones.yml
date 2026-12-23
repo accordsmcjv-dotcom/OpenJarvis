@@ -52,7 +52,7 @@ jobs:
 
           with open(data_path, "w", encoding="utf-8") as f:
               json.dump(accumulated, f, indent=2)
-              f.write("\\n")
+              f.write("\n")
 
           badge = {
               "schemaVersion": 1,
@@ -63,7 +63,7 @@ jobs:
           }
           with open(".github/clone-stats/badge.json", "w", encoding="utf-8") as f:
               json.dump(badge, f, indent=2)
-              f.write("\\n")
+              f.write("\n")
 
           print(f"Updated {total:,} clones across {len(daily)} days")
           PYEOF
