@@ -242,7 +242,8 @@ jobs:
       matrix:
         include:
           - platform: ubuntu-22.04
-            args: ''
+            # RPM rejects SemVer prerelease hyphens (e.g. 0.0.1-1418); keep Linux edge bundles to DEB/AppImage.
+            args: '--bundles deb,appimage'
           - platform: macos-15
             args: '--target universal-apple-darwin'
           - platform: windows-latest
