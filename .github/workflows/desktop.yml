@@ -33,7 +33,7 @@ jobs:
   # Build an unsigned test installer on PRs; this job never publishes releases
   # or uses signing credentials. Exercise the existing x64 backend on ARM too.
   test-windows-arm64:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: windows-11-arm
     permissions:
       contents: read
