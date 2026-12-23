@@ -100,7 +100,7 @@
     {
       "lockfile": "uv.lock",
       "package": "transformers",
-      "version": "5.17.0",
+      "version": "5.19.0",
       "only_parents": {
         "colbert-ai": "0.2.22",
         "compressed-tensors": "0.17.0",
