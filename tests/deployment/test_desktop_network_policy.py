@@ -54,12 +54,21 @@ def test_release_workflow_passes_updater_config_to_tauri() -> None:
     """Release builds enable updater artifacts; manual validation builds do not."""
     workflow = DESKTOP_WORKFLOW.read_text(encoding="utf-8")
 
-    assert "CREATE_UPDATER_ARTIFACTS: ${{ github.event_name != 'workflow_dispatch' }}" in workflow
-    assert "createUpdaterArtifacts: process.env.CREATE_UPDATER_ARTIFACTS === 'true'" in workflow
+    assert (
+        "CREATE_UPDATER_ARTIFACTS: ${{ github.event_name != 'workflow_dispatch' }}"
+        in workflow
+    )
+    assert (
+        "createUpdaterArtifacts: process.env.CREATE_UPDATER_ARTIFACTS === 'true'"
+        in workflow
+    )
     assert "externalBin: ['binaries/ollama']" in workflow
     assert (
         "args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json"
         in workflow
     )
     assert "TAURI_CONFIG:" not in workflow
-    assert "uploadUpdaterJson: ${{ github.event_name != 'workflow_dispatch' }}" in workflow
+    assert (
+        "uploadUpdaterJson: ${{ github.event_name != 'workflow_dispatch' }}"
+        in workflow
+    )
