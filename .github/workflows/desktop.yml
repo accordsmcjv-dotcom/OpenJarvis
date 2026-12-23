@@ -508,6 +508,7 @@ jobs:
           TAURI_VERSION: ${{ steps.release-info.outputs.tauri_version }}
           OLLAMA_TARGET: ${{ matrix.target }}
           RUNNER_OS: ${{ runner.os }}
+          CREATE_UPDATER_ARTIFACTS: ${{ github.event_name != 'workflow_dispatch' }}
         run: |
           # The CLI and tauri-action both read --config. An environment-only
           # TAURI_CONFIG override leaves the action's version at tauri.conf.json.
@@ -520,7 +521,9 @@ jobs:
           const config = {
             version: process.env.TAURI_VERSION,
             bundle: {
-              createUpdaterArtifacts: true,
+              // Manual workflow_dispatch runs are unsigned validation builds.
+              // Tag/PR release flows retain updater artifacts and signing checks.
+              createUpdaterArtifacts: process.env.CREATE_UPDATER_ARTIFACTS === 'true',
               externalBin: ['binaries/ollama'],
             },
           };
@@ -568,8 +571,10 @@ jobs:
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Manual workflow_dispatch runs validate unsigned installers and do not
+          # consume updater signing secrets. Stable/tag releases remain signed.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.event_name == 'workflow_dispatch' && '' || secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && '' || secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           # tauri-action runs beforeBuildCommand (npm run build:tauri -> vite
           # build), which requires this at build time (#587). Strict for
           # releases: a missing/empty secret fails the build by design.
@@ -585,10 +590,11 @@ jobs:
           # manifest has passed verification.
           releaseDraft: ${{ startsWith(github.ref, 'refs/tags/desktop-v') }}
           prerelease: ${{ steps.release-info.outputs.prerelease }}
-          uploadUpdaterJson: true
+          uploadUpdaterJson: ${{ github.event_name != 'workflow_dispatch' }}
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
 
       - name: Verify release metadata and updater signature
+        if: github.event_name != 'workflow_dispatch'
         shell: bash
         env:
           EXPECTED_VERSION: ${{ steps.release-info.outputs.tauri_version }}
@@ -631,6 +637,7 @@ jobs:
 
   verify-release:
     needs: [build-and-release]
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Verify release updater manifest
