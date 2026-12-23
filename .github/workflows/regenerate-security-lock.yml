@@ -3,9 +3,6 @@ on:
   push:
     branches:
       - fix/remove-orjson-optional-integrations
-  pull_request:
-    branches:
-      - feature/risk-mistake-predictor
 permissions:
   contents: write
 jobs:
