@@ -15,10 +15,35 @@ jobs:
           ref: fix/remove-orjson-optional-integrations
           token: ${{ secrets.GITHUB_TOKEN }}
       - uses: astral-sh/setup-uv@v5
-      - name: Regenerate lockfile
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Regenerate lockfiles
         run: |
           uv lock --verbose
-          if grep -qE '^name = "orjson"$' uv.lock; then
+          cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tao --precise 0.37.2
+          python - <<'PY'
+          import tomllib
+          with open('frontend/src-tauri/Cargo.lock', 'rb') as f:
+              packages = tomllib.load(f)['package']
+          tao = [p['version'] for p in packages if p['name'] == 'tao']
+          if not tao or any(version != '0.37.2' for version in tao):
+              raise SystemExit(f'Expected all tao entries at 0.37.2, found {tao}')
+          PY
+          if grep -qE '^name = "orjson"
+            echo "::error::orjson is still present in uv.lock"
+            exit 1
+          fi
+      - name: Commit regenerated lockfile
+        run: |
+          if git diff --quiet -- uv.lock frontend/src-tauri/Cargo.lock; then
+            echo "Security lockfiles are already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add uv.lock frontend/src-tauri/Cargo.lock
+          git commit -m "Refresh Python and Tauri security lockfiles"
+          git push
+ uv.lock; then
             echo "::error::orjson is still present in uv.lock"
             exit 1
           fi
