@@ -22,7 +22,16 @@ export async function* streamChat(
   });
 
   if (!response.ok) {
-    throw new Error(`Chat request failed: ${response.status}`);
+    let detail = "";
+    try {
+      const payload = await response.json() as { error?: unknown; error_type?: unknown };
+      const message = typeof payload.error === "string" ? payload.error : "";
+      const type = typeof payload.error_type === "string" ? payload.error_type : "";
+      detail = [message, type ? `(${type})` : ""].filter(Boolean).join(" ");
+    } catch {
+      // Keep the HTTP status if the server did not return JSON.
+    }
+    throw new Error(detail ? `Chat request failed: ${response.status} — ${detail}` : `Chat request failed: ${response.status}`);
   }
   if (!response.body) {
     throw new Error('Chat response has no readable stream');
