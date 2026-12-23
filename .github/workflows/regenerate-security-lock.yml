@@ -18,6 +18,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Regenerate lockfiles
         run: |
+          set -euo pipefail
           uv lock --verbose
           cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tao --precise 0.37.2
           python - <<'PY'
@@ -28,11 +29,11 @@ jobs:
           if not tao or any(version != '0.37.2' for version in tao):
               raise SystemExit(f'Expected all tao entries at 0.37.2, found {tao}')
           PY
-          if grep -qE '^name = "orjson"
+          if grep -qE '^name = "orjson"$' uv.lock; then
             echo "::error::orjson is still present in uv.lock"
             exit 1
           fi
-      - name: Commit regenerated lockfile
+      - name: Commit regenerated lockfiles
         run: |
           if git diff --quiet -- uv.lock frontend/src-tauri/Cargo.lock; then
             echo "Security lockfiles are already current"
@@ -42,19 +43,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add uv.lock frontend/src-tauri/Cargo.lock
           git commit -m "Refresh Python and Tauri security lockfiles"
-          git push
- uv.lock; then
-            echo "::error::orjson is still present in uv.lock"
-            exit 1
-          fi
-      - name: Commit regenerated lockfile
-        run: |
-          if git diff --quiet -- uv.lock; then
-            echo "uv.lock is already current"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add uv.lock
-          git commit -m "Regenerate lockfile without vulnerable orjson dependency"
           git push
