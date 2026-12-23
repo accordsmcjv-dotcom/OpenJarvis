@@ -2,9 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/remove-orjson-optional-integrations]
+  # Exercise the remediation branch with the same full security and test matrix.
+  # Lockfile refreshes are produced only by the trusted branch-push workflow.
   pull_request:
-    branches: [main]
+    branches: [main, feature/risk-mistake-predictor]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
