@@ -1,0 +1,38 @@
+name: Refresh Tauri Tao Security Lock
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Update patched tao dependency
+        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tao --precise 0.37.2
+      - name: Verify lockfile version
+        run: |
+          python - <<'PY'
+          import tomllib
+          with open("frontend/src-tauri/Cargo.lock", "rb") as f:
+              lock = tomllib.load(f)
+          tao = [p for p in lock["package"] if p["name"] == "tao"]
+          assert tao and all(p["version"] == "0.37.2" for p in tao), tao
+          PY
+      - name: Commit lockfile
+        run: |
+          if git diff --quiet -- frontend/src-tauri/Cargo.lock; then
+            echo "tao lockfile already patched"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/src-tauri/Cargo.lock
+          git commit -m "Fix unsound tao dependency in desktop lockfile"
+          git push
