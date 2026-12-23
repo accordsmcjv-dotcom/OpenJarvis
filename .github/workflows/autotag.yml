@@ -31,10 +31,13 @@ jobs:
           LATEST_RELEASE=$(git tag --list 'v[0-9]*' --merged HEAD \
             | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
           if [[ -z "$LATEST_RELEASE" ]]; then
-            echo "::error::No release tag (vX.Y.Z) reachable from HEAD"
-            exit 1
+            # Bootstrap repositories without a published release tag from 0.0.0.
+            # This only creates a PEP 440 dev tag (0.0.1.devN), never a final release.
+            BASE="0.0.0"
+            echo "::notice::No release tag found; bootstrapping development tags from ${BASE}"
+          else
+            BASE="${LATEST_RELEASE#v}"
           fi
-          BASE="${LATEST_RELEASE#v}"
           MAJOR=$(echo "$BASE" | cut -d. -f1)
           MINOR=$(echo "$BASE" | cut -d. -f2)
           PATCH=$(echo "$BASE" | cut -d. -f3 | sed -E 's/[^0-9].*$//')
