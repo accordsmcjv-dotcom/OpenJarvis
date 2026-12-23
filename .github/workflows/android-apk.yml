@@ -1,10 +1,8 @@
 name: Build OpenJarvis Android APK
 
 on:
+  # Manual dispatch only; APK builds require explicit user authorization.
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 jobs:
   build:
