@@ -1131,6 +1131,34 @@ async def save_voice_memory(body: VoiceMemorySaveRequest):
     return {"status": "saved", "memory": item}
 
 
+@speech_router.get("/memory")
+async def list_voice_memories(query: str = "", limit: int = 20):
+    """Search or list the user's locally saved voice-memory transcripts."""
+    if not 1 <= limit <= 100:
+        raise HTTPException(status_code=400, detail="limit must be between 1 and 100")
+    try:
+        from openjarvis.tools.voice_memory import get_voice_memory_store
+
+        items = get_voice_memory_store().search(query, limit=limit)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"items": items, "count": len(items)}
+
+
+@speech_router.delete("/memory/{memory_id}")
+async def delete_voice_memory(memory_id: str):
+    """Delete one locally saved voice memory by its ID."""
+    try:
+        from openjarvis.tools.voice_memory import get_voice_memory_store
+
+        deleted = get_voice_memory_store().delete(memory_id)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Voice memory not found")
+    return {"status": "deleted", "memory_id": memory_id}
+
+
 @speech_router.post("/transcribe")
 async def transcribe_speech(request: Request):
     """Transcribe uploaded audio to text."""
