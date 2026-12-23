@@ -145,7 +145,7 @@ energy-all = [
     "amdsmi>=6.1",
     "zeus-apple-silicon>=1.1.0; sys_platform == 'darwin'",
 ]
-orchestrator-training = ["torch>=2.0", "transformers>=5.25.0"]
+orchestrator-training = ["torch>=2.0", "transformers>=4.40"]
 # Temporarily disabled: dspy pulls vulnerable orjson.
 learning-gepa = ["gepa>=0.1"]
 channel-telegram = ["python-telegram-bot>=21.0"]
