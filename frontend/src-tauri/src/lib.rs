@@ -2071,6 +2071,19 @@ async fn fetch_savings(api_url: String) -> Result<serde_json::Value, String> {
         .map_err(|e| format!("Invalid response: {}", e))
 }
 
+/// Select a multipart content type from the recorded file extension.
+fn transcription_mime_type(filename: &str) -> &'static str {
+    match filename.rsplit('.').next().unwrap_or("").to_ascii_lowercase().as_str() {
+        "wav" => "audio/wav",
+        "mp3" => "audio/mpeg",
+        "m4a" | "mp4" => "audio/mp4",
+        "ogg" | "oga" => "audio/ogg",
+        "flac" => "audio/flac",
+        "webm" => "audio/webm",
+        _ => "application/octet-stream",
+    }
+}
+
 /// Transcribe audio via the speech API endpoint.
 #[tauri::command]
 async fn transcribe_audio(
@@ -2081,9 +2094,10 @@ async fn transcribe_audio(
     let url = format!("{}/v1/speech/transcribe", api_url);
     let client = reqwest::Client::new();
 
+    let mime_type = transcription_mime_type(&filename);
     let part = reqwest::multipart::Part::bytes(audio_data)
         .file_name(filename)
-        .mime_str("audio/webm")
+        .mime_str(mime_type)
         .map_err(|e| format!("Failed to create multipart: {}", e))?;
 
     let form = reqwest::multipart::Form::new().part("file", part);
@@ -4468,5 +4482,22 @@ mod tests {
                 std::env::remove_var("APPIMAGE");
             }
         }
+    }
+}
+
+
+#[cfg(test)]
+mod voice_memory_transcription_tests {
+    use super::transcription_mime_type;
+
+    #[test]
+    fn transcription_mime_type_matches_audio_extension_case_insensitively() {
+        assert_eq!(transcription_mime_type("note.webm"), "audio/webm");
+        assert_eq!(transcription_mime_type("note.WAV"), "audio/wav");
+        assert_eq!(transcription_mime_type("note.mp3"), "audio/mpeg");
+        assert_eq!(transcription_mime_type("note.m4a"), "audio/mp4");
+        assert_eq!(transcription_mime_type("note.ogg"), "audio/ogg");
+        assert_eq!(transcription_mime_type("note.flac"), "audio/flac");
+        assert_eq!(transcription_mime_type("note.bin"), "application/octet-stream");
     }
 }
