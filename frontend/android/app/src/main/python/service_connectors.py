@@ -316,6 +316,22 @@ def finish_oauth(directory, code, state):
     return {"success": True, "connector": connector_id}
 
 
+def _is_valid_zapier_webhook_url(value):
+    """Accept only standard HTTPS Zapier Catch Hook URLs on port 443."""
+    import re
+    from urllib.parse import urlsplit
+    if not isinstance(value, str) or len(value) > 4096:
+        return False
+    try:
+        parsed = urlsplit(value.strip())
+        return (parsed.scheme == "https" and parsed.hostname == "hooks.zapier.com"
+                and parsed.port in (None, 443) and parsed.username is None
+                and parsed.password is None and not parsed.query and not parsed.fragment
+                and re.fullmatch(r"/hooks/catch/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/?", parsed.path) is not None)
+    except ValueError:
+        return False
+
+
 def save_credentials(directory, connector_id, payload):
     item = CONNECTORS.get(connector_id)
     if not item or item["auth"] not in ("api_key", "personal_token"):
@@ -327,12 +343,8 @@ def save_credentials(directory, connector_id, payload):
         raise ValueError("आवश्यक credential fields अपूर्ण किंवा अवैध आहेत.")
     if any(len(payload[k]) > 4096 for k in required):
         raise ValueError("Credential खूप मोठे आहे.")
-    if connector_id == "zapier":
-        from urllib.parse import urlsplit
-        import re
-        parsed = urlsplit(payload["webhook_url"].strip())
-        if parsed.scheme != "https" or parsed.hostname != "hooks.zapier.com" or parsed.username or parsed.password or parsed.query or parsed.fragment or not re.fullmatch(r"/hooks/catch/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/?", parsed.path):
-            raise ValueError("फक्त वैध HTTPS Zapier Catch Hook URL स्वीकारला जातो.")
+    if connector_id == "zapier" and not _is_valid_zapier_webhook_url(payload["webhook_url"]):
+        raise ValueError("फक्त HTTPS hooks.zapier.com वरील मानक Catch Hook URL (port 443) स्वीकारला जातो.")
     if connector_id == "home_assistant" and not payload["base_url"].startswith(("http://", "https://")):
         raise ValueError("Home Assistant URL http किंवा https असणे आवश्यक आहे.")
     if connector_id == "twilio" and not payload["account_sid"].startswith("AC"):
@@ -409,8 +421,8 @@ def test_connection(directory, connector_id):
     saved = _credentials(directory).get(connector_id, {})
     if connector_id == "zapier":
         webhook = saved.get("webhook_url", "")
-        if not webhook.startswith("https://hooks.zapier.com/hooks/catch/"):
-            raise RuntimeError("Zapier Catch Hook URL जोडा.")
+        if not _is_valid_zapier_webhook_url(webhook):
+            raise RuntimeError("वैध Zapier Catch Hook URL जोडा.")
         return {"success": True, "connector": connector_id, "mode": "webhook_url_validated"}
     if connector_id == "trello":
         api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
@@ -1786,8 +1798,6 @@ def trigger_zapier_webhook(directory, payload):
     """Send an explicitly requested event to a user-configured Zapier Catch Hook."""
     import httpx
     import json
-    import re
-    from urllib.parse import urlsplit
     if not isinstance(payload, dict):
         raise ValueError("Webhook body अवैध आहे.")
     event, data = payload.get("event"), payload.get("data", {})
@@ -1804,12 +1814,11 @@ def trigger_zapier_webhook(directory, payload):
     if len(encoded.encode("utf-8")) > 12000:
         raise ValueError("Event data 12 KB पेक्षा मोठा असू शकत नाही.")
     webhook = _credentials(directory).get("zapier", {}).get("webhook_url", "")
-    parsed = urlsplit(webhook)
-    if parsed.scheme != "https" or parsed.hostname != "hooks.zapier.com" or parsed.username or parsed.password or parsed.query or parsed.fragment or not re.fullmatch(r"/hooks/catch/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/?", parsed.path):
+    if not _is_valid_zapier_webhook_url(webhook):
         raise RuntimeError("वैध Zapier Catch Hook URL आधी जोडा.")
     try:
         response = httpx.post(webhook, json={"source": "SHIVAM", "event": event.strip(), "data": data},
-                              timeout=15, follow_redirects=False)
+                              timeout=15, follow_redirects=False, trust_env=False)
     except httpx.HTTPError:
         return {"success": False, "detail": "Zapier webhook पर्यंत पोहोचता आले नाही."}
     if response.status_code >= 300:
