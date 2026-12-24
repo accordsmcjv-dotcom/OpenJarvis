@@ -985,8 +985,6 @@ class ServiceConnectorTests(unittest.TestCase):
             self.assertTrue(sc.handle_request(handler,"POST",self.directory))
         upload.assert_called_once_with(self.directory,{"name":"a.txt","content":"x"})
 
-if __name__ == "__main__":
-    unittest.main()
 
 
     def test_asana_lists_user_tasks_from_first_workspace(self):
@@ -1094,3 +1092,7 @@ if __name__ == "__main__":
                 post.return_value.json.side_effect = ValueError("bad json")
                 result = sc.test_connection(self.directory, "linear")
         self.assertFalse(result["success"])
+
+
+if __name__ == "__main__":
+    unittest.main()
