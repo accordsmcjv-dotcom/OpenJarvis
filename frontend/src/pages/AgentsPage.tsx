@@ -3323,6 +3323,8 @@ function ServiceConnectorsPanel() {
   };
   const runHomeAssistantTv = async (action:'turn_on'|'turn_off'|'media_play_pause'|'volume_set'|'select_source', extra:Record<string,unknown>={}) => {
     if (!homeAssistantEntity) { setNotice((p) => ({...p,home_assistant:'आधी TV निवडा.'})); return; }
+    const actionLabels = {turn_on:'TV चालू',turn_off:'TV बंद',media_play_pause:'Play / Pause',volume_set:'आवाज बदलणे',select_source:'TV App / Input बदलणे'};
+    if (!window.confirm(`तुम्हाला ${homeAssistantEntity} वर "${actionLabels[action]}" आदेश पाठवायचा आहे का?`)) return;
     setBusy('home_assistant');
     try { await controlHomeAssistantTv({entity_id:homeAssistantEntity,action,...extra} as {entity_id:string;action:'turn_on'|'turn_off'|'media_play_pause'|'volume_set'|'select_source';volume_level?:number;source?:string}); setNotice((p) => ({...p,home_assistant:'TV आदेश पाठवला.'})); }
     catch(e) { setNotice((p) => ({...p,home_assistant:(e as Error).message})); }
