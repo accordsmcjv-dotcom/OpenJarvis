@@ -92,5 +92,31 @@ class GitHubConnectorTests(unittest.TestCase):
             gh.list_repositories(self.tmp.name)
 
 
+    def test_rejects_dot_segments_and_malformed_provider_shapes(self):
+        for repository in ("../repo", "owner/..", "./repo", "owner/."):
+            with self.assertRaises(ValueError):
+                gh.list_issues(self.tmp.name, repository)
+        with patch("github_connector.httpx.request", return_value=Mock(status_code=200, json=lambda: {"unexpected": []})):
+            result = gh.list_repositories(self.tmp.name)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 502)
+
+    @patch("github_connector.httpx.request")
+    def test_skips_malformed_nested_issue_and_pull_request_fields(self, request):
+        request.return_value = Mock(status_code=200, json=lambda: [
+            None,
+            {"number": 1, "title": "Issue", "labels": "invalid"},
+        ])
+        issues = gh.list_issues(self.tmp.name, "owner/project")
+        self.assertTrue(issues["success"])
+        self.assertEqual(issues["issues"][0]["labels"], [])
+        request.return_value = Mock(status_code=200, json=lambda: [
+            {"number": 2, "title": "PR", "head": "bad-shape", "base": None},
+        ])
+        pulls = gh.list_pull_requests(self.tmp.name, "owner/project")
+        self.assertTrue(pulls["success"])
+        self.assertEqual(pulls["pull_requests"][0]["head"], "")
+
+
 if __name__ == "__main__":
     unittest.main()
