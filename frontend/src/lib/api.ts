@@ -1996,6 +1996,14 @@ export async function createAsanaTask(payload:{title:string;notes?:string;due_on
   return data.task as AsanaTask;
 }
 
+export interface TodoistTask { id:string; title:string; description?:string; due?:string; priority:number; is_completed:boolean; url?:string; }
+export async function fetchTodoistTasks(maxResults=50, query=''):Promise<TodoistTask[]> {
+ const params=new URLSearchParams({max_results:String(maxResults),query});
+ const res=await apiFetch('/v1/connectors/todoist/tasks?'+params.toString()); const data=await res.json();
+ if(!res.ok||!data.success) throw new Error(data.detail||'Todoist tasks मिळाले नाहीत.');
+ return Array.isArray(data.tasks)?data.tasks:[];
+}
+
 export interface JiraIssue { id:string; key:string; summary:string; project:string; status:string; issue_type:string; priority:string; updated?:string; created?:string; due_date?:string; url:string; }
 export async function fetchJiraIssues(maxResults = 50): Promise<JiraIssue[]> {
   const params = new URLSearchParams({max_results:String(maxResults)});
