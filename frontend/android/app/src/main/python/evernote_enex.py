@@ -19,7 +19,7 @@ class _TextExtractor(HTMLParser):
         self.parts = []
 
     def handle_data(self, data):
-        value = re.sub(r"\\s+", " ", data or "").strip()
+        value = re.sub(r"\s+", " ", data or "").strip()
         if value:
             self.parts.append(value)
 
@@ -57,7 +57,7 @@ def _save_index(path, notes):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
             json.dump(notes, stream, ensure_ascii=False, indent=2)
-            stream.write("\\n")
+            stream.write("\n")
         os.chmod(temporary, 0o600)
         os.replace(temporary, path)
         os.chmod(path, 0o600)
