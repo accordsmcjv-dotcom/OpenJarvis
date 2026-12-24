@@ -390,6 +390,57 @@ class ServiceConnectorTests(unittest.TestCase):
     def test_jira_oauth_scopes_are_read_only(self):
         self.assertEqual(sc.CONNECTORS["jira"]["scopes"], ["read:me", "read:jira-work", "offline_access"])
 
+
+    def test_linear_lists_current_user_issues_read_only(self):
+        sc._write(self.directory, {"service_connectors": {"linear": {"access_token": "linear-token", "expires_at": 9999999999}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"data": {
+                "viewer": {"id": "user-1", "name": "Test User"},
+                "issues": {"nodes": [{"id": "issue-1", "identifier": "OPS-42", "title": "Fix sync",
+                    "url": "https://linear.app/acme/issue/OPS-42", "priority": 2,
+                    "state": {"name": "Todo"}, "team": {"name": "Operations", "key": "OPS"},
+                    "project": {"name": "Mobile"}, "updatedAt": "2026-12-18T10:00:00Z"}],
+                    "pageInfo": {"hasNextPage": True, "endCursor": "cursor-1"}}}}
+            result = sc.list_linear_issues(self.directory, 20)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["issues"][0]["identifier"], "OPS-42")
+        self.assertEqual(result["issues"][0]["status"], "Todo")
+        self.assertEqual(post.call_args.args[0], "https://api.linear.app/graphql")
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer linear-token")
+        self.assertEqual(post.call_args.kwargs["json"]["variables"]["limit"], 20)
+        self.assertTrue(result["has_more"])
+
+    def test_linear_issue_listing_requires_auth_bounds_and_handles_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_linear_issues(self.directory)
+        sc._write(self.directory, {"service_connectors": {"linear": {"access_token": "linear-token", "expires_at": 9999999999}}})
+        for size in (0, 51, "bad"):
+            with self.assertRaises(ValueError):
+                sc.list_linear_issues(self.directory, size)
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"errors": [{"message": "denied"}]}
+            result = sc.list_linear_issues(self.directory)
+        self.assertFalse(result["success"])
+
+    def test_linear_issue_route_is_read_only_and_oauth_scope_is_read_only(self):
+        handler = Handler("/v1/connectors/linear/issues?max_results=10")
+        with patch.object(sc, "list_linear_issues", return_value={"success": True, "issues": []}) as listing:
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.status, 200)
+        listing.assert_called_once_with(self.directory, "10")
+        self.assertEqual(sc.CONNECTORS["linear"]["scopes"], ["read"])
+
+    def test_linear_connection_check_uses_graphql_post(self):
+        sc._write(self.directory, {"service_connectors": {"linear": {"access_token": "linear-token", "expires_at": 9999999999}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"data": {"viewer": {"id": "u1", "name": "Me"}}}
+            result = sc.test_connection(self.directory, "linear")
+        self.assertTrue(result["success"])
+        self.assertEqual(result["account"]["id"], "u1")
+
     def test_spotify_refresh_uses_http_basic_client_auth(self):
         sc._write(self.directory, {"service_connectors": {"spotify": {
             "access_token": "old-token", "refresh_token": "refresh-token", "expires_at": 0}}})
@@ -934,8 +985,6 @@ class ServiceConnectorTests(unittest.TestCase):
             self.assertTrue(sc.handle_request(handler,"POST",self.directory))
         upload.assert_called_once_with(self.directory,{"name":"a.txt","content":"x"})
 
-if __name__ == "__main__":
-    unittest.main()
 
 
     def test_asana_lists_user_tasks_from_first_workspace(self):
@@ -995,3 +1044,55 @@ if __name__ == "__main__":
         with patch.object(sc,"create_asana_task",return_value={"success":True,"task":{"id":"1"}}) as create:
             self.assertTrue(sc.handle_request(handler,"POST",self.directory))
         create.assert_called_once_with(self.directory,{"title":"A task"})
+
+    def test_linear_handles_malformed_json_wrong_shapes_and_network_errors(self):
+        sc._write(self.directory, {"service_connectors": {"linear": {"access_token": "linear-token", "expires_at": 9999999999}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.side_effect = ValueError("bad json")
+            result = sc.list_linear_issues(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 502)
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"data": {"issues": "not-an-object"}}
+            result = sc.list_linear_issues(self.directory)
+        self.assertFalse(result["success"])
+        with patch("httpx.post", side_effect=__import__("httpx").ConnectError("offline")):
+            result = sc.list_linear_issues(self.directory)
+        self.assertFalse(result["success"])
+        self.assertNotIn("linear-token", json.dumps(result))
+
+    def test_linear_skips_malformed_nested_issue_fields(self):
+        sc._write(self.directory, {"service_connectors": {"linear": {"access_token": "linear-token", "expires_at": 9999999999}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"data": {"viewer": {"id":"u1"}, "issues": {
+                "nodes": [{"identifier":"BAD","title":"Bad","url":"javascript:alert(1)"},
+                          {"identifier":"OPS-1","title":"Good","url":"https://linear.app/acme/issue/OPS-1",
+                           "state":"bad","team":{},"project":{}}],
+                "pageInfo":{"hasNextPage":False,"endCursor":None}}}}
+            result = sc.list_linear_issues(self.directory)
+        self.assertTrue(result["success"])
+        self.assertEqual([x["identifier"] for x in result["issues"]], ["OPS-1"])
+        self.assertEqual(result["issues"][0]["status"], "")
+
+    def test_linear_connection_check_does_not_refresh_token_twice_and_handles_errors(self):
+        sc._write(self.directory, {"service_connectors": {"linear": {"access_token": "linear-token", "expires_at": 9999999999}}})
+        with patch.object(sc, "_refresh_access_token", side_effect=AssertionError("must not refresh twice")) as refresh:
+            with patch("httpx.post") as post:
+                post.return_value.status_code = 200
+                post.return_value.json.return_value = {"data":{"viewer":{"id":"u1","name":"Me"}}}
+                result = sc.test_connection(self.directory, "linear")
+        self.assertTrue(result["success"])
+        refresh.assert_not_called()
+        with patch.object(sc, "_refresh_access_token", side_effect=AssertionError("must not refresh twice")):
+            with patch("httpx.post") as post:
+                post.return_value.status_code = 200
+                post.return_value.json.side_effect = ValueError("bad json")
+                result = sc.test_connection(self.directory, "linear")
+        self.assertFalse(result["success"])
+
+
+if __name__ == "__main__":
+    unittest.main()

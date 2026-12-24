@@ -2005,6 +2005,16 @@ export async function fetchJiraIssues(maxResults = 50): Promise<JiraIssue[]> {
   return Array.isArray(data.issues) ? data.issues : [];
 }
 
+
+export interface LinearIssue { id:string; identifier:string; title:string; description?:string; url:string; priority?:number|null; status:string; team:string; team_key:string; project:string; due_date?:string|null; created_at?:string; updated_at?:string; }
+export async function fetchLinearIssues(maxResults = 50): Promise<LinearIssue[]> {
+  const params = new URLSearchParams({max_results:String(maxResults)});
+  const res = await apiFetch('/v1/connectors/linear/issues?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Linear issues मिळाले नाहीत.');
+  return Array.isArray(data.issues) ? data.issues : [];
+}
+
 export interface SpotifyPlaylist { id:string; name:string; description?:string; track_count:number; public?:boolean|null; owner?:string; url?:string; }
 export async function fetchSpotifyPlaylists(limit = 50): Promise<SpotifyPlaylist[]> {
   const params = new URLSearchParams({limit:String(limit)});

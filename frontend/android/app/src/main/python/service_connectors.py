@@ -36,7 +36,7 @@ CONNECTORS = {
     "spotify": {"name": "Spotify", "auth": "spotify", "scopes": ["user-read-private", "user-read-email", "playlist-read-private"], "test_url": "https://api.spotify.com/v1/me"},
     "jira": {"name": "Jira", "auth": "jira", "scopes": ["read:me", "read:jira-work", "offline_access"], "test_url": "https://api.atlassian.com/me"},
     "gitlab": {"name": "GitLab", "auth": "gitlab", "scopes": ["read_user", "api"], "test_url": "https://gitlab.com/api/v4/user"},
-    "linear": {"name": "Linear", "auth": "linear", "scopes": ["read", "write", "issues:create", "comments:create"], "test_url": "https://api.linear.app/graphql"},
+    "linear": {"name": "Linear", "auth": "linear", "scopes": ["read"], "test_url": "https://api.linear.app/graphql"},
     "twilio": {"name": "Twilio", "auth": "personal_token", "credential_fields": ["account_sid", "auth_token"], "test_url": "https://api.twilio.com/2010-04-01/Accounts/{account_sid}.json"},
     "icloud": {"name": "iCloud (CalDAV)", "auth": "personal_token", "credential_fields": ["apple_id", "app_specific_password"], "test_url": "https://caldav.icloud.com/"},
     "trello": {"name": "Trello", "auth": "trello_oauth1", "scopes": ["read", "write"], "test_url": "https://api.trello.com/1/members/me?fields=id,username,fullName"},
@@ -406,8 +406,31 @@ def test_connection(directory, connector_id):
         if response.status_code >= 400:
             raise RuntimeError("Trello connection तपासणी अयशस्वी (" + str(response.status_code) + ").")
         return {"success": True, "connector": connector_id, "account": response.json()}
-    if item["auth"] in OAUTH and saved.get("access_token"):
+    if item["auth"] in OAUTH and saved.get("access_token") and connector_id != "linear":
         saved = _refresh_access_token(directory, connector_id, saved)
+    if connector_id == "linear":
+        if not saved.get("access_token"):
+            raise RuntimeError("Linear खाते आधी authorize करा.")
+        try:
+            response = httpx.post(item["test_url"],
+                headers={"Authorization": "Bearer " + saved["access_token"],
+                         "Content-Type": "application/json", "Accept": "application/json"},
+                json={"query": "query { viewer { id name } }"}, timeout=20,
+                follow_redirects=False)
+            if response.status_code >= 400:
+                return {"success": False, "status_code": response.status_code,
+                        "detail": "Linear connection तपासणी अयशस्वी."}
+            try:
+                payload = response.json()
+            except (ValueError, TypeError):
+                return {"success": False, "status_code": 502, "detail": "Linear कडून अवैध JSON प्रतिसाद."}
+        except httpx.HTTPError:
+            return {"success": False, "status_code": 502, "detail": "Linear शी संपर्क होऊ शकला नाही."}
+        data = payload.get("data") if isinstance(payload, dict) else None
+        viewer = data.get("viewer") if isinstance(data, dict) else None
+        if not isinstance(viewer, dict) or payload.get("errors"):
+            return {"success": False, "status_code": 502, "detail": "Linear खाते माहिती अवैध आहे."}
+        return {"success": True, "connector": connector_id, "account": viewer}
     if connector_id == "google_photos":
         if not saved.get("access_token"):
             raise RuntimeError("Google Photos खाते आधी authorize करा.")
@@ -457,8 +480,6 @@ def test_connection(directory, connector_id):
         response = httpx.post(url, headers=headers, json={"mediaItemsSet": True}, timeout=15)
     elif connector_id == "dropbox":
         response = httpx.post(url, headers=headers, timeout=15)
-    elif connector_id == "linear":
-        response = httpx.post(url, headers=headers, json={"query": "{ viewer { id name } }"}, timeout=15)
     elif connector_id == "icloud":
         response = httpx.request("PROPFIND", url, headers=headers, timeout=15)
     elif connector_id == "twilio":
@@ -1028,6 +1049,88 @@ def list_jira_issues(directory, limit=50):
             "total": payload.get("total"), "next_page_token": payload.get("nextPageToken")}
 
 
+def list_linear_issues(directory, limit=50):
+    """List recent issues assigned to the authorized Linear user (read-only)."""
+    import httpx
+    try:
+        limit = int(limit)
+    except (TypeError, ValueError):
+        raise ValueError("Linear page size अवैध आहे.")
+    if limit < 1 or limit > 50:
+        raise ValueError("एका विनंतीत 1 ते 50 Linear issues मागवा.")
+    saved = _credentials(directory).get("linear", {})
+    if not isinstance(saved, dict) or not saved.get("access_token"):
+        raise RuntimeError("Linear खाते आधी authorize करा.")
+    saved = _refresh_access_token(directory, "linear", saved)
+    headers = {"Authorization": "Bearer " + saved["access_token"],
+               "Content-Type": "application/json", "Accept": "application/json"}
+    query = """query AssignedIssues($limit: Int!) {
+      viewer { id name }
+      issues(filter: { assignee: { isMe: { eq: true } } },
+             first: $limit, orderBy: updatedAt) {
+        nodes { id identifier title description url priority dueDate createdAt updatedAt
+          state { name } team { name key } project { name } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }"""
+    try:
+        response = httpx.post("https://api.linear.app/graphql", headers=headers,
+            json={"query": query, "variables": {"limit": limit}}, timeout=25,
+            follow_redirects=False)
+        if response.status_code >= 400:
+            return {"success": False, "status_code": response.status_code,
+                    "detail": "Linear issues मिळाले नाहीत."}
+        try:
+            payload = response.json()
+        except (ValueError, TypeError):
+            return {"success": False, "status_code": 502, "detail": "Linear कडून अवैध JSON प्रतिसाद मिळाला."}
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Linear शी संपर्क होऊ शकला नाही. पुन्हा प्रयत्न करा."}
+    if not isinstance(payload, dict) or payload.get("errors"):
+        return {"success": False, "status_code": 502, "detail": "Linear GraphQL विनंती अयशस्वी झाली."}
+    data = payload.get("data")
+    if not isinstance(data, dict) or not isinstance(data.get("issues"), dict):
+        return {"success": False, "status_code": 502, "detail": "Linear प्रतिसादाची रचना अवैध आहे."}
+    viewer = data.get("viewer")
+    if viewer is not None and not isinstance(viewer, dict):
+        return {"success": False, "status_code": 502, "detail": "Linear खाते माहिती अवैध आहे."}
+    connection = data["issues"]
+    nodes, page = connection.get("nodes"), connection.get("pageInfo")
+    if not isinstance(nodes, list) or not isinstance(page, dict):
+        return {"success": False, "status_code": 502, "detail": "Linear issues यादी अवैध आहे."}
+    if not isinstance(page.get("hasNextPage", False), bool):
+        return {"success": False, "status_code": 502, "detail": "Linear pagination माहिती अवैध आहे."}
+    cursor = page.get("endCursor")
+    if cursor is not None and not isinstance(cursor, str):
+        return {"success": False, "status_code": 502, "detail": "Linear pagination cursor अवैध आहे."}
+    issues = []
+    for item in nodes:
+        if not isinstance(item, dict):
+            continue
+        state, team, project = item.get("state"), item.get("team"), item.get("project")
+        state = state if isinstance(state, dict) else {}
+        team = team if isinstance(team, dict) else {}
+        project = project if isinstance(project, dict) else {}
+        identifier, title, url = item.get("identifier"), item.get("title"), item.get("url")
+        if not isinstance(identifier, str) or not isinstance(title, str):
+            continue
+        if not isinstance(url, str) or not url.startswith("https://linear.app/"):
+            continue
+        issues.append({"id": item.get("id", "") if isinstance(item.get("id", ""), str) else "",
+            "identifier": identifier, "title": title,
+            "description": item.get("description") if isinstance(item.get("description"), str) else "",
+            "url": url, "priority": item.get("priority") if isinstance(item.get("priority"), (int, type(None))) else None,
+            "status": state.get("name", "") if isinstance(state.get("name", ""), str) else "",
+            "team": team.get("name", "") if isinstance(team.get("name", ""), str) else "",
+            "team_key": team.get("key", "") if isinstance(team.get("key", ""), str) else "",
+            "project": project.get("name", "") if isinstance(project.get("name", ""), str) else "",
+            "due_date": item.get("dueDate") if isinstance(item.get("dueDate"), str) else None,
+            "created_at": item.get("createdAt") if isinstance(item.get("createdAt"), str) else None,
+            "updated_at": item.get("updatedAt") if isinstance(item.get("updatedAt"), str) else None})
+    return {"success": True, "viewer": viewer or {}, "issues": issues,
+            "total": len(issues), "has_more": page.get("hasNextPage", False), "next_cursor": cursor}
+
+
 def list_spotify_playlists(directory, limit=50):
     """List the authorized user's private and public Spotify playlists (read-only)."""
     import httpx
@@ -1514,6 +1617,10 @@ def handle_request(handler, method, directory):
         elif action == "issues" and method == "GET" and connector_id == "jira":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_jira_issues(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "issues" and method == "GET" and connector_id == "linear":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_linear_issues(directory, query.get("max_results", ["50"])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "playlists" and method == "GET" and connector_id == "spotify":
             query = parse_qs(urlsplit(handler.path).query)
