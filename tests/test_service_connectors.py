@@ -1046,3 +1046,51 @@ if __name__ == "__main__":
         with patch.object(sc,"create_asana_task",return_value={"success":True,"task":{"id":"1"}}) as create:
             self.assertTrue(sc.handle_request(handler,"POST",self.directory))
         create.assert_called_once_with(self.directory,{"title":"A task"})
+
+    def test_linear_handles_malformed_json_wrong_shapes_and_network_errors(self):
+        sc._write(self.directory, {"service_connectors": {"linear": {"access_token": "linear-token", "expires_at": 9999999999}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.side_effect = ValueError("bad json")
+            result = sc.list_linear_issues(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 502)
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"data": {"issues": "not-an-object"}}
+            result = sc.list_linear_issues(self.directory)
+        self.assertFalse(result["success"])
+        with patch("httpx.post", side_effect=__import__("httpx").ConnectError("offline")):
+            result = sc.list_linear_issues(self.directory)
+        self.assertFalse(result["success"])
+        self.assertNotIn("linear-token", json.dumps(result))
+
+    def test_linear_skips_malformed_nested_issue_fields(self):
+        sc._write(self.directory, {"service_connectors": {"linear": {"access_token": "linear-token", "expires_at": 9999999999}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"data": {"viewer": {"id":"u1"}, "issues": {
+                "nodes": [{"identifier":"BAD","title":"Bad","url":"javascript:alert(1)"},
+                          {"identifier":"OPS-1","title":"Good","url":"https://linear.app/acme/issue/OPS-1",
+                           "state":"bad","team":{},"project":{}}],
+                "pageInfo":{"hasNextPage":False,"endCursor":None}}}}
+            result = sc.list_linear_issues(self.directory)
+        self.assertTrue(result["success"])
+        self.assertEqual([x["identifier"] for x in result["issues"]], ["OPS-1"])
+        self.assertEqual(result["issues"][0]["status"], "")
+
+    def test_linear_connection_check_does_not_refresh_token_twice_and_handles_errors(self):
+        sc._write(self.directory, {"service_connectors": {"linear": {"access_token": "linear-token", "expires_at": 9999999999}}})
+        with patch.object(sc, "_refresh_access_token", side_effect=AssertionError("must not refresh twice")) as refresh:
+            with patch("httpx.post") as post:
+                post.return_value.status_code = 200
+                post.return_value.json.return_value = {"data":{"viewer":{"id":"u1","name":"Me"}}}
+                result = sc.test_connection(self.directory, "linear")
+        self.assertTrue(result["success"])
+        refresh.assert_not_called()
+        with patch.object(sc, "_refresh_access_token", side_effect=AssertionError("must not refresh twice")):
+            with patch("httpx.post") as post:
+                post.return_value.status_code = 200
+                post.return_value.json.side_effect = ValueError("bad json")
+                result = sc.test_connection(self.directory, "linear")
+        self.assertFalse(result["success"])
