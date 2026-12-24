@@ -1648,7 +1648,7 @@ def list_microsoft_todo_tasks(directory, max_results=50, query=""):
 
 
 def list_google_keep_notes(directory, page_size=50, query=""):
-    """Read a bounded set of Google Keep notes (Google Workspace API)."""
+    """Read at most 100 matching Google Keep notes across bounded API pages."""
     import httpx
     try:
         limit = int(page_size)
@@ -1658,36 +1658,86 @@ def list_google_keep_notes(directory, page_size=50, query=""):
         raise ValueError("एका विनंतीत 1 ते 100 Google Keep notes मागवा.")
     if not isinstance(query, str) or len(query) > 200:
         raise ValueError("Google Keep शोध 200 अक्षरांपेक्षा कमी असावा.")
-    token = _credentials(directory).get("google_keep", {}).get("access_token")
-    if not token:
+    saved = _credentials(directory)
+    account = saved.get("google_keep", {}) if isinstance(saved, dict) else {}
+    token = account.get("access_token") if isinstance(account, dict) else None
+    if not isinstance(token, str) or not token.strip():
         raise RuntimeError("Google Keep खाते आधी authorize करा.")
-    response = httpx.get("https://keep.googleapis.com/v1/notes",
-        headers={"Authorization": "Bearer " + token},
-        params={"pageSize": limit}, timeout=25)
-    if response.status_code >= 400:
-        return {"success": False, "status_code": response.status_code,
-                "detail": "Google Keep notes मिळाल्या नाहीत. Google Workspace खाते/API access तपासा."}
-    payload = response.json()
-    rows = payload.get("notes", []) if isinstance(payload, dict) else []
+
     needle = query.strip().casefold()
     notes = []
-    for item in rows:
-        if not isinstance(item, dict):
-            continue
-        title = str(item.get("title", ""))
-        text_content = item.get("body", {}).get("text", {}).get("text", "") if isinstance(item.get("body"), dict) else ""
-        text_content = str(text_content or "")
-        if needle and needle not in (title + "\n" + text_content).casefold():
-            continue
-        notes.append({"name": str(item.get("name", "")), "title": title,
-            "content": text_content, "created_at": item.get("createTime"),
-            "updated_at": item.get("updateTime"),
-            "is_trashed": bool(item.get("trashed", False))})
+    page_token = ""
+    seen_tokens = set()
+    max_pages = 10
+    has_more = False
+    for page_number in range(max_pages):
+        params = {"pageSize": 100}
+        if page_token:
+            params["pageToken"] = page_token
+        try:
+            response = httpx.get(
+                "https://keep.googleapis.com/v1/notes",
+                headers={"Authorization": "Bearer " + token},
+                params=params, timeout=25, follow_redirects=False,
+                trust_env=False)
+        except httpx.HTTPError:
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep शी संपर्क होऊ शकला नाही."}
+        if response.status_code >= 400:
+            return {"success": False, "status_code": response.status_code,
+                    "detail": "Google Keep notes मिळाल्या नाहीत. Workspace खाते/API access तपासा."}
+        try:
+            payload = response.json()
+        except (ValueError, TypeError):
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep कडून अवैध प्रतिसाद मिळाला."}
+        if not isinstance(payload, dict) or not isinstance(payload.get("notes", []), list):
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep प्रतिसादाचा नमुना अवैध आहे."}
+
+        for item in payload.get("notes", []):
+            if not isinstance(item, dict):
+                continue
+            name = item.get("name")
+            if not isinstance(name, str) or not name.strip():
+                continue
+            if item.get("trashed") is True:
+                continue
+            title = item.get("title", "")
+            title = title if isinstance(title, str) else ""
+            body = item.get("body")
+            text_part = body.get("text") if isinstance(body, dict) else None
+            content = text_part.get("text", "") if isinstance(text_part, dict) else ""
+            content = content if isinstance(content, str) else ""
+            if needle and needle not in (title + "\n" + content).casefold():
+                continue
+            notes.append({"name": name, "title": title, "content": content,
+                "created_at": item.get("createTime") if isinstance(item.get("createTime"), str) else None,
+                "updated_at": item.get("updateTime") if isinstance(item.get("updateTime"), str) else None,
+                "is_trashed": False})
+            if len(notes) >= limit:
+                break
+
+        next_token = payload.get("nextPageToken", "")
+        if not isinstance(next_token, str):
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep pagination token अवैध आहे."}
+        next_token = next_token.strip()
         if len(notes) >= limit:
+            has_more = bool(next_token)
             break
-    return {"success": True, "notes": notes[:limit]}
+        if not next_token:
+            break
+        if next_token in seen_tokens or len(next_token) > 4096:
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep pagination प्रतिसाद अवैध आहे."}
+        seen_tokens.add(next_token)
+        page_token = next_token
+        if page_number == max_pages - 1:
+            has_more = True
 
-
+    return {"success": True, "notes": notes[:limit], "has_more": has_more,
+            "pages_scanned": page_number + 1}
 def handle_request(handler, method, directory):
     route = urlsplit(handler.path).path
     prefix = "/v1/connectors"
