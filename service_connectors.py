@@ -1108,12 +1108,9 @@ def list_linear_issues(directory, limit=50):
         if not isinstance(item, dict):
             continue
         state, team, project = item.get("state"), item.get("team"), item.get("project")
-        if state is not None and not isinstance(state, dict):
-            continue
-        if team is not None and not isinstance(team, dict):
-            continue
-        if project is not None and not isinstance(project, dict):
-            continue
+        state = state if isinstance(state, dict) else {}
+        team = team if isinstance(team, dict) else {}
+        project = project if isinstance(project, dict) else {}
         identifier, title, url = item.get("identifier"), item.get("title"), item.get("url")
         if not isinstance(identifier, str) or not isinstance(title, str):
             continue
@@ -1123,10 +1120,10 @@ def list_linear_issues(directory, limit=50):
             "identifier": identifier, "title": title,
             "description": item.get("description") if isinstance(item.get("description"), str) else "",
             "url": url, "priority": item.get("priority") if isinstance(item.get("priority"), (int, type(None))) else None,
-            "status": state.get("name", "") if isinstance(state, dict) and isinstance(state.get("name", ""), str) else "",
-            "team": team.get("name", "") if isinstance(team, dict) and isinstance(team.get("name", ""), str) else "",
-            "team_key": team.get("key", "") if isinstance(team, dict) and isinstance(team.get("key", ""), str) else "",
-            "project": project.get("name", "") if isinstance(project, dict) and isinstance(project.get("name", ""), str) else "",
+            "status": state.get("name", "") if isinstance(state.get("name", ""), str) else "",
+            "team": team.get("name", "") if isinstance(team.get("name", ""), str) else "",
+            "team_key": team.get("key", "") if isinstance(team.get("key", ""), str) else "",
+            "project": project.get("name", "") if isinstance(project.get("name", ""), str) else "",
             "due_date": item.get("dueDate") if isinstance(item.get("dueDate"), str) else None,
             "created_at": item.get("createdAt") if isinstance(item.get("createdAt"), str) else None,
             "updated_at": item.get("updatedAt") if isinstance(item.get("updatedAt"), str) else None})
