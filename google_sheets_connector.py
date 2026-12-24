@@ -58,7 +58,7 @@ def _bounded_range(range_a1):
     start_row = int((match.group("start_row") or "1").replace("$", ""))
     if start_col < 1 or start_row < 1:
         raise ValueError("Sheet range मधील सुरुवातीचा cell अवैध आहे.")
-    has_end = ":" in range_a1
+    has_end = ":" in range_a1.split("!", 1)[-1]
     end_col_raw = match.group("end_col")
     end_row_raw = match.group("end_row")
     requested_end_col = _column_number(end_col_raw) if end_col_raw else (start_col + MAX_COLUMNS - 1 if has_end else start_col)
