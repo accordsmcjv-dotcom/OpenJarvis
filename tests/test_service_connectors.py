@@ -924,7 +924,7 @@ class ServiceConnectorTests(unittest.TestCase):
             {"id":None,"name":"invalid","desc":"offline"}]
         with patch.dict(os.environ, {"TRELLO_API_SECRET":"trello-secret"}):
             with patch("httpx.get", return_value=response):
-                result=sc.list_trello_cards(self.directory,"12345678abcdef01",100,"offline\\nmodel")
+                result=sc.list_trello_cards(self.directory,"12345678abcdef01",100,"offline\nmodel")
         self.assertTrue(result["success"])
         self.assertEqual([card["id"] for card in result["cards"]],["card2"])
 
