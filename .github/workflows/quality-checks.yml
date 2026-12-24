@@ -61,9 +61,15 @@ jobs:
       - name: Compile Python files
         run: |
           python -m py_compile api_server.py jarvis.py tools_engine.py snooze.py managed_agents.py telegram_connector.py service_connectors.py frontend/android/app/src/main/python/api_server.py frontend/android/app/src/main/python/managed_agents.py frontend/android/app/src/main/python/telegram_connector.py frontend/android/app/src/main/python/service_connectors.py
+
+      - name: Run Python unit tests
+        run: |
           python -m unittest discover -s tests -p "test_managed_agents.py" -v
           python -m unittest discover -s tests -p "test_telegram_connector.py" -v
           python -m unittest discover -s tests -p "test_service_connectors.py" -v
+          python -m unittest tests.test_service_connectors.ServiceConnectorTests.test_linear_handles_malformed_json_wrong_shapes_and_network_errors -v
+          python -m unittest tests.test_service_connectors.ServiceConnectorTests.test_linear_skips_malformed_nested_issue_fields -v
+          python -m unittest tests.test_service_connectors.ServiceConnectorTests.test_linear_connection_check_does_not_refresh_token_twice_and_handles_errors -v
 
   frontend-checks:
     name: Frontend tests and TypeScript build
