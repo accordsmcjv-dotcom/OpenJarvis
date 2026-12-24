@@ -406,19 +406,29 @@ def test_connection(directory, connector_id):
         if response.status_code >= 400:
             raise RuntimeError("Trello connection तपासणी अयशस्वी (" + str(response.status_code) + ").")
         return {"success": True, "connector": connector_id, "account": response.json()}
-    if item["auth"] in OAUTH and saved.get("access_token"):
-        saved = _refresh_access_token(directory, connector_id, saved)
     if connector_id == "linear":
-        url = item["test_url"]
         if not saved.get("access_token"):
             raise RuntimeError("Linear खाते आधी authorize करा.")
-        saved = _refresh_access_token(directory, connector_id, saved)
-        response = httpx.post(url, headers={"Authorization": "Bearer " + saved["access_token"],
-            "Content-Type": "application/json"}, json={"query": "query { viewer { id name } }"}, timeout=20)
-        if response.status_code >= 400 or response.json().get("errors"):
-            raise RuntimeError("Linear connection तपासणी अयशस्वी.")
-        return {"success": True, "connector": connector_id,
-                "account": response.json().get("data", {}).get("viewer", {})}
+        try:
+            response = httpx.post(item["test_url"],
+                headers={"Authorization": "Bearer " + saved["access_token"],
+                         "Content-Type": "application/json", "Accept": "application/json"},
+                json={"query": "query { viewer { id name } }"}, timeout=20,
+                follow_redirects=False)
+            if response.status_code >= 400:
+                return {"success": False, "status_code": response.status_code,
+                        "detail": "Linear connection तपासणी अयशस्वी."}
+            try:
+                payload = response.json()
+            except (ValueError, TypeError):
+                return {"success": False, "status_code": 502, "detail": "Linear कडून अवैध JSON प्रतिसाद."}
+        except httpx.HTTPError:
+            return {"success": False, "status_code": 502, "detail": "Linear शी संपर्क होऊ शकला नाही."}
+        data = payload.get("data") if isinstance(payload, dict) else None
+        viewer = data.get("viewer") if isinstance(data, dict) else None
+        if not isinstance(viewer, dict) or payload.get("errors"):
+            return {"success": False, "status_code": 502, "detail": "Linear खाते माहिती अवैध आहे."}
+        return {"success": True, "connector": connector_id, "account": viewer}
     if connector_id == "google_photos":
         if not saved.get("access_token"):
             raise RuntimeError("Google Photos खाते आधी authorize करा.")
@@ -468,8 +478,6 @@ def test_connection(directory, connector_id):
         response = httpx.post(url, headers=headers, json={"mediaItemsSet": True}, timeout=15)
     elif connector_id == "dropbox":
         response = httpx.post(url, headers=headers, timeout=15)
-    elif connector_id == "linear":
-        response = httpx.post(url, headers=headers, json={"query": "{ viewer { id name } }"}, timeout=15)
     elif connector_id == "icloud":
         response = httpx.request("PROPFIND", url, headers=headers, timeout=15)
     elif connector_id == "twilio":
@@ -1049,7 +1057,7 @@ def list_linear_issues(directory, limit=50):
     if limit < 1 or limit > 50:
         raise ValueError("एका विनंतीत 1 ते 50 Linear issues मागवा.")
     saved = _credentials(directory).get("linear", {})
-    if not saved.get("access_token"):
+    if not isinstance(saved, dict) or not saved.get("access_token"):
         raise RuntimeError("Linear खाते आधी authorize करा.")
     saved = _refresh_access_token(directory, "linear", saved)
     headers = {"Authorization": "Bearer " + saved["access_token"],
@@ -1063,33 +1071,65 @@ def list_linear_issues(directory, limit=50):
         pageInfo { hasNextPage endCursor }
       }
     }"""
-    response = httpx.post("https://api.linear.app/graphql", headers=headers,
-        json={"query": query, "variables": {"limit": limit}}, timeout=25)
-    if response.status_code >= 400:
-        return {"success": False, "status_code": response.status_code,
-                "detail": "Linear issues मिळाले नाहीत."}
-    payload = response.json()
-    if payload.get("errors"):
-        return {"success": False, "status_code": 502,
-                "detail": "Linear GraphQL विनंती अयशस्वी झाली."}
-    data = payload.get("data") or {}
-    connection = data.get("issues") or {}
+    try:
+        response = httpx.post("https://api.linear.app/graphql", headers=headers,
+            json={"query": query, "variables": {"limit": limit}}, timeout=25,
+            follow_redirects=False)
+        if response.status_code >= 400:
+            return {"success": False, "status_code": response.status_code,
+                    "detail": "Linear issues मिळाले नाहीत."}
+        try:
+            payload = response.json()
+        except (ValueError, TypeError):
+            return {"success": False, "status_code": 502, "detail": "Linear कडून अवैध JSON प्रतिसाद मिळाला."}
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Linear शी संपर्क होऊ शकला नाही. पुन्हा प्रयत्न करा."}
+    if not isinstance(payload, dict) or payload.get("errors"):
+        return {"success": False, "status_code": 502, "detail": "Linear GraphQL विनंती अयशस्वी झाली."}
+    data = payload.get("data")
+    if not isinstance(data, dict) or not isinstance(data.get("issues"), dict):
+        return {"success": False, "status_code": 502, "detail": "Linear प्रतिसादाची रचना अवैध आहे."}
+    viewer = data.get("viewer")
+    if viewer is not None and not isinstance(viewer, dict):
+        return {"success": False, "status_code": 502, "detail": "Linear खाते माहिती अवैध आहे."}
+    connection = data["issues"]
+    nodes, page = connection.get("nodes"), connection.get("pageInfo")
+    if not isinstance(nodes, list) or not isinstance(page, dict):
+        return {"success": False, "status_code": 502, "detail": "Linear issues यादी अवैध आहे."}
+    if not isinstance(page.get("hasNextPage", False), bool):
+        return {"success": False, "status_code": 502, "detail": "Linear pagination माहिती अवैध आहे."}
+    cursor = page.get("endCursor")
+    if cursor is not None and not isinstance(cursor, str):
+        return {"success": False, "status_code": 502, "detail": "Linear pagination cursor अवैध आहे."}
     issues = []
-    for item in connection.get("nodes", []):
+    for item in nodes:
         if not isinstance(item, dict):
             continue
-        state, team, project = item.get("state") or {}, item.get("team") or {}, item.get("project") or {}
-        issues.append({"id": item.get("id", ""), "identifier": item.get("identifier", ""),
-            "title": item.get("title", ""), "description": item.get("description", ""),
-            "url": item.get("url", ""), "priority": item.get("priority"),
-            "status": state.get("name", ""), "team": team.get("name", ""),
-            "team_key": team.get("key", ""), "project": project.get("name", ""),
-            "due_date": item.get("dueDate"), "created_at": item.get("createdAt"),
-            "updated_at": item.get("updatedAt")})
-    page = connection.get("pageInfo") or {}
-    return {"success": True, "viewer": data.get("viewer") or {}, "issues": issues,
-            "total": len(issues), "has_more": bool(page.get("hasNextPage")),
-            "next_cursor": page.get("endCursor")}
+        state, team, project = item.get("state"), item.get("team"), item.get("project")
+        if state is not None and not isinstance(state, dict):
+            continue
+        if team is not None and not isinstance(team, dict):
+            continue
+        if project is not None and not isinstance(project, dict):
+            continue
+        identifier, title, url = item.get("identifier"), item.get("title"), item.get("url")
+        if not isinstance(identifier, str) or not isinstance(title, str):
+            continue
+        if not isinstance(url, str) or not url.startswith("https://linear.app/"):
+            continue
+        issues.append({"id": item.get("id", "") if isinstance(item.get("id", ""), str) else "",
+            "identifier": identifier, "title": title,
+            "description": item.get("description") if isinstance(item.get("description"), str) else "",
+            "url": url, "priority": item.get("priority") if isinstance(item.get("priority"), (int, type(None))) else None,
+            "status": state.get("name", "") if isinstance(state, dict) and isinstance(state.get("name", ""), str) else "",
+            "team": team.get("name", "") if isinstance(team, dict) and isinstance(team.get("name", ""), str) else "",
+            "team_key": team.get("key", "") if isinstance(team, dict) and isinstance(team.get("key", ""), str) else "",
+            "project": project.get("name", "") if isinstance(project, dict) and isinstance(project.get("name", ""), str) else "",
+            "due_date": item.get("dueDate") if isinstance(item.get("dueDate"), str) else None,
+            "created_at": item.get("createdAt") if isinstance(item.get("createdAt"), str) else None,
+            "updated_at": item.get("updatedAt") if isinstance(item.get("updatedAt"), str) else None})
+    return {"success": True, "viewer": viewer or {}, "issues": issues,
+            "total": len(issues), "has_more": page.get("hasNextPage", False), "next_cursor": cursor}
 
 
 def list_spotify_playlists(directory, limit=50):
