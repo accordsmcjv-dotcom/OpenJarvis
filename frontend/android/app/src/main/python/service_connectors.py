@@ -1611,7 +1611,7 @@ def list_microsoft_todo_tasks(directory, max_results=50, query=""):
         parsed = urlsplit(url)
         if (parsed.scheme != "https" or parsed.hostname != "graph.microsoft.com"
                 or parsed.username or parsed.password or parsed.port not in (None, 443)
-                or not parsed.path.startswith(expected_path)):
+                or parsed.path != expected_path):
             return None, {"success": False, "status_code": 502,
                           "detail": "Microsoft Graph pagination link अवैध आहे."}
         try:
@@ -1640,10 +1640,10 @@ def list_microsoft_todo_tasks(directory, max_results=50, query=""):
         next_link = payload.get("@odata.nextLink")
         if not next_link:
             break
-        list_more = True
+        if page == max_pages - 1:
+            list_more = True
+            break
         list_url, list_params = next_link, None
-    else:
-        list_more = True
 
     needle = query.strip().casefold()
     tasks, pages_scanned, has_more = [], 0, list_more
@@ -1698,12 +1698,15 @@ def list_microsoft_todo_tasks(directory, max_results=50, query=""):
                     has_more = bool(payload.get("@odata.nextLink")) or len(lists) > 1
                     break
             next_link = payload.get("@odata.nextLink")
-            if len(tasks) >= limit or not next_link:
+            if len(tasks) >= limit:
+                has_more = bool(next_link) or len(lists) > 1
+                break
+            if not next_link:
                 break
             has_more = True
+            if pages_scanned >= max_pages:
+                break
             task_url, params = next_link, None
-        if pages_scanned >= max_pages:
-            has_more = True
             break
     return {"success": True, "tasks": tasks[:limit], "has_more": has_more}
 
