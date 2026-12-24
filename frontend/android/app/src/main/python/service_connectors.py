@@ -691,9 +691,12 @@ def geocode_google_maps_address(directory, payload):
 def get_google_maps_directions(directory, payload):
     """Return a bounded route summary using the Google Directions API."""
     import httpx
-    saved = _credentials(directory).get("google_maps", {})
-    api_key = saved.get("api_key")
-    if not api_key:
+    if not isinstance(payload, dict):
+        raise ValueError("मार्गासाठी origin, destination आणि mode द्या.")
+    saved = _credentials(directory)
+    account = saved.get("google_maps", {}) if isinstance(saved, dict) else {}
+    api_key = account.get("api_key") if isinstance(account, dict) else None
+    if not isinstance(api_key, str) or not api_key.strip():
         raise RuntimeError("Google Maps API key आधी जतन करा.")
     origin = str(payload.get("origin", "")).strip()
     destination = str(payload.get("destination", "")).strip()
@@ -702,48 +705,65 @@ def get_google_maps_directions(directory, payload):
         raise ValueError("सुरुवातीचे आणि अंतिम ठिकाण 1 ते 500 अक्षरांचे असावे.")
     if mode not in ("driving", "walking", "bicycling", "transit"):
         raise ValueError("प्रवासाचा प्रकार driving, walking, bicycling किंवा transit असावा.")
-    response = httpx.get("https://maps.googleapis.com/maps/api/directions/json",
-        params={"origin": origin, "destination": destination, "mode": mode, "key": api_key},
-        headers={"Accept": "application/json"}, timeout=25)
+    try:
+        response = httpx.get("https://maps.googleapis.com/maps/api/directions/json",
+            params={"origin": origin, "destination": destination, "mode": mode, "key": api_key},
+            headers={"Accept": "application/json"}, timeout=25,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Maps शी संपर्क होऊ शकला नाही."}
     if response.status_code >= 400:
         return {"success": False, "status_code": response.status_code, "detail": "Google Maps मार्ग मिळवू शकले नाही."}
     try:
         data = response.json()
-    except ValueError:
+    except (ValueError, TypeError):
         return {"success": False, "status_code": 502, "detail": "Google Maps कडून अवैध प्रतिसाद मिळाला."}
-    status = data.get("status") if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return {"success": False, "status_code": 502, "detail": "Google Maps प्रतिसादाचा नमुना अवैध आहे."}
+    status = data.get("status")
     if status == "ZERO_RESULTS":
         return {"success": False, "status_code": 404, "detail": "या दोन ठिकाणांमध्ये मार्ग सापडला नाही."}
-    routes = data.get("routes") if isinstance(data, dict) else None
-    if status != "OK" or not routes:
+    routes = data.get("routes")
+    if status != "OK" or not isinstance(routes, list) or not routes or not isinstance(routes[0], dict):
         return {"success": False, "status_code": 502, "detail": "Google Maps Directions API, API key आणि billing तपासा."}
     route = routes[0]
-    legs = route.get("legs") or []
-    if not legs:
+    legs = route.get("legs")
+    if not isinstance(legs, list) or not legs or not isinstance(legs[0], dict):
         return {"success": False, "status_code": 502, "detail": "Google Maps कडून मार्गाची माहिती अपूर्ण मिळाली."}
     leg = legs[0]
+    steps_data = leg.get("steps", [])
+    if not isinstance(steps_data, list):
+        return {"success": False, "status_code": 502, "detail": "Google Maps मार्गातील पायऱ्या अवैध आहेत."}
     steps = []
-    for step in (leg.get("steps") or [])[:20]:
-        if isinstance(step, dict):
-            steps.append({"instruction": str(step.get("html_instructions", ""))[:500],
-                          "distance": (step.get("distance") or {}).get("text", ""),
-                          "duration": (step.get("duration") or {}).get("text", "")})
+    for step in steps_data[:20]:
+        if not isinstance(step, dict):
+            continue
+        distance = step.get("distance") if isinstance(step.get("distance"), dict) else {}
+        duration = step.get("duration") if isinstance(step.get("duration"), dict) else {}
+        steps.append({"instruction": str(step.get("html_instructions", ""))[:500],
+                      "distance": str(distance.get("text", ""))[:80],
+                      "duration": str(duration.get("text", ""))[:80]})
     from urllib.parse import urlencode
     maps_url = "https://www.google.com/maps/dir/?" + urlencode(
         {"api": "1", "origin": origin, "destination": destination, "travelmode": mode})
-    return {"success": True, "origin": leg.get("start_address", origin),
-            "destination": leg.get("end_address", destination),
-            "distance": (leg.get("distance") or {}).get("text", ""),
-            "duration": (leg.get("duration") or {}).get("text", ""),
-            "summary": route.get("summary", ""), "steps": steps, "maps_url": maps_url, "mode": mode}
+    distance = leg.get("distance") if isinstance(leg.get("distance"), dict) else {}
+    duration = leg.get("duration") if isinstance(leg.get("duration"), dict) else {}
+    return {"success": True, "origin": str(leg.get("start_address", origin)),
+            "destination": str(leg.get("end_address", destination)),
+            "distance": str(distance.get("text", "")), "duration": str(duration.get("text", "")),
+            "summary": str(route.get("summary", ""))[:300], "steps": steps,
+            "maps_url": maps_url, "mode": mode}
 
 
 def search_google_maps_nearby(directory, payload):
     """Search a small, bounded set of nearby places around supplied coordinates."""
     import httpx
-    saved = _credentials(directory).get("google_maps", {})
-    api_key = saved.get("api_key")
-    if not api_key:
+    if not isinstance(payload, dict):
+        raise ValueError("ठिकाण शोधासाठी coordinates द्या.")
+    saved = _credentials(directory)
+    account = saved.get("google_maps", {}) if isinstance(saved, dict) else {}
+    api_key = account.get("api_key") if isinstance(account, dict) else None
+    if not isinstance(api_key, str) or not api_key.strip():
         raise RuntimeError("Google Maps API key आधी जतन करा.")
     try:
         latitude, longitude = float(payload.get("latitude")), float(payload.get("longitude"))
@@ -763,33 +783,49 @@ def search_google_maps_nearby(directory, payload):
     params = {"location": str(latitude) + "," + str(longitude), "radius": radius, "key": api_key}
     if place_type:
         params["type"] = place_type
-    response = httpx.get("https://maps.googleapis.com/maps/api/place/nearbysearch/json",
-        params=params, headers={"Accept": "application/json"}, timeout=25)
+    try:
+        response = httpx.get("https://maps.googleapis.com/maps/api/place/nearbysearch/json",
+            params=params, headers={"Accept": "application/json"}, timeout=25,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Maps शी संपर्क होऊ शकला नाही."}
     if response.status_code >= 400:
         return {"success": False, "status_code": response.status_code, "detail": "Google Maps जवळची ठिकाणे शोधू शकले नाही."}
     try:
         data = response.json()
-    except ValueError:
+    except (ValueError, TypeError):
         return {"success": False, "status_code": 502, "detail": "Google Maps कडून अवैध प्रतिसाद मिळाला."}
-    status = data.get("status") if isinstance(data, dict) else None
+    if not isinstance(data, dict):
+        return {"success": False, "status_code": 502, "detail": "Google Places प्रतिसादाचा नमुना अवैध आहे."}
+    status = data.get("status")
     if status == "ZERO_RESULTS":
         return {"success": True, "places": []}
     if status != "OK":
         return {"success": False, "status_code": 502, "detail": "Google Places API, API key आणि billing तपासा."}
+    rows = data.get("results")
+    if not isinstance(rows, list):
+        return {"success": False, "status_code": 502, "detail": "Google Places results यादी अवैध आहे."}
+    from urllib.parse import urlencode
     places = []
-    for item in (data.get("results") or [])[:20]:
-        if not isinstance(item, dict):
+    for item in rows[:20]:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
             continue
-        location = (item.get("geometry") or {}).get("location") or {}
-        places.append({"name": item.get("name", ""), "address": item.get("vicinity", ""),
-            "rating": item.get("rating"), "user_ratings_total": item.get("user_ratings_total"),
-            "place_id": item.get("place_id"), "latitude": location.get("lat"),
-            "longitude": location.get("lng"), "types": (item.get("types") or [])[:8],
-            "maps_url": "https://www.google.com/maps/search/?api=1&query=" +
-                str(item.get("name", "")) + "&query_place_id=" + str(item.get("place_id", ""))})
-    return {"success": True, "places": places, "next_page_token": data.get("next_page_token")}
-
-
+        geometry = item.get("geometry") if isinstance(item.get("geometry"), dict) else {}
+        location = geometry.get("location") if isinstance(geometry.get("location"), dict) else {}
+        types = item.get("types") if isinstance(item.get("types"), list) else []
+        place_id = item.get("place_id") if isinstance(item.get("place_id"), str) else ""
+        name = item.get("name", "")
+        places.append({"name": name[:200], "address": str(item.get("vicinity", ""))[:300],
+            "rating": item.get("rating") if isinstance(item.get("rating"), (int, float)) else None,
+            "user_ratings_total": item.get("user_ratings_total") if isinstance(item.get("user_ratings_total"), int) else None,
+            "place_id": place_id, "latitude": location.get("lat") if isinstance(location.get("lat"), (int, float)) else None,
+            "longitude": location.get("lng") if isinstance(location.get("lng"), (int, float)) else None,
+            "types": [str(value) for value in types[:8] if isinstance(value, str)],
+            "maps_url": "https://www.google.com/maps/search/?" + urlencode(
+                {"api": "1", "query": name, "query_place_id": place_id})})
+    next_token = data.get("next_page_token")
+    return {"success": True, "places": places,
+            "next_page_token": next_token if isinstance(next_token, str) else None}
 
 def list_google_contacts(directory, page_size=100):
     """List a bounded page of contacts from the authorized Google People API account."""
