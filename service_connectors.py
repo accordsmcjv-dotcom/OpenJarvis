@@ -1040,7 +1040,7 @@ def list_jira_issues(directory, limit=50):
 
 
 def list_notion_pages(directory, limit=50, query=""):
-    """Search pages shared with the authorized Notion integration (read-only)."""
+    """Search the first bounded page of pages shared with the Notion integration."""
     import httpx
     try:
         limit = int(limit)
@@ -1052,31 +1052,53 @@ def list_notion_pages(directory, limit=50, query=""):
     if len(query) > 200:
         raise ValueError("Notion शोध 200 अक्षरांपेक्षा मोठा असू नये.")
     saved = _credentials(directory).get("notion", {})
-    if not saved.get("access_token"):
+    if not isinstance(saved, dict) or not saved.get("access_token"):
         raise RuntimeError("Notion खाते आधी authorize करा.")
     headers = {"Authorization": "Bearer " + saved["access_token"],
                "Notion-Version": "2022-06-28", "Content-Type": "application/json"}
-    response = httpx.post("https://api.notion.com/v1/search", headers=headers,
-        json={"page_size": limit, **({"query": query} if query else {}),
-              "sort": {"direction": "descending", "timestamp": "last_edited_time"}}, timeout=25)
-    if response.status_code >= 400:
-        return {"success": False, "status_code": response.status_code,
-                "detail": "Notion pages मिळवता आल्या नाहीत. Integration ला संबंधित pages share केले आहेत का तपासा."}
-    payload = response.json()
+    try:
+        response = httpx.post("https://api.notion.com/v1/search", headers=headers,
+            json={"page_size": limit, **({"query": query} if query else {}),
+                  "sort": {"direction": "descending", "timestamp": "last_edited_time"}},
+            timeout=25, follow_redirects=False)
+        if response.status_code >= 400:
+            return {"success": False, "status_code": response.status_code,
+                    "detail": "Notion pages मिळवता आल्या नाहीत. Integration access तपासा."}
+        try:
+            payload = response.json()
+        except (ValueError, TypeError):
+            return {"success": False, "status_code": 502, "detail": "Notion कडून अवैध JSON प्रतिसाद मिळाला."}
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Notion शी संपर्क होऊ शकला नाही. पुन्हा प्रयत्न करा."}
+    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+        return {"success": False, "status_code": 502, "detail": "Notion प्रतिसादाची रचना अवैध आहे."}
     pages = []
-    for item in payload.get("results", []):
+    for item in payload["results"]:
         if not isinstance(item, dict) or item.get("object") != "page":
             continue
-        props = item.get("properties") or {}
+        page_id, page_url = item.get("id"), item.get("url")
+        if not isinstance(page_id, str) or not page_id.strip():
+            continue
+        if not isinstance(page_url, str) or not page_url.startswith("https://www.notion.so/"):
+            continue
+        props = item.get("properties", {})
+        parent = item.get("parent", {})
+        if not isinstance(props, dict) or not isinstance(parent, dict):
+            continue
         title = ""
         for prop in props.values():
-            if isinstance(prop, dict) and prop.get("type") == "title":
-                title = "".join(part.get("plain_text", "") for part in prop.get("title", []) if isinstance(part, dict))
-                break
-        parent = item.get("parent") or {}
-        pages.append({"id": item.get("id", ""), "title": title or "Untitled",
-            "url": item.get("url", ""), "last_edited_time": item.get("last_edited_time"),
-            "created_time": item.get("created_time"), "parent_type": parent.get("type", "")})
+            if not isinstance(prop, dict) or prop.get("type") != "title":
+                continue
+            parts = prop.get("title", [])
+            if not isinstance(parts, list):
+                continue
+            title = "".join(part.get("plain_text", "") for part in parts
+                            if isinstance(part, dict) and isinstance(part.get("plain_text", ""), str))
+            break
+        pages.append({"id": page_id, "title": title or "Untitled", "url": page_url,
+            "last_edited_time": item.get("last_edited_time") if isinstance(item.get("last_edited_time"), str) else None,
+            "created_time": item.get("created_time") if isinstance(item.get("created_time"), str) else None,
+            "parent_type": parent.get("type", "") if isinstance(parent.get("type", ""), str) else ""})
     return {"success": True, "pages": pages, "total": len(pages),
             "has_more": bool(payload.get("has_more")), "next_cursor": payload.get("next_cursor")}
 
