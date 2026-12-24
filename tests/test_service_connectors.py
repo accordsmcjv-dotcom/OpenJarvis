@@ -895,6 +895,39 @@ class ServiceConnectorTests(unittest.TestCase):
             self.assertTrue(sc.handle_request(handler,"GET",self.directory))
         listing.assert_called_once_with(self.directory,"12345678abcdef01","100","")
 
+    def test_trello_provider_errors_and_payload_shapes_are_normalized(self):
+        import httpx
+        sc._write(self.directory, {"service_connectors": {"trello": {
+            "access_token":"access-token","access_token_secret":"access-secret"}}})
+        with patch.dict(os.environ, {"TRELLO_API_SECRET":"trello-secret"}):
+            with patch("httpx.get", side_effect=httpx.ConnectError("offline")):
+                result=sc.list_trello_boards(self.directory)
+            self.assertFalse(result["success"])
+            self.assertEqual(result["status_code"], 502)
+            response=Mock(status_code=200)
+            response.json.return_value={"unexpected":"object"}
+            with patch("httpx.get", return_value=response):
+                result=sc.list_trello_cards(self.directory,"12345678abcdef01")
+            self.assertFalse(result["success"])
+            response.json.side_effect=ValueError("invalid json")
+            with patch("httpx.get", return_value=response):
+                result=sc.list_trello_boards(self.directory)
+            self.assertFalse(result["success"])
+
+    def test_trello_card_search_uses_real_newline_and_validates_items(self):
+        sc._write(self.directory, {"service_connectors": {"trello": {
+            "access_token":"access-token","access_token_secret":"access-secret"}}})
+        response=Mock(status_code=200)
+        response.json.return_value=[
+            {"id":"card1","name":"Unrelated","desc":"other"},
+            {"id":"card2","name":"Plan","desc":"offline\nmodel"},
+            {"id":None,"name":"invalid","desc":"offline"}]
+        with patch.dict(os.environ, {"TRELLO_API_SECRET":"trello-secret"}):
+            with patch("httpx.get", return_value=response):
+                result=sc.list_trello_cards(self.directory,"12345678abcdef01",100,"offline model")
+        self.assertTrue(result["success"])
+        self.assertEqual([card["id"] for card in result["cards"]],["card2"])
+
     def test_trello_connection_uses_signed_oauth1_request(self):
         sc._write(self.directory, {"service_connectors": {"trello": {
             "access_token": "access-token", "access_token_secret": "access-secret"}}})
