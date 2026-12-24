@@ -1707,7 +1707,6 @@ def list_microsoft_todo_tasks(directory, max_results=50, query=""):
             if pages_scanned >= max_pages:
                 break
             task_url, params = next_link, None
-            break
     return {"success": True, "tasks": tasks[:limit], "has_more": has_more}
 
 def handle_request(handler, method, directory):
