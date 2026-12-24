@@ -28,7 +28,6 @@ Set the following environment variables on the SHIVAM API host. Never commit val
 - Jira: `JIRA_CLIENT_ID`, `JIRA_CLIENT_SECRET`
 - GitLab: `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`
 - Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
-- Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
 - Meta (Facebook Pages and Instagram): `META_APP_ID`, `META_APP_SECRET`
 - Trello OAuth 1.0a: `TRELLO_API_KEY`, `TRELLO_API_SECRET`
 
