@@ -50,6 +50,8 @@ import {
   fetchJiraIssues,
   fetchLinearIssues,
   fetchNotionPages,
+  importEvernoteArchive,
+  searchEvernoteNotes,
   createGoogleTask,
   createGooglePhotosPickerSession,
   getGooglePhotosPickerSession,
@@ -3117,6 +3119,10 @@ function ServiceConnectorsPanel() {
     catch(e) { setNotice((p) => ({...p,notion:(e as Error).message})); }
     finally { setBusy(null); }
   };
+  const [evernoteQuery,setEvernoteQuery]=useState('');
+  const [evernoteNotes,setEvernoteNotes]=useState<Array<{id:string;title:string;content:string;tags:string[]}>>([]);
+  const refreshEvernoteNotes=async()=>{setBusy('evernote');try{const rows=await searchEvernoteNotes(evernoteQuery);setEvernoteNotes(rows);setNotice(p=>({...p,evernote:rows.length+' Evernote notes सापडल्या.'}));}catch(e){setNotice(p=>({...p,evernote:(e as Error).message}));}finally{setBusy(null);}};
+  const importEvernoteFile=async(file?:File)=>{if(!file)return;setBusy('evernote');try{const result=await importEvernoteArchive(file.name,await file.text());setNotice(p=>({...p,evernote:result.message}));await refreshEvernoteNotes();}catch(e){setNotice(p=>({...p,evernote:(e as Error).message}));setBusy(null);}};
   const [linearIssues, setLinearIssues] = useState<Array<{id:string;identifier:string;title:string;url:string;priority?:number|null;status:string;team:string;team_key:string;project:string;due_date?:string|null;updated_at?:string}>>([]);
   const refreshLinearIssues = async () => {
     setBusy('linear');
@@ -3208,6 +3214,13 @@ function ServiceConnectorsPanel() {
         <div style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>
           Setup pending: Meta Tech Provider/Solution Partner eligibility, an approved Embedded Signup configuration, and a verified webhook are required before an existing Business app number can be linked alongside Cloud API. This is not shown as connected until Meta onboarding succeeds.
         </div>
+      </div>
+      <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 5 }}>Evernote notes — ENEX import (read-only)</div>
+        <p style={{ fontSize: 10, color: 'var(--color-text-secondary)', marginBottom: 8 }}>Evernote मधून Export Notes करून .enex फाइल निवडा. नोंदी SHIVAM मध्ये स्थानिकरीत्या साठवल्या जातील; मूळ Evernote खाते बदलले जाणार नाही.</p>
+        <input aria-label="Evernote ENEX archive" type="file" accept=".enex,application/xml,text/xml" onChange={(e)=>{const file=e.target.files?.[0];void importEvernoteFile(file);e.currentTarget.value='';}} style={{fontSize:10,marginBottom:8,maxWidth:'100%'}} />
+        <div style={{display:'flex',gap:6}}><input aria-label="Search imported Evernote notes" value={evernoteQuery} onChange={(e)=>setEvernoteQuery(e.target.value)} placeholder="आयात केलेल्या Evernote notes शोधा" style={{flex:1,minWidth:0,fontSize:10,padding:'6px 8px',border:'1px solid var(--color-border)',borderRadius:5,background:'var(--color-bg)'}}/><button onClick={refreshEvernoteNotes} disabled={busy==='evernote'} style={{fontSize:10,padding:'5px 10px'}}>शोधा</button></div>
+        {evernoteNotes.length>0&&<div style={{display:'grid',gap:6,marginTop:8,fontSize:10}}>{evernoteNotes.map(note=><div key={note.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}><strong>{note.title}</strong><div style={{color:'var(--color-text-secondary)',whiteSpace:'pre-wrap'}}>{note.content.slice(0,500)}</div>{note.tags?.length>0&&<div>Tags: {note.tags.join(', ')}</div>}</div>)}</div>}
+        {notice.evernote&&<div role="status" style={{fontSize:10,marginTop:6,color:'var(--color-text-secondary)'}}>{notice.evernote}</div>}
       </div>
       <div style={{ display: 'grid', gap: 8 }}>
         {items.map((item) => {
