@@ -9,15 +9,18 @@ HEADERS = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "202
 
 def _token(directory):
     from service_connectors import _credentials
-    token = _credentials(directory).get("github", {}).get("access_token")
-    if not token:
+    saved = _credentials(directory)
+    account = saved.get("github", {}) if isinstance(saved, dict) else {}
+    token = account.get("access_token") if isinstance(account, dict) else None
+    if not isinstance(token, str) or not token.strip():
         raise RuntimeError("GitHub खाते आधी authorize करा.")
     return token
 
 
 def _repo_name(value):
     value = str(value or "").strip()
-    if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", value) or value.endswith(".git"):
+    if (not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", value)
+            or value.endswith(".git") or any(part in (".", "..") for part in value.split("/"))):
         raise ValueError("Repository नाव owner/repository स्वरूपात द्या.")
     return value
 
@@ -38,16 +41,27 @@ def _request(directory, method, path, *, params=None, json=None):
             method, API + path,
             headers={**HEADERS, "Authorization": "Bearer " + _token(directory)},
             params=params, json=json, timeout=20,
+            follow_redirects=False, trust_env=False,
         )
     except httpx.HTTPError:
-        return None, {"success": False, "detail": "GitHub शी संपर्क होऊ शकला नाही."}
+        return None, {"success": False, "status_code": 502,
+                      "detail": "GitHub शी संपर्क होऊ शकला नाही."}
     if response.status_code >= 400:
         return None, {"success": False, "status_code": response.status_code,
                       "detail": "GitHub ने विनंती नाकारली. खाते, repository आणि परवानगी तपासा."}
     try:
         return response.json(), None
-    except ValueError:
-        return None, {"success": False, "status_code": 502, "detail": "GitHub कडून अवैध प्रतिसाद मिळाला."}
+    except (ValueError, TypeError):
+        return None, {"success": False, "status_code": 502,
+                      "detail": "GitHub कडून अवैध प्रतिसाद मिळाला."}
+
+
+def _list_payload(data, key, label):
+    rows = data if key is None else data.get(key) if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        return None, {"success": False, "status_code": 502,
+                      "detail": "GitHub " + label + " प्रतिसादाचा नमुना अवैध आहे."}
+    return rows, None
 
 
 def list_repositories(directory, max_results=50):
@@ -58,15 +72,20 @@ def list_repositories(directory, max_results=50):
     })
     if error:
         return error
+    rows, error = _list_payload(data, None, "repositories")
+    if error:
+        return error
     repos = []
-    for item in data if isinstance(data, list) else []:
+    for item in rows:
+        if not isinstance(item, dict) or not isinstance(item.get("full_name"), str):
+            continue
         repos.append({
-            "full_name": str(item.get("full_name", "")),
+            "full_name": item["full_name"],
             "description": str(item.get("description") or "")[:300],
-            "private": bool(item.get("private", False)),
+            "private": item.get("private") is True,
             "default_branch": str(item.get("default_branch", "")),
-            "updated_at": item.get("updated_at"),
-            "url": str(item.get("html_url", "")),
+            "updated_at": item.get("updated_at") if isinstance(item.get("updated_at"), str) else None,
+            "url": item.get("html_url") if isinstance(item.get("html_url"), str) and item["html_url"].startswith("https://github.com/") else "",
         })
     return {"success": True, "repositories": repos}
 
@@ -81,16 +100,22 @@ def list_issues(directory, repository, state="open", max_results=30):
     })
     if error:
         return error
+    rows, error = _list_payload(data, None, "issues")
+    if error:
+        return error
     issues = []
-    for item in data if isinstance(data, list) else []:
-        if "pull_request" in item:
+    for item in rows:
+        if not isinstance(item, dict) or "pull_request" in item:
             continue
+        labels = item.get("labels", [])
+        if not isinstance(labels, list):
+            labels = []
         issues.append({
             "number": item.get("number"), "title": str(item.get("title", ""))[:200],
             "state": str(item.get("state", "")), "body": str(item.get("body") or "")[:500],
-            "url": str(item.get("html_url", "")),
-            "updated_at": item.get("updated_at"),
-            "labels": [str(label.get("name", "")) for label in item.get("labels", [])[:10]],
+            "url": item.get("html_url") if isinstance(item.get("html_url"), str) and item["html_url"].startswith("https://github.com/") else "",
+            "updated_at": item.get("updated_at") if isinstance(item.get("updated_at"), str) else None,
+            "labels": [str(label.get("name", "")) for label in labels[:10] if isinstance(label, dict)],
         })
     return {"success": True, "issues": issues}
 
@@ -105,14 +130,22 @@ def list_pull_requests(directory, repository, state="open", max_results=30):
     })
     if error:
         return error
+    rows, error = _list_payload(data, None, "Pull Requests")
+    if error:
+        return error
     pulls = []
-    for item in data if isinstance(data, list) else []:
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        head = item.get("head") if isinstance(item.get("head"), dict) else {}
+        base = item.get("base") if isinstance(item.get("base"), dict) else {}
+        url = item.get("html_url")
         pulls.append({
             "number": item.get("number"), "title": str(item.get("title", ""))[:200],
-            "state": str(item.get("state", "")), "draft": bool(item.get("draft", False)),
-            "head": str(item.get("head", {}).get("ref", "")),
-            "base": str(item.get("base", {}).get("ref", "")),
-            "url": str(item.get("html_url", "")), "updated_at": item.get("updated_at"),
+            "state": str(item.get("state", "")), "draft": item.get("draft") is True,
+            "head": str(head.get("ref", "")), "base": str(base.get("ref", "")),
+            "url": url if isinstance(url, str) and url.startswith("https://github.com/") else "",
+            "updated_at": item.get("updated_at") if isinstance(item.get("updated_at"), str) else None,
         })
     return {"success": True, "pull_requests": pulls}
 
@@ -124,14 +157,21 @@ def list_workflow_runs(directory, repository, max_results=20):
     })
     if error:
         return error
+    rows, error = _list_payload(data, "workflow_runs", "workflow runs")
+    if error:
+        return error
     runs = []
-    for item in (data or {}).get("workflow_runs", []):
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        url = item.get("html_url")
         runs.append({
             "id": item.get("id"), "name": str(item.get("name", ""))[:120],
             "event": str(item.get("event", "")), "status": str(item.get("status", "")),
             "conclusion": item.get("conclusion"), "run_number": item.get("run_number"),
-            "branch": str(item.get("head_branch", "")), "url": str(item.get("html_url", "")),
-            "created_at": item.get("created_at"),
+            "branch": str(item.get("head_branch", "")),
+            "url": url if isinstance(url, str) and url.startswith("https://github.com/") else "",
+            "created_at": item.get("created_at") if isinstance(item.get("created_at"), str) else None,
         })
     return {"success": True, "workflow_runs": runs}
 
@@ -154,7 +194,11 @@ def create_issue(directory, payload):
     })
     if error:
         return error
+    if not isinstance(data, dict) or not isinstance(data.get("number"), int):
+        return {"success": False, "status_code": 502, "detail": "GitHub Issue प्रतिसादाचा नमुना अवैध आहे."}
+    url = data.get("html_url")
     return {"success": True, "issue": {
-        "number": data.get("number"), "title": data.get("title"),
-        "state": data.get("state"), "url": data.get("html_url"),
+        "number": data["number"], "title": str(data.get("title", ""))[:200],
+        "state": str(data.get("state", "")),
+        "url": url if isinstance(url, str) and url.startswith("https://github.com/") else "",
     }}
