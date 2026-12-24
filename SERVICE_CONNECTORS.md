@@ -182,3 +182,4 @@ After authorizing Trello, SHIVAM can list up to 50 open boards with `GET /v1/con
 - SHIVAM can read up to 100 rows and 20 columns from the specified range. To add data, enter comma-separated cell values and confirm; SHIVAM appends one row to the specified range.
 - The API routes are `GET /v1/connectors/google_sheets/values` and `POST /v1/connectors/google_sheets/append`. The connector only accesses the spreadsheet ID and range explicitly supplied by the user; it does not enumerate the user's Drive files or create/delete spreadsheets.
 - Google OAuth consent and live spreadsheet access require the user's Google account. Automated tests mock the Sheets API; a live account has not been tested by CI.
+\n\nRead requests are clamped to at most 100 rows × 20 columns in A1 notation before contacting Google; responses are streamed with a 2 MB cap. Named ranges are rejected because their dimensions cannot be bounded safely.\n
