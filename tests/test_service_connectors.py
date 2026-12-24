@@ -1022,45 +1022,36 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(handler.status, 200)
         listing.assert_called_once_with(self.directory, "12", "notes")
 
+    def test_notion_malformed_json_wrong_shape_and_network_errors(self):
+        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.side_effect = ValueError("bad json")
+            result = sc.list_notion_pages(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 502)
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"results": {}}
+            result = sc.list_notion_pages(self.directory)
+        self.assertFalse(result["success"])
+        with patch("httpx.post", side_effect=__import__("httpx").ConnectError("offline")):
+            result = sc.list_notion_pages(self.directory)
+        self.assertFalse(result["success"])
+        self.assertNotIn("token", json.dumps(result))
 
-    def test_notion_lists_shared_pages_read_only(self):
-        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "notion-token"}}})
+    def test_notion_skips_malformed_page_fields(self):
+        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "token"}}})
         with patch("httpx.post") as post:
             post.return_value.status_code = 200
             post.return_value.json.return_value = {"results": [
-                {"object":"page","id":"page-1","url":"https://www.notion.so/page-1",
-                 "properties":{"Name":{"type":"title","title":[{"plain_text":"Project notes"}]}},
-                 "last_edited_time":"2026-12-18T10:00:00Z","parent":{"type":"workspace"}}],
-                 "has_more":True,"next_cursor":"cursor"}
-            result = sc.list_notion_pages(self.directory, 20, "project")
-        self.assertTrue(result["success"])
-        self.assertEqual(result["pages"][0]["title"], "Project notes")
-        self.assertEqual(post.call_args.args[0], "https://api.notion.com/v1/search")
-        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer notion-token")
-        self.assertEqual(post.call_args.kwargs["json"]["query"], "project")
-        self.assertTrue(result["has_more"])
-
-    def test_notion_page_listing_requires_auth_validates_and_handles_errors(self):
-        with self.assertRaises(RuntimeError):
-            sc.list_notion_pages(self.directory)
-        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "token"}}})
-        for size in (0, 101, "bad"):
-            with self.assertRaises(ValueError):
-                sc.list_notion_pages(self.directory, size)
-        with self.assertRaises(ValueError):
-            sc.list_notion_pages(self.directory, 10, "x" * 201)
-        with patch("httpx.post") as post:
-            post.return_value.status_code = 403
+                {"object":"page","id":"missing-url"},
+                {"object":"page","id":"ok","url":"https://www.notion.so/ok",
+                 "properties":{"Title":{"type":"title","title":[{"plain_text":"Valid"}]}},
+                 "parent":{"type":"workspace"}}]}
             result = sc.list_notion_pages(self.directory)
-        self.assertFalse(result["success"])
-
-    def test_notion_pages_route(self):
-        handler = Handler("/v1/connectors/notion/pages?max_results=12&query=notes")
-        with patch.object(sc, "list_notion_pages", return_value={"success": True, "pages": []}) as listing:
-            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
-        self.assertEqual(handler.status, 200)
-        listing.assert_called_once_with(self.directory, "12", "notes")
-
+        self.assertTrue(result["success"])
+        self.assertEqual([page["title"] for page in result["pages"]], ["Valid"])
 
 
 if __name__ == "__main__":
