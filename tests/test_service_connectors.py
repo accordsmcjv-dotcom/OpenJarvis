@@ -30,7 +30,7 @@ class ServiceConnectorTests(unittest.TestCase):
         sc.save_credentials(self.directory, "zapier", {"webhook_url": valid})
         self.assertTrue(sc.status(self.directory, "zapier")["connected"])
         for url in ("http://hooks.zapier.com/hooks/catch/123/a/", "https://example.com/hooks/catch/123/a/",
-                    "https://hooks.zapier.com.evil.test/hooks/catch/123/a/", "https://hooks.zapier.com/hooks/catch/123/a/?x=1"):
+                    "https://hooks.zapier.com.evil.test/hooks/catch/123/a/", "https://hooks.zapier.com/hooks/catch/123/a/?x=1", "https://hooks.zapier.com:8443/hooks/catch/123/a/", "https://hooks.zapier.com:bad/hooks/catch/123/a/"):
             with self.assertRaises(ValueError):
                 sc.save_credentials(self.directory, "zapier", {"webhook_url": url})
 
@@ -44,6 +44,7 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(post.call_args.args[0], url)
         self.assertEqual(post.call_args.kwargs["json"], {"source":"SHIVAM","event":"task.completed","data":{"title":"Paint house"}})
         self.assertFalse(post.call_args.kwargs["follow_redirects"])
+        self.assertFalse(post.call_args.kwargs["trust_env"])
 
     def test_zapier_webhook_validates_payload_and_connection_test_does_not_trigger(self):
         with self.assertRaises(RuntimeError):
