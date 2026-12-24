@@ -1699,28 +1699,41 @@ def list_trello_boards(directory, max_results=50, query=""):
         raise ValueError("एका विनंतीत 1 ते 100 Trello boards मागवा.")
     if not isinstance(query, str) or len(query) > 200:
         raise ValueError("Trello शोध 200 अक्षरांपेक्षा कमी असावा.")
-    saved = _credentials(directory).get("trello", {})
+    saved = _credentials(directory)
+    saved = saved.get("trello", {}) if isinstance(saved, dict) else {}
     api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
-    if not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
+    if not isinstance(saved, dict) or not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
         raise RuntimeError("Trello खाते आधी authorize करा आणि API secret configure करा.")
     url = "https://api.trello.com/1/members/me/boards?filter=open&fields=id,name,url,closed&lists=none"
-    response = httpx.get(url, headers={"Authorization": _trello_oauth_header(
-        "GET", url, api_secret, saved["access_token_secret"],
-        {"oauth_token": saved["access_token"]})}, timeout=20)
+    try:
+        response = httpx.get(url, headers={"Authorization": _trello_oauth_header(
+            "GET", url, api_secret, saved["access_token_secret"],
+            {"oauth_token": saved["access_token"]})}, timeout=20,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Trello शी संपर्क होऊ शकला नाही."}
     if response.status_code >= 400:
         return {"success": False, "status_code": response.status_code,
                 "detail": "Trello boards मिळाले नाहीत. खाते आणि परवानगी तपासा."}
-    rows = response.json()
+    try:
+        rows = response.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Trello कडून अवैध प्रतिसाद मिळाला."}
+    if not isinstance(rows, list):
+        return {"success": False, "status_code": 502, "detail": "Trello boards प्रतिसादाचा नमुना अवैध आहे."}
     needle = query.strip().casefold()
     boards = []
-    for item in rows if isinstance(rows, list) else []:
+    for item in rows:
         if not isinstance(item, dict):
             continue
-        name = str(item.get("name", ""))
+        board_id, name, board_url = item.get("id"), item.get("name"), item.get("url")
+        if not isinstance(board_id, str) or not board_id or not isinstance(name, str):
+            continue
         if needle and needle not in name.casefold():
             continue
-        boards.append({"id": str(item.get("id", "")), "name": name,
-                       "url": str(item.get("url", "")), "closed": bool(item.get("closed", False))})
+        safe_url = board_url if isinstance(board_url, str) and board_url.startswith("https://trello.com/") else ""
+        boards.append({"id": board_id, "name": name, "url": safe_url,
+                       "closed": item.get("closed") is True})
         if len(boards) >= limit:
             break
     return {"success": True, "boards": boards}
@@ -1740,34 +1753,51 @@ def list_trello_cards(directory, board_id, max_results=100, query=""):
         raise ValueError("Trello board ID अवैध आहे.")
     if not isinstance(query, str) or len(query) > 200:
         raise ValueError("Trello शोध 200 अक्षरांपेक्षा कमी असावा.")
-    saved = _credentials(directory).get("trello", {})
+    saved = _credentials(directory)
+    saved = saved.get("trello", {}) if isinstance(saved, dict) else {}
     api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
-    if not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
+    if not isinstance(saved, dict) or not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
         raise RuntimeError("Trello खाते आधी authorize करा आणि API secret configure करा.")
     url = "https://api.trello.com/1/boards/" + board_id + "/cards?fields=id,name,desc,due,dueComplete,url,idList,closed&limit=" + str(limit)
-    response = httpx.get(url, headers={"Authorization": _trello_oauth_header(
-        "GET", url, api_secret, saved["access_token_secret"],
-        {"oauth_token": saved["access_token"]})}, timeout=20)
+    try:
+        response = httpx.get(url, headers={"Authorization": _trello_oauth_header(
+            "GET", url, api_secret, saved["access_token_secret"],
+            {"oauth_token": saved["access_token"]})}, timeout=20,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Trello शी संपर्क होऊ शकला नाही."}
     if response.status_code >= 400:
         return {"success": False, "status_code": response.status_code,
                 "detail": "Trello cards मिळाले नाहीत. बोर्ड access तपासा."}
-    rows = response.json()
+    try:
+        rows = response.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Trello कडून अवैध प्रतिसाद मिळाला."}
+    if not isinstance(rows, list):
+        return {"success": False, "status_code": 502, "detail": "Trello cards प्रतिसादाचा नमुना अवैध आहे."}
     needle = query.strip().casefold()
     cards = []
-    for item in rows if isinstance(rows, list) else []:
+    for item in rows:
         if not isinstance(item, dict):
             continue
-        name, desc = str(item.get("name", "")), str(item.get("desc", ""))
-        if needle and needle not in (name + "\\n" + desc).casefold():
+        card_id, name = item.get("id"), item.get("name")
+        if not isinstance(card_id, str) or not card_id or not isinstance(name, str):
             continue
-        cards.append({"id": str(item.get("id", "")), "name": name, "description": desc,
-                      "due": item.get("due"), "due_complete": bool(item.get("dueComplete", False)),
-                      "url": str(item.get("url", "")), "list_id": str(item.get("idList", "")),
-                      "closed": bool(item.get("closed", False))})
+        desc = item.get("desc", "")
+        desc = desc if isinstance(desc, str) else ""
+        if needle and needle not in (name + "\n" + desc).casefold():
+            continue
+        card_url = item.get("url")
+        safe_url = card_url if isinstance(card_url, str) and card_url.startswith("https://trello.com/") else ""
+        cards.append({"id": card_id, "name": name, "description": desc,
+                      "due": item.get("due") if isinstance(item.get("due"), str) else None,
+                      "due_complete": item.get("dueComplete") is True,
+                      "url": safe_url,
+                      "list_id": item.get("idList") if isinstance(item.get("idList"), str) else "",
+                      "closed": item.get("closed") is True})
         if len(cards) >= limit:
             break
     return {"success": True, "cards": cards}
-
 
 def handle_request(handler, method, directory):
     route = urlsplit(handler.path).path
