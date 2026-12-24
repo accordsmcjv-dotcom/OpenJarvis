@@ -1029,8 +1029,10 @@ def list_jira_issues(directory, limit=50):
 
 
 def list_gitlab_overview(directory, limit=30):
-    """List the authorized user's projects, assigned open issues and open merge requests (read-only)."""
+    """List a bounded read-only GitLab overview and expose pagination headers."""
     import httpx
+    from urllib.parse import urlsplit
+
     try:
         limit = int(limit)
     except (TypeError, ValueError):
@@ -1038,7 +1040,7 @@ def list_gitlab_overview(directory, limit=30):
     if limit < 1 or limit > 50:
         raise ValueError("एका विनंतीत 1 ते 50 GitLab नोंदी मागवा.")
     saved = _credentials(directory).get("gitlab", {})
-    if not saved.get("access_token"):
+    if not isinstance(saved, dict) or not saved.get("access_token"):
         raise RuntimeError("GitLab खाते आधी authorize करा.")
     saved = _refresh_access_token(directory, "gitlab", saved)
     headers = {"Authorization": "Bearer " + saved["access_token"], "Accept": "application/json"}
@@ -1048,29 +1050,48 @@ def list_gitlab_overview(directory, limit=30):
         ("issues", base + "/issues", {"scope": "assigned_to_me", "state": "opened", "order_by": "updated_at", "per_page": limit}),
         ("merge_requests", base + "/merge_requests", {"scope": "assigned_to_me", "state": "opened", "order_by": "updated_at", "per_page": limit}),
     ]
-    result = {}
+    result, pagination = {}, {}
     for key, url, params in requests:
-        response = httpx.get(url, headers=headers, params=params, timeout=25)
+        try:
+            response = httpx.get(url, headers=headers, params=params, timeout=25, follow_redirects=False)
+        except httpx.HTTPError:
+            return {"success": False, "status_code": 502, "detail": "GitLab शी संपर्क होऊ शकला नाही."}
         if response.status_code >= 400:
-            return {"success": False, "status_code": response.status_code,
+            return {"success": False, "status_code": response.status_code if response.status_code < 500 else 502,
                     "detail": "GitLab " + key.replace("_", " ") + " मिळाले नाहीत."}
-        payload = response.json()
+        try:
+            payload = response.json()
+        except (ValueError, TypeError):
+            return {"success": False, "status_code": 502, "detail": "GitLab कडून अवैध JSON प्रतिसाद मिळाला."}
         if not isinstance(payload, list):
             return {"success": False, "status_code": 502,
                     "detail": "GitLab कडून अवैध " + key + " प्रतिसाद मिळाला."}
-        if key == "projects":
-            result[key] = [{"id": str(item.get("id", "")), "name": item.get("name", ""),
-                "path": item.get("path_with_namespace", ""), "description": item.get("description") or "",
-                "default_branch": item.get("default_branch") or "", "url": item.get("web_url", ""),
-                "last_activity_at": item.get("last_activity_at")} for item in payload if isinstance(item, dict)]
-        else:
-            result[key] = [{"id": str(item.get("id", "")), "title": item.get("title", ""),
-                "reference": item.get("references", {}).get("full", ""),
-                "project": item.get("references", {}).get("relative", ""),
-                "state": item.get("state", ""), "updated_at": item.get("updated_at"),
-                "url": item.get("web_url", ""), "source_branch": item.get("source_branch", ""),
-                "target_branch": item.get("target_branch", "")} for item in payload if isinstance(item, dict)]
-    return {"success": True, **result}
+        pagination[key] = {"next_page": response.headers.get("X-Next-Page", ""),
+                           "has_more": bool(response.headers.get("X-Next-Page", ""))}
+        rows = []
+        for item in payload:
+            if not isinstance(item, dict):
+                continue
+            link = item.get("web_url", "")
+            parsed = urlsplit(link if isinstance(link, str) else "")
+            safe_url = link if parsed.scheme == "https" and parsed.hostname == "gitlab.com" and not parsed.username and not parsed.password else ""
+            if key == "projects":
+                rows.append({"id": str(item.get("id", "")), "name": item.get("name", "") if isinstance(item.get("name", ""), str) else "",
+                    "path": item.get("path_with_namespace", "") if isinstance(item.get("path_with_namespace", ""), str) else "",
+                    "description": item.get("description") or "", "default_branch": item.get("default_branch") or "",
+                    "url": safe_url, "last_activity_at": item.get("last_activity_at")})
+            else:
+                refs = item.get("references")
+                refs = refs if isinstance(refs, dict) else {}
+                rows.append({"id": str(item.get("id", "")), "title": item.get("title", "") if isinstance(item.get("title", ""), str) else "",
+                    "reference": refs.get("full", "") if isinstance(refs.get("full", ""), str) else "",
+                    "project": refs.get("relative", "") if isinstance(refs.get("relative", ""), str) else "",
+                    "state": item.get("state", "") if isinstance(item.get("state", ""), str) else "",
+                    "updated_at": item.get("updated_at"), "url": safe_url,
+                    "source_branch": item.get("source_branch", "") if isinstance(item.get("source_branch", ""), str) else "",
+                    "target_branch": item.get("target_branch", "") if isinstance(item.get("target_branch", ""), str) else ""})
+        result[key] = rows
+    return {"success": True, **result, "pagination": pagination}
 
 
 def list_spotify_playlists(directory, limit=50):
