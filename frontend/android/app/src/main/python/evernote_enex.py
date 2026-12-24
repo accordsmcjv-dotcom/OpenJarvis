@@ -11,6 +11,7 @@ MAX_ARCHIVE_BYTES = 5 * 1024 * 1024
 MAX_NOTES_PER_ARCHIVE = 500
 MAX_NOTE_TEXT = 100000
 MAX_SEARCH_RESULTS = 100
+MAX_INDEX_NOTES = 10000
 
 
 class _TextExtractor(HTMLParser):
@@ -104,7 +105,9 @@ def import_enex(directory, filename, content):
     indexed = {item["id"]: item for item in saved}
     for note in notes:
         indexed[note["id"]] = note
-    result = list(indexed.values())[-10000:]
+    if len(indexed) > MAX_INDEX_NOTES:
+        raise ValueError("स्थानिक Index मध्ये जास्तीत जास्त 10000 नोट्स ठेवता येतात; कोणतीही जुनी नोट वगळलेली नाही.")
+    result = list(indexed.values())
     _save_index(path, result)
     return {"success": True, "imported": len(notes), "total": len(result),
             "message": str(len(notes)) + " Evernote notes SHIVAM मध्ये आयात झाल्या."}
