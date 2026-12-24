@@ -313,6 +313,44 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(handler.status, 200)
         geocode.assert_called_once_with(self.directory, {"address": "Nagpur"})
 
+
+    def test_google_maps_zero_results_and_provider_errors(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "ZERO_RESULTS", "routes": []}
+            result = sc.get_google_maps_directions(self.directory, {"origin": "A", "destination": "B"})
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 404)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "REQUEST_DENIED"}
+            result = sc.search_google_maps_nearby(self.directory, {"latitude": 21, "longitude": 79})
+        self.assertFalse(result["success"])
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "OK", "results": "invalid"}
+            result = sc.search_google_maps_nearby(self.directory, {"latitude": 21, "longitude": 79})
+        self.assertFalse(result["success"])
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.side_effect = ValueError("bad json")
+            result = sc.get_google_maps_directions(self.directory, {"origin": "A", "destination": "B"})
+        self.assertFalse(result["success"])
+
+    def test_google_maps_place_link_encodes_names_and_place_ids(self):
+        from urllib.parse import urlsplit, parse_qs
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "OK", "results": [
+                {"name": "Cafe & Bakery", "place_id": "place/id?1", "geometry": {"location": {"lat": 21.1, "lng": 79.1}}}
+            ]}
+            result = sc.search_google_maps_nearby(self.directory, {"latitude": 21.1, "longitude": 79.1})
+        query = parse_qs(urlsplit(result["places"][0]["maps_url"]).query)
+        self.assertEqual(query["query"], ["Cafe & Bakery"])
+        self.assertEqual(query["query_place_id"], ["place/id?1"])
+
     def test_google_maps_directions_returns_route_and_limited_steps(self):
         sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
         with patch("httpx.get") as get:
