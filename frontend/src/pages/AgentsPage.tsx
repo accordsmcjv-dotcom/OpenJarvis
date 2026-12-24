@@ -3215,6 +3215,7 @@ function ServiceConnectorsPanel() {
           Setup pending: Meta Tech Provider/Solution Partner eligibility, an approved Embedded Signup configuration, and a verified webhook are required before an existing Business app number can be linked alongside Cloud API. This is not shown as connected until Meta onboarding succeeds.
         </div>
       </div>
+      <div style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: 11, marginBottom: 10, background: 'var(--color-bg-secondary)' }}>
       <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 5 }}>Evernote notes — ENEX import (read-only)</div>
         <p style={{ fontSize: 10, color: 'var(--color-text-secondary)', marginBottom: 8 }}>Evernote मधून Export Notes करून .enex फाइल निवडा. नोंदी SHIVAM मध्ये स्थानिकरीत्या साठवल्या जातील; मूळ Evernote खाते बदलले जाणार नाही.</p>
         <input aria-label="Evernote ENEX archive" type="file" accept=".enex,application/xml,text/xml" onChange={(e)=>{const file=e.target.files?.[0];void importEvernoteFile(file);e.currentTarget.value='';}} style={{fontSize:10,marginBottom:8,maxWidth:'100%'}} />
