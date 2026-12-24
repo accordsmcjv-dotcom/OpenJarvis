@@ -48,6 +48,7 @@ import {
   createAsanaTask,
   fetchSpotifyPlaylists,
   fetchJiraIssues,
+  fetchGitLabOverview,
   createGoogleTask,
   createGooglePhotosPickerSession,
   getGooglePhotosPickerSession,
@@ -3107,6 +3108,13 @@ function ServiceConnectorsPanel() {
     catch(e) { setNotice((p) => ({...p,jira:(e as Error).message})); }
     finally { setBusy(null); }
   };
+  const [gitlabOverview, setGitlabOverview] = useState<{projects:Array<{id:string;name:string;path:string;description?:string;url:string}>;issues:Array<{id:string;title:string;reference:string;project:string;url:string}>;merge_requests:Array<{id:string;title:string;reference:string;project:string;url:string;source_branch?:string;target_branch?:string}>}>({projects:[],issues:[],merge_requests:[]});
+  const refreshGitLabOverview = async () => {
+    setBusy('gitlab');
+    try { const data = await fetchGitLabOverview(30); setGitlabOverview(data); setNotice((p) => ({...p,gitlab:data.projects.length + ' projects, ' + data.issues.length + ' issues, ' + data.merge_requests.length + ' merge requests मिळाले.'})); }
+    catch(e) { setNotice((p) => ({...p,gitlab:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
   const [spotifyPlaylists, setSpotifyPlaylists] = useState<Array<{id:string;name:string;description?:string;track_count:number;public?:boolean|null;owner?:string;url?:string}>>([]);
   const refreshSpotifyPlaylists = async () => {
     setBusy('spotify');
@@ -3321,6 +3329,32 @@ function ServiceConnectorsPanel() {
                       </div>)}
                     </div>}
                     <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त तुमच्या Jira खात्याला assign झालेले issues वाचले जातात. SHIVAM issue तयार किंवा बदलत नाही.</span>
+                  </>}
+                  {item.id === 'gitlab' && <>
+                    <button onClick={refreshGitLabOverview} disabled={busy === 'gitlab'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>
+                      {busy === 'gitlab' ? 'GitLab माहिती मिळवत आहे…' : 'माझे GitLab projects, issues आणि merge requests दाखवा'}
+                    </button>
+                    {gitlabOverview.projects.length > 0 && <div style={{display:'grid',gap:5,fontSize:10}}>
+                      <strong>Projects ({gitlabOverview.projects.length})</strong>
+                      {gitlabOverview.projects.map((project) => <div key={project.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
+                        <a href={project.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>{project.path || project.name}</a>
+                        {project.description && <div>{project.description}</div>}
+                      </div>)}
+                    </div>}
+                    {gitlabOverview.issues.length > 0 && <div style={{display:'grid',gap:5,fontSize:10}}>
+                      <strong>Assigned open issues ({gitlabOverview.issues.length})</strong>
+                      {gitlabOverview.issues.map((issue) => <div key={issue.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
+                        <a href={issue.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>{issue.reference} · {issue.title}</a>
+                      </div>)}
+                    </div>}
+                    {gitlabOverview.merge_requests.length > 0 && <div style={{display:'grid',gap:5,fontSize:10}}>
+                      <strong>Assigned open merge requests ({gitlabOverview.merge_requests.length})</strong>
+                      {gitlabOverview.merge_requests.map((mr) => <div key={mr.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
+                        <a href={mr.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>{mr.reference} · {mr.title}</a>
+                        {(mr.source_branch || mr.target_branch) && <div>{mr.source_branch} → {mr.target_branch}</div>}
+                      </div>)}
+                    </div>}
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त projects, तुमच्याकडे assign झालेले open issues आणि merge requests वाचले जातात. SHIVAM कोणताही बदल किंवा merge करत नाही.</span>
                   </>}
                   {item.id === 'spotify' && <>
                     <button onClick={refreshSpotifyPlaylists} disabled={busy === 'spotify'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>

@@ -2057,3 +2057,15 @@ export async function disconnectServiceConnector(id: string): Promise<void> {
   const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/disconnect`, { method: 'POST' });
   if (!res.ok) throw new Error('Disconnect failed');
 }
+
+
+export interface GitLabProject { id:string; name:string; path:string; description?:string; default_branch?:string; url:string; last_activity_at?:string; }
+export interface GitLabWorkItem { id:string; title:string; reference:string; project:string; state:string; updated_at?:string; url:string; source_branch?:string; target_branch?:string; }
+export interface GitLabOverview { projects:GitLabProject[]; issues:GitLabWorkItem[]; merge_requests:GitLabWorkItem[]; }
+export async function fetchGitLabOverview(limit = 30): Promise<GitLabOverview> {
+  const params = new URLSearchParams({limit:String(limit)});
+  const res = await apiFetch('/v1/connectors/gitlab/overview?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'GitLab माहिती मिळाली नाही.');
+  return { projects:Array.isArray(data.projects)?data.projects:[], issues:Array.isArray(data.issues)?data.issues:[], merge_requests:Array.isArray(data.merge_requests)?data.merge_requests:[] };
+}

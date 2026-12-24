@@ -934,8 +934,6 @@ class ServiceConnectorTests(unittest.TestCase):
             self.assertTrue(sc.handle_request(handler,"POST",self.directory))
         upload.assert_called_once_with(self.directory,{"name":"a.txt","content":"x"})
 
-if __name__ == "__main__":
-    unittest.main()
 
 
     def test_asana_lists_user_tasks_from_first_workspace(self):
@@ -995,3 +993,83 @@ if __name__ == "__main__":
         with patch.object(sc,"create_asana_task",return_value={"success":True,"task":{"id":"1"}}) as create:
             self.assertTrue(sc.handle_request(handler,"POST",self.directory))
         create.assert_called_once_with(self.directory,{"title":"A task"})
+
+    def test_gitlab_lists_projects_assigned_issues_and_merge_requests_read_only(self):
+        sc._write(self.directory, {"service_connectors": {"gitlab": {"access_token": "gitlab-token", "expires_at": 9999999999}}})
+        projects = Mock(status_code=200, json=Mock(return_value=[{"id":7,"name":"SHIVAM","path_with_namespace":"team/shivam","web_url":"https://gitlab.com/team/shivam","default_branch":"main"}]))
+        issues = Mock(status_code=200, json=Mock(return_value=[{"id":11,"title":"Fix wake flow","references":{"full":"team/shivam#11"},"web_url":"https://gitlab.com/team/shivam/-/issues/11","state":"opened"}]))
+        mrs = Mock(status_code=200, json=Mock(return_value=[{"id":12,"title":"Improve tests","references":{"full":"team/shivam!12"},"web_url":"https://gitlab.com/team/shivam/-/merge_requests/12","source_branch":"fix/tests","target_branch":"main"}]))
+        with patch("httpx.get", side_effect=[projects, issues, mrs]) as get:
+            result = sc.list_gitlab_overview(self.directory, 25)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["projects"][0]["path"], "team/shivam")
+        self.assertEqual(result["issues"][0]["reference"], "team/shivam#11")
+        self.assertEqual(result["merge_requests"][0]["reference"], "team/shivam!12")
+        self.assertEqual(get.call_count, 3)
+        self.assertTrue(all(call.kwargs["headers"]["Authorization"] == "Bearer gitlab-token" for call in get.call_args_list))
+        self.assertEqual(get.call_args_list[0].kwargs["params"]["per_page"], 25)
+        self.assertEqual(get.call_args_list[1].kwargs["params"]["scope"], "assigned_to_me")
+        self.assertEqual(get.call_args_list[2].kwargs["params"]["state"], "opened")
+
+    def test_gitlab_overview_requires_auth_valid_limit_and_handles_provider_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_gitlab_overview(self.directory)
+        sc._write(self.directory, {"service_connectors": {"gitlab": {"access_token": "gitlab-token", "expires_at": 9999999999}}})
+        for size in (0, 51, "bad"):
+            with self.assertRaises(ValueError):
+                sc.list_gitlab_overview(self.directory, size)
+        with patch("httpx.get", return_value=Mock(status_code=403, json=Mock(return_value={"message":"forbidden"}))):
+            result = sc.list_gitlab_overview(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+
+    def test_gitlab_overview_route_and_read_only_oauth_scopes(self):
+        handler = Handler("/v1/connectors/gitlab/overview?limit=12")
+        expected = {"success":True,"projects":[],"issues":[],"merge_requests":[]}
+        with patch.object(sc, "list_gitlab_overview", return_value=expected) as listing:
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.status, 200)
+        listing.assert_called_once_with(self.directory, "12")
+        self.assertEqual(sc.CONNECTORS["gitlab"]["scopes"], ["read_user", "read_api"])
+
+    def test_gitlab_handles_network_malformed_json_and_invalid_nested_payloads(self):
+        sc._write(self.directory, {"service_connectors": {"gitlab": {"access_token": "gitlab-token", "expires_at": 9999999999}}})
+        import httpx
+        with patch("httpx.get", side_effect=httpx.ConnectError("private failure")):
+            result = sc.list_gitlab_overview(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 502)
+        self.assertNotIn("private failure", result["detail"])
+        bad_json = Mock(status_code=200)
+        bad_json.json.side_effect = ValueError("not json")
+        with patch("httpx.get", return_value=bad_json):
+            result = sc.list_gitlab_overview(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 502)
+        projects = Mock(status_code=200)
+        projects.headers = {"X-Next-Page": "2"}
+        projects.json.return_value = [
+            {"id": 1, "name": "safe", "web_url": "https://gitlab.com/group/project"},
+            {"id": 2, "name": "bad-link", "web_url": "https://evil.example/steal"},
+            "not-an-object",
+        ]
+        issues = Mock(status_code=200)
+        issues.headers = {}
+        issues.json.return_value = [{"id": 3, "title": "Issue", "references": None,
+            "web_url": "javascript:alert(1)"}]
+        mrs = Mock(status_code=200)
+        mrs.headers = {}
+        mrs.json.return_value = []
+        with patch("httpx.get", side_effect=[projects, issues, mrs]):
+            result = sc.list_gitlab_overview(self.directory)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["projects"][0]["url"], "https://gitlab.com/group/project")
+        self.assertEqual(result["projects"][1]["url"], "")
+        self.assertEqual(result["issues"][0]["reference"], "")
+        self.assertEqual(result["issues"][0]["url"], "")
+        self.assertTrue(result["pagination"]["projects"]["has_more"])
+        self.assertEqual(result["pagination"]["projects"]["next_page"], "2")
+
+
+if __name__ == "__main__":
+    unittest.main()
