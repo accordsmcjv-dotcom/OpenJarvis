@@ -10,7 +10,7 @@ class HomeAssistantTvTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         sc._write(self.tmp.name, {"service_connectors": {"home_assistant": {
-            "base_url": "http://homeassistant.local:8123", "token": "test-token"
+            "base_url": "http://192.168.1.50:8123", "token": "test-token"
         }}})
 
     def tearDown(self):
@@ -25,15 +25,16 @@ class HomeAssistantTvTests(unittest.TestCase):
         result = ha.list_media_players(self.tmp.name)
         self.assertTrue(result["success"])
         self.assertEqual([x["entity_id"] for x in result["media_players"]], ["media_player.mi_tv"])
-        self.assertEqual(request.call_args.args[1], "http://homeassistant.local:8123/api/states")
+        self.assertEqual(request.call_args.args[1], "http://192.168.1.50:8123/api/states")
         self.assertFalse(request.call_args.kwargs["follow_redirects"])
+        self.assertFalse(request.call_args.kwargs["trust_env"])
 
     @patch("home_assistant_tv.httpx.request")
     def test_turns_tv_on_using_selected_entity(self, request):
         request.return_value = Mock(status_code=200, json=lambda: [])
         result = ha.control_media_player(self.tmp.name, {"entity_id":"media_player.mi_tv","action":"turn_on"})
         self.assertTrue(result["success"])
-        self.assertEqual(request.call_args.args[1], "http://homeassistant.local:8123/api/services/media_player/turn_on")
+        self.assertEqual(request.call_args.args[1], "http://192.168.1.50:8123/api/services/media_player/turn_on")
         self.assertEqual(request.call_args.kwargs["json"], {"entity_id":"media_player.mi_tv"})
 
     @patch("home_assistant_tv.httpx.request")
@@ -44,6 +45,16 @@ class HomeAssistantTvTests(unittest.TestCase):
         ha.control_media_player(self.tmp.name, {"entity_id":"media_player.mi_tv","action":"select_source","source":"YouTube"})
         self.assertEqual(request.call_args.kwargs["json"]["source"], "YouTube")
 
+    def test_rejects_public_hostname_loopback_and_unsafe_ports(self):
+        for url in ("https://attacker.example", "http://127.0.0.1:8123",
+                    "http://169.254.169.254:8123", "http://192.168.1.50:8080",
+                    "http://192.168.1.50:8123/path"):
+            sc._write(self.tmp.name, {"service_connectors": {"home_assistant": {
+                "base_url": url, "token": "secret"
+            }}})
+            with self.assertRaises(RuntimeError):
+                ha.list_media_players(self.tmp.name)
+
     def test_rejects_invalid_entities_actions_and_volume(self):
         for payload in [
             {"entity_id":"light.room","action":"turn_on"},
@@ -53,6 +64,13 @@ class HomeAssistantTvTests(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 ha.control_media_player(self.tmp.name, payload)
+
+    @patch("home_assistant_tv.httpx.request")
+    def test_rejects_malformed_states_payload(self, request):
+        request.return_value = Mock(status_code=200, json=lambda: {"unexpected": []})
+        result = ha.list_media_players(self.tmp.name)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 502)
 
     def test_requires_saved_home_assistant_credentials(self):
         sc._write(self.tmp.name, {"service_connectors": {}})
