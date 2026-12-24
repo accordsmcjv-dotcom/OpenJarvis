@@ -406,6 +406,8 @@ def test_connection(directory, connector_id):
         if response.status_code >= 400:
             raise RuntimeError("Trello connection तपासणी अयशस्वी (" + str(response.status_code) + ").")
         return {"success": True, "connector": connector_id, "account": response.json()}
+    if item["auth"] in OAUTH and saved.get("access_token") and connector_id != "linear":
+        saved = _refresh_access_token(directory, connector_id, saved)
     if connector_id == "linear":
         if not saved.get("access_token"):
             raise RuntimeError("Linear खाते आधी authorize करा.")
