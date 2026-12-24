@@ -1551,7 +1551,7 @@ def publish_instagram_image(directory, payload):
 
 
 def list_todoist_tasks(directory, limit=50, query=""):
-    """List tasks from the authorized Todoist account (bounded, read-only)."""
+    """List a bounded number of tasks; scans at most ten provider pages."""
     import httpx
     try:
         limit = int(limit)
@@ -1561,29 +1561,77 @@ def list_todoist_tasks(directory, limit=50, query=""):
         raise ValueError("एका विनंतीत 1 ते 100 Todoist tasks मागवा.")
     if not isinstance(query, str) or len(query) > 200:
         raise ValueError("Todoist शोध 200 अक्षरांपेक्षा कमी असावा.")
-    token = _credentials(directory).get("todoist", {}).get("api_token")
-    if not token:
+    saved = _credentials(directory)
+    credential = saved.get("todoist") if isinstance(saved, dict) else None
+    token = credential.get("api_token") if isinstance(credential, dict) else None
+    if not isinstance(token, str) or not token.strip() or len(token) > 4096:
         raise RuntimeError("Todoist API token आधी जोडा.")
-    response = httpx.get("https://api.todoist.com/api/v1/tasks",
-        headers={"Authorization": "Bearer " + token}, params={"limit": limit}, timeout=25)
-    if response.status_code >= 400:
-        return {"success": False, "status_code": response.status_code, "detail": "Todoist tasks मिळाले नाहीत."}
-    payload = response.json()
-    rows = payload if isinstance(payload, list) else payload.get("results", [])
     needle = query.strip().casefold()
     tasks = []
-    for item in rows:
-        if not isinstance(item, dict):
-            continue
-        title = str(item.get("content", ""))
-        if needle and needle not in title.casefold():
-            continue
-        due = item.get("due") if isinstance(item.get("due"), dict) else {}
-        tasks.append({"id": str(item.get("id", "")), "title": title,
-            "description": str(item.get("description", "")), "due": due.get("date"),
-            "priority": item.get("priority", 1), "is_completed": bool(item.get("is_completed", False)),
-            "url": item.get("url", "")})
-    return {"success": True, "tasks": tasks[:limit]}
+    cursor = None
+    pages = 0
+    page_size = min(100, limit)
+    while pages < 10 and len(tasks) < limit:
+        params = {"limit": page_size}
+        if cursor:
+            params["cursor"] = cursor
+        try:
+            response = httpx.get("https://api.todoist.com/api/v1/tasks",
+                headers={"Authorization": "Bearer " + token.strip()},
+                params=params, timeout=25, follow_redirects=False)
+        except httpx.HTTPError:
+            return {"success": False, "status_code": 502, "detail": "Todoist नेटवर्क विनंती अयशस्वी झाली."}
+        if response.status_code >= 400:
+            return {"success": False, "status_code": response.status_code,
+                    "detail": "Todoist tasks मिळाले नाहीत."}
+        try:
+            payload = response.json()
+        except (ValueError, TypeError):
+            return {"success": False, "status_code": 502, "detail": "Todoist कडून अवैध JSON प्रतिसाद मिळाला."}
+        if isinstance(payload, list):
+            rows, next_cursor = payload, None
+        elif isinstance(payload, dict) and isinstance(payload.get("results"), list):
+            rows = payload["results"]
+            next_cursor = payload.get("next_cursor")
+            if next_cursor is not None and (not isinstance(next_cursor, str) or len(next_cursor) > 2048):
+                return {"success": False, "status_code": 502, "detail": "Todoist pagination प्रतिसाद अवैध आहे."}
+        else:
+            return {"success": False, "status_code": 502, "detail": "Todoist कडून अपेक्षित tasks यादी मिळाली नाही."}
+        pages += 1
+        for item in rows:
+            if not isinstance(item, dict):
+                continue
+            task_id = item.get("id")
+            title = item.get("content")
+            if task_id is None or not isinstance(title, str) or not title.strip():
+                continue
+            if needle and needle not in title.casefold():
+                continue
+            due_value = item.get("due")
+            due = due_value.get("date") if isinstance(due_value, dict) else None
+            try:
+                priority = int(item.get("priority", 1))
+            except (TypeError, ValueError):
+                priority = 1
+            if priority < 1 or priority > 4:
+                priority = 1
+            raw_url = item.get("url")
+            safe_url = ""
+            if isinstance(raw_url, str):
+                parsed = urlsplit(raw_url)
+                if parsed.scheme == "https" and parsed.hostname in ("todoist.com", "app.todoist.com") and not parsed.username and not parsed.password:
+                    safe_url = raw_url
+            description = item.get("description")
+            tasks.append({"id": str(task_id), "title": title,
+                "description": description if isinstance(description, str) else "",
+                "due": due if isinstance(due, str) else None, "priority": priority,
+                "is_completed": bool(item.get("is_completed", False)), "url": safe_url})
+            if len(tasks) >= limit:
+                break
+        cursor = next_cursor if isinstance(next_cursor, str) and next_cursor else None
+        if not cursor or len(tasks) >= limit or isinstance(payload, list):
+            break
+    return {"success": True, "tasks": tasks[:limit], "has_more": bool(cursor), "pages_scanned": pages}
 
 
 def handle_request(handler, method, directory):
