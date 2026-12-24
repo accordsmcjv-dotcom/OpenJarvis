@@ -1650,7 +1650,7 @@ def list_todoist_tasks(directory, limit=50, query=""):
             if len(tasks) >= limit:
                 break
         cursor = next_cursor if isinstance(next_cursor, str) and next_cursor else None
-        if not cursor or len(tasks) >= limit or isinstance(payload, list):
+        if not cursor or len(tasks) >= limit or isinstance(payload, list) or not needle:
             break
     return {"success": True, "tasks": tasks[:limit], "has_more": bool(cursor), "pages_scanned": pages}
 
