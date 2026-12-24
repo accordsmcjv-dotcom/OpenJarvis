@@ -88,6 +88,19 @@ class EvernoteEnexTests(unittest.TestCase):
         import_enex(self.directory, "x.enex", _archive(_note()))
         self.assertEqual(len(search_notes(self.directory, limit=1)["notes"]), 1)
 
+    def test_import_refuses_index_overflow_without_dropping_old_notes(self):
+        existing = [{"id": "old-" + str(i), "title": "Old", "content": "kept", "tags": []}
+                    for i in range(10000)]
+        with open(self.index_path, "w", encoding="utf-8") as stream:
+            json.dump(existing, stream)
+        with self.assertRaisesRegex(ValueError, "10000"):
+            import_enex(self.directory, "x.enex", _archive(_note(guid="new-note")))
+        with open(self.index_path, "r", encoding="utf-8") as stream:
+            saved = json.load(stream)
+        self.assertEqual(len(saved), 10000)
+        self.assertEqual(saved[0]["id"], "old-0")
+        self.assertEqual(saved[-1]["id"], "old-9999")
+
 
 if __name__ == "__main__":
     unittest.main()
