@@ -5,6 +5,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
@@ -21,6 +22,10 @@ import android.os.Build;
 import android.os.IBinder;
 import android.os.StatFs;
 import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.net.wifi.WifiManager;
 
 import java.util.Locale;
 
@@ -40,6 +45,11 @@ public class ShivamWatchmanService extends Service {
     private boolean wifiConnected;
     private boolean headphonesConnected;
     private boolean bluetoothHeadphonesConnected;
+    private Handler monitorHandler;
+    private Runnable monitorRunnable;
+    private PowerManager powerManager;
+    private PowerManager.OnThermalStatusChangedListener thermalListener;
+    private BroadcastReceiver wifiReceiver;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -48,6 +58,16 @@ public class ShivamWatchmanService extends Service {
         registerSystemSignals();
         registerNetworkSignals();
         registerAudioSignals();
+        registerWifiSignals();
+        registerThermalSignals();
+        monitorHandler = new Handler(Looper.getMainLooper());
+        monitorRunnable = new Runnable() {
+            @Override public void run() {
+                inspectDevice();
+                if (monitorHandler != null) monitorHandler.postDelayed(this, 5 * 60 * 1000L);
+            }
+        };
+        monitorHandler.post(monitorRunnable);
         inspectDevice();
     }
 
@@ -76,6 +96,15 @@ public class ShivamWatchmanService extends Service {
         if (connectivityManager != null && networkCallback != null) {
             try { connectivityManager.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) { }
             networkCallback = null;
+        }
+        if (monitorHandler != null && monitorRunnable != null) monitorHandler.removeCallbacks(monitorRunnable);
+        if (powerManager != null && thermalListener != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try { powerManager.removeThermalStatusListener(thermalListener); } catch (Exception ignored) { }
+            thermalListener = null;
+        }
+        if (wifiReceiver != null) {
+            try { unregisterReceiver(wifiReceiver); } catch (Exception ignored) { }
+            wifiReceiver = null;
         }
         if (audioManager != null && audioDeviceCallback != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             try { audioManager.unregisterAudioDeviceCallback(audioDeviceCallback); } catch (Exception ignored) { }
@@ -150,6 +179,8 @@ public class ShivamWatchmanService extends Service {
                 NetworkCapabilities caps = connectivityManager.getNetworkCapabilities(network);
                 internetAvailable = caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
                 wifiConnected = caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+                if (internetAvailable) clearAlert("internet_unavailable");
+                else postAlertOnce("internet_unavailable", "इंटरनेट कनेक्शन उपलब्ध नाही.");
                 updateStatusNotification();
             }
             @Override public void onLost(Network network) {
@@ -158,11 +189,14 @@ public class ShivamWatchmanService extends Service {
                 NetworkCapabilities caps = active == null ? null : connectivityManager.getNetworkCapabilities(active);
                 wifiConnected = caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
                 updateStatusNotification();
-                if (!internetAvailable) postAlert("इंटरनेट कनेक्शन उपलब्ध नाही");
+                if (!internetAvailable) postAlertOnce("internet_unavailable", "इंटरनेट कनेक्शन उपलब्ध नाही.");
+                else clearAlert("internet_unavailable");
             }
             @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities caps) {
                 internetAvailable = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
                 wifiConnected = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+                if (internetAvailable) clearAlert("internet_unavailable");
+                else postAlertOnce("internet_unavailable", "इंटरनेट कनेक्शन उपलब्ध नाही.");
                 updateStatusNotification();
             }
         };
@@ -224,6 +258,46 @@ public class ShivamWatchmanService extends Service {
         bluetoothHeadphonesConnected = bluetooth;
     }
 
+    private void registerWifiSignals() {
+        wifiReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context context, Intent intent) {
+                inspectWifiSignal();
+                updateStatusNotification();
+            }
+        };
+        IntentFilter filter = new IntentFilter(WifiManager.RSSI_CHANGED_ACTION);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(wifiReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(wifiReceiver, filter);
+        } catch (Exception ignored) { wifiReceiver = null; }
+        inspectWifiSignal();
+    }
+
+    private void inspectWifiSignal() {
+        try {
+            WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wifi == null || !wifi.isWifiEnabled()) { clearAlert("wifi_weak"); return; }
+            int rssi = wifi.getConnectionInfo().getRssi();
+            if (rssi != -127 && rssi < -78) postAlertOnce("wifi_weak", "Wi-Fi सिग्नल कमकुवत आहे. राऊटरजवळ जा.");
+            else if (rssi >= -72) clearAlert("wifi_weak");
+        } catch (Exception ignored) { }
+    }
+
+    private void registerThermalSignals() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return;
+        powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (powerManager == null) return;
+        thermalListener = status -> inspectThermalStatus(status);
+        try { powerManager.addThermalStatusListener(thermalListener); }
+        catch (Exception ignored) { thermalListener = null; }
+    }
+
+    private void inspectThermalStatus(int status) {
+        if (status >= PowerManager.THERMAL_STATUS_SEVERE)
+            postAlertOnce("thermal_severe", "फोनचे तापमान खूप वाढले आहे. वापर थोडा थांबवा.");
+        else if (status <= PowerManager.THERMAL_STATUS_MODERATE) clearAlert("thermal_severe");
+    }
+
     private void inspectDevice() {
         Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (battery != null) {
@@ -238,6 +312,19 @@ public class ShivamWatchmanService extends Service {
             if (temp >= 450) postAlertOnce("battery_hot", "बॅटरीचे तापमान " + String.format(Locale.ROOT, "%.1f", temp / 10.0) + "°C आहे.");
             else if (temp > 0 && temp <= 420) clearAlert("battery_hot");
         }
+        try {
+            ActivityManager activity = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            if (activity != null) {
+                ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+                activity.getMemoryInfo(memory);
+                if (memory.lowMemory) postAlertOnce("memory_low", "फोनची उपलब्ध RAM कमी आहे. काही अॅप्स बंद करा.");
+                else clearAlert("memory_low");
+            }
+        } catch (Exception ignored) { }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && powerManager != null) {
+            try { inspectThermalStatus(powerManager.getCurrentThermalStatus()); } catch (Exception ignored) { }
+        }
+        inspectWifiSignal();
         try {
             StatFs stats = new StatFs(Environment.getDataDirectory().getPath());
             long free = stats.getAvailableBytes();
