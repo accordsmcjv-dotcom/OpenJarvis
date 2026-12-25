@@ -40,7 +40,7 @@ OAuth uses a random state and PKCE verifier with a ten-minute state lifetime. Pr
 ## Manual credentials
 
 - Google Maps: API key with the required Maps/Geocoding API enabled and billing configured.
-- Home Assistant: instance base URL and a long-lived access token.
+- Home Assistant: private-LAN IP address and a long-lived access token. Only literal RFC1918/ULA LAN IP addresses on port 8123 (HTTP/HTTPS) or HTTPS 443 are accepted; hostnames, public IPs, loopback and metadata addresses are rejected.
 - WhatsApp Cloud API: Meta access token and WhatsApp Phone Number ID. This is the official Cloud API, not a direct link to the WhatsApp consumer/business mobile app.
 - Facebook Pages and Instagram Professional: `META_APP_ID`, `META_APP_SECRET`, and the exact OAuth callback URLs. Instagram must be a Professional (Business/Creator) account linked to a Facebook Page. Meta app permissions/review and business verification may be required before publishing or messaging permissions are granted. Meta long-lived user tokens eventually expire and may require reauthorization.
 - Twilio: Account SID and Auth Token; the connection check reads the account resource only.
@@ -187,4 +187,7 @@ After authorizing Trello, SHIVAM can list up to 50 open boards with `GET /v1/con
 - SHIVAM can read up to 100 rows and 20 columns from the specified range. To add data, enter comma-separated cell values and confirm; SHIVAM appends one row to the specified range.
 - The API routes are `GET /v1/connectors/google_sheets/values` and `POST /v1/connectors/google_sheets/append`. The connector only accesses the spreadsheet ID and range explicitly supplied by the user; it does not enumerate the user's Drive files or create or delete spreadsheets.
 - Automated tests mock Google responses. Live Google OAuth and spreadsheet access require the user's own Google Workspace account, consent and a spreadsheet shared with that account.
+
+## Home Assistant TV controls
+Configure the Home Assistant instance URL and a long-lived access token in SHIVAM. The TV must first be added to Home Assistant through a supported integration. SHIVAM lists only `media_player` entities and offers power, play/pause, volume, and source selection. Every TV command requires a separate confirmation dialog before it is sent. TV capabilities vary by model and Home Assistant integration; the connector does not bypass network isolation or control unsupported devices.
 

@@ -5,6 +5,7 @@ Provider client secrets belong in server environment variables, never in Git.
 """
 import json
 from google_sheets_connector import read_values as read_google_sheet_values, append_row as append_google_sheet_row
+from home_assistant_tv import list_media_players as list_home_assistant_media_players, control_media_player as control_home_assistant_media_player
 from github_connector import list_repositories as list_github_repositories, list_issues as list_github_issues, list_pull_requests as list_github_pull_requests, list_workflow_runs as list_github_workflow_runs, create_issue as create_github_issue
 from evernote_enex import import_enex, search_notes
 import os
@@ -2134,6 +2135,12 @@ def handle_request(handler, method, directory):
             query = parse_qs(urlsplit(handler.path).query)
             result = list_github_workflow_runs(directory, query.get("repository", [""])[0],
                 query.get("max_results", ["20"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "media_players" and method == "GET" and connector_id == "home_assistant":
+            result = list_home_assistant_media_players(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tv_control" and method == "POST" and connector_id == "home_assistant":
+            result = control_home_assistant_media_player(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "trigger" and method == "POST" and connector_id == "zapier":
             result = trigger_zapier_webhook(directory, _body(handler))
