@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppWindow, Flashlight, FlashlightOff, ExternalLink, Volume2, Phone, Lock, Sun } from 'lucide-react';
+import { AppWindow, Flashlight, FlashlightOff, ExternalLink, Volume2, Phone, Lock, Sun, ListOrdered, Play, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { androidDeviceActions } from '../../lib/androidDeviceActions';
+import { buildLaunchSequence, type AppLaunchTarget } from '../../lib/multiAppAutomation';
 
 const APP_SHORTCUTS = [
   { label: 'WhatsApp', packageName: 'com.whatsapp', fallback: 'https://www.whatsapp.com/' },
@@ -10,28 +11,34 @@ const APP_SHORTCUTS = [
   { label: 'Chrome', packageName: 'com.android.chrome', fallback: 'https://www.google.com/chrome/' },
 ];
 
-async function launchAndroidApp(packageName: string, fallback: string) {
+async function launchAndroidApp(packageName: string, fallback: string): Promise<boolean> {
   const safePackage = packageName.trim();
   if (!/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/.test(safePackage)) {
     toast.error('योग्य Android package नाव द्या.');
-    return;
+    return false;
   }
   if (androidDeviceActions.isNative()) {
     try {
       await androidDeviceActions.launchApp(safePackage);
       toast.success('अॅप उघडले.');
+      return true;
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'अॅप उघडता आले नाही.');
+      return false;
     }
-    return;
   }
   const fallbackValue = encodeURIComponent(fallback);
   const intent = `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${safePackage};S.browser_fallback_url=${fallbackValue};end`;
   window.location.href = intent;
+  return true;
 }
 
 export function DeviceActionsPanel() {
   const [packageName, setPackageName] = useState('');
+  const [selectedAppIds, setSelectedAppIds] = useState<string[]>([]);
+  const [launchSequence, setLaunchSequence] = useState<AppLaunchTarget[]>([]);
+  const [sequenceIndex, setSequenceIndex] = useState(-1);
+  const [sequenceBusy, setSequenceBusy] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [torchOn, setTorchOn] = useState(false);
   const [torchBusy, setTorchBusy] = useState(false);
@@ -171,6 +178,87 @@ export function DeviceActionsPanel() {
             <ExternalLink className="h-4 w-4" /> {app.label} उघडा
           </button>
         ))}
+      </div>
+
+      <div className="space-y-3 rounded-xl border border-border p-3">
+        <div className="flex items-center gap-2">
+          <ListOrdered className="h-5 w-5" />
+          <h3 className="font-semibold">Multi-App Automation</h3>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          अॅप्सचा क्रम निवडा. Android सुरक्षा मर्यादेमुळे प्रत्येक अॅप उघडल्यानंतर SHIVAM मध्ये परत येऊन पुढील अॅप सुरू करा.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          {APP_SHORTCUTS.map((app) => (
+            <label key={app.packageName} className="inline-flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={selectedAppIds.includes(app.packageName)}
+                disabled={sequenceIndex >= 0 || sequenceBusy}
+                onChange={(event) => setSelectedAppIds((current) => event.target.checked
+                  ? [...current, app.packageName]
+                  : current.filter((id) => id !== app.packageName))}
+              />
+              {app.label}
+            </label>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={!selectedAppIds.length || sequenceIndex >= 0 || sequenceBusy}
+            onClick={async () => {
+              const sequence = buildLaunchSequence(
+                selectedAppIds,
+                APP_SHORTCUTS.map((app) => ({ id: app.packageName, label: app.label, packageName: app.packageName, fallback: app.fallback })),
+              );
+              if (!sequence.length) {
+                toast.error('किमान एक वैध अॅप निवडा.');
+                return;
+              }
+              const sequenceNames = sequence.map((app) => app.label).join(' → ');
+              if (!window.confirm(`SHIVAM पुढील अॅप्स उघडणार आहे: ${sequenceNames}. पुढे जाऊ का?`)) return;
+              setSequenceBusy(true);
+              setLaunchSequence(sequence);
+              const opened = await launchAndroidApp(sequence[0].packageName, sequence[0].fallback);
+              setSequenceIndex(opened ? 0 : -1);
+              if (!opened) setLaunchSequence([]);
+              setSequenceBusy(false);
+            }}
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">
+            <Play className="h-4 w-4" /> क्रम सुरू करा
+          </button>
+          {sequenceIndex >= 0 && (
+            <button type="button" disabled={sequenceBusy}
+              onClick={async () => {
+                const nextIndex = sequenceIndex + 1;
+                if (nextIndex >= launchSequence.length) {
+                  setSequenceIndex(-1);
+                  setLaunchSequence([]);
+                  toast.success('निवडलेला अॅप क्रम पूर्ण झाला.');
+                  return;
+                }
+                setSequenceBusy(true);
+                const nextApp = launchSequence[nextIndex];
+                const opened = await launchAndroidApp(nextApp.packageName, nextApp.fallback);
+                if (opened) setSequenceIndex(nextIndex);
+                setSequenceBusy(false);
+              }}
+              className="rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50">
+              पुढील अॅप उघडा
+            </button>
+          )}
+          {sequenceIndex >= 0 && (
+            <button type="button" disabled={sequenceBusy}
+              onClick={() => { setSequenceIndex(-1); setLaunchSequence([]); }}
+              className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm disabled:opacity-50">
+              <RotateCcw className="h-4 w-4" /> थांबवा
+            </button>
+          )}
+        </div>
+        {sequenceIndex >= 0 && (
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {sequenceIndex + 1}/{launchSequence.length} अॅप उघडले: {launchSequence[sequenceIndex]?.label}. SHIVAM मध्ये परत आल्यानंतर पुढील अॅप उघडा.
+          </p>
+        )}
       </div>
 
       <label className="block space-y-1 text-sm">
