@@ -108,10 +108,14 @@ def test_update_and_delete_follow_up(store):
     assert store.delete(item["id"]) is False
 
 
-def test_completed_follow_up_cannot_be_edited(store):
+def test_completed_follow_up_cannot_be_edited_or_deleted(store):
     item = store.create("Close task", "2026-12-08T10:00:00+05:30")
     assert store.complete(item["id"]) is True
     assert (
         store.update(item["id"], "Change completed task", "2026-12-09T10:00:00+05:30")
         is None
     )
+    assert store.delete(item["id"]) is False
+    completed = store.list(status="completed")
+    assert len(completed) == 1
+    assert completed[0]["id"] == item["id"]
