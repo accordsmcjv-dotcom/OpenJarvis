@@ -171,9 +171,10 @@ class TestDigestScheduleEndpoints:
                 return_value=mock_cfg,
             ),
             patch("openjarvis.server.digest_routes._save_digest_schedule") as mock_save,
-            patch("openjarvis.server.digest_routes._get_scheduler") as mock_get_scheduler,
+            patch("openjarvis.scheduler.store.SchedulerStore"),
+            patch("openjarvis.scheduler.scheduler.TaskScheduler") as mock_scheduler,
         ):
-            scheduler = mock_get_scheduler.return_value
+            scheduler = mock_scheduler.return_value
             scheduler.list_tasks.return_value = []
             resp = client.post(
                 "/api/digest/schedule",
@@ -206,9 +207,10 @@ class TestDigestScheduleEndpoints:
                 return_value=mock_cfg,
             ),
             patch("openjarvis.server.digest_routes._save_digest_schedule") as mock_save,
-            patch("openjarvis.server.digest_routes._get_scheduler") as mock_get_scheduler,
+            patch("openjarvis.scheduler.store.SchedulerStore"),
+            patch("openjarvis.scheduler.scheduler.TaskScheduler") as mock_scheduler,
         ):
-            scheduler = mock_get_scheduler.return_value
+            scheduler = mock_scheduler.return_value
             scheduler.list_tasks.return_value = [
                 type("Task", (), {"id": "digest-1", "agent": "morning_digest"})()
             ]
