@@ -280,4 +280,9 @@ class VoiceMemoryTool(BaseTool):
             return ToolResult(tool_name=self.spec.name, content=str(exc), success=False)
 
 
-__all__ = ["VoiceMemoryStore", "VoiceMemoryTool", "extract_voice_key_points", "get_voice_memory_store"]
+__all__ = [
+    "VoiceMemoryStore",
+    "VoiceMemoryTool",
+    "extract_voice_key_points",
+    "get_voice_memory_store",
+]
