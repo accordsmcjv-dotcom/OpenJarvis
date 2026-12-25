@@ -2474,9 +2474,7 @@ def handle_request(handler, method, directory):
             result = create_google_task(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "files" and method == "GET" and connector_id == "google_drive":
-            query = parse_qs(urlsplit(handler.path).query)
-            result = list_google_drive_files(directory, query.get("query", [""])[0],
-                query.get("folder_id", [""])[0], query.get("page_token", [""])[0])
+            result = list_google_drive_files(directory)
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "download" and method == "GET" and connector_id == "google_drive":
             query = parse_qs(urlsplit(handler.path).query)
