@@ -2320,6 +2320,12 @@ def handle_request(handler, method, directory):
         elif action == "geocode" and method == "POST" and connector_id == "google_maps":
             result = geocode_google_maps_address(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "directions" and method == "POST" and connector_id == "google_maps":
+            result = get_google_maps_directions(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "places" and method == "POST" and connector_id == "google_maps":
+            result = search_google_maps_nearby(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
             result = list_google_contacts(directory)
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
@@ -2469,6 +2475,10 @@ def handle_request(handler, method, directory):
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "files" and method == "GET" and connector_id == "google_drive":
             result = list_google_drive_files(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "download" and method == "GET" and connector_id == "google_drive":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = download_google_drive_file(directory, query.get("file_id", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "upload" and method == "POST" and connector_id == "google_drive":
             result = create_google_drive_text_file(directory, _body(handler))
