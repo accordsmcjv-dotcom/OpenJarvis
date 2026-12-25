@@ -20,6 +20,7 @@ on:
       - feature/todoist-task-actions
       - feature/microsoft-todo-readonly
       - feature/google-keep-readonly
+      - feature/trello-board-card-readonly
   pull_request:
     branches:
       - personal-jarvis
@@ -39,6 +40,7 @@ on:
       - feature/evernote-enex-import
       - feature/todoist-task-actions
       - feature/microsoft-todo-readonly
+      - feature/google-keep-readonly
     types:
       - opened
       - synchronize
