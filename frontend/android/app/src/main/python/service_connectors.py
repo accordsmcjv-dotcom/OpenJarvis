@@ -43,6 +43,7 @@ CONNECTORS = {
     "linear": {"name": "Linear", "auth": "linear", "scopes": ["read"], "test_url": "https://api.linear.app/graphql"},
     "twilio": {"name": "Twilio", "auth": "personal_token", "credential_fields": ["account_sid", "auth_token"], "test_url": "https://api.twilio.com/2010-04-01/Accounts/{account_sid}.json"},
     "icloud": {"name": "iCloud (CalDAV)", "auth": "personal_token", "credential_fields": ["apple_id", "app_specific_password"], "test_url": "https://caldav.icloud.com/"},
+    "zapier": {"name": "Zapier Webhooks", "auth": "personal_token", "credential_fields": ["webhook_url"], "test_url": ""},
     "trello": {"name": "Trello", "auth": "trello_oauth1", "scopes": ["read", "write"], "test_url": "https://api.trello.com/1/members/me?fields=id,username,fullName"},
 }
 
@@ -315,6 +316,22 @@ def finish_oauth(directory, code, state):
     return {"success": True, "connector": connector_id}
 
 
+def _is_valid_zapier_webhook_url(value):
+    """Accept only standard HTTPS Zapier Catch Hook URLs on port 443."""
+    import re
+    from urllib.parse import urlsplit
+    if not isinstance(value, str) or len(value) > 4096:
+        return False
+    try:
+        parsed = urlsplit(value.strip())
+        return (parsed.scheme == "https" and parsed.hostname == "hooks.zapier.com"
+                and parsed.port in (None, 443) and parsed.username is None
+                and parsed.password is None and not parsed.query and not parsed.fragment
+                and re.fullmatch(r"/hooks/catch/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/?", parsed.path) is not None)
+    except ValueError:
+        return False
+
+
 def save_credentials(directory, connector_id, payload):
     item = CONNECTORS.get(connector_id)
     if not item or item["auth"] not in ("api_key", "personal_token"):
@@ -326,6 +343,8 @@ def save_credentials(directory, connector_id, payload):
         raise ValueError("आवश्यक credential fields अपूर्ण किंवा अवैध आहेत.")
     if any(len(payload[k]) > 4096 for k in required):
         raise ValueError("Credential खूप मोठे आहे.")
+    if connector_id == "zapier" and not _is_valid_zapier_webhook_url(payload["webhook_url"]):
+        raise ValueError("फक्त HTTPS hooks.zapier.com वरील मानक Catch Hook URL (port 443) स्वीकारला जातो.")
     if connector_id == "home_assistant" and not payload["base_url"].startswith(("http://", "https://")):
         raise ValueError("Home Assistant URL http किंवा https असणे आवश्यक आहे.")
     if connector_id == "twilio" and not payload["account_sid"].startswith("AC"):
@@ -400,6 +419,11 @@ def test_connection(directory, connector_id):
     if not item:
         raise ValueError("अज्ञात connector.")
     saved = _credentials(directory).get(connector_id, {})
+    if connector_id == "zapier":
+        webhook = saved.get("webhook_url", "")
+        if not _is_valid_zapier_webhook_url(webhook):
+            raise RuntimeError("वैध Zapier Catch Hook URL जोडा.")
+        return {"success": True, "connector": connector_id, "mode": "webhook_url_validated"}
     if connector_id == "trello":
         api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
         if not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
@@ -2082,6 +2106,9 @@ def handle_request(handler, method, directory):
             query = parse_qs(urlsplit(handler.path).query)
             result = list_todoist_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "trigger" and method == "POST" and connector_id == "zapier":
+            result = trigger_zapier_webhook(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "boards" and method == "GET" and connector_id == "trello":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_trello_boards(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
@@ -2186,6 +2213,37 @@ def handle_request(handler, method, directory):
         handler.send_json(502, {"detail": "Connector provider request failed; credentials were not returned."})
         return True
 
+
+def trigger_zapier_webhook(directory, payload):
+    """Send an explicitly requested event to a user-configured Zapier Catch Hook."""
+    import httpx
+    import json
+    if not isinstance(payload, dict):
+        raise ValueError("Webhook body अवैध आहे.")
+    event, data = payload.get("event"), payload.get("data", {})
+    if not isinstance(event, str) or not event.strip() or len(event.strip()) > 100:
+        raise ValueError("Event नाव 1 ते 100 अक्षरांचे असावे.")
+    if not isinstance(data, dict) or len(data) > 20:
+        raise ValueError("Event data मध्ये कमाल 20 fields असावेत.")
+    if any(not isinstance(k, str) or not k.strip() or len(k) > 80 for k in data):
+        raise ValueError("Event data field नाव अवैध आहे.")
+    try:
+        encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    except (TypeError, ValueError):
+        raise ValueError("Event data JSON स्वरूपात असणे आवश्यक आहे.")
+    if len(encoded.encode("utf-8")) > 12000:
+        raise ValueError("Event data 12 KB पेक्षा मोठा असू शकत नाही.")
+    webhook = _credentials(directory).get("zapier", {}).get("webhook_url", "")
+    if not _is_valid_zapier_webhook_url(webhook):
+        raise RuntimeError("वैध Zapier Catch Hook URL आधी जोडा.")
+    try:
+        response = httpx.post(webhook, json={"source": "SHIVAM", "event": event.strip(), "data": data},
+                              timeout=15, follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "detail": "Zapier webhook पर्यंत पोहोचता आले नाही."}
+    if response.status_code >= 300:
+        return {"success": False, "status_code": response.status_code, "detail": "Zapier ने webhook स्वीकारला नाही."}
+    return {"success": True, "status_code": response.status_code, "event": event.strip()}
 def _body(handler):
     length = int(handler.headers.get("Content-Length", "0"))
     if length <= 0 or length > 16384:

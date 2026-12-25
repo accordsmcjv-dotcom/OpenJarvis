@@ -24,6 +24,45 @@ class ServiceConnectorTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_zapier_credentials_accept_only_https_catch_hook_url(self):
+        valid = "https://hooks.zapier.com/hooks/catch/123456/abcdef/"
+        sc.save_credentials(self.directory, "zapier", {"webhook_url": valid})
+        self.assertTrue(sc.status(self.directory, "zapier")["connected"])
+        for url in ("http://hooks.zapier.com/hooks/catch/123/a/", "https://example.com/hooks/catch/123/a/",
+                    "https://hooks.zapier.com.evil.test/hooks/catch/123/a/", "https://hooks.zapier.com/hooks/catch/123/a/?x=1", "https://hooks.zapier.com:8443/hooks/catch/123/a/", "https://hooks.zapier.com:bad/hooks/catch/123/a/"):
+            with self.assertRaises(ValueError):
+                sc.save_credentials(self.directory, "zapier", {"webhook_url": url})
+
+    def test_zapier_webhook_sends_only_explicit_event_and_data(self):
+        url = "https://hooks.zapier.com/hooks/catch/123456/abcdef/"
+        sc.save_credentials(self.directory, "zapier", {"webhook_url": url})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            result = sc.trigger_zapier_webhook(self.directory, {"event":"task.completed","data":{"title":"Paint house"}})
+        self.assertTrue(result["success"])
+        self.assertEqual(post.call_args.args[0], url)
+        self.assertEqual(post.call_args.kwargs["json"], {"source":"SHIVAM","event":"task.completed","data":{"title":"Paint house"}})
+        self.assertFalse(post.call_args.kwargs["follow_redirects"])
+        self.assertFalse(post.call_args.kwargs["trust_env"])
+
+    def test_zapier_webhook_validates_payload_and_connection_test_does_not_trigger(self):
+        with self.assertRaises(RuntimeError):
+            sc.trigger_zapier_webhook(self.directory, {"event":"ping","data":{}})
+        sc.save_credentials(self.directory, "zapier", {"webhook_url":"https://hooks.zapier.com/hooks/catch/123/abc/"})
+        self.assertTrue(sc.test_connection(self.directory, "zapier")["success"])
+        for payload in ({"event":"","data":{}}, {"event":"x","data":[]}, {"event":"x","data":{"a":"z"*13000}}):
+            with self.assertRaises(ValueError):
+                sc.trigger_zapier_webhook(self.directory, payload)
+
+    def test_zapier_trigger_route_requires_post_and_uses_configured_hook(self):
+        sc.save_credentials(self.directory, "zapier", {"webhook_url":"https://hooks.zapier.com/hooks/catch/123/abc/"})
+        handler = Handler("/v1/connectors/zapier/trigger", "POST",
+                          json.dumps({"event":"manual.test","data":{"message":"hello"}}).encode())
+        with patch.object(sc, "trigger_zapier_webhook", return_value={"success":True,"event":"manual.test"}) as trigger:
+            self.assertTrue(sc.handle_request(handler, "POST", self.directory))
+        trigger.assert_called_once_with(self.directory, {"event":"manual.test","data":{"message":"hello"}})
+        self.assertEqual(handler.status, 200)
+
     def test_catalog_lists_all_supported_connectors_without_secrets(self):
         items = sc.catalog(self.directory)
         self.assertGreaterEqual(len(items), 15)

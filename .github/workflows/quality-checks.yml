@@ -23,8 +23,10 @@ on:
       - feature/microsoft-todo-readonly
       - feature/google-keep-readonly
       - feature/trello-board-card-readonly
+      - feature/zapier-webhook-automation
   pull_request:
     branches:
+      - feature/trello-board-card-readonly
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
