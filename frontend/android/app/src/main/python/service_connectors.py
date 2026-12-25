@@ -4,6 +4,7 @@ Secrets and OAuth tokens are stored in the local protected credentials file.
 Provider client secrets belong in server environment variables, never in Git.
 """
 import json
+from google_sheets_connector import read_values as read_google_sheet_values, append_row as append_google_sheet_row
 from evernote_enex import import_enex, search_notes
 import os
 import secrets
@@ -18,6 +19,7 @@ CONNECTORS = {
     "google_drive": {"name": "Google Drive", "auth": "google", "scopes": ["https://www.googleapis.com/auth/drive.file"], "test_url": "https://www.googleapis.com/drive/v3/about?fields=user"},
     "google_contacts": {"name": "Google Contacts", "auth": "google", "scopes": ["https://www.googleapis.com/auth/contacts.readonly"], "test_url": "https://people.googleapis.com/v1/people/me?personFields=names"},
     "google_tasks": {"name": "Google Tasks", "auth": "google", "scopes": ["https://www.googleapis.com/auth/tasks"], "test_url": "https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=1"},
+    "google_sheets": {"name": "Google Sheets", "auth": "google", "scopes": ["https://www.googleapis.com/auth/spreadsheets"], "test_url": "https://sheets.googleapis.com/v4/spreadsheets"},
     "google_keep": {"name": "Google Keep", "auth": "google", "scopes": ["https://www.googleapis.com/auth/keep.readonly"], "test_url": "https://keep.googleapis.com/v1/notes?pageSize=1"},
     "google_photos": {"name": "Google Photos", "auth": "google", "scopes": ["https://www.googleapis.com/auth/photospicker.mediaitems.readonly"], "test_url": "https://photospicker.googleapis.com/v1/sessions"},
     "youtube": {"name": "YouTube", "auth": "google", "scopes": ["https://www.googleapis.com/auth/youtube.readonly"], "test_url": "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true"},
@@ -447,6 +449,10 @@ def test_connection(directory, connector_id):
             raise RuntimeError("Linear connection तपासणी अयशस्वी.")
         return {"success": True, "connector": connector_id,
                 "account": response.json().get("data", {}).get("viewer", {})}
+    if connector_id == "google_sheets":
+        if not saved.get("access_token"):
+            raise RuntimeError("Google Sheets खाते आधी authorize करा.")
+        return {"success": True, "connector": connector_id, "mode": "oauth_token_present"}
     if connector_id == "google_photos":
         if not saved.get("access_token"):
             raise RuntimeError("Google Photos खाते आधी authorize करा.")
@@ -2227,6 +2233,17 @@ def handle_request(handler, method, directory):
         elif action == "tasks" and method == "GET" and connector_id == "todoist":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_todoist_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "trigger" and method == "POST" and connector_id == "zapier":
+            result = trigger_zapier_webhook(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "values" and method == "GET" and connector_id == "google_sheets":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = read_google_sheet_values(directory, query.get("spreadsheet_id", [""])[0], query.get("range", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "append" and method == "POST" and connector_id == "google_sheets":
+            body = _body(handler)
+            result = append_google_sheet_row(directory, body.get("spreadsheet_id", ""), body.get("range", ""), body.get("values"))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "trigger" and method == "POST" and connector_id == "zapier":
             result = trigger_zapier_webhook(directory, _body(handler))
