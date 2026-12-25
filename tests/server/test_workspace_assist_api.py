@@ -150,8 +150,10 @@ def test_follow_up_api_create_edit_complete_and_delete(tmp_path, monkeypatch):
             f"/v1/follow-ups/{item_id}",
             json={"title": "Cannot edit", "due_at": "2026-12-10T11:00:00+05:30"},
         ).status_code == 404
-        assert client.delete(f"/v1/follow-ups/{item_id}").status_code == 200
         assert client.delete(f"/v1/follow-ups/{item_id}").status_code == 404
+        completed_list = client.get("/v1/follow-ups?status=completed")
+        assert completed_list.status_code == 200
+        assert [item["id"] for item in completed_list.json()["items"]] == [item_id]
     finally:
         store.close()
 
