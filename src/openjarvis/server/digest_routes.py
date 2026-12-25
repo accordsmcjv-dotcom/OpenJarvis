@@ -65,7 +65,8 @@ def create_digest_router(*, db_path: str = "") -> APIRouter:
         timezone_name = load_config().digest.timezone
         existing = active_scheduler.list_tasks(status="active")
         matching = [
-            task for task in existing
+            task
+            for task in existing
             if task.agent == "morning_digest"
             and task.schedule_type == "cron"
             and task.schedule_value == cron
