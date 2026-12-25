@@ -1945,6 +1945,23 @@ export async function createGoogleTask(payload: {title:string;notes?:string;due?
 }
 
 
+export type GoogleSheetValues = { range: string; values: Array<Array<string | number | boolean>> };
+export async function fetchGoogleSheetValues(spreadsheetId: string, range: string): Promise<GoogleSheetValues> {
+  const params = new URLSearchParams({ spreadsheet_id: spreadsheetId, range });
+  const res = await apiFetch('/v1/connectors/google_sheets/values?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Sheet वाचता आली नाही.');
+  return { range: data.range || range, values: Array.isArray(data.values) ? data.values : [] };
+}
+export async function appendGoogleSheetRow(payload: { spreadsheet_id: string; range: string; values: string[] }): Promise<{ updated_range: string }> {
+  const res = await apiFetch('/v1/connectors/google_sheets/append', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Sheet मध्ये नोंद जोडता आली नाही.');
+  return { updated_range: data.updated_range || '' };
+}
+
 export interface OneDriveFile { id:string; name:string; size:number; is_folder:boolean; mime_type:string; modified_at?:string; web_url?:string; }
 export async function fetchOneDriveFiles(maxResults = 50): Promise<OneDriveFile[]> {
   const params = new URLSearchParams({max_results:String(maxResults)});
