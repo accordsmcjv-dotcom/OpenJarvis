@@ -22,6 +22,7 @@ on:
       - feature/google-keep-readonly
       - feature/trello-board-card-readonly
       - feature/zapier-webhook-automation
+      - feature/google-sheets-connector
   pull_request:
     branches:
       - personal-jarvis
@@ -43,6 +44,7 @@ on:
       - feature/microsoft-todo-readonly
       - feature/google-keep-readonly
       - feature/trello-board-card-readonly
+      - feature/zapier-webhook-automation
     types:
       - opened
       - synchronize
