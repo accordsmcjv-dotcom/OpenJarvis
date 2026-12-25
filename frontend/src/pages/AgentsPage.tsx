@@ -48,6 +48,8 @@ import {
   fetchTodoistTasks,
   fetchMicrosoftTodoTasks,
   fetchGoogleKeepNotes,
+  fetchTrelloBoards,
+  fetchTrelloCards,
   createAsanaTask,
   fetchSpotifyPlaylists,
   fetchJiraIssues,
@@ -2942,7 +2944,8 @@ function ServiceConnectorsPanel() {
   const [todoistTasks, setTodoistTasks] = useState<Array<{id:string;title:string;description?:string;due?:string;priority:number;is_completed:boolean;url?:string}>>([]);
   const [microsoftTodoTasks, setMicrosoftTodoTasks] = useState<Array<{id:string;list_id:string;list_name:string;title:string;description?:string;due?:string;importance:string;status:string;is_completed:boolean}>>([]);
   const [googleKeepNotes, setGoogleKeepNotes] = useState<Array<{name:string;title:string;content:string;created_at?:string;updated_at?:string;is_trashed:boolean}>>([]);
-  const [googleKeepNextPageToken, setGoogleKeepNextPageToken] = useState<string | null>(null);
+  const [trelloBoards, setTrelloBoards] = useState<Array<{id:string;name:string;url:string;closed:boolean}>>([]);
+  const [trelloCards, setTrelloCards] = useState<Array<{id:string;name:string;description:string;due?:string|null;due_complete:boolean;url:string;list_id:string;closed:boolean}>>([]);
   const [todoistHasMore, setTodoistHasMore] = useState(false);
   const [photosSession, setPhotosSession] = useState<{session_id:string;picker_uri:string;polling_config?:{pollInterval?:string;timeoutIn?:string}} | null>(null);
   const [photosReady, setPhotosReady] = useState(false);
@@ -3023,28 +3026,32 @@ function ServiceConnectorsPanel() {
     } catch (e) { setNotice((p) => ({...p,dropbox:(e as Error).message})); }
     finally { setBusy(null); }
   };
-  const refreshGoogleKeepNotes = async () => {
-    setBusy('google_keep');
-    setGoogleKeepNextPageToken(null);
+  const refreshTrelloBoards = async () => {
+    setBusy('trello');
     try {
-      const page = await fetchGoogleKeepNotes(50, actionValues.google_keep?.query || '');
-      setGoogleKeepNotes(page.notes);
-      setGoogleKeepNextPageToken(page.nextPageToken);
-      setNotice((p) => ({...p,google_keep:'Google Keep मधील ' + page.notes.length + ' notes मिळाल्या.'}));
-    } catch (e) { setNotice((p) => ({...p,google_keep:(e as Error).message})); }
+      const boards = await fetchTrelloBoards(50, actionValues.trello?.query || '');
+      setTrelloBoards(boards);
+      setTrelloCards([]);
+      setNotice((p) => ({...p,trello:'Trello मधील ' + boards.length + ' boards मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,trello:(e as Error).message})); }
     finally { setBusy(null); }
   };
-  const loadMoreGoogleKeepNotes = async () => {
-    if (!googleKeepNextPageToken) return;
+  const refreshTrelloCards = async (boardId:string) => {
+    setBusy('trello');
+    try {
+      const cards = await fetchTrelloCards(boardId,100,actionValues.trello?.card_query || '');
+      setTrelloCards(cards);
+      setNotice((p) => ({...p,trello:'या बोर्डमधील ' + cards.length + ' cards मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,trello:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+
+  const refreshGoogleKeepNotes = async () => {
     setBusy('google_keep');
     try {
-      const page = await fetchGoogleKeepNotes(50, actionValues.google_keep?.query || '', googleKeepNextPageToken);
-      setGoogleKeepNotes((previous) => {
-        const seen = new Set(previous.map((note) => note.name));
-        return [...previous, ...page.notes.filter((note) => !seen.has(note.name))];
-      });
-      setGoogleKeepNextPageToken(page.nextPageToken);
-      setNotice((p) => ({...p,google_keep:'आतापर्यंत ' + (googleKeepNotes.length + page.notes.length) + ' Google Keep notes मिळाल्या.'}));
+      const notes = await fetchGoogleKeepNotes(50, actionValues.google_keep?.query || '');
+      setGoogleKeepNotes(notes);
+      setNotice((p) => ({...p,google_keep:'Google Keep मधील ' + notes.length + ' notes मिळाल्या.'}));
     } catch (e) { setNotice((p) => ({...p,google_keep:(e as Error).message})); }
     finally { setBusy(null); }
   };
@@ -3379,12 +3386,22 @@ function ServiceConnectorsPanel() {
                     {microsoftTodoTasks.map((task) => <div key={task.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5,fontSize:10}}><strong>{task.title}</strong><div>{task.list_name} · {task.is_completed ? 'पूर्ण' : 'बाकी'} · महत्त्व: {task.importance}{task.due ? ' · अंतिम तारीख: '+task.due : ''}</div>{task.description && <div>{task.description}</div>}</div>)}
                     <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त वाचन: यादी, कामे, स्थिती, महत्त्व आणि अंतिम तारीख. Microsoft खाते authorize करा.</span>
                   </>}
+                  {item.id === 'trello' && <>
+                    <input aria-label="Trello board search" placeholder="Board नाव शोधा" value={actionValues.trello?.query || ''} onChange={(e) => setActionValues((p) => ({...p,trello:{...(p.trello || {}),query:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <button onClick={refreshTrelloBoards} disabled={busy === 'trello'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>{busy === 'trello' ? 'Trello boards मिळवत आहे…' : 'Trello boards दाखवा'}</button>
+                    {trelloBoards.map((board) => <div key={board.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5,fontSize:10}}>
+                      <strong>{board.name}</strong> <a href={board.url} target="_blank" rel="noreferrer">Trello मध्ये उघडा</a>
+                      <button onClick={() => refreshTrelloCards(board.id)} disabled={busy === 'trello'} style={{display:'block',marginTop:5,fontSize:10,padding:'4px 8px'}}>या बोर्डचे cards दाखवा</button>
+                    </div>)}
+                    <input aria-label="Trello card search" placeholder="Card नाव किंवा मजकूर शोधा" value={actionValues.trello?.card_query || ''} onChange={(e) => setActionValues((p) => ({...p,trello:{...(p.trello || {}),card_query:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    {trelloCards.map((card) => <div key={card.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5,fontSize:10}}><strong>{card.name}</strong>{card.due && <div>अंतिम तारीख: {card.due}</div>}{card.description && <div>{card.description}</div>}<a href={card.url} target="_blank" rel="noreferrer">Card उघडा</a></div>)}
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त वाचन: बोर्ड आणि cards. Trello API key/secret व खाते authorization आवश्यक; SHIVAM कोणतेही card बदलत नाही.</span>
+                  </>}
                   {item.id === 'google_keep' && <>
                     <input aria-label="Google Keep note search" placeholder="नोट्सचा मजकूर किंवा शीर्षक शोधा" value={actionValues.google_keep?.query || ''} onChange={(e) => setActionValues((p) => ({...p,google_keep:{...(p.google_keep || {}),query:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
                     <button onClick={refreshGoogleKeepNotes} disabled={busy === 'google_keep'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>{busy === 'google_keep' ? 'Google Keep notes मिळवत आहे…' : 'Google Keep notes दाखवा'}</button>
                     {googleKeepNotes.map((note) => <div key={note.name} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5,fontSize:10}}><strong>{note.title || 'शीर्षक नसलेली नोट'}</strong>{note.content && <div style={{whiteSpace:'pre-wrap'}}>{note.content}</div>}</div>)}
-                    {googleKeepNextPageToken && <button onClick={loadMoreGoogleKeepNotes} disabled={busy === 'google_keep'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>{busy === 'google_keep' ? 'अधिक नोट्स मिळवत आहे…' : 'आणखी नोट्स दाखवा'}</button>}
-                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त वाचन. पुढील पान उपलब्ध असल्यास सर्व नोट्स क्रमाने दाखवल्या जातील. Google Keep API साठी Google Workspace खाते आणि अधिकृत Keep API access आवश्यक आहे.</span>
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त वाचन. Google Keep API साठी Google Workspace खाते आणि अधिकृत Keep API access आवश्यक आहे.</span>
                   </>}
                   {item.id === 'todoist' && <>
                     <input aria-label="Todoist task search" placeholder="Pending tasks शोधा" value={actionValues.todoist?.query || ''} onChange={(e) => setActionValues((p) => ({...p,todoist:{...(p.todoist || {}),query:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
