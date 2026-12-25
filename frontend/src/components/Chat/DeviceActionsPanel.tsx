@@ -214,6 +214,8 @@ export function DeviceActionsPanel() {
                 toast.error('किमान एक वैध अॅप निवडा.');
                 return;
               }
+              const sequenceNames = sequence.map((app) => app.label).join(' → ');
+              if (!window.confirm(`SHIVAM पुढील अॅप्स उघडणार आहे: ${sequenceNames}. पुढे जाऊ का?`)) return;
               setSequenceBusy(true);
               setLaunchSequence(sequence);
               const opened = await launchAndroidApp(sequence[0].packageName, sequence[0].fallback);
