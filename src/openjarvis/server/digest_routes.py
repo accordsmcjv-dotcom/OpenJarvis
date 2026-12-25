@@ -10,12 +10,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from openjarvis.agents.digest_store import DigestStore
-from openjarvis.cli.digest_cmd import (
-    _cancel_scheduler_tasks,
-    _create_scheduler_task,
-    _save_digest_schedule,
-)
-from openjarvis.core.config import load_config
+from openjarvis.core.config import DEFAULT_CONFIG_PATH, load_config
+from openjarvis.cli.digest_cmd import _save_digest_schedule
 
 
 class ScheduleUpdate(BaseModel):
@@ -33,10 +29,77 @@ def _generate_digest_sync() -> str:
         return jarvis.ask("Generate my morning digest", agent="morning_digest")
 
 
+class _DigestTaskRunner:
+    """Adapt scheduled task execution to the digest agent lifecycle."""
+
+    def ask(self, prompt: str, *, agent: str = "morning_digest", **_kwargs) -> str:
+        if agent != "morning_digest":
+            raise ValueError("Digest scheduler only accepts morning_digest tasks")
+        return _generate_digest_sync()
+
+
 def create_digest_router(*, db_path: str = "") -> APIRouter:
-    """Create a digest API router with the given store path."""
+    """Create a digest API router and manage its persistent background schedule."""
     router = APIRouter(prefix="/api/digest", tags=["digest"])
     store = DigestStore(db_path=db_path) if db_path else DigestStore()
+    scheduler_store = None
+    scheduler = None
+
+    def _get_scheduler():
+        nonlocal scheduler_store, scheduler
+        if scheduler is None:
+            from openjarvis.scheduler.scheduler import TaskScheduler
+            from openjarvis.scheduler.store import SchedulerStore
+
+            scheduler_store = SchedulerStore(DEFAULT_CONFIG_PATH.parent / "scheduler.db")
+            scheduler = TaskScheduler(
+                scheduler_store,
+                system=_DigestTaskRunner(),
+                poll_interval=15,
+            )
+        return scheduler
+
+    def _sync_schedule(enabled: bool, cron: str) -> None:
+        active_scheduler = _get_scheduler()
+        timezone_name = load_config().digest.timezone
+        existing = active_scheduler.list_tasks(status="active")
+        matching = [
+            task for task in existing
+            if task.agent == "morning_digest"
+            and task.schedule_type == "cron"
+            and task.schedule_value == cron
+            and (task.metadata or {}).get("timezone") == timezone_name
+        ]
+        if enabled and len(matching) == 1:
+            return
+        for task in existing:
+            if task.agent == "morning_digest":
+                active_scheduler.cancel_task(task.id)
+        if enabled:
+            active_scheduler.create_task(
+                prompt="Generate my morning digest",
+                schedule_type="cron",
+                schedule_value=cron,
+                agent="morning_digest",
+                metadata={"timezone": timezone_name},
+            )
+            active_scheduler.start()
+
+    @router.on_event("startup")
+    async def _start_digest_scheduler() -> None:
+        cfg = load_config()
+        if cfg.digest.enabled:
+            _sync_schedule(True, cfg.digest.schedule)
+            _get_scheduler().start()
+
+    @router.on_event("shutdown")
+    async def _stop_digest_scheduler() -> None:
+        nonlocal scheduler_store
+        if scheduler is not None:
+            scheduler.stop()
+        if scheduler_store is not None:
+            scheduler_store.close()
+            scheduler_store = None
 
     @router.get("")
     async def get_digest():
@@ -100,31 +163,31 @@ def create_digest_router(*, db_path: str = "") -> APIRouter:
         return {
             "enabled": cfg.digest.enabled,
             "cron": cfg.digest.schedule,
+            "timezone": cfg.digest.timezone,
         }
 
     @router.post("/schedule")
     async def update_schedule(body: ScheduleUpdate):
-        """Update the digest schedule configuration."""
+        """Update and apply the persistent background digest schedule."""
         cfg = load_config()
         cron = body.cron if body.cron is not None else cfg.digest.schedule
 
         try:
             _save_digest_schedule(enabled=body.enabled, cron=cron)
+            _sync_schedule(body.enabled, cron)
         except Exception as exc:
             raise HTTPException(
                 status_code=500,
-                detail=f"Failed to save config: {exc}",
+                detail=f"Failed to apply digest schedule: {exc}",
             )
-
-        # Sync with the TaskScheduler
-        if body.enabled:
-            _create_scheduler_task(cron, cfg.digest.timezone)
-        else:
-            _cancel_scheduler_tasks()
 
         return {
             "enabled": body.enabled,
             "cron": cron,
+            "timezone": cfg.digest.timezone,
         }
 
     return router
+
+
+__all__ = ["create_digest_router", "ScheduleUpdate"]
