@@ -12,6 +12,7 @@ from openjarvis.tools.voice_memory import (
     extract_voice_key_points,
 )
 
+
 @pytest.fixture
 def store(tmp_path):
     instance = VoiceMemoryStore(str(tmp_path / "voice.db"))
