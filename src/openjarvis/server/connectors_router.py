@@ -1018,8 +1018,12 @@ def create_connectors_router():
     def briefing_calendar_events(limit: int = 8):
         """Return a small read-only window of upcoming Google Calendar events."""
         from datetime import datetime, timedelta, timezone
+
         if not 1 <= limit <= 25:
-            raise HTTPException(status_code=400, detail="limit must be between 1 and 25")
+            raise HTTPException(
+                status_code=400,
+                detail="limit must be between 1 and 25",
+            )
         _ensure_connectors_registered()
         if not ConnectorRegistry.contains("gcalendar"):
             return {"connected": False, "items": []}
@@ -1027,37 +1031,81 @@ def create_connectors_router():
         if not instance.is_connected():
             return {"connected": False, "items": []}
         try:
-            docs = instance.sync(since=datetime.now(timezone.utc) - timedelta(hours=2))
+            docs = instance.sync(
+                since=datetime.now(timezone.utc) - timedelta(hours=2)
+            )
             now = datetime.now(timezone.utc)
             items = []
             for doc in docs:
                 stamp = getattr(doc, "timestamp", None)
-                if stamp is None: continue
-                if stamp.tzinfo is None: stamp = stamp.replace(tzinfo=timezone.utc)
-                if stamp < now: continue
-                items.append({"id": str(getattr(doc, "doc_id", "")), "title": str(getattr(doc, "title", "") or "Untitled event"), "starts_at": stamp.isoformat(), "details": str(getattr(doc, "content", ""))[:500], "url": getattr(doc, "url", None)})
-                if len(items) >= limit: break
+                if stamp is None:
+                    continue
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+                if stamp < now:
+                    continue
+                items.append(
+                    {
+                        "id": str(getattr(doc, "doc_id", "")),
+                        "title": str(getattr(doc, "title", "") or "Untitled event"),
+                        "starts_at": stamp.isoformat(),
+                        "details": str(getattr(doc, "content", ""))[:500],
+                        "url": getattr(doc, "url", None),
+                    }
+                )
+                if len(items) >= limit:
+                    break
             items.sort(key=lambda item: item["starts_at"])
             return {"connected": True, "items": items}
         except Exception as exc:
             logger.warning("Daily briefing calendar lookup failed: %s", exc)
-            raise HTTPException(status_code=503, detail="Google Calendar events are temporarily unavailable")
+            raise HTTPException(
+                status_code=503,
+                detail="Google Calendar events are temporarily unavailable",
+            )
+
     @router.get("/briefing/weather")
-    def briefing_weather(request: Request, location: str = "Badnera, Maharashtra, India"):
+    def briefing_weather(
+        request: Request,
+        location: str = "Badnera, Maharashtra, India",
+    ):
         """Return current weather through the secured daily-briefing tool path."""
         if not location.strip() or len(location) > 200:
-            raise HTTPException(status_code=400, detail="A valid weather location is required")
+            raise HTTPException(
+                status_code=400,
+                detail="A valid weather location is required",
+            )
         try:
+            import json
+
             from openjarvis.security.runtime import execute_secured_tool
             from openjarvis.tools.weather import WeatherTool
-            import json
-            result = execute_secured_tool(WeatherTool(), {"location": location.strip(), "language": "mr", "include_forecast": False}, bus=getattr(request.app.state, "bus", None), capability_policy=getattr(request.app.state, "capability_policy", None), rate_limiter=getattr(request.app.state, "rate_limiter", None), agent_id="server:daily-briefing")
-            if not result.success: raise HTTPException(status_code=503, detail=result.content)
+
+            result = execute_secured_tool(
+                WeatherTool(),
+                {
+                    "location": location.strip(),
+                    "language": "mr",
+                    "include_forecast": False,
+                },
+                bus=getattr(request.app.state, "bus", None),
+                capability_policy=getattr(
+                    request.app.state, "capability_policy", None
+                ),
+                rate_limiter=getattr(request.app.state, "rate_limiter", None),
+                agent_id="server:daily-briefing",
+            )
+            if not result.success:
+                raise HTTPException(status_code=503, detail=result.content)
             return {"available": True, "weather": json.loads(result.content)}
-        except HTTPException: raise
+        except HTTPException:
+            raise
         except Exception as exc:
             logger.warning("Daily briefing weather lookup failed: %s", exc)
-            raise HTTPException(status_code=503, detail="Weather information is temporarily unavailable")
+            raise HTTPException(
+                status_code=503,
+                detail="Weather information is temporarily unavailable",
+            )
 
     return router
 
