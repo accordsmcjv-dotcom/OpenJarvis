@@ -212,7 +212,7 @@ export function FollowUpsPanel() {
               <button type="button" onClick={() => edit(item)} aria-label="स्मरणपत्र संपादित करा" className="rounded-lg p-2 hover:bg-muted"><Pencil className="h-4 w-4" /></button>
               <button type="button" onClick={() => void complete(item.id)} aria-label="स्मरणपत्र पूर्ण करा" className="rounded-lg p-2 hover:bg-muted"><Check className="h-4 w-4" /></button>
             </>}
-            <button type="button" onClick={() => void remove(item.id)} aria-label="स्मरणपत्र हटवा" className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><Trash2 className="h-4 w-4" /></button>
+            {item.status === 'active' && <button type="button" onClick={() => void remove(item.id)} aria-label="स्मरणपत्र हटवा" className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><Trash2 className="h-4 w-4" /></button>}
           </div>
         </article>
       ))}
