@@ -51,7 +51,8 @@ def create_digest_router(*, db_path: str = "") -> APIRouter:
             from openjarvis.scheduler.scheduler import TaskScheduler
             from openjarvis.scheduler.store import SchedulerStore
 
-            scheduler_store = SchedulerStore(DEFAULT_CONFIG_PATH.parent / "scheduler.db")
+            scheduler_db = DEFAULT_CONFIG_PATH.parent / "scheduler.db"
+            scheduler_store = SchedulerStore(scheduler_db)
             scheduler = TaskScheduler(
                 scheduler_store,
                 system=_DigestTaskRunner(),
