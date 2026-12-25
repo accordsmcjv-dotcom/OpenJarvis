@@ -11,7 +11,6 @@ def test_shivam_daily_briefing_defaults_to_swapnil_j_marathi():
 
 
 def test_morning_digest_uses_shivam_india_timezone_and_swapnil_defaults():
-    from openjarvis.agents.morning_digest import MorningDigestAgent
     from openjarvis.core.config import DigestConfig
 
     expected = "sY45IbgHsqwL3lqU9fLk"
@@ -22,5 +21,3 @@ def test_morning_digest_uses_shivam_india_timezone_and_swapnil_defaults():
     assert digest.tts_backend == "elevenlabs"
     assert digest.voice_id == expected
 
-    agent = MorningDigestAgent.__new__(MorningDigestAgent)
-    agent.__init_subclass__ if False else None
