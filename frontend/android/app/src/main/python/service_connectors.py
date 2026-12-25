@@ -4,6 +4,7 @@ Secrets and OAuth tokens are stored in the local protected credentials file.
 Provider client secrets belong in server environment variables, never in Git.
 """
 import json
+from google_sheets_connector import read_values as read_google_sheet_values, append_row as append_google_sheet_row
 from evernote_enex import import_enex, search_notes
 import os
 import secrets
@@ -18,6 +19,7 @@ CONNECTORS = {
     "google_drive": {"name": "Google Drive", "auth": "google", "scopes": ["https://www.googleapis.com/auth/drive.file"], "test_url": "https://www.googleapis.com/drive/v3/about?fields=user"},
     "google_contacts": {"name": "Google Contacts", "auth": "google", "scopes": ["https://www.googleapis.com/auth/contacts.readonly"], "test_url": "https://people.googleapis.com/v1/people/me?personFields=names"},
     "google_tasks": {"name": "Google Tasks", "auth": "google", "scopes": ["https://www.googleapis.com/auth/tasks"], "test_url": "https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=1"},
+    "google_sheets": {"name": "Google Sheets", "auth": "google", "scopes": ["https://www.googleapis.com/auth/spreadsheets"], "test_url": "https://sheets.googleapis.com/v4/spreadsheets"},
     "google_keep": {"name": "Google Keep", "auth": "google", "scopes": ["https://www.googleapis.com/auth/keep.readonly"], "test_url": "https://keep.googleapis.com/v1/notes?pageSize=1"},
     "google_photos": {"name": "Google Photos", "auth": "google", "scopes": ["https://www.googleapis.com/auth/photospicker.mediaitems.readonly"], "test_url": "https://photospicker.googleapis.com/v1/sessions"},
     "youtube": {"name": "YouTube", "auth": "google", "scopes": ["https://www.googleapis.com/auth/youtube.readonly"], "test_url": "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true"},
@@ -43,8 +45,8 @@ CONNECTORS = {
     "linear": {"name": "Linear", "auth": "linear", "scopes": ["read"], "test_url": "https://api.linear.app/graphql"},
     "twilio": {"name": "Twilio", "auth": "personal_token", "credential_fields": ["account_sid", "auth_token"], "test_url": "https://api.twilio.com/2010-04-01/Accounts/{account_sid}.json"},
     "icloud": {"name": "iCloud (CalDAV)", "auth": "personal_token", "credential_fields": ["apple_id", "app_specific_password"], "test_url": "https://caldav.icloud.com/"},
-    "trello": {"name": "Trello", "auth": "trello_oauth1", "scopes": ["read", "write"], "test_url": "https://api.trello.com/1/members/me?fields=id,username,fullName"},
     "zapier": {"name": "Zapier Webhooks", "auth": "personal_token", "credential_fields": ["webhook_url"], "test_url": ""},
+    "trello": {"name": "Trello", "auth": "trello_oauth1", "scopes": ["read", "write"], "test_url": "https://api.trello.com/1/members/me?fields=id,username,fullName"},
 }
 
 OAUTH = {
@@ -214,11 +216,6 @@ def begin_oauth(directory, connector_id, redirect_uri):
     import hashlib
     import base64
     import urllib.parse
-    if connector_id == "zapier":
-        webhook = saved.get("webhook_url", "")
-        if not _is_valid_zapier_webhook_url(webhook):
-            raise RuntimeError("वैध Zapier Catch Hook URL जोडा.")
-        return {"success": True, "connector": connector_id, "mode": "webhook_url_validated"}
     if connector_id == "trello":
         return begin_trello_oauth(directory, redirect_uri)
     item = CONNECTORS.get(connector_id)
@@ -424,6 +421,11 @@ def test_connection(directory, connector_id):
     if not item:
         raise ValueError("अज्ञात connector.")
     saved = _credentials(directory).get(connector_id, {})
+    if connector_id == "zapier":
+        webhook = saved.get("webhook_url", "")
+        if not _is_valid_zapier_webhook_url(webhook):
+            raise RuntimeError("वैध Zapier Catch Hook URL जोडा.")
+        return {"success": True, "connector": connector_id, "mode": "webhook_url_validated"}
     if connector_id == "trello":
         api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
         if not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
@@ -447,6 +449,10 @@ def test_connection(directory, connector_id):
             raise RuntimeError("Linear connection तपासणी अयशस्वी.")
         return {"success": True, "connector": connector_id,
                 "account": response.json().get("data", {}).get("viewer", {})}
+    if connector_id == "google_sheets":
+        if not saved.get("access_token"):
+            raise RuntimeError("Google Sheets खाते आधी authorize करा.")
+        return {"success": True, "connector": connector_id, "mode": "oauth_token_present"}
     if connector_id == "google_photos":
         if not saved.get("access_token"):
             raise RuntimeError("Google Photos खाते आधी authorize करा.")
@@ -1837,9 +1843,6 @@ def handle_request(handler, method, directory):
             handler.send_json(200, disconnect(directory, connector_id))
         elif action == "test" and method == "POST":
             handler.send_json(200, test_connection(directory, connector_id))
-        elif action == "trigger" and method == "POST" and connector_id == "zapier":
-            result = trigger_zapier_webhook(directory, _body(handler))
-            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "geocode" and method == "POST" and connector_id == "google_maps":
             result = geocode_google_maps_address(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
@@ -2049,6 +2052,7 @@ def list_google_keep_notes(directory, page_size=50, query=""):
 
     return {"success": True, "notes": notes[:limit], "has_more": has_more,
             "pages_scanned": page_number + 1}
+
 def list_trello_boards(directory, max_results=50, query=""):
     """List the authorized member's open Trello boards (read-only)."""
     import httpx
@@ -2231,6 +2235,20 @@ def handle_request(handler, method, directory):
             query = parse_qs(urlsplit(handler.path).query)
             result = list_todoist_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "trigger" and method == "POST" and connector_id == "zapier":
+            result = trigger_zapier_webhook(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "values" and method == "GET" and connector_id == "google_sheets":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = read_google_sheet_values(directory, query.get("spreadsheet_id", [""])[0], query.get("range", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "append" and method == "POST" and connector_id == "google_sheets":
+            body = _body(handler)
+            result = append_google_sheet_row(directory, body.get("spreadsheet_id", ""), body.get("range", ""), body.get("values"))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "trigger" and method == "POST" and connector_id == "zapier":
+            result = trigger_zapier_webhook(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "boards" and method == "GET" and connector_id == "trello":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_trello_boards(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
@@ -2354,6 +2372,7 @@ def handle_request(handler, method, directory):
         return True
 
 
+
 def trigger_zapier_webhook(directory, payload):
     """Send an explicitly requested event to a user-configured Zapier Catch Hook."""
     import httpx
@@ -2384,7 +2403,6 @@ def trigger_zapier_webhook(directory, payload):
     if response.status_code >= 300:
         return {"success": False, "status_code": response.status_code, "detail": "Zapier ने webhook स्वीकारला नाही."}
     return {"success": True, "status_code": response.status_code, "event": event.strip()}
-
 def _body(handler):
     length = int(handler.headers.get("Content-Length", "0"))
     if length <= 0 or length > 16384:
