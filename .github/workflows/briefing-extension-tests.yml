@@ -1,0 +1,68 @@
+name: Daily Briefing Extension Tests
+
+on:
+  push:
+    branches: [feature/1-smart-daily-briefing]
+    paths:
+      - 'frontend/src/components/Chat/DailyBriefing*'
+      - 'frontend/src/pages/ChatPage.tsx'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
+      - 'src/openjarvis/speech/**'
+      - 'src/openjarvis/core/config.py'
+      - 'src/openjarvis/server/connectors_router.py'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - 'docs/SMART_DAILY_BRIEFING_EXTENSIONS.md'
+      - '.github/workflows/briefing-extension-tests.yml'
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'frontend/src/components/Chat/DailyBriefing*'
+      - 'frontend/src/pages/ChatPage.tsx'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
+      - 'src/openjarvis/speech/**'
+      - 'src/openjarvis/core/config.py'
+      - 'src/openjarvis/server/connectors_router.py'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - 'docs/SMART_DAILY_BRIEFING_EXTENSIONS.md'
+      - '.github/workflows/briefing-extension-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: briefing-extension-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Use the reviewed npm toolchain
+        run: npm install --global npm@11.19.0
+      - run: npm ci
+      - name: Require no moderate-or-higher npm advisories
+        run: npm audit --audit-level=moderate
+      - name: Run audit policy tests
+        run: node --test scripts/check-audit.node-test.mjs
+      - name: Run frontend unit tests
+        run: npm test
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: Production build
+        run: npm run build
