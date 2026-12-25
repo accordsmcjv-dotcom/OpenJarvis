@@ -170,7 +170,7 @@ def begin_trello_oauth(directory, redirect_uri):
         "redirect_uri": redirect_uri, "expires_at": time.time() + 600}
     _write(directory, data)
     return "https://trello.com/1/OAuthAuthorizeToken?" + urlencode({
-        "oauth_token": request_token, "name": "SHIVAM", "scope": "read,write", "expiration": "never"})
+        "oauth_token": request_token, "name": "SHIVAM", "scope": "read", "expiration": "never"})
 
 
 def finish_trello_oauth(directory, oauth_token, oauth_verifier):
@@ -1899,6 +1899,292 @@ def list_google_keep_notes(directory, page_size=50, query=""):
 
     return {"success": True, "notes": notes[:limit], "has_more": has_more,
             "pages_scanned": page_number + 1}
+
+def list_trello_boards(directory, max_results=50, query=""):
+    """List the authorized member's open Trello boards (read-only)."""
+    import httpx
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("Trello board मर्यादा अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Trello boards मागवा.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Trello शोध 200 अक्षरांपेक्षा कमी असावा.")
+    saved = _credentials(directory)
+    saved = saved.get("trello", {}) if isinstance(saved, dict) else {}
+    api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
+    if not isinstance(saved, dict) or not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
+        raise RuntimeError("Trello खाते आधी authorize करा आणि API secret configure करा.")
+    url = "https://api.trello.com/1/members/me/boards?filter=open&fields=id,name,url,closed&lists=none"
+    try:
+        response = httpx.get(url, headers={"Authorization": _trello_oauth_header(
+            "GET", url, api_secret, saved["access_token_secret"],
+            {"oauth_token": saved["access_token"]})}, timeout=20,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Trello शी संपर्क होऊ शकला नाही."}
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Trello boards मिळाले नाहीत. खाते आणि परवानगी तपासा."}
+    try:
+        rows = response.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Trello कडून अवैध प्रतिसाद मिळाला."}
+    if not isinstance(rows, list):
+        return {"success": False, "status_code": 502, "detail": "Trello boards प्रतिसादाचा नमुना अवैध आहे."}
+    needle = query.strip().casefold()
+    boards = []
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        board_id, name, board_url = item.get("id"), item.get("name"), item.get("url")
+        if not isinstance(board_id, str) or not board_id or not isinstance(name, str):
+            continue
+        if needle and needle not in name.casefold():
+            continue
+        safe_url = board_url if isinstance(board_url, str) and board_url.startswith("https://trello.com/") else ""
+        boards.append({"id": board_id, "name": name, "url": safe_url,
+                       "closed": item.get("closed") is True})
+        if len(boards) >= limit:
+            break
+    return {"success": True, "boards": boards}
+
+
+def list_trello_cards(directory, board_id, max_results=100, query=""):
+    """List cards on one authorized board; never mutate Trello data."""
+    import httpx
+    import re
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("Trello card मर्यादा अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Trello cards मागवा.")
+    if not isinstance(board_id, str) or not re.fullmatch(r"[A-Za-z0-9]{8,32}", board_id):
+        raise ValueError("Trello board ID अवैध आहे.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Trello शोध 200 अक्षरांपेक्षा कमी असावा.")
+    saved = _credentials(directory)
+    saved = saved.get("trello", {}) if isinstance(saved, dict) else {}
+    api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
+    if not isinstance(saved, dict) or not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
+        raise RuntimeError("Trello खाते आधी authorize करा आणि API secret configure करा.")
+    url = "https://api.trello.com/1/boards/" + board_id + "/cards?fields=id,name,desc,due,dueComplete,url,idList,closed&limit=" + str(limit)
+    try:
+        response = httpx.get(url, headers={"Authorization": _trello_oauth_header(
+            "GET", url, api_secret, saved["access_token_secret"],
+            {"oauth_token": saved["access_token"]})}, timeout=20,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Trello शी संपर्क होऊ शकला नाही."}
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code,
+                "detail": "Trello cards मिळाले नाहीत. बोर्ड access तपासा."}
+    try:
+        rows = response.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Trello कडून अवैध प्रतिसाद मिळाला."}
+    if not isinstance(rows, list):
+        return {"success": False, "status_code": 502, "detail": "Trello cards प्रतिसादाचा नमुना अवैध आहे."}
+    needle = query.strip().casefold()
+    cards = []
+    for item in rows:
+        if not isinstance(item, dict):
+            continue
+        card_id, name = item.get("id"), item.get("name")
+        if not isinstance(card_id, str) or not card_id or not isinstance(name, str):
+            continue
+        desc = item.get("desc", "")
+        desc = desc if isinstance(desc, str) else ""
+        if needle and needle not in (name + "\n" + desc).casefold():
+            continue
+        card_url = item.get("url")
+        safe_url = card_url if isinstance(card_url, str) and card_url.startswith("https://trello.com/") else ""
+        cards.append({"id": card_id, "name": name, "description": desc,
+                      "due": item.get("due") if isinstance(item.get("due"), str) else None,
+                      "due_complete": item.get("dueComplete") is True,
+                      "url": safe_url,
+                      "list_id": item.get("idList") if isinstance(item.get("idList"), str) else "",
+                      "closed": item.get("closed") is True})
+        if len(cards) >= limit:
+            break
+    return {"success": True, "cards": cards}
+
+def handle_request(handler, method, directory):
+    route = urlsplit(handler.path).path
+    prefix = "/v1/connectors"
+    if route == prefix and method == "GET":
+        handler.send_json(200, {"connectors": catalog(directory)})
+        return True
+    if not route.startswith(prefix + "/"):
+        return False
+    parts = route[len(prefix) + 1:].split("/")
+    if not parts or parts[0] not in CONNECTORS:
+        handler.send_json(404, {"detail": "Connector not found"})
+        return True
+    connector_id = parts[0]
+    action = parts[1] if len(parts) > 1 else "status"
+    try:
+        if action == "status" and method == "GET":
+            handler.send_json(200, status(directory, connector_id))
+        elif action == "oauth/start" and method == "POST":
+            body = _body(handler)
+            handler.send_json(200, {"authorization_url": begin_oauth(directory, connector_id, body.get("redirect_uri", ""))})
+        elif action == "oauth/callback" and method == "GET":
+            query = parse_qs(urlsplit(handler.path).query)
+            if connector_id == "trello":
+                result = finish_trello_oauth(directory, query.get("oauth_token", [""])[0], query.get("oauth_verifier", [""])[0])
+            else:
+                result = finish_oauth(directory, query.get("code", [""])[0], query.get("state", [""])[0])
+            handler.send_json(200, result)
+        elif action == "credentials" and method == "POST":
+            handler.send_json(200, save_credentials(directory, connector_id, _body(handler)))
+        elif action == "disconnect" and method == "POST":
+            handler.send_json(200, disconnect(directory, connector_id))
+        elif action == "test" and method == "POST":
+            handler.send_json(200, test_connection(directory, connector_id))
+        elif action == "geocode" and method == "POST" and connector_id == "google_maps":
+            result = geocode_google_maps_address(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
+            result = list_google_contacts(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "session" and method == "POST" and connector_id == "google_photos":
+            body = _body(handler) if handler.headers.get("Content-Length", "0") != "0" else {}
+            result = create_google_photos_picker_session(directory, body.get("max_item_count", 200))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "session" and method == "GET" and connector_id == "google_photos":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = get_google_photos_picker_session(directory, query.get("session_id", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "session" and method == "DELETE" and connector_id == "google_photos":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = delete_google_photos_picker_session(directory, query.get("session_id", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "media_items" and method == "GET" and connector_id == "google_photos":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_google_photos_picker_items(directory, query.get("session_id", [""])[0],
+                query.get("page_size", ["100"])[0], query.get("page_token", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "files" and method == "GET" and connector_id == "microsoft_onedrive":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_onedrive_files(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "upload" and method == "POST" and connector_id == "microsoft_onedrive":
+            result = upload_onedrive_text_file(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "GET" and connector_id == "asana":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_asana_tasks(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "GET" and connector_id == "todoist":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_todoist_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "boards" and method == "GET" and connector_id == "trello":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_trello_boards(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "cards" and method == "GET" and connector_id == "trello":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_trello_cards(directory, query.get("board_id", [""])[0],
+                query.get("max_results", ["100"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "boards" and method == "GET" and connector_id == "trello":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_trello_boards(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "cards" and method == "GET" and connector_id == "trello":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_trello_cards(directory, query.get("board_id", [""])[0],
+                query.get("max_results", ["100"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "notes" and method == "GET" and connector_id == "google_keep":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_google_keep_notes(directory, query.get("page_size", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "GET" and connector_id == "microsoft_todo":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_microsoft_todo_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "POST" and connector_id == "asana":
+            result = create_asana_task(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "issues" and method == "GET" and connector_id == "jira":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_jira_issues(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "pages" and method == "GET" and connector_id == "notion":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_notion_pages(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "issues" and method == "GET" and connector_id == "linear":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_linear_issues(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "playlists" and method == "GET" and connector_id == "spotify":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_spotify_playlists(directory, query.get("limit", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "files" and method == "GET" and connector_id == "dropbox":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_dropbox_files(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "upload" and method == "POST" and connector_id == "dropbox":
+            result = upload_dropbox_text_file(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "messages" and method == "GET" and connector_id == "microsoft_outlook":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_outlook_messages(directory, query.get("max_results", ["25"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "channel" and method == "GET" and connector_id == "youtube":
+            result = get_youtube_channel(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "videos" and method == "GET" and connector_id == "youtube":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_youtube_uploads(directory, query.get("max_results", ["25"])[0],
+                query.get("page_token", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "GET" and connector_id == "google_tasks":
+            result = list_google_tasks(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tasks" and method == "POST" and connector_id == "google_tasks":
+            result = create_google_task(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "files" and method == "GET" and connector_id == "google_drive":
+            result = list_google_drive_files(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "upload" and method == "POST" and connector_id == "google_drive":
+            result = create_google_drive_text_file(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "create" and method == "POST" and connector_id == "google_calendar":
+            result = create_google_calendar_event(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "send" and method == "POST" and connector_id == "google_gmail":
+            result = send_gmail_message(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "send" and method == "POST" and connector_id == "whatsapp":
+            result = send_whatsapp_message(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "publish" and method == "POST" and connector_id == "facebook_pages":
+            result = publish_facebook_post(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "publish" and method == "POST" and connector_id == "instagram_business":
+            result = publish_instagram_image(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        else:
+            handler.send_json(405, {"detail": "Method not allowed"})
+        return True
+    except (ValueError, json.JSONDecodeError) as exc:
+        handler.send_json(400, {"detail": str(exc)})
+        return True
+    except RuntimeError as exc:
+        handler.send_json(503, {"detail": str(exc)})
+        return True
+    except Exception:
+        handler.send_json(502, {"detail": "Connector provider request failed; credentials were not returned."})
+        return True
 
 def _body(handler):
     length = int(handler.headers.get("Content-Length", "0"))
