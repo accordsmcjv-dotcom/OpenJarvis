@@ -172,3 +172,11 @@ After authorizing Trello, SHIVAM can list up to 50 open boards with `GET /v1/con
 - SHIVAM can send an explicitly confirmed event with a small JSON data object to that hook. The endpoint is `POST /v1/connectors/zapier/trigger`.
 - The connector accepts only HTTPS URLs on the exact `hooks.zapier.com` host and the Catch Hook path format; redirects are disabled to reduce SSRF risk. Event payloads are limited to 20 fields and 12 KB.
 - This is outbound trigger-only integration. It does not browse or control Zapier workflows, read Zap history, or automatically trigger events without an explicit SHIVAM action. Zapier plan limits and task charges may apply. Live delivery requires the user's Zapier account and Catch Hook URL.
+
+## Google Sheets
+- Authorize the Google account through SHIVAM's Google OAuth flow with the `https://www.googleapis.com/auth/spreadsheets` scope.
+- In Agents > Personal service connectors > Google Sheets, paste the spreadsheet ID (the long value between `/d/` and `/edit` in the Sheet URL) and a range such as `Sheet1!A1:D20`.
+- SHIVAM can read up to 100 rows and 20 columns from the specified range. To add data, enter comma-separated cell values and confirm; SHIVAM appends one row to the specified range.
+- The API routes are `GET /v1/connectors/google_sheets/values` and `POST /v1/connectors/google_sheets/append`. The connector only accesses the spreadsheet ID and range explicitly supplied by the user; it does not enumerate the user's Drive files or create or delete spreadsheets.
+- Automated tests mock Google responses. Live Google OAuth and spreadsheet access require the user's own Google Workspace account, consent and a spreadsheet shared with that account.
+
