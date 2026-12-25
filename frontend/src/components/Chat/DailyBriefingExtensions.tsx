@@ -56,6 +56,7 @@ export function DailyBriefingExtensions() {
   const [calendarConnected, setCalendarConnected] = useState(false);
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [priorities, setPriorities] = useState<PriorityItem[]>([]);
+  const [prioritiesUnavailable, setPrioritiesUnavailable] = useState(false);
   const [calendarUnavailable, setCalendarUnavailable] = useState(false);
   const [weatherUnavailable, setWeatherUnavailable] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -92,6 +93,10 @@ export function DailyBriefingExtensions() {
     }));
     const tasks = taskResults.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
     const reminders = remindersResult.status === 'fulfilled' ? remindersResult.value.items || [] : [];
+    const prioritiesFailed = agentsResult.status === 'rejected'
+      || remindersResult.status === 'rejected'
+      || taskResults.some((result) => result.status === 'rejected');
+    setPrioritiesUnavailable(prioritiesFailed);
     setPriorities(summarizeBriefingPriorities(tasks, reminders));
     setLoading(false);
   }, []);
@@ -134,7 +139,8 @@ export function DailyBriefingExtensions() {
 
       <div className="rounded-xl border border-border p-3">
         <div className="mb-2 flex items-center gap-2 text-sm font-semibold"><AlertTriangle className="h-4 w-4 text-amber-500" /> महत्त्वाची प्रलंबित कामे</div>
-        {priorities.length === 0 ? <p className="text-xs text-muted-foreground">उच्च प्राधान्याची किंवा जवळ आलेली कामे नाहीत.</p> :
+        {prioritiesUnavailable && <p role="status" className="mb-2 text-xs text-amber-600">काही कामे किंवा आठवणी मिळाल्या नाहीत. दाखवलेली माहिती अपूर्ण असू शकते; पुन्हा प्रयत्न करा.</p>}
+        {priorities.length === 0 ? <p className="text-xs text-muted-foreground">{prioritiesUnavailable ? 'माहिती मिळाली नाही; त्यामुळे प्राधान्याची कामे तपासता आली नाहीत.' : 'उच्च प्राधान्याची किंवा जवळ आलेली कामे नाहीत.'}</p> :
           <ul className="space-y-2">{priorities.map((item) => <li key={item.id} className="flex items-start justify-between gap-3 border-t border-border pt-2">
             <span className="text-sm">{item.title}</span>
             <span className="shrink-0 text-right text-xs text-amber-600">{item.reason}{item.due_at ? ` · ${new Date(item.due_at).toLocaleString('mr-IN')}` : ''}</span>
