@@ -10,8 +10,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from openjarvis.agents.digest_store import DigestStore
-from openjarvis.core.config import DEFAULT_CONFIG_PATH, load_config
 from openjarvis.cli.digest_cmd import _save_digest_schedule
+from openjarvis.core.config import DEFAULT_CONFIG_PATH, load_config
 
 
 class ScheduleUpdate(BaseModel):
