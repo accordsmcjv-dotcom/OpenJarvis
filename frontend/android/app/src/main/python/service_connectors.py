@@ -1500,27 +1500,53 @@ def create_google_task(directory, payload):
 
 
 
-def list_google_drive_files(directory):
-    """List a bounded set of non-trashed files visible to the authorized Drive app."""
+def list_google_drive_files(directory, query="", folder_id="", page_token=""):
+    """Search/list a bounded Drive page, optionally inside a selected folder."""
     import httpx
-    access_token = _credentials(directory).get("google_drive", {}).get("access_token")
-    if not access_token:
+    saved = _credentials(directory)
+    account = saved.get("google_drive", {}) if isinstance(saved, dict) else {}
+    access_token = account.get("access_token") if isinstance(account, dict) else None
+    if not isinstance(access_token, str) or not access_token.strip():
         raise RuntimeError("Google Drive खाते आधी authorize करा.")
-    response = httpx.get(
-        "https://www.googleapis.com/drive/v3/files",
-        headers={"Authorization": "Bearer " + access_token},
-        params={"pageSize": 20, "orderBy": "modifiedTime desc", "q": "trashed = false",
-                "fields": "files(id,name,mimeType,modifiedTime,webViewLink)"},
-        timeout=25,
-    )
+    query, folder_id, page_token = str(query or "").strip(), str(folder_id or "").strip(), str(page_token or "").strip()
+    if len(query) > 120 or len(folder_id) > 200 or len(page_token) > 2048:
+        raise ValueError("Google Drive शोध किंवा folder माहिती खूप मोठी आहे.")
+    clauses = ["trashed = false"]
+    if folder_id:
+        if not all(c.isalnum() or c in "_-" for c in folder_id):
+            raise ValueError("Google Drive folder ID अवैध आहे.")
+        clauses.append("'" + folder_id + "' in parents")
+    if query:
+        safe_query = query.replace("\\", "\\\\").replace("'", "\\'")
+        clauses.append("name contains '" + safe_query + "'")
+    params = {"pageSize": 50, "orderBy": "folder,name", "q": " and ".join(clauses),
+              "fields": "nextPageToken,files(id,name,mimeType,modifiedTime,webViewLink,size,parents)"}
+    if page_token:
+        params["pageToken"] = page_token
+    try:
+        response = httpx.get("https://www.googleapis.com/drive/v3/files",
+            headers={"Authorization": "Bearer " + access_token}, params=params, timeout=25,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Drive शी संपर्क होऊ शकला नाही."}
     if response.status_code >= 400:
         return {"success": False, "status_code": response.status_code,
                 "detail": "Google Drive कडून फाइल यादी मिळाली नाही."}
-    files = response.json().get("files", [])
-    return {"success": True, "files": [
-        {key: item.get(key) for key in ("id", "name", "mimeType", "modifiedTime", "webViewLink")}
-        for item in files if isinstance(item, dict) and item.get("id")
-    ]}
+    try:
+        payload = response.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Google Drive कडून अवैध प्रतिसाद मिळाला."}
+    if not isinstance(payload, dict) or not isinstance(payload.get("files", []), list):
+        return {"success": False, "status_code": 502, "detail": "Google Drive फाइल यादीचा नमुना अवैध आहे."}
+    files = []
+    for item in payload.get("files", []):
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str) or not item["id"]:
+            continue
+        files.append({key: item.get(key) for key in ("id", "name", "mimeType", "modifiedTime", "webViewLink", "size", "parents")})
+    next_token = payload.get("nextPageToken")
+    if next_token is not None and not isinstance(next_token, str):
+        return {"success": False, "status_code": 502, "detail": "Google Drive pagination token अवैध आहे."}
+    return {"success": True, "files": files, "next_page_token": next_token}
 
 
 def create_google_drive_text_file(directory, payload):
@@ -1811,6 +1837,72 @@ def list_microsoft_todo_tasks(directory, max_results=50, query=""):
                 break
             task_url, params = next_link, None
     return {"success": True, "tasks": tasks[:limit], "has_more": has_more}
+def download_google_drive_file(directory, file_id):
+    """Download one selected Drive file, streaming no more than 8 MB into memory."""
+    import base64
+    import httpx
+    from urllib.parse import quote
+    saved = _credentials(directory)
+    account = saved.get("google_drive", {}) if isinstance(saved, dict) else {}
+    access_token = account.get("access_token") if isinstance(account, dict) else None
+    if not isinstance(access_token, str) or not access_token.strip():
+        raise RuntimeError("Google Drive खाते आधी authorize करा.")
+    file_id = str(file_id or "").strip()
+    if not file_id or len(file_id) > 200 or not all(c.isalnum() or c in "_-" for c in file_id):
+        raise ValueError("Google Drive file ID अवैध आहे.")
+    headers = {"Authorization": "Bearer " + access_token}
+    file_url = "https://www.googleapis.com/drive/v3/files/" + quote(file_id, safe="")
+    try:
+        meta = httpx.get(file_url, headers=headers, params={"fields": "id,name,mimeType"},
+                         timeout=20, follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Drive फाइलची माहिती मिळाली नाही."}
+    if meta.status_code >= 400:
+        return {"success": False, "status_code": meta.status_code, "detail": "फाइलची माहिती मिळाली नाही."}
+    try:
+        info = meta.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Google Drive फाइल metadata अवैध आहे."}
+    if not isinstance(info, dict):
+        return {"success": False, "status_code": 502, "detail": "Google Drive फाइल metadata अवैध आहे."}
+    mime = info.get("mimeType", "application/octet-stream")
+    name = info.get("name") or "drive-file"
+    if not isinstance(mime, str) or not isinstance(name, str):
+        return {"success": False, "status_code": 502, "detail": "Google Drive फाइल metadata अवैध आहे."}
+    if mime.startswith("application/vnd.google-apps."):
+        url = file_url + "/export"
+        params = {"mimeType": "application/pdf"}
+        if not name.lower().endswith(".pdf"):
+            name += ".pdf"
+        mime = "application/pdf"
+    else:
+        url = file_url
+        params = {"alt": "media"}
+    chunks = []
+    total = 0
+    try:
+        with httpx.stream("GET", url, headers=headers, params=params, timeout=40,
+                          follow_redirects=False, trust_env=False) as response:
+            if response.status_code >= 400:
+                return {"success": False, "status_code": response.status_code,
+                        "detail": "Google Drive फाइल डाउनलोड करू शकले नाही."}
+            for chunk in response.iter_bytes():
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > 8_000_000:
+                    return {"success": False, "status_code": 413,
+                            "detail": "फाइल 8 MB पेक्षा मोठी आहे; डाउनलोड मर्यादा लागू आहे."}
+                chunks.append(chunk)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Drive डाउनलोडमध्ये नेटवर्क त्रुटी आली."}
+    content = b"".join(chunks)
+    return {"success": True, "name": name[:240], "mime_type": mime,
+            "content_base64": base64.b64encode(content).decode("ascii")}
+
+
+
+
 
 def handle_request(handler, method, directory):
     route = urlsplit(handler.path).path
@@ -2367,7 +2459,13 @@ def handle_request(handler, method, directory):
             result = create_google_task(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "files" and method == "GET" and connector_id == "google_drive":
-            result = list_google_drive_files(directory)
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_google_drive_files(directory, query.get("query", [""])[0],
+                query.get("folder_id", [""])[0], query.get("page_token", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "download" and method == "GET" and connector_id == "google_drive":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = download_google_drive_file(directory, query.get("file_id", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "upload" and method == "POST" and connector_id == "google_drive":
             result = create_google_drive_text_file(directory, _body(handler))
