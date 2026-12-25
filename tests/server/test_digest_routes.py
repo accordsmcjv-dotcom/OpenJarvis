@@ -189,12 +189,8 @@ def test_digest_scheduler_starts_and_stops_with_router(tmp_path, monkeypatch):
         def stop(self):
             calls.append(("stop",))
 
-    monkeypatch.setattr(
-        "openjarvis.scheduler.store.SchedulerStore", FakeStore
-    )
-    monkeypatch.setattr(
-        "openjarvis.scheduler.scheduler.TaskScheduler", FakeScheduler
-    )
+    monkeypatch.setattr("openjarvis.scheduler.store.SchedulerStore", FakeStore)
+    monkeypatch.setattr("openjarvis.scheduler.scheduler.TaskScheduler", FakeScheduler)
     monkeypatch.setattr(
         digest_routes,
         "load_config",
@@ -207,9 +203,7 @@ def test_digest_scheduler_starts_and_stops_with_router(tmp_path, monkeypatch):
         ),
     )
 
-    router = digest_routes.create_digest_router(
-        db_path=str(tmp_path / "digest.db")
-    )
+    router = digest_routes.create_digest_router(db_path=str(tmp_path / "digest.db"))
     asyncio.run(router.on_startup[0]())
     asyncio.run(router.on_shutdown[0]())
 
