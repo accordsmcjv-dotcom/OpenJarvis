@@ -45,6 +45,7 @@ on:
       - feature/trello-board-card-readonly
       - feature/google-sheets-connector
       - feature/github-project-actions
+      - feature/home-assistant-tv-controls
     types:
       - opened
       - synchronize
@@ -82,6 +83,7 @@ jobs:
           python -m unittest discover -s tests -p "test_google_sheets_connector.py" -v
           python -m unittest discover -s tests -p "test_github_connector.py" -v
           python -m unittest discover -s tests -p "test_home_assistant_tv.py" -v
+          python -m unittest discover -s tests -p "test_google_drive_advanced.py" -v
           python -m unittest discover -s tests -p "test_evernote_enex.py" -v
           python -m unittest discover -s tests -p "test_todoist_connector.py" -v
           python -m unittest discover -s tests -p "test_microsoft_todo_connector.py" -v
