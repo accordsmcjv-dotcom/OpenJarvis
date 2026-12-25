@@ -2183,3 +2183,13 @@ export async function searchEvernoteNotes(query=''):Promise<EvernoteNote[]> {
  if(!res.ok||!data.success)throw new Error(data.detail||'Evernote notes शोधता आल्या नाहीत.');return Array.isArray(data.notes)?data.notes:[];
 }
 
+export interface HomeAssistantMediaPlayer { entity_id:string; name:string; state:string; source_list:string[]; volume_level:number|null; }
+export async function fetchHomeAssistantMediaPlayers():Promise<HomeAssistantMediaPlayer[]> {
+ const res=await apiFetch('/v1/connectors/home_assistant/media_players');const data=await res.json();
+ if(!res.ok||!data.success)throw new Error(data.detail||'Home Assistant TV devices मिळाली नाहीत.');
+ return Array.isArray(data.media_players)?data.media_players:[];
+}
+export async function controlHomeAssistantTv(payload:{entity_id:string;action:'turn_on'|'turn_off'|'media_play_pause'|'volume_set'|'select_source';volume_level?:number;source?:string}):Promise<void> {
+ const res=await apiFetch('/v1/connectors/home_assistant/tv_control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ const data=await res.json();if(!res.ok||!data.success)throw new Error(data.detail||'TV नियंत्रण अयशस्वी झाले.');
+}

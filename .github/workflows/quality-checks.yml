@@ -24,6 +24,7 @@ on:
       - feature/zapier-webhook-automation
   pull_request:
     branches:
+      - fix/github-projects-on-clean-sheets
       - fix/google-sheets-on-clean-zapier
       - fix/zapier-on-clean-trello
       - fix/trello-connector-on-google-keep
