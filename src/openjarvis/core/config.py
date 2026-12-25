@@ -1753,9 +1753,9 @@ class DigestConfig:
         default_factory=lambda: ["github", "financial", "music", "fitness"]
     )
     honorific: str = "sir"
-    voice_id: str = ""
+    voice_id: str = "sY45IbgHsqwL3lqU9fLk"
     voice_speed: float = 1.0
-    tts_backend: str = "cartesia"
+    tts_backend: str = "elevenlabs"
     messages: DigestSectionConfig = field(
         default_factory=lambda: DigestSectionConfig(
             sources=["gmail", "slack", "google_tasks"]
