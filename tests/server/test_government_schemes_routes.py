@@ -85,3 +85,43 @@ def test_trims_query_before_search(monkeypatch):
     )
     assert response.status_code == 200
     assert seen["query"] == "pension scheme"
+
+
+def test_rejects_malformed_provider_results(monkeypatch):
+    monkeypatch.setenv("TAVILY_API_KEY", "test-key")
+    monkeypatch.setattr(
+        schemes,
+        "_call_tavily",
+        lambda query, key: {"answer": "सारांश", "results": [None, "bad", {"url": "https://example.com"}]},
+    )
+    response = _client().post(
+        "/v1/government-schemes/search",
+        json={"query": "शेतकरी योजना"},
+    )
+    assert response.status_code == 200
+    assert response.json()["sources"] == [
+        {
+            "title": "अधिकृत माहिती",
+            "url": "https://example.com",
+            "snippet": "",
+            "is_official": False,
+        }
+    ]
+
+
+def test_non_object_provider_payload_returns_502(monkeypatch):
+    monkeypatch.setenv("TAVILY_API_KEY", "test-key")
+    monkeypatch.setattr(schemes, "_call_tavily", lambda query, key: [])
+    response = _client().post(
+        "/v1/government-schemes/search",
+        json={"query": "शेतकरी योजना"},
+    )
+    assert response.status_code == 502
+
+
+def test_official_url_rejects_credentials_and_nonstandard_ports():
+    assert schemes._is_official_url("https://mahadbt.maharashtra.gov.in/")
+    assert not schemes._is_official_url("https://evil.gov.in.example.com/")
+    assert not schemes._is_official_url("https://user@mahadbt.maharashtra.gov.in/")
+    assert not schemes._is_official_url("https://mahadbt.maharashtra.gov.in:8443/")
+

@@ -55,13 +55,24 @@ def _call_tavily(query: str, api_key: str) -> dict:
 def _is_official_url(url: str) -> bool:
     from urllib.parse import urlparse
 
-    host = (urlparse(url).hostname or "").lower().rstrip(".")
-    return urlparse(url).scheme == "https" and (
-        host.endswith(".gov.in")
-        or host == "gov.in"
-        or host.endswith(".nic.in")
-        or host == "nic.in"
-        or host in {"myscheme.gov.in", "standupmitra.in"}
+    try:
+        parsed = urlparse(url)
+        port = parsed.port
+    except ValueError:
+        return False
+    host = (parsed.hostname or "").lower().rstrip(".")
+    return (
+        parsed.scheme == "https"
+        and not parsed.username
+        and not parsed.password
+        and port in (None, 443)
+        and (
+            host.endswith(".gov.in")
+            or host == "gov.in"
+            or host.endswith(".nic.in")
+            or host == "nic.in"
+            or host in {"myscheme.gov.in", "standupmitra.in"}
+        )
     )
 
 
@@ -101,8 +112,19 @@ def search_government_schemes(body: SchemeSearchRequest):
             ) from exc
         raise
 
+    if not isinstance(data, dict):
+        raise HTTPException(
+            status_code=502,
+            detail="सरकारी योजना शोध सेवेकडून अवैध प्रतिसाद मिळाला.",
+        )
+    results = data.get("results", [])
+    if not isinstance(results, list):
+        results = []
+
     sources = []
-    for item in data.get("results", [])[:6]:
+    for item in results[:6]:
+        if not isinstance(item, dict):
+            continue
         url = str(item.get("url", "")).strip()
         if not url.startswith("https://"):
             continue
