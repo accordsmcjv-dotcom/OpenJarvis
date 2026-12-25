@@ -24,6 +24,9 @@ on:
       - feature/zapier-webhook-automation
       - feature/google-drive-advanced
       - feature/google-maps-directions-places
+      - feature/shivam-agent-security-clean
+      - feature/shivam-clipboard-assistant-clean
+      - feature/shivam-watchman-core
       - feature/home-assistant-tv-controls
       - feature/github-project-actions
       - feature/google-sheets-connector
@@ -52,6 +55,10 @@ on:
       - feature/github-project-actions
       - feature/home-assistant-tv-controls
       - feature/google-drive-advanced
+      - feature/shivam-watchman-core
+      - feature/shivam-clipboard-assistant-clean
+      - feature/shivam-agent-security-clean
+      - feature/google-maps-directions-places
     types:
       - opened
       - synchronize
