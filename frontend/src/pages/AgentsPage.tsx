@@ -46,6 +46,7 @@ import {
   uploadDropboxTextFile,
   fetchAsanaTasks,
   fetchTodoistTasks,
+  fetchMicrosoftTodoTasks,
   createAsanaTask,
   fetchSpotifyPlaylists,
   fetchJiraIssues,
@@ -2938,6 +2939,8 @@ function ServiceConnectorsPanel() {
   const [dropboxFiles, setDropboxFiles] = useState<Array<{id:string;name:string;path:string;size:number;is_folder:boolean;modified_at?:string}>>([]);
   const [asanaTasks, setAsanaTasks] = useState<Array<{id:string;title:string;notes?:string;due_on?:string;completed:boolean;url?:string}>>([]);
   const [todoistTasks, setTodoistTasks] = useState<Array<{id:string;title:string;description?:string;due?:string;priority:number;is_completed:boolean;url?:string}>>([]);
+  const [microsoftTodoTasks, setMicrosoftTodoTasks] = useState<Array<{id:string;list_id:string;list_name:string;title:string;description?:string;due?:string;importance:string;status:string;is_completed:boolean}>>([]);
+  const [todoistHasMore, setTodoistHasMore] = useState(false);
   const [photosSession, setPhotosSession] = useState<{session_id:string;picker_uri:string;polling_config?:{pollInterval?:string;timeoutIn?:string}} | null>(null);
   const [photosReady, setPhotosReady] = useState(false);
   const [pickedPhotos, setPickedPhotos] = useState<Array<{id:string;type:string;filename:string;mime_type:string;create_time?:string;width?:number;height?:number}>>([]);
@@ -3017,11 +3020,20 @@ function ServiceConnectorsPanel() {
     } catch (e) { setNotice((p) => ({...p,dropbox:(e as Error).message})); }
     finally { setBusy(null); }
   };
+  const refreshMicrosoftTodoTasks = async () => {
+    setBusy('microsoft_todo');
+    try {
+      const tasks = await fetchMicrosoftTodoTasks(50, actionValues.microsoft_todo?.query || '');
+      setMicrosoftTodoTasks(tasks);
+      setNotice((p) => ({...p,microsoft_todo:'Microsoft To Do मधील ' + tasks.length + ' tasks मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,microsoft_todo:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
 
   const refreshTodoistTasks = async () => {
     setBusy('todoist');
-    try { const tasks = await fetchTodoistTasks(50, actionValues.todoist?.query || ''); setTodoistTasks(tasks);
-      setNotice((p) => ({...p,todoist:'Todoist मधील ' + tasks.length + ' tasks मिळाले.'}));
+    try { const result = await fetchTodoistTasks(50, actionValues.todoist?.query || ''); setTodoistTasks(result.tasks); setTodoistHasMore(result.has_more);
+      setNotice((p) => ({...p,todoist:'Todoist मधील ' + result.tasks.length + ' tasks मिळाले.'}));
     } catch (e) { setNotice((p) => ({...p,todoist:(e as Error).message})); }
     finally { setBusy(null); }
   };
@@ -3227,7 +3239,7 @@ function ServiceConnectorsPanel() {
         </div>
       </div>
       <div style={{ border: '1px solid var(--color-border)', borderRadius: 8, padding: 11, marginBottom: 10, background: 'var(--color-bg-secondary)' }}>
-        <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 5 }}>Evernote notes — ENEX import (read-only)</div>
+      <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 5 }}>Evernote notes — ENEX import (read-only)</div>
         <p style={{ fontSize: 10, color: 'var(--color-text-secondary)', marginBottom: 8 }}>Evernote मधून Export Notes करून .enex फाइल निवडा. नोंदी SHIVAM मध्ये स्थानिकरीत्या साठवल्या जातील; मूळ Evernote खाते बदलले जाणार नाही.</p>
         <input aria-label="Evernote ENEX archive" type="file" accept=".enex,application/xml,text/xml" onChange={(e)=>{const file=e.target.files?.[0];void importEvernoteFile(file);e.currentTarget.value='';}} style={{fontSize:10,marginBottom:8,maxWidth:'100%'}} />
         <div style={{display:'flex',gap:6}}><input aria-label="Search imported Evernote notes" value={evernoteQuery} onChange={(e)=>setEvernoteQuery(e.target.value)} placeholder="आयात केलेल्या Evernote notes शोधा" style={{flex:1,minWidth:0,fontSize:10,padding:'6px 8px',border:'1px solid var(--color-border)',borderRadius:5,background:'var(--color-bg)'}}/><button onClick={refreshEvernoteNotes} disabled={busy==='evernote'} style={{fontSize:10,padding:'5px 10px'}}>शोधा</button></div>
@@ -3332,11 +3344,17 @@ function ServiceConnectorsPanel() {
                     <button onClick={uploadDropboxFile} disabled={busy === 'dropbox'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>Dropbox वर मजकूर फाइल अपलोड करा</button>
                     <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त root मधील metadata वाचतो. अपलोडपूर्वी पुष्टी घेतली जाते; UTF-8 मजकूर फाइल कमाल 1 MB.</span>
                   </>}
-
+                  {item.id === 'microsoft_todo' && <>
+                    <input aria-label="Microsoft To Do task search" placeholder="कामे शोधा" value={actionValues.microsoft_todo?.query || ''} onChange={(e) => setActionValues((p) => ({...p,microsoft_todo:{...(p.microsoft_todo || {}),query:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <button onClick={refreshMicrosoftTodoTasks} disabled={busy === 'microsoft_todo'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>{busy === 'microsoft_todo' ? 'Microsoft To Do tasks मिळवत आहे…' : 'Microsoft To Do tasks दाखवा'}</button>
+                    {microsoftTodoTasks.map((task) => <div key={task.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5,fontSize:10}}><strong>{task.title}</strong><div>{task.list_name} · {task.is_completed ? 'पूर्ण' : 'बाकी'} · महत्त्व: {task.importance}{task.due ? ' · अंतिम तारीख: '+task.due : ''}</div>{task.description && <div>{task.description}</div>}</div>)}
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त वाचन: यादी, कामे, स्थिती, महत्त्व आणि अंतिम तारीख. Microsoft खाते authorize करा.</span>
+                  </>}
                   {item.id === 'todoist' && <>
                     <input aria-label="Todoist task search" placeholder="Pending tasks शोधा" value={actionValues.todoist?.query || ''} onChange={(e) => setActionValues((p) => ({...p,todoist:{...(p.todoist || {}),query:e.target.value}}))} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
                     <button onClick={refreshTodoistTasks} disabled={busy === 'todoist'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>{busy === 'todoist' ? 'Todoist tasks मिळवत आहे…' : 'Todoist tasks दाखवा'}</button>
                     {todoistTasks.map((task) => <div key={task.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5,fontSize:10}}><strong>{task.title}</strong><div>Priority: {task.priority} {task.due ? ' · अंतिम तारीख: '+task.due : ''}</div>{task.description && <div>{task.description}</div>}{task.url && <a href={task.url} target="_blank" rel="noreferrer">Todoist मध्ये उघडा</a>}</div>)}
+                    {todoistHasMore && <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>अजून tasks आहेत; सुरक्षित मर्यादेमुळे या विनंतीत फक्त पहिली 10 पृष्ठे तपासली.</span>}
                     <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>फक्त वाचन: अपूर्ण tasks, शोध, अंतिम तारीख आणि priority. API token SHIVAM मध्ये जोडा.</span>
                   </>}
                   {item.id === 'asana' && <>

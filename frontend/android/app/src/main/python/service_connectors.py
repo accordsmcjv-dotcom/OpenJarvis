@@ -9,7 +9,7 @@ import os
 import secrets
 import tempfile
 import time
-from urllib.parse import urlencode, urlsplit, parse_qs
+from urllib.parse import urlencode, urlsplit, parse_qs, quote
 
 CONNECTORS = {
     "google_gmail": {"name": "Gmail", "auth": "google", "scopes": ["https://www.googleapis.com/auth/gmail.modify"], "test_url": "https://gmail.googleapis.com/gmail/v1/users/me/profile"},
@@ -23,6 +23,7 @@ CONNECTORS = {
     "google_maps": {"name": "Google Maps", "auth": "api_key", "credential_fields": ["api_key"], "test_url": "https://maps.googleapis.com/maps/api/geocode/json?address=Nagpur"},
     "microsoft_outlook": {"name": "Microsoft Outlook", "auth": "microsoft", "scopes": ["User.Read", "Mail.Read"], "test_url": "https://graph.microsoft.com/v1.0/me"},
     "microsoft_onedrive": {"name": "OneDrive", "auth": "microsoft", "scopes": ["User.Read", "Files.ReadWrite"], "test_url": "https://graph.microsoft.com/v1.0/me/drive"},
+    "microsoft_todo": {"name": "Microsoft To Do", "auth": "microsoft", "scopes": ["User.Read", "Tasks.Read"], "test_url": "https://graph.microsoft.com/v1.0/me/todo/lists"},
     "slack": {"name": "Slack", "auth": "slack", "scopes": ["chat:write", "channels:read", "groups:read", "im:history"], "test_url": "https://slack.com/api/auth.test"},
     "discord": {"name": "Discord", "auth": "discord", "scopes": ["identify", "guilds"], "test_url": "https://discord.com/api/users/@me"},
     "notion": {"name": "Notion", "auth": "notion", "scopes": [], "test_url": "https://api.notion.com/v1/users/me"},
@@ -1042,7 +1043,7 @@ def list_jira_issues(directory, limit=50):
 
 
 def list_notion_pages(directory, limit=50, query=""):
-    """Search pages shared with the authorized Notion integration (read-only)."""
+    """Search the first bounded page of pages shared with the Notion integration."""
     import httpx
     try:
         limit = int(limit)
@@ -1054,31 +1055,53 @@ def list_notion_pages(directory, limit=50, query=""):
     if len(query) > 200:
         raise ValueError("Notion शोध 200 अक्षरांपेक्षा मोठा असू नये.")
     saved = _credentials(directory).get("notion", {})
-    if not saved.get("access_token"):
+    if not isinstance(saved, dict) or not saved.get("access_token"):
         raise RuntimeError("Notion खाते आधी authorize करा.")
     headers = {"Authorization": "Bearer " + saved["access_token"],
                "Notion-Version": "2022-06-28", "Content-Type": "application/json"}
-    response = httpx.post("https://api.notion.com/v1/search", headers=headers,
-        json={"page_size": limit, **({"query": query} if query else {}),
-              "sort": {"direction": "descending", "timestamp": "last_edited_time"}}, timeout=25)
-    if response.status_code >= 400:
-        return {"success": False, "status_code": response.status_code,
-                "detail": "Notion pages मिळवता आल्या नाहीत. Integration ला संबंधित pages share केले आहेत का तपासा."}
-    payload = response.json()
+    try:
+        response = httpx.post("https://api.notion.com/v1/search", headers=headers,
+            json={"page_size": limit, **({"query": query} if query else {}),
+                  "sort": {"direction": "descending", "timestamp": "last_edited_time"}},
+            timeout=25, follow_redirects=False)
+        if response.status_code >= 400:
+            return {"success": False, "status_code": response.status_code,
+                    "detail": "Notion pages मिळवता आल्या नाहीत. Integration access तपासा."}
+        try:
+            payload = response.json()
+        except (ValueError, TypeError):
+            return {"success": False, "status_code": 502, "detail": "Notion कडून अवैध JSON प्रतिसाद मिळाला."}
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Notion शी संपर्क होऊ शकला नाही. पुन्हा प्रयत्न करा."}
+    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+        return {"success": False, "status_code": 502, "detail": "Notion प्रतिसादाची रचना अवैध आहे."}
     pages = []
-    for item in payload.get("results", []):
+    for item in payload["results"]:
         if not isinstance(item, dict) or item.get("object") != "page":
             continue
-        props = item.get("properties") or {}
+        page_id, page_url = item.get("id"), item.get("url")
+        if not isinstance(page_id, str) or not page_id.strip():
+            continue
+        if not isinstance(page_url, str) or not page_url.startswith("https://www.notion.so/"):
+            continue
+        props = item.get("properties", {})
+        parent = item.get("parent", {})
+        if not isinstance(props, dict) or not isinstance(parent, dict):
+            continue
         title = ""
         for prop in props.values():
-            if isinstance(prop, dict) and prop.get("type") == "title":
-                title = "".join(part.get("plain_text", "") for part in prop.get("title", []) if isinstance(part, dict))
-                break
-        parent = item.get("parent") or {}
-        pages.append({"id": item.get("id", ""), "title": title or "Untitled",
-            "url": item.get("url", ""), "last_edited_time": item.get("last_edited_time"),
-            "created_time": item.get("created_time"), "parent_type": parent.get("type", "")})
+            if not isinstance(prop, dict) or prop.get("type") != "title":
+                continue
+            parts = prop.get("title", [])
+            if not isinstance(parts, list):
+                continue
+            title = "".join(part.get("plain_text", "") for part in parts
+                            if isinstance(part, dict) and isinstance(part.get("plain_text", ""), str))
+            break
+        pages.append({"id": page_id, "title": title or "Untitled", "url": page_url,
+            "last_edited_time": item.get("last_edited_time") if isinstance(item.get("last_edited_time"), str) else None,
+            "created_time": item.get("created_time") if isinstance(item.get("created_time"), str) else None,
+            "parent_type": parent.get("type", "") if isinstance(parent.get("type", ""), str) else ""})
     return {"success": True, "pages": pages, "total": len(pages),
             "has_more": bool(payload.get("has_more")), "next_cursor": payload.get("next_cursor")}
 
@@ -1549,9 +1572,8 @@ def publish_instagram_image(directory, payload):
         return {"success": False, "status_code": published.status_code, "detail": "Instagram पोस्ट प्रकाशित झाली नाही."}
     return {"success": True, "status_code": published.status_code, "media_id": published.json().get("id")}
 
-
 def list_todoist_tasks(directory, limit=50, query=""):
-    """List tasks from the authorized Todoist account (bounded, read-only)."""
+    """List a bounded number of tasks; scans at most ten provider pages."""
     import httpx
     try:
         limit = int(limit)
@@ -1561,29 +1583,77 @@ def list_todoist_tasks(directory, limit=50, query=""):
         raise ValueError("एका विनंतीत 1 ते 100 Todoist tasks मागवा.")
     if not isinstance(query, str) or len(query) > 200:
         raise ValueError("Todoist शोध 200 अक्षरांपेक्षा कमी असावा.")
-    token = _credentials(directory).get("todoist", {}).get("api_token")
-    if not token:
+    saved = _credentials(directory)
+    credential = saved.get("todoist") if isinstance(saved, dict) else None
+    token = credential.get("api_token") if isinstance(credential, dict) else None
+    if not isinstance(token, str) or not token.strip() or len(token) > 4096:
         raise RuntimeError("Todoist API token आधी जोडा.")
-    response = httpx.get("https://api.todoist.com/api/v1/tasks",
-        headers={"Authorization": "Bearer " + token}, params={"limit": limit}, timeout=25)
-    if response.status_code >= 400:
-        return {"success": False, "status_code": response.status_code, "detail": "Todoist tasks मिळाले नाहीत."}
-    payload = response.json()
-    rows = payload if isinstance(payload, list) else payload.get("results", [])
     needle = query.strip().casefold()
     tasks = []
-    for item in rows:
-        if not isinstance(item, dict):
-            continue
-        title = str(item.get("content", ""))
-        if needle and needle not in title.casefold():
-            continue
-        due = item.get("due") if isinstance(item.get("due"), dict) else {}
-        tasks.append({"id": str(item.get("id", "")), "title": title,
-            "description": str(item.get("description", "")), "due": due.get("date"),
-            "priority": item.get("priority", 1), "is_completed": bool(item.get("is_completed", False)),
-            "url": item.get("url", "")})
-    return {"success": True, "tasks": tasks[:limit]}
+    cursor = None
+    pages = 0
+    page_size = min(100, limit)
+    while pages < 10 and len(tasks) < limit:
+        params = {"limit": page_size}
+        if cursor:
+            params["cursor"] = cursor
+        try:
+            response = httpx.get("https://api.todoist.com/api/v1/tasks",
+                headers={"Authorization": "Bearer " + token.strip()},
+                params=params, timeout=25, follow_redirects=False)
+        except httpx.HTTPError:
+            return {"success": False, "status_code": 502, "detail": "Todoist नेटवर्क विनंती अयशस्वी झाली."}
+        if response.status_code >= 400:
+            return {"success": False, "status_code": response.status_code,
+                    "detail": "Todoist tasks मिळाले नाहीत."}
+        try:
+            payload = response.json()
+        except (ValueError, TypeError):
+            return {"success": False, "status_code": 502, "detail": "Todoist कडून अवैध JSON प्रतिसाद मिळाला."}
+        if isinstance(payload, list):
+            rows, next_cursor = payload, None
+        elif isinstance(payload, dict) and isinstance(payload.get("results"), list):
+            rows = payload["results"]
+            next_cursor = payload.get("next_cursor")
+            if next_cursor is not None and (not isinstance(next_cursor, str) or len(next_cursor) > 2048):
+                return {"success": False, "status_code": 502, "detail": "Todoist pagination प्रतिसाद अवैध आहे."}
+        else:
+            return {"success": False, "status_code": 502, "detail": "Todoist कडून अपेक्षित tasks यादी मिळाली नाही."}
+        pages += 1
+        for item in rows:
+            if not isinstance(item, dict):
+                continue
+            task_id = item.get("id")
+            title = item.get("content")
+            if task_id is None or not isinstance(title, str) or not title.strip():
+                continue
+            if needle and needle not in title.casefold():
+                continue
+            due_value = item.get("due")
+            due = due_value.get("date") if isinstance(due_value, dict) else None
+            try:
+                priority = int(item.get("priority", 1))
+            except (TypeError, ValueError):
+                priority = 1
+            if priority < 1 or priority > 4:
+                priority = 1
+            raw_url = item.get("url")
+            safe_url = ""
+            if isinstance(raw_url, str):
+                parsed = urlsplit(raw_url)
+                if parsed.scheme == "https" and parsed.hostname in ("todoist.com", "app.todoist.com") and not parsed.username and not parsed.password:
+                    safe_url = raw_url
+            description = item.get("description")
+            tasks.append({"id": str(task_id), "title": title,
+                "description": description if isinstance(description, str) else "",
+                "due": due if isinstance(due, str) else None, "priority": priority,
+                "is_completed": bool(item.get("is_completed", False)), "url": safe_url})
+            if len(tasks) >= limit:
+                break
+        cursor = next_cursor if isinstance(next_cursor, str) and next_cursor else None
+        if not cursor or len(tasks) >= limit or isinstance(payload, list) or not needle:
+            break
+    return {"success": True, "tasks": tasks[:limit], "has_more": bool(cursor), "pages_scanned": pages}
 
 
 def handle_request(handler, method, directory):
@@ -1744,3 +1814,125 @@ def _body(handler):
     if not isinstance(value, dict):
         raise ValueError("Request body must be an object.")
     return value
+
+def list_microsoft_todo_tasks(directory, max_results=50, query=""):
+    """Read bounded Microsoft To Do tasks, validating Graph pagination and payloads."""
+    import httpx
+    from urllib.parse import quote, urlsplit
+
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("Microsoft To Do page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Microsoft To Do tasks मागवा.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Microsoft To Do शोध 200 अक्षरांपेक्षा कमी असावा.")
+    token = _credentials(directory).get("microsoft_todo", {}).get("access_token")
+    if not isinstance(token, str) or not token.strip():
+        raise RuntimeError("Microsoft To Do खाते आधी authorize करा.")
+    headers = {"Authorization": "Bearer " + token, "Accept": "application/json"}
+    base = "https://graph.microsoft.com/v1.0/me/todo"
+    max_pages = 10
+
+    def graph_page(url, params, expected_path):
+        parsed = urlsplit(url)
+        if (parsed.scheme != "https" or parsed.hostname != "graph.microsoft.com"
+                or parsed.username or parsed.password or parsed.port not in (None, 443)
+                or parsed.path != expected_path):
+            return None, {"success": False, "status_code": 502,
+                          "detail": "Microsoft Graph pagination link अवैध आहे."}
+        try:
+            response = httpx.get(url, headers=headers, params=params, timeout=25,
+                                 follow_redirects=False)
+            if response.status_code >= 400:
+                return None, {"success": False, "status_code": response.status_code,
+                              "detail": "Microsoft To Do माहिती मिळाली नाही."}
+            payload = response.json()
+        except (httpx.HTTPError, ValueError):
+            return None, {"success": False, "status_code": 502,
+                          "detail": "Microsoft To Do कडून वैध प्रतिसाद मिळाला नाही."}
+        if not isinstance(payload, dict) or not isinstance(payload.get("value"), list):
+            return None, {"success": False, "status_code": 502,
+                          "detail": "Microsoft To Do प्रतिसादाचा आकार अवैध आहे."}
+        return payload, None
+
+    lists, list_more, list_url, list_params = [], False, base + "/lists", {
+        "$top": 100, "$select": "id,displayName"
+    }
+    for page in range(max_pages):
+        payload, error = graph_page(list_url, list_params, "/v1.0/me/todo/lists")
+        if error:
+            return error
+        lists.extend(payload["value"])
+        next_link = payload.get("@odata.nextLink")
+        if not next_link:
+            break
+        if page == max_pages - 1:
+            list_more = True
+            break
+        list_url, list_params = next_link, None
+
+    needle = query.strip().casefold()
+    tasks, pages_scanned, has_more = [], 0, list_more
+    for task_list in lists:
+        if len(tasks) >= limit:
+            has_more = True
+            break
+        if not isinstance(task_list, dict):
+            continue
+        list_id = task_list.get("id")
+        if not isinstance(list_id, str) or not list_id or len(list_id) > 256:
+            continue
+        safe_id = quote(list_id, safe="")
+        expected = "/v1.0/me/todo/lists/" + safe_id + "/tasks"
+        task_url, params = base + "/lists/" + safe_id + "/tasks", {
+            "$top": min(100, limit), "$select": "id,title,body,dueDateTime,importance,status,lastModifiedDateTime"
+        }
+        for page in range(max_pages):
+            if pages_scanned >= max_pages:
+                has_more = True
+                break
+            payload, error = graph_page(task_url, params, expected)
+            if error:
+                return error
+            pages_scanned += 1
+            for item in payload["value"]:
+                if not isinstance(item, dict):
+                    continue
+                task_id, title = item.get("id"), item.get("title")
+                if not isinstance(task_id, str) or not task_id or len(task_id) > 256:
+                    continue
+                if not isinstance(title, str) or len(title) > 1000:
+                    continue
+                if needle and needle not in title.casefold():
+                    continue
+                due = item.get("dueDateTime")
+                body = item.get("body")
+                due = due if isinstance(due, dict) else {}
+                body = body if isinstance(body, dict) else {}
+                description = body.get("content", "")
+                tasks.append({
+                    "id": task_id, "list_id": list_id,
+                    "list_name": str(task_list.get("displayName", ""))[:120],
+                    "title": title, "description": description[:5000] if isinstance(description, str) else "",
+                    "due": due.get("dateTime") if isinstance(due.get("dateTime"), str) else None,
+                    "importance": item.get("importance") if item.get("importance") in ("low", "normal", "high") else "normal",
+                    "status": item.get("status") if item.get("status") in ("notStarted", "inProgress", "completed", "waitingOnOthers", "deferred") else "notStarted",
+                    "is_completed": item.get("status") == "completed",
+                    "modified_at": item.get("lastModifiedDateTime") if isinstance(item.get("lastModifiedDateTime"), str) else None,
+                })
+                if len(tasks) >= limit:
+                    has_more = bool(payload.get("@odata.nextLink")) or len(lists) > 1
+                    break
+            next_link = payload.get("@odata.nextLink")
+            if len(tasks) >= limit:
+                has_more = bool(next_link) or len(lists) > 1
+                break
+            if not next_link:
+                break
+            has_more = True
+            if pages_scanned >= max_pages:
+                break
+            task_url, params = next_link, None
+    return {"success": True, "tasks": tasks[:limit], "has_more": has_more}

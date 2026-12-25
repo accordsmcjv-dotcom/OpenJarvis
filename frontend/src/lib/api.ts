@@ -1996,12 +1996,19 @@ export async function createAsanaTask(payload:{title:string;notes?:string;due_on
   return data.task as AsanaTask;
 }
 
-
 export interface TodoistTask { id:string; title:string; description?:string; due?:string; priority:number; is_completed:boolean; url?:string; }
-export async function fetchTodoistTasks(maxResults=50, query=''):Promise<TodoistTask[]> {
+export async function fetchTodoistTasks(maxResults=50, query=''):Promise<{tasks:TodoistTask[];has_more:boolean;pages_scanned:number}> {
  const params=new URLSearchParams({max_results:String(maxResults),query});
  const res=await apiFetch('/v1/connectors/todoist/tasks?'+params.toString()); const data=await res.json();
  if(!res.ok||!data.success) throw new Error(data.detail||'Todoist tasks मिळाले नाहीत.');
+ return {tasks:Array.isArray(data.tasks)?data.tasks:[],has_more:data.has_more===true,pages_scanned:Number(data.pages_scanned)||0};
+}
+
+export interface MicrosoftTodoTask { id:string; list_id:string; list_name:string; title:string; description?:string; due?:string; importance:string; status:string; is_completed:boolean; modified_at?:string; }
+export async function fetchMicrosoftTodoTasks(maxResults=50, query=''):Promise<MicrosoftTodoTask[]> {
+ const params=new URLSearchParams({max_results:String(maxResults),query});
+ const res=await apiFetch('/v1/connectors/microsoft_todo/tasks?'+params.toString()); const data=await res.json();
+ if(!res.ok||!data.success) throw new Error(data.detail||'Microsoft To Do tasks मिळाले नाहीत.');
  return Array.isArray(data.tasks)?data.tasks:[];
 }
 
@@ -2086,7 +2093,6 @@ export async function disconnectServiceConnector(id: string): Promise<void> {
   const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/disconnect`, { method: 'POST' });
   if (!res.ok) throw new Error('Disconnect failed');
 }
-
 export interface EvernoteNote { id:string; title:string; content:string; created?:string; updated?:string; tags:string[]; }
 export async function importEvernoteArchive(filename:string,content:string):Promise<{imported:number;total:number;message:string}> {
  const res=await apiFetch('/v1/evernote/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filename,content})});
@@ -2096,3 +2102,4 @@ export async function searchEvernoteNotes(query=''):Promise<EvernoteNote[]> {
  const params=new URLSearchParams({q:query,limit:'50'});const res=await apiFetch('/v1/evernote/search?'+params.toString());const data=await res.json();
  if(!res.ok||!data.success)throw new Error(data.detail||'Evernote notes शोधता आल्या नाहीत.');return Array.isArray(data.notes)?data.notes:[];
 }
+
