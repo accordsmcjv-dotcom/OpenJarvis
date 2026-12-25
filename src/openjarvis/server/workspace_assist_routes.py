@@ -72,7 +72,9 @@ def update_quick_capture(capture_id: str, body: QuickCaptureRequest):
     from openjarvis.tools.workspace_assist import get_workspace_assist_store
 
     try:
-        item = get_workspace_assist_store().update_capture(capture_id, **body.model_dump())
+        item = get_workspace_assist_store().update_capture(
+            capture_id, **body.model_dump()
+        )
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if item is None:
