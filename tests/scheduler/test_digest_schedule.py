@@ -171,11 +171,10 @@ class TestDigestScheduleEndpoints:
                 return_value=mock_cfg,
             ),
             patch("openjarvis.server.digest_routes._save_digest_schedule") as mock_save,
-            patch(
-                "openjarvis.server.digest_routes._create_scheduler_task",
-                return_value="task123",
-            ) as mock_create,
+            patch("openjarvis.server.digest_routes._get_scheduler") as mock_get_scheduler,
         ):
+            scheduler = mock_get_scheduler.return_value
+            scheduler.list_tasks.return_value = []
             resp = client.post(
                 "/api/digest/schedule",
                 json={"enabled": True, "cron": "30 7 * * 1-5"},
@@ -186,10 +185,14 @@ class TestDigestScheduleEndpoints:
         assert data["enabled"] is True
         assert data["cron"] == "30 7 * * 1-5"
         mock_save.assert_called_once_with(enabled=True, cron="30 7 * * 1-5")
-        mock_create.assert_called_once_with(
-            "30 7 * * 1-5",
-            "America/Los_Angeles",
+        scheduler.create_task.assert_called_once_with(
+            prompt="Generate my morning digest",
+            schedule_type="cron",
+            schedule_value="30 7 * * 1-5",
+            agent="morning_digest",
+            metadata={"timezone": "America/Los_Angeles"},
         )
+        scheduler.start.assert_called_once()
 
     def test_schedule_endpoint_disable(self, client):
         """POST /api/digest/schedule with enabled=false cancels tasks."""
@@ -203,11 +206,12 @@ class TestDigestScheduleEndpoints:
                 return_value=mock_cfg,
             ),
             patch("openjarvis.server.digest_routes._save_digest_schedule") as mock_save,
-            patch(
-                "openjarvis.server.digest_routes._cancel_scheduler_tasks",
-                return_value=1,
-            ) as mock_cancel,
+            patch("openjarvis.server.digest_routes._get_scheduler") as mock_get_scheduler,
         ):
+            scheduler = mock_get_scheduler.return_value
+            scheduler.list_tasks.return_value = [
+                type("Task", (), {"id": "digest-1", "agent": "morning_digest"})()
+            ]
             resp = client.post(
                 "/api/digest/schedule",
                 json={"enabled": False},
@@ -218,4 +222,4 @@ class TestDigestScheduleEndpoints:
         assert data["enabled"] is False
         assert data["cron"] == "0 6 * * *"
         mock_save.assert_called_once_with(enabled=False, cron="0 6 * * *")
-        mock_cancel.assert_called_once()
+        scheduler.cancel_task.assert_called_once_with("digest-1")
