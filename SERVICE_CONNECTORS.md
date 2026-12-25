@@ -2,8 +2,8 @@
 
 The Agent Manager > Messaging Channels panel includes account authorization for the following services:
 
-- Google: Gmail, Calendar, Meet (Calendar events), Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
-- Microsoft: Outlook (mail/calendar) and OneDrive.
+- Google: Gmail, Calendar, Meet (Calendar events), Drive, Contacts, Tasks, Photos Picker, YouTube, Google Keep (Workspace read-only), and Maps API key.
+- Microsoft: Outlook (mail/calendar), OneDrive, and Microsoft To Do (read-only task lists).
 - Slack, Discord, Notion, GitHub, and Zoom.
 - Home Assistant, WhatsApp Cloud API, Facebook Pages, and Instagram Professional (Meta OAuth).
 - Dropbox, Asana, Spotify, Jira, GitLab, and Linear (OAuth 2.0).
@@ -40,7 +40,7 @@ OAuth uses a random state and PKCE verifier with a ten-minute state lifetime. Pr
 ## Manual credentials
 
 - Google Maps: API key with the required Maps/Geocoding API enabled and billing configured.
-- Home Assistant: private-LAN IP address and a long-lived access token. Only literal RFC1918/ULA LAN IP addresses on port 8123 or HTTPS 443 are accepted; hostnames, public IPs, loopback and metadata addresses are rejected.
+- Home Assistant: private-LAN IP address and a long-lived access token. Only literal RFC1918/ULA LAN IP addresses on port 8123 (HTTP/HTTPS) or HTTPS 443 are accepted; hostnames, public IPs, loopback and metadata addresses are rejected.
 - WhatsApp Cloud API: Meta access token and WhatsApp Phone Number ID. This is the official Cloud API, not a direct link to the WhatsApp consumer/business mobile app.
 - Facebook Pages and Instagram Professional: `META_APP_ID`, `META_APP_SECRET`, and the exact OAuth callback URLs. Instagram must be a Professional (Business/Creator) account linked to a Facebook Page. Meta app permissions/review and business verification may be required before publishing or messaging permissions are granted. Meta long-lived user tokens eventually expire and may require reauthorization.
 - Twilio: Account SID and Auth Token; the connection check reads the account resource only.
@@ -82,9 +82,11 @@ After authorizing Google Contacts, SHIVAM can list up to 100 contacts using the 
 
 Google Maps accepts a manually entered API key. Enable the Geocoding API and configure billing for the Google Cloud project. After saving and testing the key, the Agent Manager panel can submit a user-entered address to `POST /v1/connectors/google_maps/geocode` with `{"address":"Sitabuldi, Nagpur"}`. The API returns the formatted address, latitude, longitude, place ID, and a Google Maps search link. Input is limited to 500 characters; the UI only performs a lookup after the user presses the search button. Automated tests mock Google responses; live lookups require the user's own API key, enabled API, and billing.
 
+Google Maps also supports route planning and nearby place discovery with the same API key. Enable Directions API and Places API (Nearby Search) in the Google Cloud project and ensure billing is active. Use `POST /v1/connectors/google_maps/directions` with origin, destination and mode (driving, walking, bicycling or transit) to receive distance, duration, up to 20 route steps and a Google Maps directions link. Use `POST /v1/connectors/google_maps/places` with latitude, longitude, radius (maximum 50 km) and an optional allowlisted place type to retrieve up to 20 nearby results. Nearby search uses coordinates returned by the address lookup; SHIVAM does not request device location automatically. These requests incur Google Maps Platform usage and are tested with mocked responses only; live use requires the user's API key, enabled APIs and billing.
+
 ## Google Drive file actions
 
-Google Drive uses the `drive.file` OAuth scope, limiting SHIVAM to files created by or explicitly opened/shared with the app. In Agent Manager, search filenames, open a selected folder by ID, and paginate results with `GET /v1/connectors/google_drive/files?query=notes&folder_id=FOLDER_ID&page_token=...`. Download a selected file with `GET /v1/connectors/google_drive/download?file_id=FILE_ID`; Google Docs/Sheets/Slides export as PDF. Downloads are capped at 8 MB. Text-file creation remains an explicit user action. Automated tests mock Google APIs; live access requires the user's OAuth consent.
+Google Drive uses the `drive.file` OAuth scope, which limits SHIVAM to files created by or explicitly opened/shared with the app; it does not grant unrestricted access to the entire Drive. In Agent Manager, search filenames and list up to 50 matching files, open a selected folder by its folder ID, and paginate results with `GET /v1/connectors/google_drive/files?query=notes&folder_id=FOLDER_ID&page_token=...`. Download a selected file with `GET /v1/connectors/google_drive/download?file_id=FILE_ID`; ordinary files are downloaded as-is and Google Docs/Sheets/Slides are exported as PDF. Downloads are capped at 8 MB. The app can still create a plain-text file with `POST /v1/connectors/google_drive/upload`; creation requires explicit user action. Automated tests mock Google APIs; live access requires the user's Google OAuth consent. To see existing files, open/share them with SHIVAM and reconnect if Google asks for new consent.
 
 
 ## Trello OAuth 1.0a
@@ -159,14 +161,6 @@ The Notion panel searches the first bounded page (up to 100 results) of pages vi
 
 
 
-## Google Keep read-only notes
-
-Authorize a Google Workspace account with the `https://www.googleapis.com/auth/keep.readonly` scope. SHIVAM lists note titles and text only, skips trashed notes, and scans up to ten pages per request while searching. It does not create, edit, or delete notes. The Google Keep API is restricted to eligible Workspace accounts; personal Google accounts may not be able to authorize this API. Live OAuth/account access requires the user's own Workspace consent; automated tests use mocked responses.
-
-## Microsoft To Do read-only task listing
-
-Authorize the Microsoft account through SHIVAM's Microsoft OAuth flow with the delegated `Tasks.Read` scope. The connector reads task lists and task metadata only; it does not create, complete, edit, or delete tasks. `GET /v1/connectors/microsoft_todo/tasks?max_results=50&query=...` returns bounded task metadata and searches across a maximum of ten Graph pages. Live OAuth and account access require the user's own Microsoft app configuration and explicit consent; automated tests use mocked Graph responses.
-
 ## Todoist read-only task listing
 
 Todoist uses a personal API token entered by the user in SHIVAM and stored in the protected local credentials file. `GET /v1/connectors/todoist/tasks?max_results=50&query=...` lists and locally filters task titles. The adapter validates the provider response, handles network/JSON failures, follows cursor pagination while searching, and scans at most ten provider pages per request. It returns at most 100 tasks and reports `has_more` when the scan limit leaves additional pages. Task links are exposed only for HTTPS URLs on `todoist.com` or `app.todoist.com`. This connector is read-only; it does not create, complete, edit, or delete tasks. Automated tests mock provider responses; live account verification requires the user's own Todoist token and explicit setup in SHIVAM.
@@ -182,17 +176,20 @@ After authorizing Trello, SHIVAM can list up to 50 open boards with `GET /v1/con
 - This is outbound trigger-only integration. It does not browse or control Zapier workflows, read Zap history, or automatically trigger events without an explicit SHIVAM action. Zapier plan limits and task charges may apply. Live delivery requires the user's Zapier account and Catch Hook URL.
 
 ## GitHub
-- Authorize GitHub in SHIVAM using the configured OAuth app. Repository visibility is limited to the signed-in account's permissions.
-- In Agents > Personal service connectors > GitHub, list up to 100 repositories, then enter `owner/name` to list up to 30 open Issues, up to 30 Pull Requests, or the latest 20 workflow runs.
-- Creating a GitHub Issue requires a title and explicit confirmation. This connector does not edit files, create branches or PRs, merge PRs, modify repository settings, or dispatch workflows.
-- Routes include `GET /v1/connectors/github/repositories`, `GET /v1/connectors/github/issues`, `POST /v1/connectors/github/issues`, `GET /v1/connectors/github/pulls`, and `GET /v1/connectors/github/runs`. Automated tests mock GitHub responses; live OAuth and account permissions remain user-configured.
+- Authorize GitHub in SHIVAM using the configured GitHub OAuth app. The existing connector uses the `repo` and `read:user` scopes; private repositories are visible only when the authorized account has access.
+- In Agents > Personal service connectors > GitHub, list up to 100 repositories, then enter a repository as `owner/name` to view up to 30 open Issues, up to 30 Pull Requests, or the latest 20 GitHub Actions workflow runs.
+- SHIVAM can create a GitHub Issue with a title and optional description. The UI asks for confirmation before submitting it.
+- Routes: `GET /v1/connectors/github/repositories`, `GET /v1/connectors/github/issues?repository=owner/name&state=open`, `POST /v1/connectors/github/issues`, `GET /v1/connectors/github/pulls?repository=owner/name&state=open`, and `GET /v1/connectors/github/runs?repository=owner/name`.
+- This adapter does not edit source files, create branches or pull requests, merge PRs, modify repository settings, or dispatch workflows. Workflow runs are read-only. API responses are bounded and only selected metadata is returned.
+- Automated tests mock GitHub API responses. Live OAuth, private repository access, issue creation, and Actions visibility require the user's GitHub OAuth app configuration and explicit account consent; they have not been verified by CI.
 
 ## Google Sheets
 - Authorize the Google account through SHIVAM's Google OAuth flow with the `https://www.googleapis.com/auth/spreadsheets` scope.
-- In Agents > Personal service connectors > Google Sheets, paste the spreadsheet ID and a bounded range such as `Sheet1!A1:D20`.
-- SHIVAM reads up to 100 rows and 20 columns and can append one row after explicit user confirmation. It does not enumerate Drive files or create/delete spreadsheets.
-- Routes: `GET /v1/connectors/google_sheets/values` and `POST /v1/connectors/google_sheets/append`. Automated tests mock Google APIs; live OAuth and spreadsheet access require the user's own account consent and a shared spreadsheet.
+- In Agents > Personal service connectors > Google Sheets, paste the spreadsheet ID (the long value between `/d/` and `/edit` in the Sheet URL) and a range such as `Sheet1!A1:D20`.
+- SHIVAM can read up to 100 rows and 20 columns from the specified range. To add data, enter comma-separated cell values and confirm; SHIVAM appends one row to the specified range.
+- The API routes are `GET /v1/connectors/google_sheets/values` and `POST /v1/connectors/google_sheets/append`. The connector only accesses the spreadsheet ID and range explicitly supplied by the user; it does not enumerate the user's Drive files or create or delete spreadsheets.
+- Automated tests mock Google responses. Live Google OAuth and spreadsheet access require the user's own Google Workspace account, consent and a spreadsheet shared with that account.
 
 ## Home Assistant TV controls
-Configure the Home Assistant instance URL and a long-lived access token in SHIVAM. The TV must be available as a `media_player` entity through a supported Home Assistant integration. SHIVAM lists media players and offers power, play/pause, volume and source selection. Every command requires a separate confirmation dialog. Capabilities depend on the device/integration; live device validation is pending.
+Configure the Home Assistant instance URL and a long-lived access token in SHIVAM. The TV must first be added to Home Assistant through a supported integration. SHIVAM lists only `media_player` entities and offers power, play/pause, volume, and source selection. Every TV command requires a separate confirmation dialog before it is sent. TV capabilities vary by model and Home Assistant integration; the connector does not bypass network isolation or control unsupported devices.
 

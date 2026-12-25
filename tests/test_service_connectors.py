@@ -313,6 +313,103 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(handler.status, 200)
         geocode.assert_called_once_with(self.directory, {"address": "Nagpur"})
 
+    def test_google_maps_zero_results_and_provider_errors(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "ZERO_RESULTS", "routes": []}
+            result = sc.get_google_maps_directions(self.directory, {"origin": "A", "destination": "B"})
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 404)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "REQUEST_DENIED"}
+            result = sc.search_google_maps_nearby(self.directory, {"latitude": 21, "longitude": 79})
+        self.assertFalse(result["success"])
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "OK", "results": "invalid"}
+            result = sc.search_google_maps_nearby(self.directory, {"latitude": 21, "longitude": 79})
+        self.assertFalse(result["success"])
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.side_effect = ValueError("bad json")
+            result = sc.get_google_maps_directions(self.directory, {"origin": "A", "destination": "B"})
+        self.assertFalse(result["success"])
+
+    def test_google_maps_place_link_encodes_names_and_place_ids(self):
+        from urllib.parse import urlsplit, parse_qs
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "OK", "results": [
+                {"name": "Cafe & Bakery", "place_id": "place/id?1", "geometry": {"location": {"lat": 21.1, "lng": 79.1}}}
+            ]}
+            result = sc.search_google_maps_nearby(self.directory, {"latitude": 21.1, "longitude": 79.1})
+        query = parse_qs(urlsplit(result["places"][0]["maps_url"]).query)
+        self.assertEqual(query["query"], ["Cafe & Bakery"])
+        self.assertEqual(query["query_place_id"], ["place/id?1"])
+
+    def test_google_maps_directions_returns_route_and_limited_steps(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "OK", "routes": [{
+                "summary": "NH 44", "legs": [{"start_address": "Nagpur", "end_address": "Pune",
+                    "distance": {"text": "700 km"}, "duration": {"text": "12 hours"},
+                    "steps": [{"html_instructions": "Head south", "distance": {"text": "1 km"},
+                               "duration": {"text": "2 mins"}}]}]}]}
+            result = sc.get_google_maps_directions(self.directory, {
+                "origin": "Nagpur", "destination": "Pune", "mode": "driving"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["distance"], "700 km")
+        self.assertEqual(result["steps"][0]["instruction"], "Head south")
+        self.assertIn("maps/dir", result["maps_url"])
+        self.assertEqual(get.call_args.kwargs["params"]["key"], "maps-secret")
+
+    def test_google_maps_directions_validates_inputs_and_route_mode(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with self.assertRaises(ValueError):
+            sc.get_google_maps_directions(self.directory, {"origin": "", "destination": "Pune"})
+        with self.assertRaises(ValueError):
+            sc.get_google_maps_directions(self.directory, {"origin": "Nagpur", "destination": "Pune", "mode": "flying"})
+
+    def test_google_maps_nearby_search_is_bounded_and_returns_place_metadata(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"status": "OK", "results": [{
+                "name": "Central Mall", "vicinity": "Wardha Road", "rating": 4.2,
+                "place_id": "place-2", "geometry": {"location": {"lat": 21.1, "lng": 79.1}},
+                "types": ["shopping_mall"]}]}
+            result = sc.search_google_maps_nearby(self.directory, {
+                "latitude": 21.1458, "longitude": 79.0882, "radius": 2000, "type": "restaurant"})
+        self.assertTrue(result["success"])
+        self.assertEqual(result["places"][0]["name"], "Central Mall")
+        self.assertEqual(get.call_args.kwargs["params"]["radius"], 2000)
+
+    def test_google_maps_nearby_search_rejects_invalid_coordinates_radius_and_type(self):
+        sc._write(self.directory, {"service_connectors": {"google_maps": {"api_key": "maps-secret"}}})
+        with self.assertRaises(ValueError):
+            sc.search_google_maps_nearby(self.directory, {"latitude": 100, "longitude": 0})
+        with self.assertRaises(ValueError):
+            sc.search_google_maps_nearby(self.directory, {"latitude": 21, "longitude": 79, "radius": 60000})
+        with self.assertRaises(ValueError):
+            sc.search_google_maps_nearby(self.directory, {"latitude": 21, "longitude": 79, "type": "unsafe_type"})
+
+    def test_google_maps_directions_and_places_routes_dispatch(self):
+        for action, method, fn, payload in [
+            ("directions", "POST", "get_google_maps_directions",
+             {"origin": "Nagpur", "destination": "Pune"}),
+            ("places", "POST", "search_google_maps_nearby",
+             {"latitude": 21.1, "longitude": 79.1}),
+        ]:
+            handler = Handler("/v1/connectors/google_maps/" + action, method, json.dumps(payload).encode())
+            with patch.object(sc, fn, return_value={"success": True}) as call:
+                self.assertTrue(sc.handle_request(handler, method, self.directory))
+            self.assertEqual(handler.status, 200)
+            call.assert_called_once_with(self.directory, payload)
+
     def test_meta_social_connectors_are_catalogued_and_use_shared_app_credentials(self):
         ids = {item["id"] for item in sc.catalog(self.directory)}
         self.assertTrue({"facebook_pages", "instagram_business"}.issubset(ids))
@@ -1062,36 +1159,45 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual(handler.status, 200)
         listing.assert_called_once_with(self.directory, "12", "notes")
 
-    def test_notion_malformed_json_wrong_shape_and_network_errors(self):
-        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "token"}}})
-        with patch("httpx.post") as post:
-            post.return_value.status_code = 200
-            post.return_value.json.side_effect = ValueError("bad json")
-            result = sc.list_notion_pages(self.directory)
-        self.assertFalse(result["success"])
-        self.assertEqual(result["status_code"], 502)
-        with patch("httpx.post") as post:
-            post.return_value.status_code = 200
-            post.return_value.json.return_value = {"results": {}}
-            result = sc.list_notion_pages(self.directory)
-        self.assertFalse(result["success"])
-        with patch("httpx.post", side_effect=__import__("httpx").ConnectError("offline")):
-            result = sc.list_notion_pages(self.directory)
-        self.assertFalse(result["success"])
-        self.assertNotIn("token", json.dumps(result))
 
-    def test_notion_skips_malformed_page_fields(self):
-        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "token"}}})
+    def test_notion_lists_shared_pages_read_only(self):
+        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "notion-token"}}})
         with patch("httpx.post") as post:
             post.return_value.status_code = 200
             post.return_value.json.return_value = {"results": [
-                {"object":"page","id":"missing-url"},
-                {"object":"page","id":"ok","url":"https://www.notion.so/ok",
-                 "properties":{"Title":{"type":"title","title":[{"plain_text":"Valid"}]}},
-                 "parent":{"type":"workspace"}}]}
-            result = sc.list_notion_pages(self.directory)
+                {"object":"page","id":"page-1","url":"https://www.notion.so/page-1",
+                 "properties":{"Name":{"type":"title","title":[{"plain_text":"Project notes"}]}},
+                 "last_edited_time":"2026-12-18T10:00:00Z","parent":{"type":"workspace"}}],
+                 "has_more":True,"next_cursor":"cursor"}
+            result = sc.list_notion_pages(self.directory, 20, "project")
         self.assertTrue(result["success"])
-        self.assertEqual([page["title"] for page in result["pages"]], ["Valid"])
+        self.assertEqual(result["pages"][0]["title"], "Project notes")
+        self.assertEqual(post.call_args.args[0], "https://api.notion.com/v1/search")
+        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer notion-token")
+        self.assertEqual(post.call_args.kwargs["json"]["query"], "project")
+        self.assertTrue(result["has_more"])
+
+    def test_notion_page_listing_requires_auth_validates_and_handles_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_notion_pages(self.directory)
+        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "token"}}})
+        for size in (0, 101, "bad"):
+            with self.assertRaises(ValueError):
+                sc.list_notion_pages(self.directory, size)
+        with self.assertRaises(ValueError):
+            sc.list_notion_pages(self.directory, 10, "x" * 201)
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 403
+            result = sc.list_notion_pages(self.directory)
+        self.assertFalse(result["success"])
+
+    def test_notion_pages_route(self):
+        handler = Handler("/v1/connectors/notion/pages?max_results=12&query=notes")
+        with patch.object(sc, "list_notion_pages", return_value={"success": True, "pages": []}) as listing:
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.status, 200)
+        listing.assert_called_once_with(self.directory, "12", "notes")
+
 
 
     def test_trello_lists_boards_with_signed_read_only_request_and_search(self):

@@ -16,18 +16,22 @@ on:
       - feature/jira-issue-actions
       - feature/linear-readonly-actions
       - feature/notion-readonly-actions
+      - feature/microsoft-todo-readonly
+      - feature/google-keep-readonly
       - feature/evernote-enex-import
       - feature/todoist-task-actions
       - feature/microsoft-todo-readonly
       - feature/google-keep-readonly
       - feature/trello-board-card-readonly
       - feature/zapier-webhook-automation
-      - feature/google-drive-advanced
-      - feature/home-assistant-tv-controls
-      - feature/github-project-actions
       - feature/google-sheets-connector
+      - feature/github-project-actions
+      - feature/home-assistant-tv-controls
+      - feature/google-drive-advanced
+      - feature/google-maps-directions-places
   pull_request:
     branches:
+      - feature/trello-board-card-readonly
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
@@ -44,12 +48,11 @@ on:
       - feature/notion-readonly-actions
       - feature/evernote-enex-import
       - feature/todoist-task-actions
-      - feature/microsoft-todo-readonly
-      - feature/google-keep-readonly
-      - feature/trello-board-card-readonly
       - feature/google-sheets-connector
       - feature/github-project-actions
       - feature/home-assistant-tv-controls
+      - feature/google-drive-advanced
+      - feature/google-maps-directions-places
     types:
       - opened
       - synchronize
@@ -84,14 +87,14 @@ jobs:
           python -m unittest discover -s tests -p "test_managed_agents.py" -v
           python -m unittest discover -s tests -p "test_telegram_connector.py" -v
           python -m unittest discover -s tests -p "test_service_connectors.py" -v
-          python -m unittest discover -s tests -p "test_google_sheets_connector.py" -v
-          python -m unittest discover -s tests -p "test_github_connector.py" -v
-          python -m unittest discover -s tests -p "test_home_assistant_tv.py" -v
-          python -m unittest discover -s tests -p "test_google_drive_advanced.py" -v
           python -m unittest discover -s tests -p "test_evernote_enex.py" -v
           python -m unittest discover -s tests -p "test_todoist_connector.py" -v
           python -m unittest discover -s tests -p "test_microsoft_todo_connector.py" -v
           python -m unittest discover -s tests -p "test_google_keep_connector.py" -v
+          python -m unittest discover -s tests -p "test_google_sheets_connector.py" -v
+          python -m unittest discover -s tests -p "test_github_connector.py" -v
+          python -m unittest discover -s tests -p "test_home_assistant_tv.py" -v
+          python -m unittest discover -s tests -p "test_google_drive_advanced.py" -v
 
   frontend-checks:
     name: Frontend tests and TypeScript build

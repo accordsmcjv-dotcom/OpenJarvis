@@ -1895,6 +1895,33 @@ export async function geocodeGoogleMapsAddress(address: string): Promise<GoogleM
   if (!res.ok || !data.success) throw new Error(data.detail || 'Google Maps पत्ता शोधता आला नाही.');
   return data as GoogleMapsGeocodeResult;
 }
+export interface GoogleMapsDirectionsResult {
+  origin: string; destination: string; distance: string; duration: string; summary: string;
+  steps: Array<{instruction:string;distance:string;duration:string}>; maps_url: string; mode: string;
+}
+export async function getGoogleMapsDirections(origin: string, destination: string, mode = 'driving'): Promise<GoogleMapsDirectionsResult> {
+  const res = await apiFetch('/v1/connectors/google_maps/directions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ origin, destination, mode }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Maps मार्ग मिळाला नाही.');
+  return data as GoogleMapsDirectionsResult;
+}
+export interface GoogleMapsPlace {
+  name: string; address: string; rating?: number; user_ratings_total?: number; place_id?: string;
+  latitude?: number; longitude?: number; types: string[]; maps_url: string;
+}
+export async function searchGoogleMapsNearby(latitude: number, longitude: number, radius = 1500, type = ''): Promise<GoogleMapsPlace[]> {
+  const res = await apiFetch('/v1/connectors/google_maps/places', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ latitude, longitude, radius, type }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'जवळची ठिकाणे मिळाली नाहीत.');
+  return Array.isArray(data.places) ? data.places : [];
+}
+
 export interface GoogleContact { resourceName?: string; name: string; emails: string[]; phones: string[]; organization: string; }
 export async function fetchGoogleContacts(): Promise<GoogleContact[]> {
   const res = await apiFetch('/v1/connectors/google_contacts/contacts');
@@ -2169,7 +2196,6 @@ export async function downloadGoogleDriveFile(fileId:string):Promise<{name:strin
   if(!res.ok||!data.success)throw new Error(data.detail||'Google Drive फाइल डाउनलोड झाली नाही.');
   return {name:data.name||'drive-file',mimeType:data.mime_type||'application/octet-stream',contentBase64:data.content_base64||''};
 }
-
 
 export async function performServiceConnectorAction(id: string, action: 'send' | 'publish' | 'create' | 'upload', payload: Record<string, string>): Promise<{success:boolean;detail?:string;message_id?:string;post_id?:string;media_id?:string}> {
   const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/${action}`, {
