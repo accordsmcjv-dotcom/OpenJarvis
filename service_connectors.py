@@ -1931,8 +1931,8 @@ def handle_request(handler, method, directory):
 
 
 
-def list_google_keep_notes(directory, page_size=50, query=""):
-    """Read at most 100 matching Google Keep notes across bounded API pages."""
+def list_google_keep_notes(directory, page_size=50, query="", page_token=""):
+    """Read one bounded Google Keep page and return a continuation token."""
     import httpx
     try:
         limit = int(page_size)
@@ -1949,11 +1949,14 @@ def list_google_keep_notes(directory, page_size=50, query=""):
         raise RuntimeError("Google Keep खाते आधी authorize करा.")
 
     needle = query.strip().casefold()
+    if not isinstance(page_token, str) or len(page_token) > 4096:
+        raise ValueError("Google Keep pagination token अवैध आहे.")
+    page_token = page_token.strip()
     notes = []
-    page_token = ""
-    seen_tokens = set()
+    seen_tokens = {page_token} if page_token else set()
     max_pages = 10
     has_more = False
+    next_page_token = None
     for page_number in range(max_pages):
         params = {"pageSize": 100}
         if page_token:
@@ -2009,6 +2012,7 @@ def list_google_keep_notes(directory, page_size=50, query=""):
         next_token = next_token.strip()
         if len(notes) >= limit:
             has_more = bool(next_token)
+            next_page_token = next_token if has_more else None
             break
         if not next_token:
             break
@@ -2019,9 +2023,10 @@ def list_google_keep_notes(directory, page_size=50, query=""):
         page_token = next_token
         if page_number == max_pages - 1:
             has_more = True
+            next_page_token = next_token
 
     return {"success": True, "notes": notes[:limit], "has_more": has_more,
-            "pages_scanned": page_number + 1}
+            "next_page_token": next_page_token, "pages_scanned": page_number + 1}
 
 def _body(handler):
     length = int(handler.headers.get("Content-Length", "0"))
