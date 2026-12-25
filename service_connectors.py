@@ -698,6 +698,144 @@ def geocode_google_maps_address(directory, payload):
                         str(latitude) + "," + str(longitude)}
 
 
+def get_google_maps_directions(directory, payload):
+    """Return a bounded route summary using the Google Directions API."""
+    import httpx
+    if not isinstance(payload, dict):
+        raise ValueError("मार्गासाठी origin, destination आणि mode द्या.")
+    saved = _credentials(directory)
+    account = saved.get("google_maps", {}) if isinstance(saved, dict) else {}
+    api_key = account.get("api_key") if isinstance(account, dict) else None
+    if not isinstance(api_key, str) or not api_key.strip():
+        raise RuntimeError("Google Maps API key आधी जतन करा.")
+    origin = str(payload.get("origin", "")).strip()
+    destination = str(payload.get("destination", "")).strip()
+    mode = str(payload.get("mode", "driving")).strip().lower()
+    if not origin or len(origin) > 500 or not destination or len(destination) > 500:
+        raise ValueError("सुरुवातीचे आणि अंतिम ठिकाण 1 ते 500 अक्षरांचे असावे.")
+    if mode not in ("driving", "walking", "bicycling", "transit"):
+        raise ValueError("प्रवासाचा प्रकार driving, walking, bicycling किंवा transit असावा.")
+    try:
+        response = httpx.get("https://maps.googleapis.com/maps/api/directions/json",
+            params={"origin": origin, "destination": destination, "mode": mode, "key": api_key},
+            headers={"Accept": "application/json"}, timeout=25,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Maps शी संपर्क होऊ शकला नाही."}
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Google Maps मार्ग मिळवू शकले नाही."}
+    try:
+        data = response.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Google Maps कडून अवैध प्रतिसाद मिळाला."}
+    if not isinstance(data, dict):
+        return {"success": False, "status_code": 502, "detail": "Google Maps प्रतिसादाचा नमुना अवैध आहे."}
+    status = data.get("status")
+    if status == "ZERO_RESULTS":
+        return {"success": False, "status_code": 404, "detail": "या दोन ठिकाणांमध्ये मार्ग सापडला नाही."}
+    routes = data.get("routes")
+    if status != "OK" or not isinstance(routes, list) or not routes or not isinstance(routes[0], dict):
+        return {"success": False, "status_code": 502, "detail": "Google Maps Directions API, API key आणि billing तपासा."}
+    route = routes[0]
+    legs = route.get("legs")
+    if not isinstance(legs, list) or not legs or not isinstance(legs[0], dict):
+        return {"success": False, "status_code": 502, "detail": "Google Maps कडून मार्गाची माहिती अपूर्ण मिळाली."}
+    leg = legs[0]
+    steps_data = leg.get("steps", [])
+    if not isinstance(steps_data, list):
+        return {"success": False, "status_code": 502, "detail": "Google Maps मार्गातील पायऱ्या अवैध आहेत."}
+    steps = []
+    for step in steps_data[:20]:
+        if not isinstance(step, dict):
+            continue
+        distance = step.get("distance") if isinstance(step.get("distance"), dict) else {}
+        duration = step.get("duration") if isinstance(step.get("duration"), dict) else {}
+        steps.append({"instruction": str(step.get("html_instructions", ""))[:500],
+                      "distance": str(distance.get("text", ""))[:80],
+                      "duration": str(duration.get("text", ""))[:80]})
+    from urllib.parse import urlencode
+    maps_url = "https://www.google.com/maps/dir/?" + urlencode(
+        {"api": "1", "origin": origin, "destination": destination, "travelmode": mode})
+    distance = leg.get("distance") if isinstance(leg.get("distance"), dict) else {}
+    duration = leg.get("duration") if isinstance(leg.get("duration"), dict) else {}
+    return {"success": True, "origin": str(leg.get("start_address", origin)),
+            "destination": str(leg.get("end_address", destination)),
+            "distance": str(distance.get("text", "")), "duration": str(duration.get("text", "")),
+            "summary": str(route.get("summary", ""))[:300], "steps": steps,
+            "maps_url": maps_url, "mode": mode}
+
+def search_google_maps_nearby(directory, payload):
+    """Search a small, bounded set of nearby places around supplied coordinates."""
+    import httpx
+    if not isinstance(payload, dict):
+        raise ValueError("ठिकाण शोधासाठी coordinates द्या.")
+    saved = _credentials(directory)
+    account = saved.get("google_maps", {}) if isinstance(saved, dict) else {}
+    api_key = account.get("api_key") if isinstance(account, dict) else None
+    if not isinstance(api_key, str) or not api_key.strip():
+        raise RuntimeError("Google Maps API key आधी जतन करा.")
+    try:
+        latitude, longitude = float(payload.get("latitude")), float(payload.get("longitude"))
+        radius = int(payload.get("radius", 1500))
+    except (TypeError, ValueError):
+        raise ValueError("Latitude, longitude आणि radius वैध संख्यांमध्ये द्या.")
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        raise ValueError("Latitude किंवा longitude मर्यादेबाहेर आहे.")
+    if radius < 1 or radius > 50000:
+        raise ValueError("शोधाचा radius 1 ते 50000 मीटर असावा.")
+    place_type = str(payload.get("type", "")).strip().lower()
+    allowed_types = {"restaurant", "cafe", "hospital", "pharmacy", "gas_station",
+                     "atm", "bank", "hotel", "supermarket", "parking", "bus_station",
+                     "train_station", "tourist_attraction"}
+    if place_type and place_type not in allowed_types:
+        raise ValueError("या प्रकारचा जवळचा ठिकाण शोध समर्थित नाही.")
+    params = {"location": str(latitude) + "," + str(longitude), "radius": radius, "key": api_key}
+    if place_type:
+        params["type"] = place_type
+    try:
+        response = httpx.get("https://maps.googleapis.com/maps/api/place/nearbysearch/json",
+            params=params, headers={"Accept": "application/json"}, timeout=25,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Maps शी संपर्क होऊ शकला नाही."}
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Google Maps जवळची ठिकाणे शोधू शकले नाही."}
+    try:
+        data = response.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Google Maps कडून अवैध प्रतिसाद मिळाला."}
+    if not isinstance(data, dict):
+        return {"success": False, "status_code": 502, "detail": "Google Places प्रतिसादाचा नमुना अवैध आहे."}
+    status = data.get("status")
+    if status == "ZERO_RESULTS":
+        return {"success": True, "places": []}
+    if status != "OK":
+        return {"success": False, "status_code": 502, "detail": "Google Places API, API key आणि billing तपासा."}
+    rows = data.get("results")
+    if not isinstance(rows, list):
+        return {"success": False, "status_code": 502, "detail": "Google Places results यादी अवैध आहे."}
+    from urllib.parse import urlencode
+    places = []
+    for item in rows[:20]:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            continue
+        geometry = item.get("geometry") if isinstance(item.get("geometry"), dict) else {}
+        location = geometry.get("location") if isinstance(geometry.get("location"), dict) else {}
+        types = item.get("types") if isinstance(item.get("types"), list) else []
+        place_id = item.get("place_id") if isinstance(item.get("place_id"), str) else ""
+        name = item.get("name", "")
+        places.append({"name": name[:200], "address": str(item.get("vicinity", ""))[:300],
+            "rating": item.get("rating") if isinstance(item.get("rating"), (int, float)) else None,
+            "user_ratings_total": item.get("user_ratings_total") if isinstance(item.get("user_ratings_total"), int) else None,
+            "place_id": place_id, "latitude": location.get("lat") if isinstance(location.get("lat"), (int, float)) else None,
+            "longitude": location.get("lng") if isinstance(location.get("lng"), (int, float)) else None,
+            "types": [str(value) for value in types[:8] if isinstance(value, str)],
+            "maps_url": "https://www.google.com/maps/search/?" + urlencode(
+                {"api": "1", "query": name, "query_place_id": place_id})})
+    next_token = data.get("next_page_token")
+    return {"success": True, "places": places,
+            "next_page_token": next_token if isinstance(next_token, str) else None}
+
 def list_google_contacts(directory, page_size=100):
     """List a bounded page of contacts from the authorized Google People API account."""
     import httpx
@@ -1715,128 +1853,6 @@ def list_todoist_tasks(directory, limit=50, query=""):
     return {"success": True, "tasks": tasks[:limit], "has_more": bool(cursor), "pages_scanned": pages}
 
 
-
-def list_microsoft_todo_tasks(directory, max_results=50, query=""):
-    """Read bounded Microsoft To Do tasks, validating Graph pagination and payloads."""
-    import httpx
-    from urllib.parse import quote, urlsplit
-
-    try:
-        limit = int(max_results)
-    except (TypeError, ValueError):
-        raise ValueError("Microsoft To Do page size अवैध आहे.")
-    if limit < 1 or limit > 100:
-        raise ValueError("एका विनंतीत 1 ते 100 Microsoft To Do tasks मागवा.")
-    if not isinstance(query, str) or len(query) > 200:
-        raise ValueError("Microsoft To Do शोध 200 अक्षरांपेक्षा कमी असावा.")
-    token = _credentials(directory).get("microsoft_todo", {}).get("access_token")
-    if not isinstance(token, str) or not token.strip():
-        raise RuntimeError("Microsoft To Do खाते आधी authorize करा.")
-    headers = {"Authorization": "Bearer " + token, "Accept": "application/json"}
-    base = "https://graph.microsoft.com/v1.0/me/todo"
-    max_pages = 10
-
-    def graph_page(url, params, expected_path):
-        parsed = urlsplit(url)
-        if (parsed.scheme != "https" or parsed.hostname != "graph.microsoft.com"
-                or parsed.username or parsed.password or parsed.port not in (None, 443)
-                or parsed.path != expected_path):
-            return None, {"success": False, "status_code": 502,
-                          "detail": "Microsoft Graph pagination link अवैध आहे."}
-        try:
-            response = httpx.get(url, headers=headers, params=params, timeout=25,
-                                 follow_redirects=False)
-            if response.status_code >= 400:
-                return None, {"success": False, "status_code": response.status_code,
-                              "detail": "Microsoft To Do माहिती मिळाली नाही."}
-            payload = response.json()
-        except (httpx.HTTPError, ValueError):
-            return None, {"success": False, "status_code": 502,
-                          "detail": "Microsoft To Do कडून वैध प्रतिसाद मिळाला नाही."}
-        if not isinstance(payload, dict) or not isinstance(payload.get("value"), list):
-            return None, {"success": False, "status_code": 502,
-                          "detail": "Microsoft To Do प्रतिसादाचा आकार अवैध आहे."}
-        return payload, None
-
-    lists, list_more, list_url, list_params = [], False, base + "/lists", {
-        "$top": 100, "$select": "id,displayName"
-    }
-    for page in range(max_pages):
-        payload, error = graph_page(list_url, list_params, "/v1.0/me/todo/lists")
-        if error:
-            return error
-        lists.extend(payload["value"])
-        next_link = payload.get("@odata.nextLink")
-        if not next_link:
-            break
-        if page == max_pages - 1:
-            list_more = True
-            break
-        list_url, list_params = next_link, None
-
-    needle = query.strip().casefold()
-    tasks, pages_scanned, has_more = [], 0, list_more
-    for task_list in lists:
-        if len(tasks) >= limit:
-            has_more = True
-            break
-        if not isinstance(task_list, dict):
-            continue
-        list_id = task_list.get("id")
-        if not isinstance(list_id, str) or not list_id or len(list_id) > 256:
-            continue
-        safe_id = quote(list_id, safe="")
-        expected = "/v1.0/me/todo/lists/" + safe_id + "/tasks"
-        task_url, params = base + "/lists/" + safe_id + "/tasks", {
-            "$top": min(100, limit), "$select": "id,title,body,dueDateTime,importance,status,lastModifiedDateTime"
-        }
-        for page in range(max_pages):
-            if pages_scanned >= max_pages:
-                has_more = True
-                break
-            payload, error = graph_page(task_url, params, expected)
-            if error:
-                return error
-            pages_scanned += 1
-            for item in payload["value"]:
-                if not isinstance(item, dict):
-                    continue
-                task_id, title = item.get("id"), item.get("title")
-                if not isinstance(task_id, str) or not task_id or len(task_id) > 256:
-                    continue
-                if not isinstance(title, str) or len(title) > 1000:
-                    continue
-                if needle and needle not in title.casefold():
-                    continue
-                due = item.get("dueDateTime")
-                body = item.get("body")
-                due = due if isinstance(due, dict) else {}
-                body = body if isinstance(body, dict) else {}
-                description = body.get("content", "")
-                tasks.append({
-                    "id": task_id, "list_id": list_id,
-                    "list_name": str(task_list.get("displayName", ""))[:120],
-                    "title": title, "description": description[:5000] if isinstance(description, str) else "",
-                    "due": due.get("dateTime") if isinstance(due.get("dateTime"), str) else None,
-                    "importance": item.get("importance") if item.get("importance") in ("low", "normal", "high") else "normal",
-                    "status": item.get("status") if item.get("status") in ("notStarted", "inProgress", "completed", "waitingOnOthers", "deferred") else "notStarted",
-                    "is_completed": item.get("status") == "completed",
-                    "modified_at": item.get("lastModifiedDateTime") if isinstance(item.get("lastModifiedDateTime"), str) else None,
-                })
-                if len(tasks) >= limit:
-                    has_more = bool(payload.get("@odata.nextLink")) or len(lists) > 1
-                    break
-            next_link = payload.get("@odata.nextLink")
-            if len(tasks) >= limit:
-                has_more = bool(next_link) or len(lists) > 1
-                break
-            if not next_link:
-                break
-            has_more = True
-            if pages_scanned >= max_pages:
-                break
-            task_url, params = next_link, None
-    return {"success": True, "tasks": tasks[:limit], "has_more": has_more}
 def download_google_drive_file(directory, file_id):
     """Download one selected Drive file, streaming no more than 8 MB into memory."""
     import base64
@@ -1902,8 +1918,6 @@ def download_google_drive_file(directory, file_id):
 
 
 
-
-
 def handle_request(handler, method, directory):
     route = urlsplit(handler.path).path
     prefix = "/v1/connectors"
@@ -1939,6 +1953,12 @@ def handle_request(handler, method, directory):
             handler.send_json(200, test_connection(directory, connector_id))
         elif action == "geocode" and method == "POST" and connector_id == "google_maps":
             result = geocode_google_maps_address(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "directions" and method == "POST" and connector_id == "google_maps":
+            result = get_google_maps_directions(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "places" and method == "POST" and connector_id == "google_maps":
+            result = search_google_maps_nearby(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
             result = list_google_contacts(directory)
@@ -2020,7 +2040,13 @@ def handle_request(handler, method, directory):
             result = create_google_task(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "files" and method == "GET" and connector_id == "google_drive":
-            result = list_google_drive_files(directory)
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_google_drive_files(directory, query.get("query", [""])[0],
+                query.get("folder_id", [""])[0], query.get("page_token", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "download" and method == "GET" and connector_id == "google_drive":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = download_google_drive_file(directory, query.get("file_id", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "upload" and method == "POST" and connector_id == "google_drive":
             result = create_google_drive_text_file(directory, _body(handler))
@@ -2146,6 +2172,7 @@ def list_google_keep_notes(directory, page_size=50, query=""):
 
     return {"success": True, "notes": notes[:limit], "has_more": has_more,
             "pages_scanned": page_number + 1}
+
 def list_trello_boards(directory, max_results=50, query=""):
     """List the authorized member's open Trello boards (read-only)."""
     import httpx
@@ -2293,6 +2320,12 @@ def handle_request(handler, method, directory):
         elif action == "geocode" and method == "POST" and connector_id == "google_maps":
             result = geocode_google_maps_address(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "directions" and method == "POST" and connector_id == "google_maps":
+            result = get_google_maps_directions(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "places" and method == "POST" and connector_id == "google_maps":
+            result = search_google_maps_nearby(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
             result = list_google_contacts(directory)
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
@@ -2369,24 +2402,6 @@ def handle_request(handler, method, directory):
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "trigger" and method == "POST" and connector_id == "zapier":
             result = trigger_zapier_webhook(directory, _body(handler))
-            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
-        elif action == "boards" and method == "GET" and connector_id == "trello":
-            query = parse_qs(urlsplit(handler.path).query)
-            result = list_trello_boards(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
-            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
-        elif action == "cards" and method == "GET" and connector_id == "trello":
-            query = parse_qs(urlsplit(handler.path).query)
-            result = list_trello_cards(directory, query.get("board_id", [""])[0],
-                query.get("max_results", ["100"])[0], query.get("query", [""])[0])
-            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
-        elif action == "boards" and method == "GET" and connector_id == "trello":
-            query = parse_qs(urlsplit(handler.path).query)
-            result = list_trello_boards(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
-            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
-        elif action == "cards" and method == "GET" and connector_id == "trello":
-            query = parse_qs(urlsplit(handler.path).query)
-            result = list_trello_cards(directory, query.get("board_id", [""])[0],
-                query.get("max_results", ["100"])[0], query.get("query", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "boards" and method == "GET" and connector_id == "trello":
             query = parse_qs(urlsplit(handler.path).query)
@@ -2497,7 +2512,6 @@ def handle_request(handler, method, directory):
     except Exception:
         handler.send_json(502, {"detail": "Connector provider request failed; credentials were not returned."})
         return True
-
 
 
 def trigger_zapier_webhook(directory, payload):
@@ -2660,12 +2674,3 @@ def list_microsoft_todo_tasks(directory, max_results=50, query=""):
                 break
             task_url, params = next_link, None
     return {"success": True, "tasks": tasks[:limit], "has_more": has_more}
-
-def _body(handler):
-    length = int(handler.headers.get("Content-Length", "0"))
-    if length <= 0 or length > 16384:
-        raise ValueError("Request body size invalid.")
-    value = json.loads(handler.rfile.read(length).decode("utf-8"))
-    if not isinstance(value, dict):
-        raise ValueError("Request body must be an object.")
-    return value
