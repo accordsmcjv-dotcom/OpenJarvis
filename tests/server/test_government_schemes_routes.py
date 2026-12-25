@@ -92,7 +92,10 @@ def test_rejects_malformed_provider_results(monkeypatch):
     monkeypatch.setattr(
         schemes,
         "_call_tavily",
-        lambda query, key: {"answer": "सारांश", "results": [None, "bad", {"url": "https://example.com"}]},
+        lambda query, key: {
+            "answer": "सारांश",
+            "results": [None, "bad", {"url": "https://example.com"}],
+        },
     )
     response = _client().post(
         "/v1/government-schemes/search",
