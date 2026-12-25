@@ -146,3 +146,74 @@ def test_generate_runs_entire_jarvis_lifecycle_on_one_worker(tmp_path, monkeypat
     assert [name for name, _thread in calls] == ["init", "enter", "ask", "exit"]
     assert len({thread for _name, thread in calls}) == 1
     assert calls[0][1] != loop_thread
+
+
+def test_digest_scheduler_starts_and_stops_with_router(tmp_path, monkeypatch):
+    """Enabled digest schedules are run by the server background scheduler."""
+    from types import SimpleNamespace
+
+    from openjarvis.server import digest_routes
+
+    calls = []
+
+    class FakeStore:
+        def __init__(self, path):
+            calls.append(("store", str(path)))
+
+        def close(self):
+            calls.append(("store_close",))
+
+    class FakeScheduler:
+        def __init__(self, store, *, system, poll_interval):
+            calls.append(("scheduler_init", poll_interval, system))
+            self.tasks = []
+
+        def list_tasks(self, *, status=None):
+            return self.tasks
+
+        def create_task(self, **kwargs):
+            calls.append(("create_task", kwargs))
+            task = SimpleNamespace(
+                id="digest-task",
+                agent=kwargs["agent"],
+                schedule_type=kwargs["schedule_type"],
+                schedule_value=kwargs["schedule_value"],
+                metadata=kwargs["metadata"],
+            )
+            self.tasks.append(task)
+            return task
+
+        def start(self):
+            calls.append(("start",))
+
+        def stop(self):
+            calls.append(("stop",))
+
+    monkeypatch.setattr(
+        "openjarvis.scheduler.store.SchedulerStore", FakeStore
+    )
+    monkeypatch.setattr(
+        "openjarvis.scheduler.scheduler.TaskScheduler", FakeScheduler
+    )
+    monkeypatch.setattr(
+        digest_routes,
+        "load_config",
+        lambda: SimpleNamespace(
+            digest=SimpleNamespace(
+                enabled=True,
+                schedule="0 9 * * *",
+                timezone="Asia/Kolkata",
+            )
+        ),
+    )
+
+    router = digest_routes.create_digest_router(
+        db_path=str(tmp_path / "digest.db")
+    )
+    asyncio.run(router.on_startup[0]())
+    asyncio.run(router.on_shutdown[0]())
+
+    assert any(call[0] == "create_task" for call in calls)
+    assert ("start",) in calls
+    assert ("stop",) in calls
+    assert ("store_close",) in calls
