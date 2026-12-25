@@ -149,7 +149,7 @@ class FollowUpStore:
 
     def delete(self, follow_up_id: str) -> bool:
         cursor = self._conn.execute(
-            "DELETE FROM follow_ups WHERE id=?", (follow_up_id,)
+            "DELETE FROM follow_ups WHERE id=? AND status='active'", (follow_up_id,)
         )
         self._conn.commit()
         return cursor.rowcount == 1
