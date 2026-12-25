@@ -1742,9 +1742,9 @@ class DigestSectionConfig:
 class DigestConfig:
     """Configuration for the morning digest feature."""
 
-    enabled: bool = False
-    schedule: str = "0 6 * * *"
-    timezone: str = "America/Los_Angeles"
+    enabled: bool = True
+    schedule: str = "0 9 * * *"
+    timezone: str = "Asia/Kolkata"
     persona: str = "jarvis"
     sections: List[str] = field(
         default_factory=lambda: ["messages", "calendar", "health", "world"]
