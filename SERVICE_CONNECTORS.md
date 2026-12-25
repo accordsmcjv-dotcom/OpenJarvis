@@ -174,3 +174,9 @@ Todoist uses a personal API token entered by the user in SHIVAM and stored in th
 ## Trello boards and cards (read-only)
 
 After authorizing Trello, SHIVAM can list up to 50 open boards with `GET /v1/connectors/trello/boards?max_results=50&query=...`, then list up to 100 cards from a selected board with `GET /v1/connectors/trello/cards?board_id=...&max_results=100&query=...`. Results include board/card names, descriptions, due dates, and Trello links. The connector uses signed OAuth 1.0a requests and read-only authorization. It does not create, edit, move, archive, or delete boards or cards. Automated tests mock Trello responses; live access requires the user's Trello API key/secret, OAuth authorization, and board membership.
+
+## Zapier Webhooks (explicit event trigger)
+- In Zapier, create a Zap using **Webhooks by Zapier → Catch Hook**, then copy its HTTPS Catch Hook URL into SHIVAM > Agents > Personal service connectors > Zapier Webhooks.
+- SHIVAM can send an explicitly confirmed event with a small JSON data object to that hook. The endpoint is `POST /v1/connectors/zapier/trigger`.
+- The connector accepts only HTTPS URLs on the exact `hooks.zapier.com` host and the Catch Hook path format; redirects are disabled to reduce SSRF risk. Event payloads are limited to 20 fields and 12 KB.
+- This is outbound trigger-only integration. It does not browse or control Zapier workflows, read Zap history, or automatically trigger events without an explicit SHIVAM action. Zapier plan limits and task charges may apply. Live delivery requires the user's Zapier account and Catch Hook URL.
