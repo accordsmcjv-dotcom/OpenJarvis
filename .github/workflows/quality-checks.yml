@@ -58,6 +58,7 @@ on:
       - feature/shivam-watchman-core
       - feature/shivam-clipboard-assistant-clean
       - feature/shivam-agent-security-clean
+      - feature/google-maps-directions-places
     types:
       - opened
       - synchronize
