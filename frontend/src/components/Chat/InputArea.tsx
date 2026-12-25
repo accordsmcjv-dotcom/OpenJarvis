@@ -11,7 +11,6 @@ import {
   resolveChatEngine,
 } from '../../lib/chat-telemetry';
 import { MicButton } from './MicButton';
-import { VoiceMemoryHistory } from './VoiceMemoryHistory';
 import { useSpeech } from '../../hooks/useSpeech';
 import { parseDeviceVoiceCommand } from '../../lib/device-voice-actions';
 import { androidDeviceActions } from '../../lib/androidDeviceActions';
@@ -733,7 +732,6 @@ export function InputArea() {
           <kbd className="font-mono">Shift+Enter</kbd> for new line
         </span>
       </div>
-      <VoiceMemoryHistory />
     </div>
   );
 }
