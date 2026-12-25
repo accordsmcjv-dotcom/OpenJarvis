@@ -6,7 +6,11 @@ import json
 
 import pytest
 
-from openjarvis.tools.voice_memory import VoiceMemoryStore, VoiceMemoryTool, extract_voice_key_points
+from openjarvis.tools.voice_memory import (
+    VoiceMemoryStore,
+    VoiceMemoryTool,
+    extract_voice_key_points,
+)
 
 
 @pytest.fixture
