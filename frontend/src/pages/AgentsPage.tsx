@@ -2943,6 +2943,9 @@ function ServiceConnectorsPanel() {
   const [notice, setNotice] = useState<Record<string,string>>({});
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
   const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
+  const [driveSearch, setDriveSearch] = useState('');
+  const [driveFolderId, setDriveFolderId] = useState('');
+  const [driveNextPage, setDriveNextPage] = useState('');
   const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
   const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
   const [googleSheetValues, setGoogleSheetValues] = useState<Array<Array<string | number | boolean>>>([]);
@@ -2977,15 +2980,28 @@ function ServiceConnectorsPanel() {
       setNotice((p) => ({...p,google_maps:(e as Error).message}));
     } finally { setBusy(null); }
   };
-  const refreshDriveFiles = async () => {
+  const refreshDriveFiles = async (pageToken='',folderOverride=driveFolderId) => {
     setBusy('google_drive');
     try {
-      const files = await fetchGoogleDriveFiles();
-      setDriveFiles(files);
-      setNotice((p) => ({...p,google_drive: 'Drive मधील ' + files.length + ' फाइल्स मिळाल्या.'}));
+      const result = await fetchGoogleDriveFiles(driveSearch,folderOverride,pageToken);
+      setDriveFiles(pageToken ? [...driveFiles,...result.files] : result.files);
+      setDriveNextPage(result.nextPageToken||'');
+      setNotice((p) => ({...p,google_drive: 'Drive मधील ' + result.files.length + ' फाइल्स मिळाल्या.'}));
     } catch (e) {
       setNotice((p) => ({...p,google_drive:(e as Error).message}));
     } finally { setBusy(null); }
+  };
+  const saveGoogleDriveDownload = async (fileId:string) => {
+    setBusy('google_drive');
+    try {
+      const file=await downloadGoogleDriveFile(fileId);
+      const raw=atob(file.contentBase64);const bytes=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+      const url=URL.createObjectURL(new Blob([bytes],{type:file.mimeType}));
+      const link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      setNotice((p)=>({...p,google_drive:'फाइल डाउनलोड झाली.'}));
+    } catch(e) { setNotice((p)=>({...p,google_drive:(e as Error).message})); }
+    finally { setBusy(null); }
   };
   const refreshGoogleContacts = async () => {
     setBusy('google_contacts');
@@ -3747,15 +3763,22 @@ function ServiceConnectorsPanel() {
                     </div>}
                   </>}
                   {item.id === 'google_drive' && <>
-                    <button onClick={refreshDriveFiles} disabled={busy === 'google_drive'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
-                      {busy === 'google_drive' ? 'Loading…' : 'Drive फाइल्स दाखवा'}
-                    </button>
-                    {driveFiles.length > 0 && <div style={{ display: 'grid', gap: 4, fontSize: 10 }}>
-                      {driveFiles.map((file) => <a key={file.id} href={file.webViewLink || '#'} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>
-                        {file.name || file.id}
-                      </a>)}
+                    <input aria-label="Drive search" placeholder="फाइल नावाने शोधा" value={driveSearch} onChange={(e)=>setDriveSearch(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <input aria-label="Drive folder ID" placeholder="Folder ID (ऐच्छिक)" value={driveFolderId} onChange={(e)=>setDriveFolderId(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+                      <button onClick={()=>refreshDriveFiles()} disabled={busy==='google_drive'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>फाइल शोधा</button>
+                      {driveFolderId && <button onClick={()=>{setDriveFolderId('');void refreshDriveFiles('','');}} disabled={busy==='google_drive'}>मुख्य फोल्डर</button>}
+                    </div>
+                    {driveFiles.length>0 && <div style={{display:'grid',gap:6,fontSize:10}}>
+                      {driveFiles.map(file=><div key={file.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
+                        <div><strong>{file.name||file.id}</strong></div><div>{file.mimeType||'फाइल'} {file.size?('· '+file.size+' bytes'):''}</div>
+                        {file.webViewLink && <a href={file.webViewLink} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>Drive मध्ये उघडा</a>}
+                        <button onClick={()=>saveGoogleDriveDownload(file.id)} disabled={busy==='google_drive'}>डाउनलोड</button>
+                        {file.mimeType==='application/vnd.google-apps.folder' && <button onClick={()=>{setDriveFolderId(file.id);void refreshDriveFiles('',file.id);}}>फोल्डर उघडा</button>}
+                      </div>)}
+                      {driveNextPage && <button onClick={()=>refreshDriveFiles(driveNextPage)} disabled={busy==='google_drive'}>आणखी फाइल्स</button>}
                     </div>}
-                    <input aria-label="Drive file name" placeholder="फाइलचे नाव (उदा. notes.txt)" value={actionValues[item.id]?.name || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),name:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Drive file name" placeholder="नवीन फाइलचे नाव (उदा. notes.txt)" value={actionValues[item.id]?.name || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),name:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <textarea aria-label="Drive file content" placeholder="फाइलमधील मजकूर" value={actionValues[item.id]?.content || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),content:e.target.value}}))} style={{ minHeight: 90, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                   </>}
                   {item.id === 'google_calendar' && <>

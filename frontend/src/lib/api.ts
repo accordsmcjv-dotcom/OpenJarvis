@@ -2155,12 +2155,21 @@ export async function fetchYouTubeUploads(maxResults = 25, pageToken = ''): Prom
   if (!res.ok || !data.success) throw new Error(data.detail || 'YouTube व्हिडिओ मिळाले नाहीत.');
   return {videos:Array.isArray(data.videos) ? data.videos : [], nextPageToken:data.next_page_token};
 }
-export async function fetchGoogleDriveFiles(): Promise<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>> {
-  const res = await apiFetch('/v1/connectors/google_drive/files');
+export interface GoogleDriveFile {id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string;size?:string;parents?:string[];}
+export async function fetchGoogleDriveFiles(query='',folderId='',pageToken=''): Promise<{files:GoogleDriveFile[];nextPageToken?:string}> {
+  const params=new URLSearchParams();if(query)params.set('query',query);if(folderId)params.set('folder_id',folderId);if(pageToken)params.set('page_token',pageToken);
+  const res = await apiFetch('/v1/connectors/google_drive/files'+(params.size?'?'+params.toString():''));
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Drive file list failed');
-  return Array.isArray(data.files) ? data.files : [];
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Drive फाइल्स मिळाल्या नाहीत.');
+  return {files:Array.isArray(data.files)?data.files:[],nextPageToken:data.next_page_token};
 }
+export async function downloadGoogleDriveFile(fileId:string):Promise<{name:string;mimeType:string;contentBase64:string}> {
+  const params=new URLSearchParams({file_id:fileId});
+  const res=await apiFetch('/v1/connectors/google_drive/download?'+params.toString());const data=await res.json();
+  if(!res.ok||!data.success)throw new Error(data.detail||'Google Drive फाइल डाउनलोड झाली नाही.');
+  return {name:data.name||'drive-file',mimeType:data.mime_type||'application/octet-stream',contentBase64:data.content_base64||''};
+}
+
 export async function performServiceConnectorAction(id: string, action: 'send' | 'publish' | 'create' | 'upload', payload: Record<string, string>): Promise<{success:boolean;detail?:string;message_id?:string;post_id?:string;media_id?:string}> {
   const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/${action}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
