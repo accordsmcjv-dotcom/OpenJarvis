@@ -2004,6 +2004,21 @@ export async function fetchTodoistTasks(maxResults=50, query=''):Promise<{tasks:
  return {tasks:Array.isArray(data.tasks)?data.tasks:[],has_more:data.has_more===true,pages_scanned:Number(data.pages_scanned)||0};
 }
 
+export interface TrelloBoard { id:string; name:string; url:string; closed:boolean; }
+export async function fetchTrelloBoards(maxResults=50, query=''):Promise<TrelloBoard[]> {
+ const params=new URLSearchParams({max_results:String(maxResults),query});
+ const res=await apiFetch('/v1/connectors/trello/boards?'+params.toString()); const data=await res.json();
+ if(!res.ok||!data.success) throw new Error(data.detail||'Trello boards मिळाले नाहीत.');
+ return Array.isArray(data.boards)?data.boards:[];
+}
+export interface TrelloCard { id:string; name:string; description:string; due?:string|null; due_complete:boolean; url:string; list_id:string; closed:boolean; }
+export async function fetchTrelloCards(boardId:string,maxResults=100,query=''):Promise<TrelloCard[]> {
+ const params=new URLSearchParams({board_id:boardId,max_results:String(maxResults),query});
+ const res=await apiFetch('/v1/connectors/trello/cards?'+params.toString()); const data=await res.json();
+ if(!res.ok||!data.success) throw new Error(data.detail||'Trello cards मिळाले नाहीत.');
+ return Array.isArray(data.cards)?data.cards:[];
+}
+
 export interface GoogleKeepNote { name:string; title:string; content:string; created_at?:string; updated_at?:string; is_trashed:boolean; }
 export async function fetchGoogleKeepNotes(pageSize=50, query=''):Promise<GoogleKeepNote[]> {
  const params=new URLSearchParams({page_size:String(pageSize),query});
