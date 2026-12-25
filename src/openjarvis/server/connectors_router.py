@@ -1051,10 +1051,10 @@ def create_connectors_router():
                         "url": getattr(doc, "url", None),
                     }
                 )
-                if len(items) >= limit:
-                    break
+            # Sort the complete upcoming-event set before applying the limit;
+            # connector sync order is not guaranteed to be chronological.
             items.sort(key=lambda item: item["starts_at"])
-            return {"connected": True, "items": items}
+            return {"connected": True, "items": items[:limit]}
         except Exception as exc:
             logger.warning("Daily briefing calendar lookup failed: %s", exc)
             raise HTTPException(
