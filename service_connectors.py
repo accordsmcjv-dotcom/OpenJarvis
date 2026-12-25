@@ -18,6 +18,7 @@ CONNECTORS = {
     "google_drive": {"name": "Google Drive", "auth": "google", "scopes": ["https://www.googleapis.com/auth/drive.file"], "test_url": "https://www.googleapis.com/drive/v3/about?fields=user"},
     "google_contacts": {"name": "Google Contacts", "auth": "google", "scopes": ["https://www.googleapis.com/auth/contacts.readonly"], "test_url": "https://people.googleapis.com/v1/people/me?personFields=names"},
     "google_tasks": {"name": "Google Tasks", "auth": "google", "scopes": ["https://www.googleapis.com/auth/tasks"], "test_url": "https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=1"},
+    "google_keep": {"name": "Google Keep", "auth": "google", "scopes": ["https://www.googleapis.com/auth/keep.readonly"], "test_url": "https://keep.googleapis.com/v1/notes?pageSize=1"},
     "google_photos": {"name": "Google Photos", "auth": "google", "scopes": ["https://www.googleapis.com/auth/photospicker.mediaitems.readonly"], "test_url": "https://photospicker.googleapis.com/v1/sessions"},
     "youtube": {"name": "YouTube", "auth": "google", "scopes": ["https://www.googleapis.com/auth/youtube.readonly"], "test_url": "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true"},
     "google_maps": {"name": "Google Maps", "auth": "api_key", "credential_fields": ["api_key"], "test_url": "https://maps.googleapis.com/maps/api/geocode/json?address=Nagpur"},
@@ -1928,6 +1929,230 @@ def handle_request(handler, method, directory):
         handler.send_json(502, {"detail": "Connector provider request failed; credentials were not returned."})
         return True
 
+
+
+def list_google_keep_notes(directory, page_size=50, query=""):
+    """Read at most 100 matching Google Keep notes across bounded API pages."""
+    import httpx
+    try:
+        limit = int(page_size)
+    except (TypeError, ValueError):
+        raise ValueError("Google Keep page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Google Keep notes मागवा.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Google Keep शोध 200 अक्षरांपेक्षा कमी असावा.")
+    saved = _credentials(directory)
+    account = saved.get("google_keep", {}) if isinstance(saved, dict) else {}
+    token = account.get("access_token") if isinstance(account, dict) else None
+    if not isinstance(token, str) or not token.strip():
+        raise RuntimeError("Google Keep खाते आधी authorize करा.")
+
+    needle = query.strip().casefold()
+    notes = []
+    page_token = ""
+    seen_tokens = set()
+    max_pages = 10
+    has_more = False
+    for page_number in range(max_pages):
+        params = {"pageSize": 100}
+        if page_token:
+            params["pageToken"] = page_token
+        try:
+            response = httpx.get(
+                "https://keep.googleapis.com/v1/notes",
+                headers={"Authorization": "Bearer " + token},
+                params=params, timeout=25, follow_redirects=False,
+                trust_env=False)
+        except httpx.HTTPError:
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep शी संपर्क होऊ शकला नाही."}
+        if response.status_code >= 400:
+            return {"success": False, "status_code": response.status_code,
+                    "detail": "Google Keep notes मिळाल्या नाहीत. Workspace खाते/API access तपासा."}
+        try:
+            payload = response.json()
+        except (ValueError, TypeError):
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep कडून अवैध प्रतिसाद मिळाला."}
+        if not isinstance(payload, dict) or not isinstance(payload.get("notes", []), list):
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep प्रतिसादाचा नमुना अवैध आहे."}
+
+        for item in payload.get("notes", []):
+            if not isinstance(item, dict):
+                continue
+            name = item.get("name")
+            if not isinstance(name, str) or not name.strip():
+                continue
+            if item.get("trashed") is True:
+                continue
+            title = item.get("title", "")
+            title = title if isinstance(title, str) else ""
+            body = item.get("body")
+            text_part = body.get("text") if isinstance(body, dict) else None
+            content = text_part.get("text", "") if isinstance(text_part, dict) else ""
+            content = content if isinstance(content, str) else ""
+            if needle and needle not in (title + "\n" + content).casefold():
+                continue
+            notes.append({"name": name, "title": title, "content": content,
+                "created_at": item.get("createTime") if isinstance(item.get("createTime"), str) else None,
+                "updated_at": item.get("updateTime") if isinstance(item.get("updateTime"), str) else None,
+                "is_trashed": False})
+            if len(notes) >= limit:
+                break
+
+        next_token = payload.get("nextPageToken", "")
+        if not isinstance(next_token, str):
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep pagination token अवैध आहे."}
+        next_token = next_token.strip()
+        if len(notes) >= limit:
+            has_more = bool(next_token)
+            break
+        if not next_token:
+            break
+        if next_token in seen_tokens or len(next_token) > 4096:
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep pagination प्रतिसाद अवैध आहे."}
+        seen_tokens.add(next_token)
+        page_token = next_token
+        if page_number == max_pages - 1:
+            has_more = True
+
+    return {"success": True, "notes": notes[:limit], "has_more": has_more,
+            "pages_scanned": page_number + 1}
+
+def _body(handler):
+    length = int(handler.headers.get("Content-Length", "0"))
+    if length <= 0 or length > 16384:
+        raise ValueError("Request body size invalid.")
+    value = json.loads(handler.rfile.read(length).decode("utf-8"))
+    if not isinstance(value, dict):
+        raise ValueError("Request body must be an object.")
+    return value
+
+def list_microsoft_todo_tasks(directory, max_results=50, query=""):
+    """Read bounded Microsoft To Do tasks, validating Graph pagination and payloads."""
+    import httpx
+    from urllib.parse import quote, urlsplit
+
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("Microsoft To Do page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Microsoft To Do tasks मागवा.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Microsoft To Do शोध 200 अक्षरांपेक्षा कमी असावा.")
+    token = _credentials(directory).get("microsoft_todo", {}).get("access_token")
+    if not isinstance(token, str) or not token.strip():
+        raise RuntimeError("Microsoft To Do खाते आधी authorize करा.")
+    headers = {"Authorization": "Bearer " + token, "Accept": "application/json"}
+    base = "https://graph.microsoft.com/v1.0/me/todo"
+    max_pages = 10
+
+    def graph_page(url, params, expected_path):
+        parsed = urlsplit(url)
+        if (parsed.scheme != "https" or parsed.hostname != "graph.microsoft.com"
+                or parsed.username or parsed.password or parsed.port not in (None, 443)
+                or parsed.path != expected_path):
+            return None, {"success": False, "status_code": 502,
+                          "detail": "Microsoft Graph pagination link अवैध आहे."}
+        try:
+            response = httpx.get(url, headers=headers, params=params, timeout=25,
+                                 follow_redirects=False)
+            if response.status_code >= 400:
+                return None, {"success": False, "status_code": response.status_code,
+                              "detail": "Microsoft To Do माहिती मिळाली नाही."}
+            payload = response.json()
+        except (httpx.HTTPError, ValueError):
+            return None, {"success": False, "status_code": 502,
+                          "detail": "Microsoft To Do कडून वैध प्रतिसाद मिळाला नाही."}
+        if not isinstance(payload, dict) or not isinstance(payload.get("value"), list):
+            return None, {"success": False, "status_code": 502,
+                          "detail": "Microsoft To Do प्रतिसादाचा आकार अवैध आहे."}
+        return payload, None
+
+    lists, list_more, list_url, list_params = [], False, base + "/lists", {
+        "$top": 100, "$select": "id,displayName"
+    }
+    for page in range(max_pages):
+        payload, error = graph_page(list_url, list_params, "/v1.0/me/todo/lists")
+        if error:
+            return error
+        lists.extend(payload["value"])
+        next_link = payload.get("@odata.nextLink")
+        if not next_link:
+            break
+        if page == max_pages - 1:
+            list_more = True
+            break
+        list_url, list_params = next_link, None
+
+    needle = query.strip().casefold()
+    tasks, pages_scanned, has_more = [], 0, list_more
+    for task_list in lists:
+        if len(tasks) >= limit:
+            has_more = True
+            break
+        if not isinstance(task_list, dict):
+            continue
+        list_id = task_list.get("id")
+        if not isinstance(list_id, str) or not list_id or len(list_id) > 256:
+            continue
+        safe_id = quote(list_id, safe="")
+        expected = "/v1.0/me/todo/lists/" + safe_id + "/tasks"
+        task_url, params = base + "/lists/" + safe_id + "/tasks", {
+            "$top": min(100, limit), "$select": "id,title,body,dueDateTime,importance,status,lastModifiedDateTime"
+        }
+        for page in range(max_pages):
+            if pages_scanned >= max_pages:
+                has_more = True
+                break
+            payload, error = graph_page(task_url, params, expected)
+            if error:
+                return error
+            pages_scanned += 1
+            for item in payload["value"]:
+                if not isinstance(item, dict):
+                    continue
+                task_id, title = item.get("id"), item.get("title")
+                if not isinstance(task_id, str) or not task_id or len(task_id) > 256:
+                    continue
+                if not isinstance(title, str) or len(title) > 1000:
+                    continue
+                if needle and needle not in title.casefold():
+                    continue
+                due = item.get("dueDateTime")
+                body = item.get("body")
+                due = due if isinstance(due, dict) else {}
+                body = body if isinstance(body, dict) else {}
+                description = body.get("content", "")
+                tasks.append({
+                    "id": task_id, "list_id": list_id,
+                    "list_name": str(task_list.get("displayName", ""))[:120],
+                    "title": title, "description": description[:5000] if isinstance(description, str) else "",
+                    "due": due.get("dateTime") if isinstance(due.get("dateTime"), str) else None,
+                    "importance": item.get("importance") if item.get("importance") in ("low", "normal", "high") else "normal",
+                    "status": item.get("status") if item.get("status") in ("notStarted", "inProgress", "completed", "waitingOnOthers", "deferred") else "notStarted",
+                    "is_completed": item.get("status") == "completed",
+                    "modified_at": item.get("lastModifiedDateTime") if isinstance(item.get("lastModifiedDateTime"), str) else None,
+                })
+                if len(tasks) >= limit:
+                    has_more = bool(payload.get("@odata.nextLink")) or len(lists) > 1
+                    break
+            next_link = payload.get("@odata.nextLink")
+            if len(tasks) >= limit:
+                has_more = bool(next_link) or len(lists) > 1
+                break
+            if not next_link:
+                break
+            has_more = True
+            if pages_scanned >= max_pages:
+                break
+            task_url, params = next_link, None
+    return {"success": True, "tasks": tasks[:limit], "has_more": has_more}
 
 def _body(handler):
     length = int(handler.headers.get("Content-Length", "0"))
