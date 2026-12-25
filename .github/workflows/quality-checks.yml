@@ -24,6 +24,7 @@ on:
       - feature/zapier-webhook-automation
   pull_request:
     branches:
+      - fix/trello-connector-on-google-keep
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
