@@ -1,0 +1,64 @@
+name: Daily Briefing Feature CI
+
+on:
+  push:
+    branches: [feature/daily-briefing-core]
+    paths:
+      - 'frontend/src/components/Chat/DailyBriefing*'
+      - 'frontend/src/pages/ChatPage.tsx'
+      - 'src/openjarvis/core/config.py'
+      - 'src/openjarvis/speech/_tts_discovery.py'
+      - 'src/openjarvis/server/connectors_router.py'
+      - 'tests/speech/test_daily_briefing_voice.py'
+      - 'docs/SMART_DAILY_BRIEFING_EXTENSIONS.md'
+      - '.github/workflows/briefing-extension-tests.yml'
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'frontend/src/components/Chat/DailyBriefing*'
+      - 'frontend/src/pages/ChatPage.tsx'
+      - 'src/openjarvis/core/config.py'
+      - 'src/openjarvis/speech/_tts_discovery.py'
+      - 'src/openjarvis/server/connectors_router.py'
+      - 'tests/speech/test_daily_briefing_voice.py'
+      - 'docs/SMART_DAILY_BRIEFING_EXTENSIONS.md'
+      - '.github/workflows/briefing-extension-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-briefing-feature-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npm run build
+  python-voice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: uv sync --extra dev --extra server --no-install-project
+      - run: uv run pytest -q tests/speech/test_daily_briefing_voice.py
