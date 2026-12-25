@@ -26,6 +26,7 @@ on:
       - feature/github-project-actions
   pull_request:
     branches:
+      - fix/google-sheets-on-clean-zapier
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
