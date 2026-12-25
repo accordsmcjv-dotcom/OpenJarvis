@@ -35,7 +35,6 @@ import {
   sendTelegramMessage,
   fetchServiceConnectors,
   fetchGoogleDriveFiles,
-  downloadGoogleDriveFile,
   fetchGoogleContacts,
   fetchGoogleTasks,
   fetchGoogleSheetValues,
@@ -72,6 +71,9 @@ import {
   fetchGooglePickedMedia,
   deleteGooglePhotosPickerSession,
   geocodeGoogleMapsAddress,
+  getGoogleMapsDirections,
+  searchGoogleMapsNearby,
+  downloadGoogleDriveFile,
   fetchHomeAssistantMediaPlayers,
   controlHomeAssistantTv,
   startServiceConnectorOAuth,
@@ -2970,6 +2972,11 @@ function ServiceConnectorsPanel() {
   const [photosReady, setPhotosReady] = useState(false);
   const [pickedPhotos, setPickedPhotos] = useState<Array<{id:string;type:string;filename:string;mime_type:string;create_time?:string;width?:number;height?:number}>>([]);
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
+  const [mapsDestination, setMapsDestination] = useState('');
+  const [mapsRoute, setMapsRoute] = useState<{distance:string;duration:string;summary:string;maps_url:string;steps:Array<{instruction:string;distance:string;duration:string}>} | null>(null);
+  const [mapsPlaces, setMapsPlaces] = useState<Array<{name:string;address:string;rating?:number;place_id?:string;maps_url:string}>>([]);
+  const [mapsPlaceType, setMapsPlaceType] = useState('restaurant');
+  const [mapsTravelMode, setMapsTravelMode] = useState('driving');
   const searchGoogleMaps = async () => {
     setBusy('google_maps');
     try {
@@ -2980,6 +2987,25 @@ function ServiceConnectorsPanel() {
       setMapsResult(null);
       setNotice((p) => ({...p,google_maps:(e as Error).message}));
     } finally { setBusy(null); }
+  };
+  const findGoogleMapsRoute = async () => {
+    setBusy('google_maps');
+    try {
+      const result = await getGoogleMapsDirections(actionValues.google_maps?.address || '', mapsDestination, mapsTravelMode);
+      setMapsRoute(result);
+      setNotice((p) => ({...p,google_maps:'मार्ग मिळाला: ' + result.distance + ' · ' + result.duration}));
+    } catch (e) { setMapsRoute(null); setNotice((p) => ({...p,google_maps:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const findGoogleMapsNearby = async () => {
+    if (!mapsResult) { setNotice((p) => ({...p,google_maps:'आधी वरील पत्ता शोधा.'})); return; }
+    setBusy('google_maps');
+    try {
+      const places = await searchGoogleMapsNearby(mapsResult.latitude, mapsResult.longitude, 2000, mapsPlaceType);
+      setMapsPlaces(places);
+      setNotice((p) => ({...p,google_maps:places.length + ' जवळची ठिकाणे मिळाली.'}));
+    } catch (e) { setMapsPlaces([]); setNotice((p) => ({...p,google_maps:(e as Error).message})); }
+    finally { setBusy(null); }
   };
   const refreshDriveFiles = async (pageToken='',folderOverride=driveFolderId) => {
     setBusy('google_drive');
@@ -3502,9 +3528,33 @@ function ServiceConnectorsPanel() {
                     <span>Latitude: {mapsResult.latitude} · Longitude: {mapsResult.longitude}</span>
                     <a href={mapsResult.maps_url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>Google Maps मध्ये उघडा</a>
                   </div>}
+                  <div style={{display:'grid',gap:6,borderTop:'1px solid var(--color-border)',paddingTop:8}}>
+                    <strong style={{fontSize:11}}>प्रवासाचा मार्ग</strong>
+                    <input aria-label="Google Maps destination" placeholder="अंतिम ठिकाण (उदा. Pune)" value={mapsDestination} onChange={(e)=>setMapsDestination(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <select aria-label="Travel mode" value={mapsTravelMode} onChange={(e)=>setMapsTravelMode(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      <option value="driving">कार</option><option value="walking">पायी</option><option value="bicycling">सायकल</option><option value="transit">सार्वजनिक वाहतूक</option>
+                    </select>
+                    <button onClick={findGoogleMapsRoute} disabled={busy==='google_maps'||!actionValues.google_maps?.address?.trim()||!mapsDestination.trim()} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>मार्ग आणि वेळ शोधा</button>
+                    {mapsRoute&&<div style={{display:'grid',gap:4,fontSize:10}}>
+                      <strong>{mapsRoute.distance} · {mapsRoute.duration}</strong><span>{mapsRoute.summary}</span>
+                      {mapsRoute.steps.slice(0,8).map((step,i)=><span key={i}>{i+1}. {step.instruction.replace(/<[^>]*>/g,'')} ({step.distance})</span>)}
+                      <a href={mapsRoute.maps_url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>पूर्ण मार्ग Google Maps मध्ये उघडा</a>
+                    </div>}
+                  </div>
+                  <div style={{display:'grid',gap:6,borderTop:'1px solid var(--color-border)',paddingTop:8}}>
+                    <strong style={{fontSize:11}}>जवळची ठिकाणे</strong>
+                    <select aria-label="Nearby place type" value={mapsPlaceType} onChange={(e)=>setMapsPlaceType(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      <option value="restaurant">रेस्टॉरंट</option><option value="hospital">रुग्णालय</option><option value="pharmacy">औषधालय</option><option value="gas_station">पेट्रोल पंप</option><option value="atm">ATM</option><option value="bank">बँक</option><option value="hotel">हॉटेल</option><option value="supermarket">सुपरमार्केट</option><option value="parking">पार्किंग</option><option value="tourist_attraction">पर्यटन स्थळ</option>
+                    </select>
+                    <button onClick={findGoogleMapsNearby} disabled={busy==='google_maps'||!mapsResult} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>जवळची ठिकाणे शोधा</button>
+                    {mapsPlaces.map((place,i)=><div key={place.place_id||i} style={{display:'grid',gap:2,fontSize:10}}>
+                      <strong>{place.name}{place.rating ? ' · ★ ' + place.rating : ''}</strong><span>{place.address}</span>
+                      <a href={place.maps_url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>Maps मध्ये उघडा</a>
+                    </div>)}
+                  </div>
                 </div>
               )}
-              {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','google_photos','youtube','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
+              {item.configured && ['github','google_gmail','google_calendar','google_drive','google_contacts','google_tasks','google_sheets','google_photos','youtube','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
                   {item.id === 'google_photos' && <>
                     {!photosSession && <button onClick={startGooglePhotosPicker} disabled={busy === 'google_photos'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
