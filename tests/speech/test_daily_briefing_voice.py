@@ -20,4 +20,3 @@ def test_morning_digest_uses_shivam_india_timezone_and_swapnil_defaults():
     assert digest.timezone == "Asia/Kolkata"
     assert digest.tts_backend == "elevenlabs"
     assert digest.voice_id == expected
-
