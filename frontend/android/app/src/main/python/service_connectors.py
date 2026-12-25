@@ -43,8 +43,8 @@ CONNECTORS = {
     "linear": {"name": "Linear", "auth": "linear", "scopes": ["read"], "test_url": "https://api.linear.app/graphql"},
     "twilio": {"name": "Twilio", "auth": "personal_token", "credential_fields": ["account_sid", "auth_token"], "test_url": "https://api.twilio.com/2010-04-01/Accounts/{account_sid}.json"},
     "icloud": {"name": "iCloud (CalDAV)", "auth": "personal_token", "credential_fields": ["apple_id", "app_specific_password"], "test_url": "https://caldav.icloud.com/"},
-    "zapier": {"name": "Zapier Webhooks", "auth": "personal_token", "credential_fields": ["webhook_url"], "test_url": ""},
     "trello": {"name": "Trello", "auth": "trello_oauth1", "scopes": ["read", "write"], "test_url": "https://api.trello.com/1/members/me?fields=id,username,fullName"},
+    "zapier": {"name": "Zapier Webhooks", "auth": "personal_token", "credential_fields": ["webhook_url"], "test_url": ""},
 }
 
 OAUTH = {
@@ -214,6 +214,11 @@ def begin_oauth(directory, connector_id, redirect_uri):
     import hashlib
     import base64
     import urllib.parse
+    if connector_id == "zapier":
+        webhook = saved.get("webhook_url", "")
+        if not _is_valid_zapier_webhook_url(webhook):
+            raise RuntimeError("वैध Zapier Catch Hook URL जोडा.")
+        return {"success": True, "connector": connector_id, "mode": "webhook_url_validated"}
     if connector_id == "trello":
         return begin_trello_oauth(directory, redirect_uri)
     item = CONNECTORS.get(connector_id)
@@ -419,11 +424,6 @@ def test_connection(directory, connector_id):
     if not item:
         raise ValueError("अज्ञात connector.")
     saved = _credentials(directory).get(connector_id, {})
-    if connector_id == "zapier":
-        webhook = saved.get("webhook_url", "")
-        if not _is_valid_zapier_webhook_url(webhook):
-            raise RuntimeError("वैध Zapier Catch Hook URL जोडा.")
-        return {"success": True, "connector": connector_id, "mode": "webhook_url_validated"}
     if connector_id == "trello":
         api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
         if not saved.get("access_token") or not saved.get("access_token_secret") or not api_secret:
@@ -1837,6 +1837,9 @@ def handle_request(handler, method, directory):
             handler.send_json(200, disconnect(directory, connector_id))
         elif action == "test" and method == "POST":
             handler.send_json(200, test_connection(directory, connector_id))
+        elif action == "trigger" and method == "POST" and connector_id == "zapier":
+            result = trigger_zapier_webhook(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "geocode" and method == "POST" and connector_id == "google_maps":
             result = geocode_google_maps_address(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
@@ -2228,9 +2231,6 @@ def handle_request(handler, method, directory):
             query = parse_qs(urlsplit(handler.path).query)
             result = list_todoist_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
-        elif action == "trigger" and method == "POST" and connector_id == "zapier":
-            result = trigger_zapier_webhook(directory, _body(handler))
-            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "boards" and method == "GET" and connector_id == "trello":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_trello_boards(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
@@ -2354,7 +2354,6 @@ def handle_request(handler, method, directory):
         return True
 
 
-
 def trigger_zapier_webhook(directory, payload):
     """Send an explicitly requested event to a user-configured Zapier Catch Hook."""
     import httpx
@@ -2385,6 +2384,7 @@ def trigger_zapier_webhook(directory, payload):
     if response.status_code >= 300:
         return {"success": False, "status_code": response.status_code, "detail": "Zapier ने webhook स्वीकारला नाही."}
     return {"success": True, "status_code": response.status_code, "event": event.strip()}
+
 def _body(handler):
     length = int(handler.headers.get("Content-Length", "0"))
     if length <= 0 or length > 16384:
