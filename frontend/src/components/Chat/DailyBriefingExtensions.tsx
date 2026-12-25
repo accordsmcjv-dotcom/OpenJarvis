@@ -9,6 +9,10 @@ type PriorityItem = { id: string; title: string; due_at?: string; reason: string
 type CalendarEvent = { id: string; title: string; starts_at: string; url?: string | null };
 type WeatherData = { current?: { temperature?: number; feels_like?: number; description?: string; humidity_percent?: number }; location?: { name?: string; country?: string }; units?: string };
 
+export function hasIncompleteBriefingPriorities(agentsFailed: boolean, remindersFailed: boolean, taskFailures: number): boolean {
+  return agentsFailed || remindersFailed || taskFailures > 0;
+}
+
 export function summarizeBriefingPriorities(tasks: AgentTask[], reminders: FollowUp[], now = Date.now()): PriorityItem[] {
   const items: PriorityItem[] = [];
   for (const task of tasks) {
@@ -93,9 +97,11 @@ export function DailyBriefingExtensions() {
     }));
     const tasks = taskResults.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
     const reminders = remindersResult.status === 'fulfilled' ? remindersResult.value.items || [] : [];
-    const prioritiesFailed = agentsResult.status === 'rejected'
-      || remindersResult.status === 'rejected'
-      || taskResults.some((result) => result.status === 'rejected');
+    const prioritiesFailed = hasIncompleteBriefingPriorities(
+      agentsResult.status === 'rejected',
+      remindersResult.status === 'rejected',
+      taskResults.filter((result) => result.status === 'rejected').length,
+    );
     setPrioritiesUnavailable(prioritiesFailed);
     setPriorities(summarizeBriefingPriorities(tasks, reminders));
     setLoading(false);
