@@ -2004,6 +2004,14 @@ export async function fetchTodoistTasks(maxResults=50, query=''):Promise<{tasks:
  return {tasks:Array.isArray(data.tasks)?data.tasks:[],has_more:data.has_more===true,pages_scanned:Number(data.pages_scanned)||0};
 }
 
+export interface MicrosoftTodoTask { id:string; list_id:string; list_name:string; title:string; description?:string; due?:string; importance:string; status:string; is_completed:boolean; modified_at?:string; }
+export async function fetchMicrosoftTodoTasks(maxResults=50, query=''):Promise<MicrosoftTodoTask[]> {
+ const params=new URLSearchParams({max_results:String(maxResults),query});
+ const res=await apiFetch('/v1/connectors/microsoft_todo/tasks?'+params.toString()); const data=await res.json();
+ if(!res.ok||!data.success) throw new Error(data.detail||'Microsoft To Do tasks मिळाले नाहीत.');
+ return Array.isArray(data.tasks)?data.tasks:[];
+}
+
 export interface JiraIssue { id:string; key:string; summary:string; project:string; status:string; issue_type:string; priority:string; updated?:string; created?:string; due_date?:string; url:string; }
 export async function fetchJiraIssues(maxResults = 50): Promise<JiraIssue[]> {
   const params = new URLSearchParams({max_results:String(maxResults)});
