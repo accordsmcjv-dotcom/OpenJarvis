@@ -1895,6 +1895,13 @@ def handle_request(handler, method, directory):
         elif action == "tasks" and method == "POST" and connector_id == "google_tasks":
             result = create_google_task(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "notes" and method == "GET" and connector_id == "google_keep":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_google_keep_notes(directory,
+                query.get("page_size", ["50"])[0],
+                query.get("query", [""])[0],
+                query.get("page_token", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "files" and method == "GET" and connector_id == "google_drive":
             result = list_google_drive_files(directory)
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
@@ -1958,7 +1965,7 @@ def list_google_keep_notes(directory, page_size=50, query="", page_token=""):
     has_more = False
     next_page_token = None
     for page_number in range(max_pages):
-        params = {"pageSize": 100}
+        params = {"pageSize": limit}
         if page_token:
             params["pageToken"] = page_token
         try:
