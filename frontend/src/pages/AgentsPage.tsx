@@ -35,6 +35,7 @@ import {
   sendTelegramMessage,
   fetchServiceConnectors,
   fetchGoogleDriveFiles,
+  downloadGoogleDriveFile,
   fetchGoogleContacts,
   fetchGoogleTasks,
   fetchGoogleSheetValues,
@@ -2942,7 +2943,7 @@ function ServiceConnectorsPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string,string>>({});
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
-  const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
+  const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string;size?:string;parents?:string[]}>>([]);
   const [driveSearch, setDriveSearch] = useState('');
   const [driveFolderId, setDriveFolderId] = useState('');
   const [driveNextPage, setDriveNextPage] = useState('');
