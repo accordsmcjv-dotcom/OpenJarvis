@@ -173,6 +173,14 @@ After authorizing Trello, SHIVAM can list up to 50 open boards with `GET /v1/con
 - The connector accepts only HTTPS URLs on the exact `hooks.zapier.com` host and the Catch Hook path format; redirects are disabled to reduce SSRF risk. Event payloads are limited to 20 fields and 12 KB.
 - This is outbound trigger-only integration. It does not browse or control Zapier workflows, read Zap history, or automatically trigger events without an explicit SHIVAM action. Zapier plan limits and task charges may apply. Live delivery requires the user's Zapier account and Catch Hook URL.
 
+## GitHub
+- Authorize GitHub in SHIVAM using the configured GitHub OAuth app. The existing connector uses the `repo` and `read:user` scopes; private repositories are visible only when the authorized account has access.
+- In Agents > Personal service connectors > GitHub, list up to 100 repositories, then enter a repository as `owner/name` to view up to 30 open Issues, up to 30 Pull Requests, or the latest 20 GitHub Actions workflow runs.
+- SHIVAM can create a GitHub Issue with a title and optional description. The UI asks for confirmation before submitting it.
+- Routes: `GET /v1/connectors/github/repositories`, `GET /v1/connectors/github/issues?repository=owner/name&state=open`, `POST /v1/connectors/github/issues`, `GET /v1/connectors/github/pulls?repository=owner/name&state=open`, and `GET /v1/connectors/github/runs?repository=owner/name`.
+- This adapter does not edit source files, create branches or pull requests, merge PRs, modify repository settings, or dispatch workflows. Workflow runs are read-only. API responses are bounded and only selected metadata is returned.
+- Automated tests mock GitHub API responses. Live OAuth, private repository access, issue creation, and Actions visibility require the user's GitHub OAuth app configuration and explicit account consent; they have not been verified by CI.
+
 ## Google Sheets
 - Authorize the Google account through SHIVAM's Google OAuth flow with the `https://www.googleapis.com/auth/spreadsheets` scope.
 - In Agents > Personal service connectors > Google Sheets, paste the spreadsheet ID (the long value between `/d/` and `/edit` in the Sheet URL) and a range such as `Sheet1!A1:D20`.

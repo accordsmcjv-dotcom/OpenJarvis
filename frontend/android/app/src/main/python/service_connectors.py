@@ -5,6 +5,7 @@ Provider client secrets belong in server environment variables, never in Git.
 """
 import json
 from google_sheets_connector import read_values as read_google_sheet_values, append_row as append_google_sheet_row
+from github_connector import list_repositories as list_github_repositories, list_issues as list_github_issues, list_pull_requests as list_github_pull_requests, list_workflow_runs as list_github_workflow_runs, create_issue as create_github_issue
 from evernote_enex import import_enex, search_notes
 import os
 import secrets
@@ -2111,6 +2112,28 @@ def handle_request(handler, method, directory):
         elif action == "tasks" and method == "GET" and connector_id == "todoist":
             query = parse_qs(urlsplit(handler.path).query)
             result = list_todoist_tasks(directory, query.get("max_results", ["50"])[0], query.get("query", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "repositories" and method == "GET" and connector_id == "github":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_github_repositories(directory, query.get("max_results", ["50"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "issues" and method == "GET" and connector_id == "github":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_github_issues(directory, query.get("repository", [""])[0],
+                query.get("state", ["open"])[0], query.get("max_results", ["30"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "issues" and method == "POST" and connector_id == "github":
+            result = create_github_issue(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "pulls" and method == "GET" and connector_id == "github":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_github_pull_requests(directory, query.get("repository", [""])[0],
+                query.get("state", ["open"])[0], query.get("max_results", ["30"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "runs" and method == "GET" and connector_id == "github":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_github_workflow_runs(directory, query.get("repository", [""])[0],
+                query.get("max_results", ["20"])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "trigger" and method == "POST" and connector_id == "zapier":
             result = trigger_zapier_webhook(directory, _body(handler))
