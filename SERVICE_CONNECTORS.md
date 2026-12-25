@@ -2,7 +2,7 @@
 
 The Agent Manager > Messaging Channels panel includes account authorization for the following services:
 
-- Google: Gmail, Calendar, Meet (Calendar events), Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
+- Google: Gmail, Calendar, Meet (Calendar events), Drive, Contacts, Tasks, Photos Picker, YouTube, Google Keep (Workspace read-only), and Maps API key.
 - Microsoft: Outlook (mail/calendar), OneDrive, and Microsoft To Do (read-only task lists).
 - Slack, Discord, Notion, GitHub, and Zoom.
 - Home Assistant, WhatsApp Cloud API, Facebook Pages, and Instagram Professional (Meta OAuth).

@@ -18,6 +18,7 @@ CONNECTORS = {
     "google_drive": {"name": "Google Drive", "auth": "google", "scopes": ["https://www.googleapis.com/auth/drive.file"], "test_url": "https://www.googleapis.com/drive/v3/about?fields=user"},
     "google_contacts": {"name": "Google Contacts", "auth": "google", "scopes": ["https://www.googleapis.com/auth/contacts.readonly"], "test_url": "https://people.googleapis.com/v1/people/me?personFields=names"},
     "google_tasks": {"name": "Google Tasks", "auth": "google", "scopes": ["https://www.googleapis.com/auth/tasks"], "test_url": "https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=1"},
+    "google_keep": {"name": "Google Keep", "auth": "google", "scopes": ["https://www.googleapis.com/auth/keep.readonly"], "test_url": "https://keep.googleapis.com/v1/notes?pageSize=1"},
     "google_photos": {"name": "Google Photos", "auth": "google", "scopes": ["https://www.googleapis.com/auth/photospicker.mediaitems.readonly"], "test_url": "https://photospicker.googleapis.com/v1/sessions"},
     "youtube": {"name": "YouTube", "auth": "google", "scopes": ["https://www.googleapis.com/auth/youtube.readonly"], "test_url": "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true"},
     "google_maps": {"name": "Google Maps", "auth": "api_key", "credential_fields": ["api_key"], "test_url": "https://maps.googleapis.com/maps/api/geocode/json?address=Nagpur"},
@@ -1805,6 +1806,99 @@ def handle_request(handler, method, directory):
         handler.send_json(502, {"detail": "Connector provider request failed; credentials were not returned."})
         return True
 
+
+
+def list_google_keep_notes(directory, page_size=50, query=""):
+    """Read at most 100 matching Google Keep notes across bounded API pages."""
+    import httpx
+    try:
+        limit = int(page_size)
+    except (TypeError, ValueError):
+        raise ValueError("Google Keep page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Google Keep notes मागवा.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Google Keep शोध 200 अक्षरांपेक्षा कमी असावा.")
+    saved = _credentials(directory)
+    account = saved.get("google_keep", {}) if isinstance(saved, dict) else {}
+    token = account.get("access_token") if isinstance(account, dict) else None
+    if not isinstance(token, str) or not token.strip():
+        raise RuntimeError("Google Keep खाते आधी authorize करा.")
+
+    needle = query.strip().casefold()
+    notes = []
+    page_token = ""
+    seen_tokens = set()
+    max_pages = 10
+    has_more = False
+    for page_number in range(max_pages):
+        params = {"pageSize": 100}
+        if page_token:
+            params["pageToken"] = page_token
+        try:
+            response = httpx.get(
+                "https://keep.googleapis.com/v1/notes",
+                headers={"Authorization": "Bearer " + token},
+                params=params, timeout=25, follow_redirects=False,
+                trust_env=False)
+        except httpx.HTTPError:
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep शी संपर्क होऊ शकला नाही."}
+        if response.status_code >= 400:
+            return {"success": False, "status_code": response.status_code,
+                    "detail": "Google Keep notes मिळाल्या नाहीत. Workspace खाते/API access तपासा."}
+        try:
+            payload = response.json()
+        except (ValueError, TypeError):
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep कडून अवैध प्रतिसाद मिळाला."}
+        if not isinstance(payload, dict) or not isinstance(payload.get("notes", []), list):
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep प्रतिसादाचा नमुना अवैध आहे."}
+
+        for item in payload.get("notes", []):
+            if not isinstance(item, dict):
+                continue
+            name = item.get("name")
+            if not isinstance(name, str) or not name.strip():
+                continue
+            if item.get("trashed") is True:
+                continue
+            title = item.get("title", "")
+            title = title if isinstance(title, str) else ""
+            body = item.get("body")
+            text_part = body.get("text") if isinstance(body, dict) else None
+            content = text_part.get("text", "") if isinstance(text_part, dict) else ""
+            content = content if isinstance(content, str) else ""
+            if needle and needle not in (title + "\n" + content).casefold():
+                continue
+            notes.append({"name": name, "title": title, "content": content,
+                "created_at": item.get("createTime") if isinstance(item.get("createTime"), str) else None,
+                "updated_at": item.get("updateTime") if isinstance(item.get("updateTime"), str) else None,
+                "is_trashed": False})
+            if len(notes) >= limit:
+                break
+
+        next_token = payload.get("nextPageToken", "")
+        if not isinstance(next_token, str):
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep pagination token अवैध आहे."}
+        next_token = next_token.strip()
+        if len(notes) >= limit:
+            has_more = bool(next_token)
+            break
+        if not next_token:
+            break
+        if next_token in seen_tokens or len(next_token) > 4096:
+            return {"success": False, "status_code": 502,
+                    "detail": "Google Keep pagination प्रतिसाद अवैध आहे."}
+        seen_tokens.add(next_token)
+        page_token = next_token
+        if page_number == max_pages - 1:
+            has_more = True
+
+    return {"success": True, "notes": notes[:limit], "has_more": has_more,
+            "pages_scanned": page_number + 1}
 
 def _body(handler):
     length = int(handler.headers.get("Content-Length", "0"))

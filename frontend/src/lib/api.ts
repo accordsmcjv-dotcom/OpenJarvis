@@ -2004,6 +2004,14 @@ export async function fetchTodoistTasks(maxResults=50, query=''):Promise<{tasks:
  return {tasks:Array.isArray(data.tasks)?data.tasks:[],has_more:data.has_more===true,pages_scanned:Number(data.pages_scanned)||0};
 }
 
+export interface GoogleKeepNote { name:string; title:string; content:string; created_at?:string; updated_at?:string; is_trashed:boolean; }
+export async function fetchGoogleKeepNotes(pageSize=50, query=''):Promise<GoogleKeepNote[]> {
+ const params=new URLSearchParams({page_size:String(pageSize),query});
+ const res=await apiFetch('/v1/connectors/google_keep/notes?'+params.toString()); const data=await res.json();
+ if(!res.ok||!data.success) throw new Error(data.detail||'Google Keep notes मिळाल्या नाहीत.');
+ return Array.isArray(data.notes)?data.notes:[];
+}
+
 export interface MicrosoftTodoTask { id:string; list_id:string; list_name:string; title:string; description?:string; due?:string; importance:string; status:string; is_completed:boolean; modified_at?:string; }
 export async function fetchMicrosoftTodoTasks(maxResults=50, query=''):Promise<MicrosoftTodoTask[]> {
  const params=new URLSearchParams({max_results:String(maxResults),query});
