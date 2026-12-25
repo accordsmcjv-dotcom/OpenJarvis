@@ -13,7 +13,7 @@ This change extends the existing Marathi Daily Briefing without replacing its ta
 - `GET /v1/connectors/briefing/calendar?limit=8`
 - `GET /v1/connectors/briefing/weather?location=Badnera%2C%20Maharashtra%2C%20India`
 
-Calendar access is read-only and requires an existing Google Calendar connection. Weather uses the server's secured tool execution path and requires a configured Weather credential and the `network:fetch` capability. The extension never changes calendar events, sends notifications, or runs scheduled delivery.
+Calendar access is read-only and requires an existing Google Calendar connection. Weather uses the server's secured tool execution path and requires a configured Weather credential and the `network:fetch` capability. The extension never changes calendar events. The server-side digest scheduler generates the daily digest at 09:00 Asia/Kolkata by default and persists its text/audio artifact. It does not send an Android push notification or force background audio playback; the app reads the generated artifact when opened. The schedule can be changed or disabled through the digest schedule API.
 
 ## Verification
 
