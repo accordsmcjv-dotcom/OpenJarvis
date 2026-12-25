@@ -40,7 +40,7 @@ OAuth uses a random state and PKCE verifier with a ten-minute state lifetime. Pr
 ## Manual credentials
 
 - Google Maps: API key with the required Maps/Geocoding API enabled and billing configured.
-- Home Assistant: instance base URL and a long-lived access token.
+- Home Assistant: private-LAN IP address and a long-lived access token. Only literal RFC1918/ULA LAN IP addresses on port 8123 or HTTPS 443 are accepted; hostnames, public IPs, loopback and metadata addresses are rejected.
 - WhatsApp Cloud API: Meta access token and WhatsApp Phone Number ID. This is the official Cloud API, not a direct link to the WhatsApp consumer/business mobile app.
 - Facebook Pages and Instagram Professional: `META_APP_ID`, `META_APP_SECRET`, and the exact OAuth callback URLs. Instagram must be a Professional (Business/Creator) account linked to a Facebook Page. Meta app permissions/review and business verification may be required before publishing or messaging permissions are granted. Meta long-lived user tokens eventually expire and may require reauthorization.
 - Twilio: Account SID and Auth Token; the connection check reads the account resource only.
@@ -192,4 +192,7 @@ After authorizing Trello, SHIVAM can list up to 50 open boards with `GET /v1/con
 - In Agents > Personal service connectors > Google Sheets, paste the spreadsheet ID and a bounded range such as `Sheet1!A1:D20`.
 - SHIVAM reads up to 100 rows and 20 columns and can append one row after explicit user confirmation. It does not enumerate Drive files or create/delete spreadsheets.
 - Routes: `GET /v1/connectors/google_sheets/values` and `POST /v1/connectors/google_sheets/append`. Automated tests mock Google APIs; live OAuth and spreadsheet access require the user's own account consent and a shared spreadsheet.
+
+## Home Assistant TV controls
+Configure the Home Assistant instance URL and a long-lived access token in SHIVAM. The TV must be available as a `media_player` entity through a supported Home Assistant integration. SHIVAM lists media players and offers power, play/pause, volume and source selection. Every command requires a separate confirmation dialog. Capabilities depend on the device/integration; live device validation is pending.
 
