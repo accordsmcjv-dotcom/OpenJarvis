@@ -200,6 +200,7 @@ class TestDigestScheduleEndpoints:
         mock_cfg = MagicMock()
         mock_cfg.digest.enabled = True
         mock_cfg.digest.schedule = "0 6 * * *"
+        mock_cfg.digest.timezone = "Asia/Kolkata"
 
         with (
             patch(
@@ -212,7 +213,17 @@ class TestDigestScheduleEndpoints:
         ):
             scheduler = mock_scheduler.return_value
             scheduler.list_tasks.return_value = [
-                type("Task", (), {"id": "digest-1", "agent": "morning_digest"})()
+                type(
+                    "Task",
+                    (),
+                    {
+                        "id": "digest-1",
+                        "agent": "morning_digest",
+                        "schedule_type": "cron",
+                        "schedule_value": "0 6 * * *",
+                        "metadata": {"timezone": "Asia/Kolkata"},
+                    },
+                )()
             ]
             resp = client.post(
                 "/api/digest/schedule",
