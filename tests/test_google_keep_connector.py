@@ -61,6 +61,23 @@ class GoogleKeepConnectorTests(unittest.TestCase):
         self.assertIsNone(second["next_page_token"])
         self.assertEqual(get.call_args_list[1].kwargs["params"]["pageToken"], "page-2")
 
+    @patch("httpx.get")
+    def test_notes_http_route_forwards_pagination_and_query(self, get):
+        from unittest.mock import Mock
+        get.return_value = _Response({
+            "notes": [{"name": "notes/2", "title": "Second"}]
+        })
+        handler = Mock()
+        handler.path = "/v1/connectors/google_keep/notes?page_size=1&query=second&page_token=page-2"
+
+        handled = service_connectors.handle_request(handler, "GET", "unused")
+
+        self.assertTrue(handled)
+        status, payload = handler.send_json.call_args.args
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["notes"][0]["name"], "notes/2")
+        self.assertEqual(get.call_args.kwargs["params"], {"pageSize": 1, "pageToken": "page-2"})
+
     @patch("httpx.get", side_effect=httpx.ConnectError("offline"))
     def test_network_error_is_normalized(self, get):
         result = service_connectors.list_google_keep_notes("unused")
