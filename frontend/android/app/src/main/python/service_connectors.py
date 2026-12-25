@@ -2146,6 +2146,7 @@ def list_google_keep_notes(directory, page_size=50, query=""):
 
     return {"success": True, "notes": notes[:limit], "has_more": has_more,
             "pages_scanned": page_number + 1}
+
 def list_trello_boards(directory, max_results=50, query=""):
     """List the authorized member's open Trello boards (read-only)."""
     import httpx
