@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { summarizeBriefingPriorities } from './DailyBriefingExtensions';
+import { hasIncompleteBriefingPriorities, summarizeBriefingPriorities } from './DailyBriefingExtensions';
 
 describe('summarizeBriefingPriorities', () => {
   const now = Date.parse('2026-12-20T10:00:00Z');
@@ -38,5 +38,17 @@ describe('summarizeBriefingPriorities', () => {
       due_at: new Date(now + index * 60_000).toISOString(),
     }));
     expect(summarizeBriefingPriorities([], reminders, now)).toHaveLength(5);
+  });
+});
+
+describe('hasIncompleteBriefingPriorities', () => {
+  it('marks agent, reminder, or individual task request failures as incomplete', () => {
+    expect(hasIncompleteBriefingPriorities(true, false, 0)).toBe(true);
+    expect(hasIncompleteBriefingPriorities(false, true, 0)).toBe(true);
+    expect(hasIncompleteBriefingPriorities(false, false, 1)).toBe(true);
+  });
+
+  it('keeps a complete empty result distinct from a failed request', () => {
+    expect(hasIncompleteBriefingPriorities(false, false, 0)).toBe(false);
   });
 });
