@@ -27,6 +27,7 @@ on:
       - feature/google-sheets-connector
   pull_request:
     branches:
+      - fix/github-projects-on-clean-sheets
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
