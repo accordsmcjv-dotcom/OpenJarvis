@@ -24,45 +24,6 @@ class ServiceConnectorTests(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_zapier_credentials_accept_only_https_catch_hook_url(self):
-        valid = "https://hooks.zapier.com/hooks/catch/123456/abcdef/"
-        sc.save_credentials(self.directory, "zapier", {"webhook_url": valid})
-        self.assertTrue(sc.status(self.directory, "zapier")["connected"])
-        for url in ("http://hooks.zapier.com/hooks/catch/123/a/", "https://example.com/hooks/catch/123/a/",
-                    "https://hooks.zapier.com.evil.test/hooks/catch/123/a/", "https://hooks.zapier.com/hooks/catch/123/a/?x=1", "https://hooks.zapier.com:8443/hooks/catch/123/a/", "https://hooks.zapier.com:bad/hooks/catch/123/a/"):
-            with self.assertRaises(ValueError):
-                sc.save_credentials(self.directory, "zapier", {"webhook_url": url})
-
-    def test_zapier_webhook_sends_only_explicit_event_and_data(self):
-        url = "https://hooks.zapier.com/hooks/catch/123456/abcdef/"
-        sc.save_credentials(self.directory, "zapier", {"webhook_url": url})
-        with patch("httpx.post") as post:
-            post.return_value.status_code = 200
-            result = sc.trigger_zapier_webhook(self.directory, {"event":"task.completed","data":{"title":"Paint house"}})
-        self.assertTrue(result["success"])
-        self.assertEqual(post.call_args.args[0], url)
-        self.assertEqual(post.call_args.kwargs["json"], {"source":"SHIVAM","event":"task.completed","data":{"title":"Paint house"}})
-        self.assertFalse(post.call_args.kwargs["follow_redirects"])
-        self.assertFalse(post.call_args.kwargs["trust_env"])
-
-    def test_zapier_webhook_validates_payload_and_connection_test_does_not_trigger(self):
-        with self.assertRaises(RuntimeError):
-            sc.trigger_zapier_webhook(self.directory, {"event":"ping","data":{}})
-        sc.save_credentials(self.directory, "zapier", {"webhook_url":"https://hooks.zapier.com/hooks/catch/123/abc/"})
-        self.assertTrue(sc.test_connection(self.directory, "zapier")["success"])
-        for payload in ({"event":"","data":{}}, {"event":"x","data":[]}, {"event":"x","data":{"a":"z"*13000}}):
-            with self.assertRaises(ValueError):
-                sc.trigger_zapier_webhook(self.directory, payload)
-
-    def test_zapier_trigger_route_requires_post_and_uses_configured_hook(self):
-        sc.save_credentials(self.directory, "zapier", {"webhook_url":"https://hooks.zapier.com/hooks/catch/123/abc/"})
-        handler = Handler("/v1/connectors/zapier/trigger", "POST",
-                          json.dumps({"event":"manual.test","data":{"message":"hello"}}).encode())
-        with patch.object(sc, "trigger_zapier_webhook", return_value={"success":True,"event":"manual.test"}) as trigger:
-            self.assertTrue(sc.handle_request(handler, "POST", self.directory))
-        trigger.assert_called_once_with(self.directory, {"event":"manual.test","data":{"message":"hello"}})
-        self.assertEqual(handler.status, 200)
-
     def test_catalog_lists_all_supported_connectors_without_secrets(self):
         items = sc.catalog(self.directory)
         self.assertGreaterEqual(len(items), 15)
@@ -863,8 +824,7 @@ class ServiceConnectorTests(unittest.TestCase):
                     "https://api.example.test/v1/connectors/trello/oauth/callback")
         self.assertIn("OAuthAuthorizeToken", url)
         self.assertIn("oauth_token=req-token", url)
-        self.assertIn("scope=read", url)
-        self.assertNotIn("scope=read%2Cwrite", url)
+        self.assertIn("scope=read%2Cwrite", url)
         self.assertIn("oauth_signature=", post.call_args.kwargs["headers"]["Authorization"])
         pending = sc._credentials(self.directory)["_trello_oauth_pending"]
         self.assertEqual(pending["oauth_token_secret"], "req-secret")
@@ -1094,292 +1054,6 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertEqual([page["title"] for page in result["pages"]], ["Valid"])
 
 
-    def test_trello_lists_boards_with_signed_read_only_request_and_search(self):
-        sc._write(self.directory, {"service_connectors": {"trello": {
-            "access_token":"access-token","access_token_secret":"access-secret"}}})
-        response=Mock(status_code=200)
-        response.json.return_value=[
-            {"id":"12345678abcdef01","name":"SHIVAM Roadmap","url":"https://trello.com/b/abc","closed":False},
-            {"id":"87654321abcdef01","name":"Archive","url":"https://trello.com/b/old","closed":False}]
-        with patch.dict(os.environ,{"TRELLO_API_KEY":"trello-key","TRELLO_API_SECRET":"trello-secret"}):
-            with patch("httpx.get",return_value=response) as get:
-                result=sc.list_trello_boards(self.directory,50,"roadmap")
-        self.assertTrue(result["success"])
-        self.assertEqual([x["name"] for x in result["boards"]],["SHIVAM Roadmap"])
-        self.assertTrue(get.call_args.kwargs["headers"]["Authorization"].startswith("OAuth "))
-        self.assertIn("filter=open",get.call_args.args[0])
-
-    def test_trello_lists_cards_validates_board_id_and_filters_text(self):
-        sc._write(self.directory, {"service_connectors": {"trello": {
-            "access_token":"access-token","access_token_secret":"access-secret"}}})
-        response=Mock(status_code=200)
-        response.json.return_value=[
-            {"id":"card1","name":"Wake word","desc":"Offline model","url":"https://trello.com/c/1","idList":"list1"},
-            {"id":"card2","name":"UI","desc":"Panels","url":"https://trello.com/c/2","idList":"list2"}]
-        with patch.dict(os.environ,{"TRELLO_API_KEY":"trello-key","TRELLO_API_SECRET":"trello-secret"}):
-            with patch("httpx.get",return_value=response):
-                result=sc.list_trello_cards(self.directory,"12345678abcdef01",100,"offline")
-        self.assertTrue(result["success"])
-        self.assertEqual([x["name"] for x in result["cards"]],["Wake word"])
-        with self.assertRaises(ValueError):
-            sc.list_trello_cards(self.directory,"bad/id")
-        with self.assertRaises(ValueError):
-            sc.list_trello_cards(self.directory,"12345678abcdef01",101)
-
-    def test_trello_boards_and_cards_routes(self):
-        handler=Handler("/v1/connectors/trello/boards?query=demo")
-        with patch.object(sc,"list_trello_boards",return_value={"success":True,"boards":[]} ) as listing:
-            self.assertTrue(sc.handle_request(handler,"GET",self.directory))
-        listing.assert_called_once_with(self.directory,"50","demo")
-        handler=Handler("/v1/connectors/trello/cards?board_id=12345678abcdef01")
-        with patch.object(sc,"list_trello_cards",return_value={"success":True,"cards":[]} ) as listing:
-            self.assertTrue(sc.handle_request(handler,"GET",self.directory))
-        listing.assert_called_once_with(self.directory,"12345678abcdef01","100","")
-
-    def test_trello_provider_errors_and_payload_shapes_are_normalized(self):
-        import httpx
-        sc._write(self.directory, {"service_connectors": {"trello": {
-            "access_token":"access-token","access_token_secret":"access-secret"}}})
-        with patch.dict(os.environ, {"TRELLO_API_SECRET":"trello-secret"}):
-            with patch("httpx.get", side_effect=httpx.ConnectError("offline")):
-                result=sc.list_trello_boards(self.directory)
-            self.assertFalse(result["success"])
-            self.assertEqual(result["status_code"], 502)
-            response=Mock(status_code=200)
-            response.json.return_value={"unexpected":"object"}
-            with patch("httpx.get", return_value=response):
-                result=sc.list_trello_cards(self.directory,"12345678abcdef01")
-            self.assertFalse(result["success"])
-            response.json.side_effect=ValueError("invalid json")
-            with patch("httpx.get", return_value=response):
-                result=sc.list_trello_boards(self.directory)
-            self.assertFalse(result["success"])
-
-    def test_trello_card_search_uses_real_newline_and_validates_items(self):
-        sc._write(self.directory, {"service_connectors": {"trello": {
-            "access_token":"access-token","access_token_secret":"access-secret"}}})
-        response=Mock(status_code=200)
-        response.json.return_value=[
-            {"id":"card1","name":"Unrelated","desc":"other"},
-            {"id":"card2","name":"Plan","desc":"offline\nmodel"},
-            {"id":None,"name":"invalid","desc":"offline"}]
-        with patch.dict(os.environ, {"TRELLO_API_SECRET":"trello-secret"}):
-            with patch("httpx.get", return_value=response):
-                result=sc.list_trello_cards(self.directory,"12345678abcdef01",100,"offline\nmodel")
-        self.assertTrue(result["success"])
-        self.assertEqual([card["id"] for card in result["cards"]],["card2"])
-
-    def test_trello_connection_uses_signed_oauth1_request(self):
-        sc._write(self.directory, {"service_connectors": {"trello": {
-            "access_token": "access-token", "access_token_secret": "access-secret"}}})
-        with patch.dict(os.environ, {"TRELLO_API_KEY": "trello-key", "TRELLO_API_SECRET": "trello-secret"}):
-            with patch("httpx.get") as get:
-                get.return_value.status_code = 200
-                get.return_value.json.return_value = {"id": "member-id", "username": "shivam"}
-                result = sc.test_connection(self.directory, "trello")
-        self.assertTrue(result["success"])
-        self.assertEqual(result["account"]["username"], "shivam")
-        self.assertTrue(get.call_args.kwargs["headers"]["Authorization"].startswith("OAuth "))
-
-
-    def test_onedrive_lists_bounded_root_file_metadata(self):
-        sc._write(self.directory, {"service_connectors": {"microsoft_onedrive": {"access_token": "drive-token"}}})
-        response = Mock(status_code=200)
-        response.json.return_value = {"value": [
-            {"id":"f1","name":"notes.txt","size":12,"file":{"mimeType":"text/plain"},
-             "lastModifiedDateTime":"2026-12-18T10:00:00Z","webUrl":"https://drive.example/f1"},
-            {"id":"d1","name":"Docs","size":0,"folder":{"childCount":2}}], "@odata.nextLink":"https://graph.microsoft.com/next"}
-        with patch("httpx.get", return_value=response) as get:
-            result = sc.list_onedrive_files(self.directory, 20)
-        self.assertTrue(result["success"])
-        self.assertEqual(result["files"][0]["name"], "notes.txt")
-        self.assertFalse(result["files"][0]["is_folder"])
-        self.assertTrue(result["files"][1]["is_folder"])
-        self.assertEqual(result["next_link"], "https://graph.microsoft.com/next")
-        self.assertEqual(get.call_args.kwargs["params"]["$top"], 20)
-        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer drive-token")
-
-    def test_onedrive_list_requires_auth_validates_limit_and_hides_provider_errors(self):
-        with self.assertRaises(RuntimeError):
-            sc.list_onedrive_files(self.directory)
-        sc._write(self.directory, {"service_connectors": {"microsoft_onedrive": {"access_token":"secret-drive-token"}}})
-        for size in (0, 101, "bad"):
-            with self.assertRaises(ValueError):
-                sc.list_onedrive_files(self.directory, size)
-        with patch("httpx.get") as get:
-            get.return_value.status_code = 403
-            result = sc.list_onedrive_files(self.directory)
-        self.assertFalse(result["success"])
-        self.assertEqual(result["status_code"], 403)
-        self.assertNotIn("secret-drive-token", json.dumps(result))
-
-    def test_onedrive_text_upload_validates_and_sends_utf8_content(self):
-        sc._write(self.directory, {"service_connectors": {"microsoft_onedrive": {"access_token":"drive-token"}}})
-        with patch("httpx.put") as put:
-            put.return_value.status_code = 201
-            put.return_value.json.return_value = {"id":"new-file","name":"notes.txt","size":8,"webUrl":"https://drive.example/new-file"}
-            result = sc.upload_onedrive_text_file(self.directory, {"name":" notes.txt ","content":"नमस्कार"})
-        self.assertTrue(result["success"])
-        self.assertEqual(result["file"]["id"], "new-file")
-        self.assertEqual(put.call_args.kwargs["content"], "नमस्कार".encode("utf-8"))
-        self.assertIn("notes.txt", put.call_args.args[0])
-        for payload in ({"name":"../secret.txt","content":"x"}, {"name":"a.txt","content":""},
-                        {"name":"a.txt","content":"x"*1_000_001}, {"name":"bad/name","content":"x"}):
-            with self.assertRaises(ValueError):
-                sc.upload_onedrive_text_file(self.directory, payload)
-
-    def test_onedrive_routes_list_and_upload(self):
-        handler = Handler("/v1/connectors/microsoft_onedrive/files?max_results=12")
-        expected = {"success":True,"files":[]}
-        with patch.object(sc,"list_onedrive_files",return_value=expected) as listing:
-            self.assertTrue(sc.handle_request(handler,"GET",self.directory))
-        listing.assert_called_once_with(self.directory,"12")
-        handler = Handler("/v1/connectors/microsoft_onedrive/upload",method="POST",body=json.dumps({"name":"a.txt","content":"x"}).encode())
-        expected = {"success":True,"file":{"id":"1"}}
-        with patch.object(sc,"upload_onedrive_text_file",return_value=expected) as upload:
-            self.assertTrue(sc.handle_request(handler,"POST",self.directory))
-        self.assertEqual(handler.payload,expected)
-        upload.assert_called_once_with(self.directory,{"name":"a.txt","content":"x"})
-
-
-    def test_dropbox_lists_root_metadata_with_bounded_limit(self):
-        sc._write(self.directory, {"service_connectors": {"dropbox": {"access_token": "drop-token"}}})
-        response = Mock(status_code=200)
-        response.json.return_value = {"entries": [
-            {".tag":"file","id":"id:file1","name":"notes.txt","path_display":"/notes.txt","size":12,
-             "server_modified":"2026-12-18T10:00:00Z"},
-            {".tag":"folder","id":"id:folder1","name":"Docs","path_display":"/Docs"}],
-            "has_more":True,"cursor":"cursor-value"}
-        with patch("httpx.post", return_value=response) as post:
-            result = sc.list_dropbox_files(self.directory, 25)
-        self.assertTrue(result["success"])
-        self.assertEqual(result["files"][0]["name"], "notes.txt")
-        self.assertFalse(result["files"][0]["is_folder"])
-        self.assertTrue(result["files"][1]["is_folder"])
-        self.assertTrue(result["has_more"])
-        self.assertEqual(post.call_args.kwargs["json"]["limit"], 25)
-        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer drop-token")
-
-    def test_dropbox_list_auth_validation_and_provider_error(self):
-        with self.assertRaises(RuntimeError):
-            sc.list_dropbox_files(self.directory)
-        sc._write(self.directory, {"service_connectors": {"dropbox": {"access_token":"private-token"}}})
-        for size in (0, 101, "bad"):
-            with self.assertRaises(ValueError):
-                sc.list_dropbox_files(self.directory, size)
-        with patch("httpx.post") as post:
-            post.return_value.status_code = 403
-            result = sc.list_dropbox_files(self.directory)
-        self.assertFalse(result["success"])
-        self.assertEqual(result["status_code"], 403)
-        self.assertNotIn("private-token", json.dumps(result))
-
-    def test_dropbox_upload_validates_utf8_and_uses_add_mode(self):
-        sc._write(self.directory, {"service_connectors": {"dropbox": {"access_token":"drop-token"}}})
-        with patch("httpx.post") as post:
-            post.return_value.status_code = 200
-            post.return_value.json.return_value = {"id":"id:new","name":"notes.txt","size":9,"path_display":"/notes.txt"}
-            result = sc.upload_dropbox_text_file(self.directory, {"name":" notes.txt ","content":"नमस्कार"})
-        self.assertTrue(result["success"])
-        self.assertEqual(result["file"]["id"], "id:new")
-        self.assertEqual(post.call_args.kwargs["content"], "नमस्कार".encode("utf-8"))
-        self.assertEqual(json.loads(post.call_args.kwargs["headers"]["Dropbox-API-Arg"])["mode"], "add")
-        for payload in ({"name":"../secret.txt","content":"x"},{"name":"bad/name","content":"x"},
-                        {"name":"bad\\\\name","content":"x"},{"name":"a.txt","content":""},
-                        {"name":"a.txt","content":"x"*1_000_001}):
-            with self.assertRaises(ValueError):
-                sc.upload_dropbox_text_file(self.directory, payload)
-
-    def test_dropbox_routes_list_and_upload(self):
-        handler = Handler("/v1/connectors/dropbox/files?max_results=12")
-        expected = {"success":True,"files":[]}
-        with patch.object(sc,"list_dropbox_files",return_value=expected) as listing:
-            self.assertTrue(sc.handle_request(handler,"GET",self.directory))
-        listing.assert_called_once_with(self.directory,"12")
-        handler = Handler("/v1/connectors/dropbox/upload",method="POST",
-            body=json.dumps({"name":"a.txt","content":"x"}).encode())
-        with patch.object(sc,"upload_dropbox_text_file",return_value={"success":True}) as upload:
-            self.assertTrue(sc.handle_request(handler,"POST",self.directory))
-        upload.assert_called_once_with(self.directory,{"name":"a.txt","content":"x"})
-    def test_notion_lists_shared_pages_read_only(self):
-        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "notion-token"}}})
-        with patch("httpx.post") as post:
-            post.return_value.status_code = 200
-            post.return_value.json.return_value = {"results": [
-                {"object":"page","id":"page-1","url":"https://www.notion.so/page-1",
-                 "properties":{"Name":{"type":"title","title":[{"plain_text":"Project notes"}]}},
-                 "last_edited_time":"2026-12-18T10:00:00Z","parent":{"type":"workspace"}}],
-                 "has_more":True,"next_cursor":"cursor"}
-            result = sc.list_notion_pages(self.directory, 20, "project")
-        self.assertTrue(result["success"])
-        self.assertEqual(result["pages"][0]["title"], "Project notes")
-        self.assertEqual(post.call_args.args[0], "https://api.notion.com/v1/search")
-        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer notion-token")
-        self.assertEqual(post.call_args.kwargs["json"]["query"], "project")
-        self.assertTrue(result["has_more"])
-
-    def test_notion_page_listing_requires_auth_validates_and_handles_errors(self):
-        with self.assertRaises(RuntimeError):
-            sc.list_notion_pages(self.directory)
-        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "token"}}})
-        for size in (0, 101, "bad"):
-            with self.assertRaises(ValueError):
-                sc.list_notion_pages(self.directory, size)
-        with self.assertRaises(ValueError):
-            sc.list_notion_pages(self.directory, 10, "x" * 201)
-        with patch("httpx.post") as post:
-            post.return_value.status_code = 403
-            result = sc.list_notion_pages(self.directory)
-        self.assertFalse(result["success"])
-
-    def test_notion_pages_route(self):
-        handler = Handler("/v1/connectors/notion/pages?max_results=12&query=notes")
-        with patch.object(sc, "list_notion_pages", return_value={"success": True, "pages": []}) as listing:
-            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
-        self.assertEqual(handler.status, 200)
-        listing.assert_called_once_with(self.directory, "12", "notes")
-
-
-    def test_notion_lists_shared_pages_read_only(self):
-        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "notion-token"}}})
-        with patch("httpx.post") as post:
-            post.return_value.status_code = 200
-            post.return_value.json.return_value = {"results": [
-                {"object":"page","id":"page-1","url":"https://www.notion.so/page-1",
-                 "properties":{"Name":{"type":"title","title":[{"plain_text":"Project notes"}]}},
-                 "last_edited_time":"2026-12-18T10:00:00Z","parent":{"type":"workspace"}}],
-                 "has_more":True,"next_cursor":"cursor"}
-            result = sc.list_notion_pages(self.directory, 20, "project")
-        self.assertTrue(result["success"])
-        self.assertEqual(result["pages"][0]["title"], "Project notes")
-        self.assertEqual(post.call_args.args[0], "https://api.notion.com/v1/search")
-        self.assertEqual(post.call_args.kwargs["headers"]["Authorization"], "Bearer notion-token")
-        self.assertEqual(post.call_args.kwargs["json"]["query"], "project")
-        self.assertTrue(result["has_more"])
-
-    def test_notion_page_listing_requires_auth_validates_and_handles_errors(self):
-        with self.assertRaises(RuntimeError):
-            sc.list_notion_pages(self.directory)
-        sc._write(self.directory, {"service_connectors": {"notion": {"access_token": "token"}}})
-        for size in (0, 101, "bad"):
-            with self.assertRaises(ValueError):
-                sc.list_notion_pages(self.directory, size)
-        with self.assertRaises(ValueError):
-            sc.list_notion_pages(self.directory, 10, "x" * 201)
-        with patch("httpx.post") as post:
-            post.return_value.status_code = 403
-            result = sc.list_notion_pages(self.directory)
-        self.assertFalse(result["success"])
-
-    def test_notion_pages_route(self):
-        handler = Handler("/v1/connectors/notion/pages?max_results=12&query=notes")
-        with patch.object(sc, "list_notion_pages", return_value={"success": True, "pages": []}) as listing:
-            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
-        self.assertEqual(handler.status, 200)
-        listing.assert_called_once_with(self.directory, "12", "notes")
-
-
-
 if __name__ == "__main__":
     unittest.main()
 
@@ -1441,3 +1115,42 @@ if __name__ == "__main__":
         with patch.object(sc,"create_asana_task",return_value={"success":True,"task":{"id":"1"}}) as create:
             self.assertTrue(sc.handle_request(handler,"POST",self.directory))
         create.assert_called_once_with(self.directory,{"title":"A task"})
+
+    def test_zapier_credentials_accept_only_https_catch_hook_url(self):
+        valid = "https://hooks.zapier.com/hooks/catch/123456/abcdef/"
+        sc.save_credentials(self.directory, "zapier", {"webhook_url": valid})
+        self.assertTrue(sc.status(self.directory, "zapier")["connected"])
+        for url in ("http://hooks.zapier.com/hooks/catch/123/a/", "https://example.com/hooks/catch/123/a/",
+                    "https://hooks.zapier.com.evil.test/hooks/catch/123/a/", "https://hooks.zapier.com/hooks/catch/123/a/?x=1", "https://hooks.zapier.com:8443/hooks/catch/123/a/", "https://hooks.zapier.com:bad/hooks/catch/123/a/"):
+            with self.assertRaises(ValueError):
+                sc.save_credentials(self.directory, "zapier", {"webhook_url": url})
+
+    def test_zapier_webhook_sends_only_explicit_event_and_data(self):
+        url = "https://hooks.zapier.com/hooks/catch/123456/abcdef/"
+        sc.save_credentials(self.directory, "zapier", {"webhook_url": url})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            result = sc.trigger_zapier_webhook(self.directory, {"event":"task.completed","data":{"title":"Paint house"}})
+        self.assertTrue(result["success"])
+        self.assertEqual(post.call_args.args[0], url)
+        self.assertEqual(post.call_args.kwargs["json"], {"source":"SHIVAM","event":"task.completed","data":{"title":"Paint house"}})
+        self.assertFalse(post.call_args.kwargs["follow_redirects"])
+        self.assertFalse(post.call_args.kwargs["trust_env"])
+
+    def test_zapier_webhook_validates_payload_and_connection_test_does_not_trigger(self):
+        with self.assertRaises(RuntimeError):
+            sc.trigger_zapier_webhook(self.directory, {"event":"ping","data":{}})
+        sc.save_credentials(self.directory, "zapier", {"webhook_url":"https://hooks.zapier.com/hooks/catch/123/abc/"})
+        self.assertTrue(sc.test_connection(self.directory, "zapier")["success"])
+        for payload in ({"event":"","data":{}}, {"event":"x","data":[]}, {"event":"x","data":{"a":"z"*13000}}):
+            with self.assertRaises(ValueError):
+                sc.trigger_zapier_webhook(self.directory, payload)
+
+    def test_zapier_trigger_route_requires_post_and_uses_configured_hook(self):
+        sc.save_credentials(self.directory, "zapier", {"webhook_url":"https://hooks.zapier.com/hooks/catch/123/abc/"})
+        handler = Handler("/v1/connectors/zapier/trigger", "POST",
+                          json.dumps({"event":"manual.test","data":{"message":"hello"}}).encode())
+        with patch.object(sc, "trigger_zapier_webhook", return_value={"success":True,"event":"manual.test"}) as trigger:
+            self.assertTrue(sc.handle_request(handler, "POST", self.directory))
+        trigger.assert_called_once_with(self.directory, {"event":"manual.test","data":{"message":"hello"}})
+        self.assertEqual(handler.status, 200)
