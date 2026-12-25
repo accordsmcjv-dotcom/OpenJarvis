@@ -58,7 +58,11 @@ class WorkspaceAssistStore:
         return item
 
     def list_captures(self, limit: int = 50, query: str = "") -> list[dict[str, Any]]:
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 100
+        ):
             raise ValueError("limit must be between 1 and 100")
         if not isinstance(query, str) or len(query) > 180:
             raise ValueError("query must be at most 180 characters")
