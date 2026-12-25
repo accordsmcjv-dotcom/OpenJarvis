@@ -44,6 +44,23 @@ class GoogleKeepConnectorTests(unittest.TestCase):
         self.assertEqual(result["pages_scanned"], 10)
         self.assertEqual(get.call_count, 10)
 
+    @patch("httpx.get")
+    def test_returns_and_accepts_continuation_token(self, get):
+        get.side_effect = [
+            _Response({"notes": [{"name": "notes/1", "title": "First"}],
+                       "nextPageToken": "page-2"}),
+            _Response({"notes": [{"name": "notes/2", "title": "Second"}]})
+        ]
+        first = service_connectors.list_google_keep_notes("unused", 1)
+        self.assertEqual(first["next_page_token"], "page-2")
+        self.assertTrue(first["has_more"])
+
+        second = service_connectors.list_google_keep_notes(
+            "unused", 1, page_token=first["next_page_token"])
+        self.assertEqual([n["name"] for n in second["notes"]], ["notes/2"])
+        self.assertIsNone(second["next_page_token"])
+        self.assertEqual(get.call_args_list[1].kwargs["params"]["pageToken"], "page-2")
+
     @patch("httpx.get", side_effect=httpx.ConnectError("offline"))
     def test_network_error_is_normalized(self, get):
         result = service_connectors.list_google_keep_notes("unused")
