@@ -1031,9 +1031,7 @@ def create_connectors_router():
         if not instance.is_connected():
             return {"connected": False, "items": []}
         try:
-            docs = instance.sync(
-                since=datetime.now(timezone.utc) - timedelta(hours=2)
-            )
+            docs = instance.sync(since=datetime.now(timezone.utc) - timedelta(hours=2))
             now = datetime.now(timezone.utc)
             items = []
             for doc in docs:
@@ -1089,9 +1087,7 @@ def create_connectors_router():
                     "include_forecast": False,
                 },
                 bus=getattr(request.app.state, "bus", None),
-                capability_policy=getattr(
-                    request.app.state, "capability_policy", None
-                ),
+                capability_policy=getattr(request.app.state, "capability_policy", None),
                 rate_limiter=getattr(request.app.state, "rate_limiter", None),
                 agent_id="server:daily-briefing",
             )
