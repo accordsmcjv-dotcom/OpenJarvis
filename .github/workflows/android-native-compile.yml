@@ -33,6 +33,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -45,17 +50,19 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
-      - name: Install frontend dependencies
+      - name: Install npm 11 and frontend dependencies
         working-directory: frontend
-        run: npm ci
+        run: |
+          npm install --global npm@11.19.0
+          npm ci
       - name: Generate Tauri Android project
         working-directory: frontend
         run: npx tauri android init
       - name: Compile Rust for Android (check only)
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/28.2.13676358
-          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: ${{ env.ANDROID_SDK_ROOT }}/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang
-        run: cargo check --manifest-path frontend/src-tauri/Cargo.toml --target aarch64-linux-android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/28.2.13676358"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang"
+          cargo check --manifest-path frontend/src-tauri/Cargo.toml --target aarch64-linux-android
       - name: Compile Android app and bundled native plugin Kotlin
         working-directory: frontend/src-tauri/gen/android
         run: ./gradlew --no-daemon :app:compileDebugKotlin
