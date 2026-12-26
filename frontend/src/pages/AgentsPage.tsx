@@ -35,8 +35,16 @@ import {
   sendTelegramMessage,
   fetchServiceConnectors,
   fetchGoogleDriveFiles,
+  downloadGoogleDriveFile,
   fetchGoogleContacts,
   fetchGoogleTasks,
+  fetchGoogleSheetValues,
+  appendGoogleSheetRow,
+  fetchGitHubRepositories,
+  fetchGitHubIssues,
+  fetchGitHubPullRequests,
+  fetchGitHubWorkflowRuns,
+  createGitHubIssue,
   fetchYouTubeChannel,
   fetchYouTubeUploads,
   fetchOutlookInbox,
@@ -64,6 +72,10 @@ import {
   fetchGooglePickedMedia,
   deleteGooglePhotosPickerSession,
   geocodeGoogleMapsAddress,
+  getGoogleMapsDirections,
+  searchGoogleMapsNearby,
+  fetchHomeAssistantMediaPlayers,
+  controlHomeAssistantTv,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
   testServiceConnector,
@@ -2933,9 +2945,17 @@ function ServiceConnectorsPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string,string>>({});
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
-  const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
+  const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string;size?:string;parents?:string[]}>>([]);
+  const [driveSearch, setDriveSearch] = useState('');
+  const [driveFolderId, setDriveFolderId] = useState('');
+  const [driveNextPage, setDriveNextPage] = useState('');
   const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
   const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
+  const [googleSheetValues, setGoogleSheetValues] = useState<Array<Array<string | number | boolean>>>([]);
+  const [githubRepos, setGithubRepos] = useState<Array<{full_name:string;description:string;private:boolean;default_branch:string;updated_at?:string;url:string}>>([]);
+  const [githubIssues, setGithubIssues] = useState<Array<{number:number;title:string;state:string;body:string;url:string;labels:string[]}>>([]);
+  const [githubPulls, setGithubPulls] = useState<Array<{number:number;title:string;state:string;draft:boolean;head:string;base:string;url:string}>>([]);
+  const [githubRuns, setGithubRuns] = useState<Array<{id:number;name:string;event:string;status:string;conclusion?:string|null;run_number:number;branch:string;url:string}>>([]);
   const [youtubeChannel, setYoutubeChannel] = useState<{id:string;title:string;description?:string;thumbnail_url?:string;view_count:string;subscriber_count?:string;video_count:string} | null>(null);
   const [youtubeVideos, setYoutubeVideos] = useState<Array<{id:string;title:string;published_at?:string;thumbnail_url?:string;url:string}>>([]);
   const [outlookMessages, setOutlookMessages] = useState<Array<{id:string;subject:string;from_name:string;from_address:string;received_at?:string;is_read:boolean;preview:string;web_link?:string;has_attachments:boolean}>>([]);
@@ -2952,6 +2972,11 @@ function ServiceConnectorsPanel() {
   const [photosReady, setPhotosReady] = useState(false);
   const [pickedPhotos, setPickedPhotos] = useState<Array<{id:string;type:string;filename:string;mime_type:string;create_time?:string;width?:number;height?:number}>>([]);
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
+  const [mapsDestination, setMapsDestination] = useState('');
+  const [mapsRoute, setMapsRoute] = useState<{distance:string;duration:string;summary:string;maps_url:string;steps:Array<{instruction:string;distance:string;duration:string}>} | null>(null);
+  const [mapsPlaces, setMapsPlaces] = useState<Array<{name:string;address:string;rating?:number;place_id?:string;maps_url:string}>>([]);
+  const [mapsPlaceType, setMapsPlaceType] = useState('restaurant');
+  const [mapsTravelMode, setMapsTravelMode] = useState('driving');
   const searchGoogleMaps = async () => {
     setBusy('google_maps');
     try {
@@ -2963,15 +2988,47 @@ function ServiceConnectorsPanel() {
       setNotice((p) => ({...p,google_maps:(e as Error).message}));
     } finally { setBusy(null); }
   };
-  const refreshDriveFiles = async () => {
+  const findGoogleMapsRoute = async () => {
+    setBusy('google_maps');
+    try {
+      const result = await getGoogleMapsDirections(actionValues.google_maps?.address || '', mapsDestination, mapsTravelMode);
+      setMapsRoute(result);
+      setNotice((p) => ({...p,google_maps:'मार्ग मिळाला: ' + result.distance + ' · ' + result.duration}));
+    } catch (e) { setMapsRoute(null); setNotice((p) => ({...p,google_maps:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const findGoogleMapsNearby = async () => {
+    if (!mapsResult) { setNotice((p) => ({...p,google_maps:'आधी वरील पत्ता शोधा.'})); return; }
+    setBusy('google_maps');
+    try {
+      const places = await searchGoogleMapsNearby(mapsResult.latitude, mapsResult.longitude, 2000, mapsPlaceType);
+      setMapsPlaces(places);
+      setNotice((p) => ({...p,google_maps:places.length + ' जवळची ठिकाणे मिळाली.'}));
+    } catch (e) { setMapsPlaces([]); setNotice((p) => ({...p,google_maps:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const refreshDriveFiles = async (pageToken='',folderOverride=driveFolderId) => {
     setBusy('google_drive');
     try {
-      const files = await fetchGoogleDriveFiles();
-      setDriveFiles(files);
-      setNotice((p) => ({...p,google_drive: 'Drive मधील ' + files.length + ' फाइल्स मिळाल्या.'}));
+      const result = await fetchGoogleDriveFiles(driveSearch,folderOverride,pageToken);
+      setDriveFiles(pageToken ? [...driveFiles,...result.files] : result.files);
+      setDriveNextPage(result.nextPageToken||'');
+      setNotice((p) => ({...p,google_drive: 'Drive मधील ' + result.files.length + ' फाइल्स मिळाल्या.'}));
     } catch (e) {
       setNotice((p) => ({...p,google_drive:(e as Error).message}));
     } finally { setBusy(null); }
+  };
+  const saveGoogleDriveDownload = async (fileId:string) => {
+    setBusy('google_drive');
+    try {
+      const file=await downloadGoogleDriveFile(fileId);
+      const raw=atob(file.contentBase64);const bytes=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+      const url=URL.createObjectURL(new Blob([bytes],{type:file.mimeType}));
+      const link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      setNotice((p)=>({...p,google_drive:'फाइल डाउनलोड झाली.'}));
+    } catch(e) { setNotice((p)=>({...p,google_drive:(e as Error).message})); }
+    finally { setBusy(null); }
   };
   const refreshGoogleContacts = async () => {
     setBusy('google_contacts');
@@ -3151,6 +3208,94 @@ function ServiceConnectorsPanel() {
     } catch (e) { setNotice((p) => ({...p,google_tasks:(e as Error).message})); }
     finally { setBusy(null); }
   };
+  const refreshGoogleSheet = async () => {
+    const spreadsheet_id = actionValues.google_sheets?.spreadsheet_id || '';
+    const range = actionValues.google_sheets?.range || 'Sheet1!A1:D20';
+    if (!spreadsheet_id.trim()) { setNotice((p) => ({...p,google_sheets:'Google Sheet ID भरा.'})); return; }
+    setBusy('google_sheets');
+    try {
+      const result = await fetchGoogleSheetValues(spreadsheet_id, range);
+      setGoogleSheetValues(result.values);
+      setNotice((p) => ({...p,google_sheets:result.values.length + ' ओळी मिळाल्या.'}));
+    } catch (e) { setNotice((p) => ({...p,google_sheets:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const addGoogleSheetRow = async () => {
+    const spreadsheet_id = actionValues.google_sheets?.spreadsheet_id || '';
+    const range = actionValues.google_sheets?.range || 'Sheet1!A:D';
+    const raw = actionValues.google_sheets?.values || '';
+    if (!spreadsheet_id.trim() || !raw.trim()) { setNotice((p) => ({...p,google_sheets:'Sheet ID आणि row values भरा.'})); return; }
+    if (!window.confirm('ही नवीन ओळ Google Sheet मध्ये जोडायची आहे का?')) return;
+    setBusy('google_sheets');
+    try {
+      const result = await appendGoogleSheetRow({spreadsheet_id, range, values:raw.split(',').map((value) => value.trim())});
+      setNotice((p) => ({...p,google_sheets:'नोंद जोडली: ' + result.updated_range}));
+      setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),values:''}}));
+      await refreshGoogleSheet();
+    } catch (e) { setNotice((p) => ({...p,google_sheets:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+
+  const githubRepository = () => (actionValues.github?.repository || '').trim();
+  const refreshGitHubRepositories = async () => {
+    setBusy('github');
+    try {
+      const repos = await fetchGitHubRepositories();
+      setGithubRepos(repos);
+      setNotice((p) => ({...p,github:repos.length + ' repositories मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,github:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const refreshGitHubIssues = async () => {
+    const repo = githubRepository();
+    if (!repo) { setNotice((p) => ({...p,github:'Repository owner/name भरा.'})); return; }
+    setBusy('github');
+    try {
+      const issues = await fetchGitHubIssues(repo);
+      setGithubIssues(issues);
+      setNotice((p) => ({...p,github:issues.length + ' open Issues मिळाल्या.'}));
+    } catch (e) { setNotice((p) => ({...p,github:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const refreshGitHubPulls = async () => {
+    const repo = githubRepository();
+    if (!repo) { setNotice((p) => ({...p,github:'Repository owner/name भरा.'})); return; }
+    setBusy('github');
+    try {
+      const pulls = await fetchGitHubPullRequests(repo);
+      setGithubPulls(pulls);
+      setNotice((p) => ({...p,github:pulls.length + ' Pull Requests मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,github:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const refreshGitHubRuns = async () => {
+    const repo = githubRepository();
+    if (!repo) { setNotice((p) => ({...p,github:'Repository owner/name भरा.'})); return; }
+    setBusy('github');
+    try {
+      const runs = await fetchGitHubWorkflowRuns(repo);
+      setGithubRuns(runs);
+      setNotice((p) => ({...p,github:runs.length + ' CI runs मिळाले.'}));
+    } catch (e) { setNotice((p) => ({...p,github:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const addGitHubIssue = async () => {
+    const repository = githubRepository();
+    const title = actionValues.github?.title || '';
+    const body = actionValues.github?.body || '';
+    if (!repository || !title.trim()) { setNotice((p) => ({...p,github:'Repository आणि Issue शीर्षक भरा.'})); return; }
+    if (!window.confirm('ही Issue GitHub repository मध्ये तयार करायची आहे का?')) return;
+    setBusy('github');
+    try {
+      const issue = await createGitHubIssue({repository,title,body});
+      setNotice((p) => ({...p,github:'Issue #' + issue.number + ' तयार झाली.'}));
+      setActionValues((p) => ({...p,github:{...(p.github || {}),title:'',body:''}}));
+      const issues = await fetchGitHubIssues(repository);
+      setGithubIssues(issues);
+    } catch (e) { setNotice((p) => ({...p,github:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+
   const startGooglePhotosPicker = async () => {
     setBusy('google_photos'); setPickedPhotos([]); setPhotosReady(false);
     try { const session = await createGooglePhotosPickerSession(50); setPhotosSession(session); setNotice((p) => ({...p,google_photos:'Google Photos निवड सत्र तयार झाले. खालील दुव्यावर फोटो निवडा.'})); }
@@ -3206,6 +3351,24 @@ function ServiceConnectorsPanel() {
     setBusy('spotify');
     try { const rows = await fetchSpotifyPlaylists(50); setSpotifyPlaylists(rows); setNotice((p) => ({...p,spotify:rows.length + ' playlists मिळाल्या.'})); }
     catch(e) { setNotice((p) => ({...p,spotify:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const [homeAssistantPlayers, setHomeAssistantPlayers] = useState<Array<{entity_id:string;name:string;state:string;source_list:string[];volume_level:number|null}>>([]);
+  const [homeAssistantEntity, setHomeAssistantEntity] = useState('');
+  const [homeAssistantVolume, setHomeAssistantVolume] = useState(0.3);
+  const refreshHomeAssistantPlayers = async () => {
+    setBusy('home_assistant');
+    try { const players = await fetchHomeAssistantMediaPlayers(); setHomeAssistantPlayers(players); if (!homeAssistantEntity && players.length) setHomeAssistantEntity(players[0].entity_id); setNotice((p) => ({...p,home_assistant:players.length ? 'TV devices मिळाली.' : 'Home Assistant मध्ये media_player device सापडली नाही.'})); }
+    catch(e) { setNotice((p) => ({...p,home_assistant:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const runHomeAssistantTv = async (action:'turn_on'|'turn_off'|'media_play_pause'|'volume_set'|'select_source', extra:Record<string,unknown>={}) => {
+    if (!homeAssistantEntity) { setNotice((p) => ({...p,home_assistant:'आधी TV निवडा.'})); return; }
+    const actionLabels = {turn_on:'TV चालू',turn_off:'TV बंद',media_play_pause:'Play / Pause',volume_set:'आवाज बदलणे',select_source:'TV App / Input बदलणे'};
+    if (!window.confirm(`तुम्हाला ${homeAssistantEntity} वर "${actionLabels[action]}" आदेश पाठवायचा आहे का?`)) return;
+    setBusy('home_assistant');
+    try { await controlHomeAssistantTv({entity_id:homeAssistantEntity,action,...extra} as {entity_id:string;action:'turn_on'|'turn_off'|'media_play_pause'|'volume_set'|'select_source';volume_level?:number;source?:string}); setNotice((p) => ({...p,home_assistant:'TV आदेश पाठवला.'})); }
+    catch(e) { setNotice((p) => ({...p,home_assistant:(e as Error).message})); }
     finally { setBusy(null); }
   };
   const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
@@ -3329,6 +3492,31 @@ function ServiceConnectorsPanel() {
                   </button>
                 </div>
               )}
+              {item.configured && item.id === 'home_assistant' && (
+                <div style={{display:'grid',gap:7,marginTop:10,paddingTop:9,borderTop:'1px solid var(--color-border)'}}>
+                  <button onClick={refreshHomeAssistantPlayers} disabled={busy==='home_assistant'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>TV devices शोधा</button>
+                  {homeAssistantPlayers.length>0 && <>
+                    <select aria-label="Home Assistant TV" value={homeAssistantEntity} onChange={(e)=>setHomeAssistantEntity(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      {homeAssistantPlayers.map(player=><option key={player.entity_id} value={player.entity_id}>{player.name} · {player.state}</option>)}
+                    </select>
+                    <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+                      <button onClick={()=>runHomeAssistantTv('turn_on')} disabled={busy==='home_assistant'}>TV चालू</button>
+                      <button onClick={()=>runHomeAssistantTv('turn_off')} disabled={busy==='home_assistant'}>TV बंद</button>
+                      <button onClick={()=>runHomeAssistantTv('media_play_pause')} disabled={busy==='home_assistant'}>Play / Pause</button>
+                    </div>
+                    <label style={{fontSize:10,color:'var(--color-text-secondary)'}}>आवाज: {Math.round(homeAssistantVolume*100)}%
+                      <input aria-label="TV volume" type="range" min="0" max="1" step="0.05" value={homeAssistantVolume} onChange={(e)=>setHomeAssistantVolume(Number(e.target.value))} style={{display:'block',width:'100%'}} />
+                    </label>
+                    <button onClick={()=>runHomeAssistantTv('volume_set',{volume_level:homeAssistantVolume})} disabled={busy==='home_assistant'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>आवाज सेट करा</button>
+                    {(homeAssistantPlayers.find(p=>p.entity_id===homeAssistantEntity)?.source_list?.length ?? 0)>0 && <select aria-label="TV source" defaultValue="" onChange={(e)=>{if(e.target.value)void runHomeAssistantTv('select_source',{source:e.target.value});}} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      <option value="">TV App / Input निवडा</option>
+                      {homeAssistantPlayers.find(p=>p.entity_id===homeAssistantEntity)?.source_list?.map(source=><option key={source} value={source}>{source}</option>)}
+                    </select>}
+                  </>}
+                  {notice.home_assistant&&<div role="status" style={{fontSize:10,color:'var(--color-text-secondary)'}}>{notice.home_assistant}</div>}
+                  <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>TV आणि SHIVAM/Home Assistant एकाच नेटवर्कवर असणे आवश्यक असू शकते. उपलब्ध क्रिया TV integration वर अवलंबून आहेत.</span>
+                </div>
+              )}
               {item.configured && item.id === 'google_maps' && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
                   <input aria-label="Google Maps address" placeholder="पत्ता किंवा ठिकाण शोधा (उदा. Sitabuldi, Nagpur)" value={actionValues.google_maps?.address || ''} onChange={(e) => setActionValues((p) => ({...p,google_maps:{...(p.google_maps || {}),address:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
@@ -3340,6 +3528,30 @@ function ServiceConnectorsPanel() {
                     <span>Latitude: {mapsResult.latitude} · Longitude: {mapsResult.longitude}</span>
                     <a href={mapsResult.maps_url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>Google Maps मध्ये उघडा</a>
                   </div>}
+                  <div style={{display:'grid',gap:6,borderTop:'1px solid var(--color-border)',paddingTop:8}}>
+                    <strong style={{fontSize:11}}>प्रवासाचा मार्ग</strong>
+                    <input aria-label="Google Maps destination" placeholder="अंतिम ठिकाण (उदा. Pune)" value={mapsDestination} onChange={(e)=>setMapsDestination(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <select aria-label="Travel mode" value={mapsTravelMode} onChange={(e)=>setMapsTravelMode(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      <option value="driving">कार</option><option value="walking">पायी</option><option value="bicycling">सायकल</option><option value="transit">सार्वजनिक वाहतूक</option>
+                    </select>
+                    <button onClick={findGoogleMapsRoute} disabled={busy==='google_maps'||!actionValues.google_maps?.address?.trim()||!mapsDestination.trim()} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>मार्ग आणि वेळ शोधा</button>
+                    {mapsRoute&&<div style={{display:'grid',gap:4,fontSize:10}}>
+                      <strong>{mapsRoute.distance} · {mapsRoute.duration}</strong><span>{mapsRoute.summary}</span>
+                      {mapsRoute.steps.slice(0,8).map((step,i)=><span key={i}>{i+1}. {step.instruction.replace(/<[^>]*>/g,'')} ({step.distance})</span>)}
+                      <a href={mapsRoute.maps_url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>पूर्ण मार्ग Google Maps मध्ये उघडा</a>
+                    </div>}
+                  </div>
+                  <div style={{display:'grid',gap:6,borderTop:'1px solid var(--color-border)',paddingTop:8}}>
+                    <strong style={{fontSize:11}}>जवळची ठिकाणे</strong>
+                    <select aria-label="Nearby place type" value={mapsPlaceType} onChange={(e)=>setMapsPlaceType(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      <option value="restaurant">रेस्टॉरंट</option><option value="hospital">रुग्णालय</option><option value="pharmacy">औषधालय</option><option value="gas_station">पेट्रोल पंप</option><option value="atm">ATM</option><option value="bank">बँक</option><option value="hotel">हॉटेल</option><option value="supermarket">सुपरमार्केट</option><option value="parking">पार्किंग</option><option value="tourist_attraction">पर्यटन स्थळ</option>
+                    </select>
+                    <button onClick={findGoogleMapsNearby} disabled={busy==='google_maps'||!mapsResult} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>जवळची ठिकाणे शोधा</button>
+                    {mapsPlaces.map((place,i)=><div key={place.place_id||i} style={{display:'grid',gap:2,fontSize:10}}>
+                      <strong>{place.name}{place.rating ? ' · ★ ' + place.rating : ''}</strong><span>{place.address}</span>
+                      <a href={place.maps_url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>Maps मध्ये उघडा</a>
+                    </div>)}
+                  </div>
                 </div>
               )}
               {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','google_photos','youtube','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
@@ -3548,6 +3760,46 @@ function ServiceConnectorsPanel() {
                     <input aria-label="Task due date" type="date" value={actionValues.google_tasks?.due || ''} onChange={(e) => setActionValues((p) => ({...p,google_tasks:{...(p.google_tasks || {}),due:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <button onClick={createTask} disabled={busy === 'google_tasks'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Google Tasks मध्ये काम जोडा</button>
                   </>}
+                  {item.id === 'google_sheets' && <>
+                    <input aria-label="Google Sheet ID" placeholder="Google Sheet ID किंवा URL मधील ID" value={actionValues.google_sheets?.spreadsheet_id || ''} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),spreadsheet_id:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Google Sheet range" placeholder="Sheet1!A1:D20" value={actionValues.google_sheets?.range || ''} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),range:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <button onClick={refreshGoogleSheet} disabled={busy === 'google_sheets'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>{busy === 'google_sheets' ? 'माहिती मिळवत आहे…' : 'Sheet मधील माहिती दाखवा'}</button>
+                    {googleSheetValues.length > 0 && <div style={{ overflowX: 'auto', fontSize: 10 }}>
+                      {googleSheetValues.map((row, index) => <div key={index} style={{ display: 'flex', gap: 8, padding: 5, borderBottom: '1px solid var(--color-border)' }}>{row.map((cell, cellIndex) => <span key={cellIndex} style={{ minWidth: 60 }}>{String(cell)}</span>)}</div>)}
+                    </div>}
+                    <input aria-label="Google Sheet row values" placeholder="नवीन ओळ: नाव, रक्कम, तारीख" value={actionValues.google_sheets?.values || ''} onChange={(e) => setActionValues((p) => ({...p,google_sheets:{...(p.google_sheets || {}),values:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <button onClick={addGoogleSheetRow} disabled={busy === 'google_sheets'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>Google Sheet मध्ये ओळ जोडा</button>
+                    <span style={{ fontSize: 10, color: 'var(--color-text-secondary)' }}>फक्त दिलेल्या Sheet ID आणि range मध्ये माहिती वाचली/जोडली जाईल. ओळ जोडण्यापूर्वी पुष्टी विचारली जाईल.</span>
+                  </>}
+                  {item.id === 'github' && <>
+                    <input aria-label="GitHub repository" placeholder="Repository: owner/name" value={actionValues.github?.repository || ''} onChange={(e) => setActionValues((p) => ({...p,github:{...(p.github || {}),repository:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
+                      <button onClick={refreshGitHubRepositories} disabled={busy === 'github'} style={{fontSize:10,padding:'5px 10px'}}>Repositories दाखवा</button>
+                      <button onClick={refreshGitHubIssues} disabled={busy === 'github'} style={{fontSize:10,padding:'5px 10px'}}>Open Issues</button>
+                      <button onClick={refreshGitHubPulls} disabled={busy === 'github'} style={{fontSize:10,padding:'5px 10px'}}>Pull Requests</button>
+                      <button onClick={refreshGitHubRuns} disabled={busy === 'github'} style={{fontSize:10,padding:'5px 10px'}}>CI निकाल</button>
+                    </div>
+                    {githubRepos.length > 0 && <div style={{display:'grid',gap:5,fontSize:10}}>
+                      <strong>Repositories</strong>
+                      {githubRepos.map((repo) => <div key={repo.full_name}><a href={repo.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>{repo.full_name}</a> · {repo.private ? 'Private' : 'Public'}</div>)}
+                    </div>}
+                    {githubIssues.length > 0 && <div style={{display:'grid',gap:5,fontSize:10}}>
+                      <strong>Issues</strong>
+                      {githubIssues.map((issue) => <div key={issue.number}><a href={issue.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>#{issue.number} {issue.title}</a></div>)}
+                    </div>}
+                    {githubPulls.length > 0 && <div style={{display:'grid',gap:5,fontSize:10}}>
+                      <strong>Pull Requests</strong>
+                      {githubPulls.map((pr) => <div key={pr.number}><a href={pr.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>#{pr.number} {pr.title}</a> · {pr.draft ? 'Draft' : pr.state}</div>)}
+                    </div>}
+                    {githubRuns.length > 0 && <div style={{display:'grid',gap:5,fontSize:10}}>
+                      <strong>CI runs</strong>
+                      {githubRuns.map((run) => <div key={run.id}><a href={run.url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>{run.name} #{run.run_number}</a> · {run.status}{run.conclusion ? ' / ' + run.conclusion : ''}</div>)}
+                    </div>}
+                    <input aria-label="GitHub issue title" placeholder="नवीन Issue शीर्षक" value={actionValues.github?.title || ''} onChange={(e) => setActionValues((p) => ({...p,github:{...(p.github || {}),title:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <textarea aria-label="GitHub issue description" placeholder="Issue चे वर्णन (ऐच्छिक)" value={actionValues.github?.body || ''} onChange={(e) => setActionValues((p) => ({...p,github:{...(p.github || {}),body:e.target.value}}))} style={{ minHeight:64,padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)' }} />
+                    <button onClick={addGitHubIssue} disabled={busy === 'github'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>GitHub Issue तयार करा</button>
+                    <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>Issue तयार करण्यापूर्वी पुष्टी घेतली जाईल. Repository नाव owner/name स्वरूपात द्या.</span>
+                  </>}
                   {item.id === 'google_contacts' && <>
                     <button onClick={refreshGoogleContacts} disabled={busy === 'google_contacts'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
                       {busy === 'google_contacts' ? 'संपर्क मिळवत आहे…' : 'Google Contacts दाखवा'}
@@ -3562,15 +3814,22 @@ function ServiceConnectorsPanel() {
                     </div>}
                   </>}
                   {item.id === 'google_drive' && <>
-                    <button onClick={refreshDriveFiles} disabled={busy === 'google_drive'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
-                      {busy === 'google_drive' ? 'Loading…' : 'Drive फाइल्स दाखवा'}
-                    </button>
-                    {driveFiles.length > 0 && <div style={{ display: 'grid', gap: 4, fontSize: 10 }}>
-                      {driveFiles.map((file) => <a key={file.id} href={file.webViewLink || '#'} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>
-                        {file.name || file.id}
-                      </a>)}
+                    <input aria-label="Drive search" placeholder="फाइल नावाने शोधा" value={driveSearch} onChange={(e)=>setDriveSearch(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <input aria-label="Drive folder ID" placeholder="Folder ID (ऐच्छिक)" value={driveFolderId} onChange={(e)=>setDriveFolderId(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+                      <button onClick={()=>refreshDriveFiles()} disabled={busy==='google_drive'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>फाइल शोधा</button>
+                      {driveFolderId && <button onClick={()=>{setDriveFolderId('');void refreshDriveFiles('','');}} disabled={busy==='google_drive'}>मुख्य फोल्डर</button>}
+                    </div>
+                    {driveFiles.length>0 && <div style={{display:'grid',gap:6,fontSize:10}}>
+                      {driveFiles.map(file=><div key={file.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
+                        <div><strong>{file.name||file.id}</strong></div><div>{file.mimeType||'फाइल'} {file.size?('· '+file.size+' bytes'):''}</div>
+                        {file.webViewLink && <a href={file.webViewLink} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>Drive मध्ये उघडा</a>}
+                        <button onClick={()=>saveGoogleDriveDownload(file.id)} disabled={busy==='google_drive'}>डाउनलोड</button>
+                        {file.mimeType==='application/vnd.google-apps.folder' && <button onClick={()=>{setDriveFolderId(file.id);void refreshDriveFiles('',file.id);}}>फोल्डर उघडा</button>}
+                      </div>)}
+                      {driveNextPage && <button onClick={()=>refreshDriveFiles(driveNextPage)} disabled={busy==='google_drive'}>आणखी फाइल्स</button>}
                     </div>}
-                    <input aria-label="Drive file name" placeholder="फाइलचे नाव (उदा. notes.txt)" value={actionValues[item.id]?.name || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),name:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Drive file name" placeholder="नवीन फाइलचे नाव (उदा. notes.txt)" value={actionValues[item.id]?.name || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),name:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <textarea aria-label="Drive file content" placeholder="फाइलमधील मजकूर" value={actionValues[item.id]?.content || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),content:e.target.value}}))} style={{ minHeight: 90, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                   </>}
                   {item.id === 'google_calendar' && <>
