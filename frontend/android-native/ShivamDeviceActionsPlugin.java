@@ -15,7 +15,7 @@ import android.view.WindowManager;
 
 import androidx.activity.result.ActivityResult;
 
-import com.getcapacitor.CapacitorPlugin;
+import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.PermissionState;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
