@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { pluginMock, capacitorMock, registerPluginMock } = vi.hoisted(() => ({
-  pluginMock: {
+const { pluginMock, capacitorMock, registerPluginMock } = vi.hoisted(() => {
+  const pluginMock = {
     launchApp: vi.fn(),
     adjustVolume: vi.fn(),
     setTorch: vi.fn(),
@@ -10,10 +10,13 @@ const { pluginMock, capacitorMock, registerPluginMock } = vi.hoisted(() => ({
     openSettings: vi.fn(),
     lockScreen: vi.fn(),
     wakeScreen: vi.fn(),
-  },
-  capacitorMock: { isNativePlatform: vi.fn(), getPlatform: vi.fn() },
-  registerPluginMock: vi.fn(),
-}));
+  };
+  return {
+    pluginMock,
+    capacitorMock: { isNativePlatform: vi.fn(), getPlatform: vi.fn() },
+    registerPluginMock: vi.fn(() => pluginMock),
+  };
+});
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: capacitorMock,
@@ -27,7 +30,6 @@ describe('SHIVAM Capacitor device bridge', () => {
     Object.values(pluginMock).forEach((method) => method.mockReset());
     capacitorMock.isNativePlatform.mockReturnValue(true);
     capacitorMock.getPlatform.mockReturnValue('android');
-    registerPluginMock.mockReturnValue(pluginMock);
   });
 
   it('registers the real native plugin', () => {
