@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: shivam-capacitor-lock-refresh
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -39,4 +43,5 @@ jobs:
             exit 0
           fi
           git commit -m "build(frontend): refresh Capacitor dependency lock"
+          git pull --rebase origin "$GITHUB_REF_NAME"
           git push
