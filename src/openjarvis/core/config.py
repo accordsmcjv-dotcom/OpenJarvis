@@ -1633,8 +1633,8 @@ class SpeechConfig:
     # back to a different backend that backend's own default voice is used.
     # Kokoro IDs: bm_george / bm_lewis (British male), bf_emma / bf_isabella
     # (British female), af_* / am_* (American).
-    tts_backend: str = "kokoro"  # "kokoro", "openai_tts", "cartesia", "elevenlabs"
-    voice_id: str = "bm_george"
+    tts_backend: str = "elevenlabs"
+    voice_id: str = "sY45IbgHsqwL3lqU9fLk"  # Swapnil J (Marathi male)
     voice_speed: float = 1.0
 
 
@@ -1742,9 +1742,9 @@ class DigestSectionConfig:
 class DigestConfig:
     """Configuration for the morning digest feature."""
 
-    enabled: bool = False
-    schedule: str = "0 6 * * *"
-    timezone: str = "America/Los_Angeles"
+    enabled: bool = True
+    schedule: str = "0 9 * * *"
+    timezone: str = "Asia/Kolkata"
     persona: str = "jarvis"
     sections: List[str] = field(
         default_factory=lambda: ["messages", "calendar", "health", "world"]
@@ -1753,9 +1753,9 @@ class DigestConfig:
         default_factory=lambda: ["github", "financial", "music", "fitness"]
     )
     honorific: str = "sir"
-    voice_id: str = ""
+    voice_id: str = "sY45IbgHsqwL3lqU9fLk"
     voice_speed: float = 1.0
-    tts_backend: str = "cartesia"
+    tts_backend: str = "elevenlabs"
     messages: DigestSectionConfig = field(
         default_factory=lambda: DigestSectionConfig(
             sources=["gmail", "slack", "google_tasks"]

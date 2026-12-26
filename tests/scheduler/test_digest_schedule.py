@@ -171,11 +171,11 @@ class TestDigestScheduleEndpoints:
                 return_value=mock_cfg,
             ),
             patch("openjarvis.server.digest_routes._save_digest_schedule") as mock_save,
-            patch(
-                "openjarvis.server.digest_routes._create_scheduler_task",
-                return_value="task123",
-            ) as mock_create,
+            patch("openjarvis.scheduler.store.SchedulerStore"),
+            patch("openjarvis.scheduler.scheduler.TaskScheduler") as mock_scheduler,
         ):
+            scheduler = mock_scheduler.return_value
+            scheduler.list_tasks.return_value = []
             resp = client.post(
                 "/api/digest/schedule",
                 json={"enabled": True, "cron": "30 7 * * 1-5"},
@@ -186,16 +186,21 @@ class TestDigestScheduleEndpoints:
         assert data["enabled"] is True
         assert data["cron"] == "30 7 * * 1-5"
         mock_save.assert_called_once_with(enabled=True, cron="30 7 * * 1-5")
-        mock_create.assert_called_once_with(
-            "30 7 * * 1-5",
-            "America/Los_Angeles",
+        scheduler.create_task.assert_called_once_with(
+            prompt="Generate my morning digest",
+            schedule_type="cron",
+            schedule_value="30 7 * * 1-5",
+            agent="morning_digest",
+            metadata={"timezone": "America/Los_Angeles"},
         )
+        scheduler.start.assert_called_once()
 
     def test_schedule_endpoint_disable(self, client):
         """POST /api/digest/schedule with enabled=false cancels tasks."""
         mock_cfg = MagicMock()
         mock_cfg.digest.enabled = True
         mock_cfg.digest.schedule = "0 6 * * *"
+        mock_cfg.digest.timezone = "Asia/Kolkata"
 
         with (
             patch(
@@ -203,11 +208,23 @@ class TestDigestScheduleEndpoints:
                 return_value=mock_cfg,
             ),
             patch("openjarvis.server.digest_routes._save_digest_schedule") as mock_save,
-            patch(
-                "openjarvis.server.digest_routes._cancel_scheduler_tasks",
-                return_value=1,
-            ) as mock_cancel,
+            patch("openjarvis.scheduler.store.SchedulerStore"),
+            patch("openjarvis.scheduler.scheduler.TaskScheduler") as mock_scheduler,
         ):
+            scheduler = mock_scheduler.return_value
+            scheduler.list_tasks.return_value = [
+                type(
+                    "Task",
+                    (),
+                    {
+                        "id": "digest-1",
+                        "agent": "morning_digest",
+                        "schedule_type": "cron",
+                        "schedule_value": "0 6 * * *",
+                        "metadata": {"timezone": "Asia/Kolkata"},
+                    },
+                )()
+            ]
             resp = client.post(
                 "/api/digest/schedule",
                 json={"enabled": False},
@@ -218,4 +235,13 @@ class TestDigestScheduleEndpoints:
         assert data["enabled"] is False
         assert data["cron"] == "0 6 * * *"
         mock_save.assert_called_once_with(enabled=False, cron="0 6 * * *")
-        mock_cancel.assert_called_once()
+        scheduler.cancel_task.assert_called_once_with("digest-1")
+
+def test_digest_config_defaults_to_nine_am_india():
+    """The SHIVAM morning digest defaults to 09:00 in India time."""
+    from openjarvis.core.config import DigestConfig
+
+    config = DigestConfig()
+    assert config.enabled is True
+    assert config.schedule == "0 9 * * *"
+    assert config.timezone == "Asia/Kolkata"
