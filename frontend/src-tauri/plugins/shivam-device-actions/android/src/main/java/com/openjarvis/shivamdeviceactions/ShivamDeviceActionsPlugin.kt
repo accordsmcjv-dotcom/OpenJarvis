@@ -2,6 +2,9 @@ package com.openjarvis.shivamdeviceactions
 
 import android.Manifest
 import android.app.Activity
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.os.PowerManager
 import android.content.Context
 import android.content.Intent
 import android.hardware.camera2.CameraCharacteristics
@@ -10,6 +13,8 @@ import android.media.AudioManager
 import android.net.Uri
 import android.provider.Settings
 import android.webkit.WebView
+import androidx.activity.result.ActivityResult
+import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.Permission
@@ -217,12 +222,56 @@ class ShivamDeviceActionsPlugin(private val activity: Activity) : Plugin(activit
 
     @Command
     fun lockScreen(invoke: Invoke) {
-        invoke.reject("Android वर स्क्रीन लॉक करण्यासाठी Device Admin किंवा अधिकृत Accessibility सेवा आवश्यक आहे; ती अजून जोडलेली नाही.")
+        val policy = activity.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        val admin = ComponentName(activity, ShivamDeviceAdminReceiver::class.java)
+        if (!policy.isAdminActive(admin)) {
+            val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
+                .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+                .putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, "SHIVAM ला तुमच्या स्पष्ट विनंतीवर फोन लॉक करण्यासाठी Device Admin परवानगी आवश्यक आहे.")
+            startActivityForResult(invoke, intent, "onDeviceAdminResult")
+            return
+        }
+        try {
+            policy.lockNow()
+            invoke.resolve()
+        } catch (error: SecurityException) {
+            invoke.reject("स्क्रीन लॉक करण्याची Device Admin परवानगी उपलब्ध नाही.")
+        }
+    }
+
+    @ActivityCallback
+    private fun onDeviceAdminResult(invoke: Invoke, result: ActivityResult) {
+        val policy = activity.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        val admin = ComponentName(activity, ShivamDeviceAdminReceiver::class.java)
+        if (!policy.isAdminActive(admin)) {
+            invoke.reject("Device Admin परवानगी दिली नाही; स्क्रीन लॉक केलेली नाही.")
+            return
+        }
+        try {
+            policy.lockNow()
+            invoke.resolve()
+        } catch (error: SecurityException) {
+            invoke.reject("स्क्रीन लॉक करण्याची परवानगी नाकारली गेली.")
+        }
     }
 
     @Command
     fun wakeScreen(invoke: Invoke) {
-        invoke.reject("Android च्या लॉक-स्क्रीन निर्बंधांमुळे सामान्य अॅपला स्क्रीन सक्तीने जागी करता येत नाही.")
+        try {
+            val power = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
+            @Suppress("DEPRECATION")
+            val wakeLock = power.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    PowerManager.ON_AFTER_RELEASE,
+                "SHIVAM:WakeScreen"
+            )
+            wakeLock.acquire(1_000L)
+            wakeLock.release()
+            invoke.resolve()
+        } catch (error: Exception) {
+            invoke.reject("स्क्रीन जागी करता आली नाही: ${error.message}")
+        }
     }
 
     override fun load(webView: WebView) {
