@@ -2,11 +2,8 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Default permissions for OpenJarvis Desktop",
-  "windows": [
-    "main"
-  ],
+  "windows": ["main"],
   "permissions": [
-    "shivam-device-actions:default",
     "core:default",
     "notification:default",
     "global-shortcut:allow-register",
@@ -25,11 +22,7 @@
     {
       "identifier": "shell:allow-execute",
       "allow": [
-        {
-          "name": "binaries/ollama",
-          "sidecar": true,
-          "args": true
-        }
+        { "name": "binaries/ollama", "sidecar": true, "args": true }
       ]
     }
   ]
