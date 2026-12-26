@@ -1895,6 +1895,33 @@ export async function geocodeGoogleMapsAddress(address: string): Promise<GoogleM
   if (!res.ok || !data.success) throw new Error(data.detail || 'Google Maps पत्ता शोधता आला नाही.');
   return data as GoogleMapsGeocodeResult;
 }
+export interface GoogleMapsDirectionsResult {
+  origin: string; destination: string; distance: string; duration: string; summary: string;
+  steps: Array<{instruction:string;distance:string;duration:string}>; maps_url: string; mode: string;
+}
+export async function getGoogleMapsDirections(origin: string, destination: string, mode = 'driving'): Promise<GoogleMapsDirectionsResult> {
+  const res = await apiFetch('/v1/connectors/google_maps/directions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ origin, destination, mode }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Maps मार्ग मिळाला नाही.');
+  return data as GoogleMapsDirectionsResult;
+}
+export interface GoogleMapsPlace {
+  name: string; address: string; rating?: number; user_ratings_total?: number; place_id?: string;
+  latitude?: number; longitude?: number; types: string[]; maps_url: string;
+}
+export async function searchGoogleMapsNearby(latitude: number, longitude: number, radius = 1500, type = ''): Promise<GoogleMapsPlace[]> {
+  const res = await apiFetch('/v1/connectors/google_maps/places', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ latitude, longitude, radius, type }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'जवळची ठिकाणे मिळाली नाहीत.');
+  return Array.isArray(data.places) ? data.places : [];
+}
+
 export interface GoogleContact { resourceName?: string; name: string; emails: string[]; phones: string[]; organization: string; }
 export async function fetchGoogleContacts(): Promise<GoogleContact[]> {
   const res = await apiFetch('/v1/connectors/google_contacts/contacts');
@@ -1944,6 +1971,58 @@ export async function createGoogleTask(payload: {title:string;notes?:string;due?
   return data.task as GoogleTask;
 }
 
+
+export interface GitHubRepository { full_name:string; description:string; private:boolean; default_branch:string; updated_at?:string; url:string; }
+export interface GitHubIssue { number:number; title:string; state:string; body:string; url:string; updated_at?:string; labels:string[]; }
+export interface GitHubPullRequest { number:number; title:string; state:string; draft:boolean; head:string; base:string; url:string; updated_at?:string; }
+export interface GitHubWorkflowRun { id:number; name:string; event:string; status:string; conclusion?:string|null; run_number:number; branch:string; url:string; created_at?:string; }
+async function fetchGitHubList<T>(path:string):Promise<T[]> {
+  const res = await apiFetch(path);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'GitHub माहिती मिळाली नाही.');
+  const key = path.includes('/repositories') ? 'repositories' : path.includes('/pulls') ? 'pull_requests' : path.includes('/runs') ? 'workflow_runs' : 'issues';
+  return Array.isArray(data[key]) ? data[key] as T[] : [];
+}
+export async function fetchGitHubRepositories(maxResults=50):Promise<GitHubRepository[]> {
+  return fetchGitHubList<GitHubRepository>('/v1/connectors/github/repositories?max_results='+maxResults);
+}
+export async function fetchGitHubIssues(repository:string,state='open'):Promise<GitHubIssue[]> {
+  const params = new URLSearchParams({repository,state,max_results:'30'});
+  return fetchGitHubList<GitHubIssue>('/v1/connectors/github/issues?'+params.toString());
+}
+export async function fetchGitHubPullRequests(repository:string,state='open'):Promise<GitHubPullRequest[]> {
+  const params = new URLSearchParams({repository,state,max_results:'30'});
+  return fetchGitHubList<GitHubPullRequest>('/v1/connectors/github/pulls?'+params.toString());
+}
+export async function fetchGitHubWorkflowRuns(repository:string):Promise<GitHubWorkflowRun[]> {
+  const params = new URLSearchParams({repository,max_results:'20'});
+  return fetchGitHubList<GitHubWorkflowRun>('/v1/connectors/github/runs?'+params.toString());
+}
+export async function createGitHubIssue(payload:{repository:string;title:string;body?:string}):Promise<GitHubIssue> {
+  const res = await apiFetch('/v1/connectors/github/issues', {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'GitHub Issue तयार झाली नाही.');
+  return data.issue as GitHubIssue;
+}
+
+export type GoogleSheetValues = { range: string; values: Array<Array<string | number | boolean>> };
+export async function fetchGoogleSheetValues(spreadsheetId: string, range: string): Promise<GoogleSheetValues> {
+  const params = new URLSearchParams({ spreadsheet_id: spreadsheetId, range });
+  const res = await apiFetch('/v1/connectors/google_sheets/values?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Sheet वाचता आली नाही.');
+  return { range: data.range || range, values: Array.isArray(data.values) ? data.values : [] };
+}
+export async function appendGoogleSheetRow(payload: { spreadsheet_id: string; range: string; values: string[] }): Promise<{ updated_range: string }> {
+  const res = await apiFetch('/v1/connectors/google_sheets/append', {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Sheet मध्ये नोंद जोडता आली नाही.');
+  return { updated_range: data.updated_range || '' };
+}
 
 export interface OneDriveFile { id:string; name:string; size:number; is_folder:boolean; mime_type:string; modified_at?:string; web_url?:string; }
 export async function fetchOneDriveFiles(maxResults = 50): Promise<OneDriveFile[]> {
@@ -2002,6 +2081,11 @@ export async function fetchTodoistTasks(maxResults=50, query=''):Promise<{tasks:
  const res=await apiFetch('/v1/connectors/todoist/tasks?'+params.toString()); const data=await res.json();
  if(!res.ok||!data.success) throw new Error(data.detail||'Todoist tasks मिळाले नाहीत.');
  return {tasks:Array.isArray(data.tasks)?data.tasks:[],has_more:data.has_more===true,pages_scanned:Number(data.pages_scanned)||0};
+}
+
+export async function triggerZapierWebhook(event:string,data:Record<string,unknown>):Promise<{success:boolean;event:string}> {
+ const res=await apiFetch('/v1/connectors/zapier/trigger',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event,data})});
+ const result=await res.json();if(!res.ok||!result.success)throw new Error(result.detail||'Zapier automation सुरू झाली नाही.');return result;
 }
 
 export interface TrelloBoard { id:string; name:string; url:string; closed:boolean; }
@@ -2098,12 +2182,22 @@ export async function fetchYouTubeUploads(maxResults = 25, pageToken = ''): Prom
   if (!res.ok || !data.success) throw new Error(data.detail || 'YouTube व्हिडिओ मिळाले नाहीत.');
   return {videos:Array.isArray(data.videos) ? data.videos : [], nextPageToken:data.next_page_token};
 }
-export async function fetchGoogleDriveFiles(): Promise<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>> {
-  const res = await apiFetch('/v1/connectors/google_drive/files');
+export interface GoogleDriveFile {id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string;size?:string;parents?:string[];}
+export async function fetchGoogleDriveFiles(query='',folderId='',pageToken=''): Promise<{files:GoogleDriveFile[];nextPageToken?:string}> {
+  const params=new URLSearchParams();if(query)params.set('query',query);if(folderId)params.set('folder_id',folderId);if(pageToken)params.set('page_token',pageToken);
+  const res = await apiFetch('/v1/connectors/google_drive/files'+(params.size?'?'+params.toString():''));
   const data = await res.json();
-  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Drive file list failed');
-  return Array.isArray(data.files) ? data.files : [];
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Drive फाइल्स मिळाल्या नाहीत.');
+  return {files:Array.isArray(data.files)?data.files:[],nextPageToken:data.next_page_token};
 }
+export async function downloadGoogleDriveFile(fileId:string):Promise<{name:string;mimeType:string;contentBase64:string}> {
+  const params=new URLSearchParams({file_id:fileId});
+  const res=await apiFetch('/v1/connectors/google_drive/download?'+params.toString());const data=await res.json();
+  if(!res.ok||!data.success)throw new Error(data.detail||'Google Drive फाइल डाउनलोड झाली नाही.');
+  return {name:data.name||'drive-file',mimeType:data.mime_type||'application/octet-stream',contentBase64:data.content_base64||''};
+}
+
+
 export async function performServiceConnectorAction(id: string, action: 'send' | 'publish' | 'create' | 'upload', payload: Record<string, string>): Promise<{success:boolean;detail?:string;message_id?:string;post_id?:string;media_id?:string}> {
   const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/${action}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
@@ -2126,3 +2220,13 @@ export async function searchEvernoteNotes(query=''):Promise<EvernoteNote[]> {
  if(!res.ok||!data.success)throw new Error(data.detail||'Evernote notes शोधता आल्या नाहीत.');return Array.isArray(data.notes)?data.notes:[];
 }
 
+export interface HomeAssistantMediaPlayer { entity_id:string; name:string; state:string; source_list:string[]; volume_level:number|null; }
+export async function fetchHomeAssistantMediaPlayers():Promise<HomeAssistantMediaPlayer[]> {
+ const res=await apiFetch('/v1/connectors/home_assistant/media_players');const data=await res.json();
+ if(!res.ok||!data.success)throw new Error(data.detail||'Home Assistant TV devices मिळाली नाहीत.');
+ return Array.isArray(data.media_players)?data.media_players:[];
+}
+export async function controlHomeAssistantTv(payload:{entity_id:string;action:'turn_on'|'turn_off'|'media_play_pause'|'volume_set'|'select_source';volume_level?:number;source?:string}):Promise<void> {
+ const res=await apiFetch('/v1/connectors/home_assistant/tv_control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ const data=await res.json();if(!res.ok||!data.success)throw new Error(data.detail||'TV नियंत्रण अयशस्वी झाले.');
+}

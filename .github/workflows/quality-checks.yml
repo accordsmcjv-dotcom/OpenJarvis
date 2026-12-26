@@ -3,6 +3,12 @@ name: SHIVAM Quality Checks
 on:
   push:
     branches:
+      - fix/google-drive-on-clean-home-assistant
+      - fix/home-assistant-on-clean-github-projects
+      - fix/github-projects-on-clean-sheets
+      - fix/google-sheets-on-clean-zapier
+      - fix/zapier-on-clean-trello
+      - fix/trello-connector-on-google-keep
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
@@ -21,8 +27,15 @@ on:
       - feature/microsoft-todo-readonly
       - feature/google-keep-readonly
       - feature/trello-board-card-readonly
+      - feature/zapier-webhook-automation
   pull_request:
     branches:
+      - fix/google-drive-on-clean-home-assistant
+      - fix/home-assistant-on-clean-github-projects
+      - fix/github-projects-on-clean-sheets
+      - fix/google-sheets-on-clean-zapier
+      - fix/zapier-on-clean-trello
+      - fix/trello-connector-on-google-keep
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
@@ -41,6 +54,7 @@ on:
       - feature/todoist-task-actions
       - feature/microsoft-todo-readonly
       - feature/google-keep-readonly
+      - feature/trello-board-card-readonly
     types:
       - opened
       - synchronize
