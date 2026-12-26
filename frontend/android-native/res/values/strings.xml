@@ -1,0 +1,3 @@
+<resources>
+    <string name="shivam_device_admin_description">SHIVAM can lock the screen only after you explicitly activate Device Admin and request the lock action.</string>
+</resources>
