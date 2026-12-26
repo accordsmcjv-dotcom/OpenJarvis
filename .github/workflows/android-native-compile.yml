@@ -1,4 +1,4 @@
-name: SHIVAM Android Native Compile
+name: SHIVAM Capacitor Android Native Compile
 
 on:
   pull_request:
@@ -45,6 +45,9 @@ jobs:
       - name: Install frontend and Capacitor dependencies
         working-directory: frontend
         run: npm ci --include=dev
+      - name: Validate Android integration script syntax
+        working-directory: frontend
+        run: node --check scripts/ensure-android-device-actions.mjs
       - name: Build SHIVAM frontend
         working-directory: frontend
         run: npm run build
