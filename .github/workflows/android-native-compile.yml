@@ -51,9 +51,20 @@ jobs:
       - name: Build SHIVAM frontend
         working-directory: frontend
         run: npm run build
-      - name: Generate Capacitor Android project
+      - name: Generate clean Capacitor Android project
         working-directory: frontend
-        run: npx cap add android
+        run: |
+          # The repository stores one Python source file under android/ but not a generated Capacitor platform.
+          mkdir -p "$RUNNER_TEMP/shivam-android-preserve"
+          if [ -d android/app/src/main/python ]; then
+            cp -a android/app/src/main/python "$RUNNER_TEMP/shivam-android-preserve/python"
+          fi
+          rm -rf android
+          npx cap add android
+          if [ -d "$RUNNER_TEMP/shivam-android-preserve/python" ]; then
+            mkdir -p android/app/src/main
+            cp -a "$RUNNER_TEMP/shivam-android-preserve/python" android/app/src/main/python
+          fi
       - name: Sync Capacitor plugins
         working-directory: frontend
         run: npx cap sync android
