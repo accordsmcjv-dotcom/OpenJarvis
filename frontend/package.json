@@ -67,14 +67,15 @@
     "fsevents": false
   },
   "overrides": {
+    "dompurify": "^3.5.0",
+    "es-toolkit": "^1.53.1",
+    "glob": "^14.0.6",
     "katex": "$katex",
+    "minimatch": "^11.0.8",
+    "parse5": "^8.1.1",
+    "terser": "^5.51.3",
     "workbox-build": {
       "glob": "^14.0.6"
-    },
-    "dompurify": "^3.5.0",
-    "glob": "^14.0.6",
-    "minimatch": "^11.0.8",
-    "terser": "^5.51.3",
-    "parse5": "^8.1.1"
+    }
   }
 }
