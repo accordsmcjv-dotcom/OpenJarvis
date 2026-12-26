@@ -28,6 +28,7 @@ Set the following environment variables on the SHIVAM API host. Never commit val
 - Jira: `JIRA_CLIENT_ID`, `JIRA_CLIENT_SECRET`
 - GitLab: `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET`
 - Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
+- Linear: `LINEAR_CLIENT_ID`, `LINEAR_CLIENT_SECRET`
 - Meta (Facebook Pages and Instagram): `META_APP_ID`, `META_APP_SECRET`
 - Trello OAuth 1.0a: `TRELLO_API_KEY`, `TRELLO_API_SECRET`
 
@@ -150,3 +151,9 @@ After authorizing Jira, SHIVAM discovers the user's accessible Jira Cloud site a
 ## Notion pages (read-only)
 
 The Notion panel searches the first bounded page (up to 100 results) of pages visible to the authorized Notion integration. It does not yet expose subsequent cursor pages. Share the required pages with the integration in Notion; OAuth authorization alone does not grant access to every workspace page. The API returns validated page title, URL, parent type, and timestamps only. It does not read page block contents or create, edit, archive, or delete pages. Malformed provider responses and network failures return safe errors without exposing credentials. Endpoint: `GET /v1/connectors/notion/pages?max_results=50&query=...`. Configure `NOTION_CLIENT_ID` and `NOTION_CLIENT_SECRET`; live OAuth and workspace access require user authorization.
+## Evernote archive import (local, read-only)
+- Export notes from Evernote as an ENEX archive, then choose that file in SHIVAM Agents > Personal service connectors.
+- SHIVAM imports note titles, plain-text content, tags, and timestamps into its local evernote_notes.json index. Re-importing a note with the same Evernote GUID updates that entry rather than duplicating it.
+- The importer accepts files up to 5 MB and indexes up to 500 notes per archive; note content is capped at 100,000 characters per note.
+- This is a user-driven ENEX export/import workflow, not a live Evernote OAuth connection. It does not read or modify the Evernote account and does not sync future changes automatically. The local index file uses restrictive 0600 permissions where supported.
+

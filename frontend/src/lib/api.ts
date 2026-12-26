@@ -2077,3 +2077,13 @@ export async function disconnectServiceConnector(id: string): Promise<void> {
   const res = await apiFetch(`/v1/connectors/${encodeURIComponent(id)}/disconnect`, { method: 'POST' });
   if (!res.ok) throw new Error('Disconnect failed');
 }
+export interface EvernoteNote { id:string; title:string; content:string; created?:string; updated?:string; tags:string[]; }
+export async function importEvernoteArchive(filename:string,content:string):Promise<{imported:number;total:number;message:string}> {
+ const res=await apiFetch('/v1/evernote/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filename,content})});
+ const data=await res.json();if(!res.ok||!data.success)throw new Error(data.detail||'Evernote archive आयात करता आली नाही.');return data;
+}
+export async function searchEvernoteNotes(query=''):Promise<EvernoteNote[]> {
+ const params=new URLSearchParams({q:query,limit:'50'});const res=await apiFetch('/v1/evernote/search?'+params.toString());const data=await res.json();
+ if(!res.ok||!data.success)throw new Error(data.detail||'Evernote notes शोधता आल्या नाहीत.');return Array.isArray(data.notes)?data.notes:[];
+}
+
