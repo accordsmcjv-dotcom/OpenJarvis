@@ -25,3 +25,5 @@ Calendar access is read-only and requires an existing Google Calendar connection
 - Frontend unit tests cover priority selection, completed-task exclusion, reminder time windows, ordering, and result limits.
 - Frontend production build and Python server tests run in GitHub Actions for this PR.
 - Live Google OAuth and OpenWeatherMap calls require the user's own connected credentials and are not claimed as tested by mocked/CI checks.
+## Scheduled morning digest
+The server-side digest scheduler stores a Marathi daily digest at 09:00 Asia/Kolkata by default and records each execution in scheduler history. This is server-side generation only: it does not guarantee an Android push notification or automatic audio playback while SHIVAM is closed. Confirm a successful scheduler execution record on the deployed server before treating the live schedule as verified.
