@@ -16,7 +16,7 @@ async function launchAndroidApp(packageName: string, fallback: string) {
     toast.error('योग्य Android package नाव द्या.');
     return;
   }
-  if (!window.confirm(`${safePackage} अॅप उघडू का?`)) return;
+  if (!window.confirm(`${safePackage} अॅप उघडण्यास परवानगी देता का?`)) return;
   if (androidDeviceActions.isNative()) {
     try {
       await androidDeviceActions.launchApp(safePackage);
@@ -52,7 +52,7 @@ export function DeviceActionsPanel() {
   }, []);
 
   const adjustVolume = async (direction: 'up' | 'down') => {
-    if (!window.confirm(direction === 'up' ? 'मीडिया आवाज वाढवू का?' : 'मीडिया आवाज कमी करू का?')) return;
+    if (!window.confirm(direction === 'up' ? 'फोनचा मीडिया आवाज वाढवू का?' : 'फोनचा मीडिया आवाज कमी करू का?')) return;
     if (!androidDeviceActions.isNative()) {
       toast.error('आवाज नियंत्रणासाठी Android अॅप आवश्यक आहे.');
       return;
@@ -66,7 +66,7 @@ export function DeviceActionsPanel() {
   };
 
   const openDialer = async () => {
-    if (!window.confirm('फोन Dialer उघडू का? कॉल तुम्ही स्वतः सुरू कराल.')) return;
+    if (!window.confirm('Dialer उघडू का? कॉल करण्यापूर्वी नंबर तपासून तुम्हीच कॉल सुरू कराल.')) return;
     if (!androidDeviceActions.isNative()) {
       window.location.href = phoneNumber.trim() ? `tel:${encodeURIComponent(phoneNumber.trim())}` : 'tel:';
       return;
@@ -79,15 +79,12 @@ export function DeviceActionsPanel() {
     }
   };
 
-  const openSettings = async () => {
-    if (!window.confirm('फोन Settings उघडू का?')) return;
-    if (!androidDeviceActions.isNative()) {
-      toast.error('फोन Settings साठी Android अॅप आवश्यक आहे.');
-      return;
-    }
+  const openSettings = async (section: 'general' | 'wifi' | 'bluetooth' | 'display' | 'sound' | 'location') => {
+    const labels = { general: 'फोन Settings', wifi: 'Wi-Fi Settings', bluetooth: 'Bluetooth Settings', display: 'Display Settings', sound: 'Sound Settings', location: 'Location Settings' };
+    if (!window.confirm(`${labels[section]} उघडू का?`)) return;
     try {
-      await androidDeviceActions.openSettings('general');
-      toast.success('फोन Settings उघडले.');
+      if (androidDeviceActions.isNative()) await androidDeviceActions.openSettings(section);
+      else window.location.href = 'intent:#Intent;action=android.settings.SETTINGS;end';
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Settings उघडता आली नाही.');
     }
@@ -128,7 +125,7 @@ export function DeviceActionsPanel() {
   };
 
   const wakeScreen = async () => {
-    if (!window.confirm('स्क्रीन जागी करण्याचा प्रयत्न करू का?')) return;
+    if (!window.confirm('स्क्रीन जागी करू का?')) return;
     if (!androidDeviceActions.isNative()) {
       toast.error('स्क्रीन जागी करण्यासाठी Android अॅप आवश्यक आहे.');
       return;
@@ -249,10 +246,14 @@ export function DeviceActionsPanel() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => void openSettings()}
-          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
-          <Settings className="h-4 w-4" /> फोन Settings उघडा
+        <button type="button" onClick={() => void openSettings('general')} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          <Settings className="h-4 w-4" /> फोन Settings
         </button>
+        <button type="button" onClick={() => void openSettings('wifi')} className="rounded-lg border border-border px-3 py-2 text-sm">Wi-Fi</button>
+        <button type="button" onClick={() => void openSettings('bluetooth')} className="rounded-lg border border-border px-3 py-2 text-sm">Bluetooth</button>
+        <button type="button" onClick={() => void openSettings('display')} className="rounded-lg border border-border px-3 py-2 text-sm">Display</button>
+        <button type="button" onClick={() => void openSettings('sound')} className="rounded-lg border border-border px-3 py-2 text-sm">Sound</button>
+        <button type="button" onClick={() => void openSettings('location')} className="rounded-lg border border-border px-3 py-2 text-sm">Location</button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
