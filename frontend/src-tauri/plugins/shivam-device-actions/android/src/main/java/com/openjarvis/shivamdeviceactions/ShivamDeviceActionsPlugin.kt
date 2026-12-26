@@ -16,6 +16,7 @@ import app.tauri.annotation.Permission
 import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
+import app.tauri.PermissionState
 import app.tauri.plugin.Plugin
 
 @InvokeArg
@@ -61,7 +62,7 @@ class ShivamDeviceActionsPlugin(private val activity: Activity) : Plugin(activit
         try {
             val args = invoke.parseArgs(LaunchAppArgs::class.java)
             val packageName = args.packageName.trim()
-            if (!PACKAGE_NAME.matches(packageName)) {
+            if (!DeviceActionValidation.isValidPackageName(packageName)) {
                 invoke.reject("अवैध Android package नाव.")
                 return
             }
@@ -111,7 +112,7 @@ class ShivamDeviceActionsPlugin(private val activity: Activity) : Plugin(activit
             invoke.reject("फ्लॅशलाइटची स्थिती द्या.")
             return
         }
-        if (getPermissionState("camera") != app.tauri.plugin.PermissionState.GRANTED) {
+        if (getPermissionState("camera") != PermissionState.GRANTED) {
             requestPermissionForAlias("camera", invoke, "torchPermissionCallback")
             return
         }
@@ -121,7 +122,7 @@ class ShivamDeviceActionsPlugin(private val activity: Activity) : Plugin(activit
     @PermissionCallback
     private fun torchPermissionCallback(invoke: Invoke) {
         val args = invoke.parseArgs(TorchArgs::class.java)
-        if (getPermissionState("camera") == app.tauri.plugin.PermissionState.GRANTED) {
+        if (getPermissionState("camera") == PermissionState.GRANTED) {
             applyTorch(invoke, args.enabled)
         } else {
             invoke.reject("फ्लॅशलाइटसाठी कॅमेरा परवानगी आवश्यक आहे.")
@@ -155,7 +156,7 @@ class ShivamDeviceActionsPlugin(private val activity: Activity) : Plugin(activit
             val args = invoke.parseArgs(DialerArgs::class.java)
             val intent = Intent(Intent.ACTION_DIAL)
             args.number?.trim()?.takeIf { it.isNotEmpty() }?.let {
-                if (!PHONE_NUMBER.matches(it)) {
+                if (!DeviceActionValidation.isValidPhoneNumber(it)) {
                     invoke.reject("योग्य फोन नंबर द्या.")
                     return
                 }
@@ -173,7 +174,7 @@ class ShivamDeviceActionsPlugin(private val activity: Activity) : Plugin(activit
         try {
             val args = invoke.parseArgs(SmsArgs::class.java)
             val number = args.number.trim()
-            if (!PHONE_NUMBER.matches(number) || args.message.isBlank()) {
+            if (!DeviceActionValidation.isValidPhoneNumber(number) || args.message.isBlank()) {
                 invoke.reject("योग्य नंबर आणि संदेश आवश्यक आहे.")
                 return
             }
@@ -190,7 +191,12 @@ class ShivamDeviceActionsPlugin(private val activity: Activity) : Plugin(activit
     fun openSettings(invoke: Invoke) {
         try {
             val args = invoke.parseArgs(SettingsArgs::class.java)
-            val action = when (args.section ?: "general") {
+            val section = args.section ?: "general"
+            if (!DeviceActionValidation.isValidSettingsSection(section)) {
+                invoke.reject("असमर्थित Settings विभाग.")
+                return
+            }
+            val action = when (section) {
                 "general" -> Settings.ACTION_SETTINGS
                 "wifi" -> Settings.ACTION_WIFI_SETTINGS
                 "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
@@ -223,8 +229,4 @@ class ShivamDeviceActionsPlugin(private val activity: Activity) : Plugin(activit
         super.load(webView)
     }
 
-    companion object {
-        private val PACKAGE_NAME = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
-        private val PHONE_NUMBER = Regex("^\\+?[0-9]{7,15}$")
-    }
 }
