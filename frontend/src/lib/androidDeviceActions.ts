@@ -1,36 +1,20 @@
-type DeviceActionsPlugin = {
-  launchApp(options: { packageName: string }): Promise<void>;
-  adjustVolume(options: { direction: 'up' | 'down' }): Promise<void>;
-  setTorch(options: { enabled: boolean }): Promise<void>;
-  openDialer(options: { number?: string }): Promise<void>;
-  lockScreen(): Promise<void>;
-  wakeScreen(): Promise<void>;
-};
+import { invoke } from '@tauri-apps/api/core';
 
-type CapacitorBridge = {
-  isNativePlatform?: () => boolean;
-  getPlatform?: () => string;
-  Plugins?: { ShivamDeviceActions?: DeviceActionsPlugin };
-};
+const PLUGIN = 'plugin:shivam-device-actions';
 
-declare global {
-  interface Window {
-    Capacitor?: CapacitorBridge;
-  }
-}
-
-const getPlugin = (): DeviceActionsPlugin => {
-  const plugin = window.Capacitor?.Plugins?.ShivamDeviceActions;
-  if (!plugin) throw new Error('SHIVAM Android native plugin उपलब्ध नाही.');
-  return plugin;
-};
+const call = <T>(command: string, args?: Record<string, unknown>) =>
+  invoke<T>(`${PLUGIN}|${command}`, args);
 
 export const androidDeviceActions = {
-  isNative: () => window.Capacitor?.isNativePlatform?.() === true && window.Capacitor?.getPlatform?.() === 'android',
-  launchApp: (packageName: string) => getPlugin().launchApp({ packageName }),
-  adjustVolume: (direction: 'up' | 'down') => getPlugin().adjustVolume({ direction }),
-  setTorch: (enabled: boolean) => getPlugin().setTorch({ enabled }),
-  openDialer: (number?: string) => getPlugin().openDialer({ number }),
-  lockScreen: () => getPlugin().lockScreen(),
-  wakeScreen: () => getPlugin().wakeScreen(),
+  // Tauri 2 injects this marker only inside its native webview.
+  isNative: () => typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window,
+  launchApp: (packageName: string) => call<void>('launch_app', { packageName }),
+  adjustVolume: (direction: 'up' | 'down') => call<void>('adjust_volume', { direction }),
+  setTorch: (enabled: boolean) => call<void>('set_torch', { enabled }),
+  openDialer: (number?: string) => call<void>('open_dialer', { number }),
+  composeSms: (number: string, message: string) => call<void>('compose_sms', { number, message }),
+  openSettings: (section: 'general' | 'wifi' | 'bluetooth' | 'display' | 'sound' | 'location') =>
+    call<void>('open_settings', { section }),
+  lockScreen: () => call<void>('lock_screen'),
+  wakeScreen: () => call<void>('wake_screen'),
 };
