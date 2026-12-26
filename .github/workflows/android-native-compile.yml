@@ -1,0 +1,73 @@
+name: SHIVAM Android Native Compile
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "frontend/android-native/**"
+      - "frontend/scripts/ensure-android-device-actions.mjs"
+      - "frontend/capacitor.config.json"
+      - "frontend/src/lib/androidDeviceActions*"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - ".github/workflows/android-native-compile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shivam-capacitor-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android-compile:
+    name: Capacitor Java, Manifest and native tests (no APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install supported npm
+        run: npm install --global npm@11.19.0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install frontend and Capacitor dependencies
+        working-directory: frontend
+        run: npm ci --include=dev
+      - name: Build SHIVAM frontend
+        working-directory: frontend
+        run: npm run build
+      - name: Generate Capacitor Android project
+        working-directory: frontend
+        run: npx cap add android
+      - name: Sync Capacitor plugins
+        working-directory: frontend
+        run: npx cap sync android
+      - name: Copy checked-in plugin and register native integration
+        working-directory: frontend
+        run: node scripts/ensure-android-device-actions.mjs
+      - name: Verify plugin registration and Android manifest
+        working-directory: frontend
+        run: |
+          grep -R -q "ShivamDeviceActionsPlugin" android/app/src/main/java/com/openjarvis/app/MainActivity.*
+          grep -q 'android.permission.CAMERA' android/app/src/main/AndroidManifest.xml
+          grep -q 'ShivamDeviceAdminReceiver' android/app/src/main/AndroidManifest.xml
+          test -f android/app/src/main/java/com/openjarvis/app/ShivamDeviceActionsPlugin.java
+      - name: Compile Android Java sources (does not package APK)
+        working-directory: frontend/android
+        run: ./gradlew --no-daemon :app:compileDebugJavaWithJavac
+      - name: Run native plugin unit tests (does not package APK)
+        working-directory: frontend/android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test
