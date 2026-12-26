@@ -18,6 +18,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@capacitor/android": "8.6.0",
+    "@capacitor/core": "8.6.0",
     "@fontsource-variable/geist": "^5.3.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/api": "^2.12.4",
@@ -50,6 +52,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.0",
     "@tauri-apps/cli": "^2.12.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -64,14 +67,16 @@
     "fsevents": false
   },
   "overrides": {
+    "dompurify": "^3.5.0",
+    "es-toolkit": "^1.53.1",
+    "glob": "^14.0.6",
     "katex": "$katex",
+    "minimatch": "^11.0.8",
+    "parse5": "^8.1.1",
+    "tar": "^8.2.1",
+    "terser": "^5.51.3",
     "workbox-build": {
       "glob": "^14.0.6"
-    },
-    "dompurify": "^3.5.0",
-    "glob": "^14.0.6",
-    "minimatch": "^11.0.8",
-    "terser": "^5.51.3",
-    "parse5": "^8.1.1"
+    }
   }
 }
