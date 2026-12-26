@@ -10,8 +10,13 @@ android {
     defaultConfig {
         minSdk = 24
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
     implementation(project(":tauri-android"))
+    testImplementation("junit:junit:4.13.2")
 }
