@@ -236,3 +236,12 @@ class TestDigestScheduleEndpoints:
         assert data["cron"] == "0 6 * * *"
         mock_save.assert_called_once_with(enabled=False, cron="0 6 * * *")
         scheduler.cancel_task.assert_called_once_with("digest-1")
+
+def test_digest_config_defaults_to_nine_am_india():
+    """The SHIVAM morning digest defaults to 09:00 in India time."""
+    from openjarvis.core.config import DigestConfig
+
+    config = DigestConfig()
+    assert config.enabled is True
+    assert config.schedule == "0 9 * * *"
+    assert config.timezone == "Asia/Kolkata"
