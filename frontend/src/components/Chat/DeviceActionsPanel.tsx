@@ -16,6 +16,7 @@ async function launchAndroidApp(packageName: string, fallback: string) {
     toast.error('योग्य Android package नाव द्या.');
     return;
   }
+  if (!window.confirm(`${safePackage} अॅप उघडू का?`)) return;
   if (androidDeviceActions.isNative()) {
     try {
       await androidDeviceActions.launchApp(safePackage);
@@ -50,6 +51,7 @@ export function DeviceActionsPanel() {
   }, []);
 
   const adjustVolume = async (direction: 'up' | 'down') => {
+    if (!window.confirm(direction === 'up' ? 'मीडिया आवाज वाढवू का?' : 'मीडिया आवाज कमी करू का?')) return;
     if (!androidDeviceActions.isNative()) {
       toast.error('आवाज नियंत्रणासाठी Android अॅप आवश्यक आहे.');
       return;
@@ -63,6 +65,7 @@ export function DeviceActionsPanel() {
   };
 
   const openDialer = async () => {
+    if (!window.confirm('फोन Dialer उघडू का? कॉल तुम्ही स्वतः सुरू कराल.')) return;
     if (!androidDeviceActions.isNative()) {
       window.location.href = phoneNumber.trim() ? `tel:${encodeURIComponent(phoneNumber.trim())}` : 'tel:';
       return;
@@ -76,19 +79,21 @@ export function DeviceActionsPanel() {
   };
 
   const lockScreen = async () => {
+    if (!window.confirm('Device Admin परवानगी वापरून स्क्रीन लॉक करू का?')) return;
     if (!androidDeviceActions.isNative()) {
       toast.error('स्क्रीन लॉकसाठी Android अॅप आवश्यक आहे.');
       return;
     }
     try {
       await androidDeviceActions.lockScreen();
-      toast.success('Device Admin परवानगी दिल्यानंतर पुन्हा लॉक बटण दाबा.');
+      toast.success('स्क्रीन लॉक केली.');
     } catch (error) {
       toast.info(error instanceof Error ? error.message : 'स्क्रीन लॉक परवानगी तपासा.');
     }
   };
 
   const wakeScreen = async () => {
+    if (!window.confirm('स्क्रीन जागी करण्याचा प्रयत्न करू का?')) return;
     if (!androidDeviceActions.isNative()) {
       toast.error('स्क्रीन जागी करण्यासाठी Android अॅप आवश्यक आहे.');
       return;
@@ -103,6 +108,7 @@ export function DeviceActionsPanel() {
 
   const toggleTorch = async () => {
     if (torchBusy) return;
+    if (!window.confirm(torchOn ? 'फ्लॅशलाइट बंद करू का?' : 'फ्लॅशलाइट सुरू करू का?')) return;
     if (androidDeviceActions.isNative()) {
       setTorchBusy(true);
       try {
@@ -226,7 +232,7 @@ export function DeviceActionsPanel() {
         </button>
         <span className="text-xs text-muted-foreground">{torchOn ? 'फ्लॅशलाइट सुरू आहे.' : androidDeviceActions.isNative() ? 'Android native flashlight नियंत्रण.' : 'ब्राउझर Torch समर्थन व कॅमेरा परवानगी आवश्यक.'}</span>
       </div>
-      <p className="text-xs text-muted-foreground">Android आवृत्तीत अॅप उघडणे, Media आवाज, फ्लॅशलाइट, Dialer, स्क्रीन लॉक आणि स्क्रीन जागी करणे native पद्धतीने उपलब्ध आहेत. ब्राउझर आवृत्तीत उपलब्ध मर्यादित पर्याय वापरले जातात.</p>
+      <p className="text-xs text-muted-foreground">Android आवृत्तीत अॅप उघडणे, Media आवाज, फ्लॅशलाइट, Dialer, Settings, SMS composer आणि Device Admin मंजुरीनंतर स्क्रीन लॉक native पद्धतीने उपलब्ध आहेत. स्क्रीन जागी करण्यासाठी Android आवृत्ती व लॉक-स्क्रीन निर्बंध लागू होतात. ब्राउझर आवृत्तीत उपलब्ध मर्यादित पर्याय वापरले जातात.</p>
     </section>
   );
 }
