@@ -52,13 +52,13 @@ if (!fs.existsSync(activityPath)) throw new Error('Capacitor MainActivity.java �
 let activity = fs.readFileSync(activityPath, 'utf8');
 if (!activity.includes('ShivamDeviceActionsPlugin')) {
   if (activityPath.endsWith('.java')) {
-    const onCreatePattern = /((?:@Override\\s*)?(?:public|protected) void onCreate\\s*\\([^)]*\\)\\s*\\{)/;
+    const onCreatePattern = /((?:@Override\s*)?(?:public|protected) void onCreate\s*\([^)]*\)\s*\{)/;
     if (onCreatePattern.test(activity)) {
       activity = activity.replace(onCreatePattern, `$1
         registerPlugin(ShivamDeviceActionsPlugin.class);
 `);
     } else {
-      const classPattern = /(class MainActivity extends BridgeActivity\\s*\\{)/;
+      const classPattern = /(class MainActivity extends BridgeActivity\s*\{)/;
       if (!classPattern.test(activity)) throw new Error('Java MainActivity ची अपेक्षित BridgeActivity रचना सापडली नाही.');
       activity = activity.replace(classPattern, `$1
     @Override
@@ -69,13 +69,13 @@ if (!activity.includes('ShivamDeviceActionsPlugin')) {
 `);
     }
   } else {
-    const onCreatePattern = /(override fun onCreate\\s*\\([^)]*\\)\\s*\\{)/;
+    const onCreatePattern = /(override fun onCreate\s*\([^)]*\)\s*\{)/;
     if (onCreatePattern.test(activity)) {
       activity = activity.replace(onCreatePattern, `$1
         registerPlugin(ShivamDeviceActionsPlugin::class.java)
 `);
     } else {
-      const classPattern = /(class MainActivity\\s*:\\s*BridgeActivity\\(\\)\\s*\\{)/;
+      const classPattern = /(class MainActivity\s*:\s*BridgeActivity\(\)\s*\{)/;
       if (!classPattern.test(activity)) throw new Error('Kotlin MainActivity ची अपेक्षित BridgeActivity रचना सापडली नाही.');
       activity = activity.replace(classPattern, `$1
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
