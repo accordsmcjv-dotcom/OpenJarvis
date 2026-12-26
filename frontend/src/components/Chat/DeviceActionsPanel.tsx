@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppWindow, Flashlight, FlashlightOff, ExternalLink, Volume2, Phone, Lock, Sun } from 'lucide-react';
+import { AppWindow, Flashlight, FlashlightOff, ExternalLink, Volume2, Phone, Lock, Sun, Settings, MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
 import { androidDeviceActions } from '../../lib/androidDeviceActions';
 
@@ -34,6 +34,7 @@ async function launchAndroidApp(packageName: string, fallback: string) {
 export function DeviceActionsPanel() {
   const [packageName, setPackageName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [smsMessage, setSmsMessage] = useState('');
   const [torchOn, setTorchOn] = useState(false);
   const [torchBusy, setTorchBusy] = useState(false);
   const streamRef = useRef<MediaStream | null>(null);
@@ -75,6 +76,40 @@ export function DeviceActionsPanel() {
       toast.success('फोन Dialer उघडला.');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Dialer उघडता आला नाही.');
+    }
+  };
+
+  const openSettings = async () => {
+    if (!window.confirm('फोन Settings उघडू का?')) return;
+    if (!androidDeviceActions.isNative()) {
+      toast.error('फोन Settings साठी Android अॅप आवश्यक आहे.');
+      return;
+    }
+    try {
+      await androidDeviceActions.openSettings('general');
+      toast.success('फोन Settings उघडले.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Settings उघडता आली नाही.');
+    }
+  };
+
+  const composeSms = async () => {
+    const number = phoneNumber.trim();
+    const message = smsMessage.trim();
+    if (!number || !message) {
+      toast.error('SMS साठी फोन नंबर आणि संदेश आवश्यक आहे.');
+      return;
+    }
+    if (!window.confirm('SMS composer उघडू का? संदेश पाठवण्यापूर्वी तुम्हीच Send दाबाल.')) return;
+    if (!androidDeviceActions.isNative()) {
+      window.location.href = `sms:${encodeURIComponent(number)}?body=${encodeURIComponent(message)}`;
+      return;
+    }
+    try {
+      await androidDeviceActions.composeSms(number, message);
+      toast.success('SMS composer उघडला. संदेश तुम्ही तपासून पाठवा.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'SMS composer उघडता आला नाही.');
     }
   };
 
@@ -210,6 +245,23 @@ export function DeviceActionsPanel() {
         <button type="button" onClick={() => void openDialer()}
           className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
           <Phone className="h-4 w-4" /> कॉल स्क्रीन उघडा
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => void openSettings()}
+          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          <Settings className="h-4 w-4" /> फोन Settings उघडा
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={smsMessage} onChange={(event) => setSmsMessage(event.target.value)}
+          placeholder="SMS संदेश लिहा"
+          className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+        <button type="button" onClick={() => void composeSms()}
+          className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+          <MessageSquare className="h-4 w-4" /> SMS composer उघडा
         </button>
       </div>
 
