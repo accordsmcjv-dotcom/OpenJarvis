@@ -5,8 +5,8 @@ import java.util.regex.Pattern;
 
 final class DeviceActionValidation {
     private static final Pattern PACKAGE_NAME =
-        Pattern.compile("^[A-Za-z][A-Za-z0-9_]*(\\\\.[A-Za-z][A-Za-z0-9_]*)+$");
-    private static final Pattern PHONE_NUMBER = Pattern.compile("^\\\\+?[0-9]{7,15}$");
+        Pattern.compile("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$");
+    private static final Pattern PHONE_NUMBER = Pattern.compile("^\\+?[0-9]{7,15}$");
     private static final Set<String> SETTINGS = Set.of(
         "general", "wifi", "bluetooth", "display", "sound", "location"
     );
