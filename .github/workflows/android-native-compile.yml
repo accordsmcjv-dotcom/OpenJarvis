@@ -68,6 +68,9 @@ jobs:
       - name: Sync Capacitor plugins
         working-directory: frontend
         run: npx cap sync android
+      - name: Declare Android microphone permissions
+        working-directory: frontend
+        run: node scripts/ensure-android-audio-permissions.mjs
       - name: Copy checked-in plugin and register native integration
         working-directory: frontend
         run: node scripts/ensure-android-device-actions.mjs
@@ -76,6 +79,8 @@ jobs:
         run: |
           grep -R -q "ShivamDeviceActionsPlugin" android/app/src/main/java/com/openjarvis/app/MainActivity.*
           grep -q 'android.permission.CAMERA' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.RECORD_AUDIO' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' android/app/src/main/AndroidManifest.xml
           grep -q 'ShivamDeviceAdminReceiver' android/app/src/main/AndroidManifest.xml
           test -f android/app/src/main/java/com/openjarvis/app/ShivamDeviceActionsPlugin.java
       - name: Compile Android Java sources (does not package APK)
