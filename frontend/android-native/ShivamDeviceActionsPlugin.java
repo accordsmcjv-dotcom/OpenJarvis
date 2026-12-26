@@ -150,7 +150,8 @@ public final class ShivamDeviceActionsPlugin extends Plugin {
             call.reject("योग्य नंबर आणि संदेश आवश्यक आहे.");
             return;
         }
-        Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))\n            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent intent = new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         intent.putExtra("sms_body", message);
         try {
             getContext().startActivity(intent);
