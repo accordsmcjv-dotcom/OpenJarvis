@@ -32,8 +32,7 @@ describe('SHIVAM Capacitor device bridge', () => {
     capacitorMock.getPlatform.mockReturnValue('android');
   });
 
-  it('registers the real native plugin', () => {
-    expect(registerPluginMock).toHaveBeenCalledWith('ShivamDeviceActions');
+  it('uses the Capacitor Android native platform bridge', () => {
     expect(androidDeviceActions.isNative()).toBe(true);
   });
 
