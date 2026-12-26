@@ -21,6 +21,7 @@ from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
+
 # ---- Request/Response models ----
 
 
@@ -78,6 +79,7 @@ class OptimizeRunRequest(BaseModel):
     max_trials: int = 20
     optimizer_model: str = "claude-sonnet-4-6"
     max_samples: int = 50
+
 
 # ---- Agent routes ----
 
@@ -204,6 +206,7 @@ async def message_agent(agent_id: str, req: AgentMessageRequest, request: Reques
         return {"status": "sent", "content": result.content}
     except ImportError:
         raise HTTPException(status_code=501, detail="Agent tools not available")
+
 
 # ---- Memory routes ----
 
@@ -402,6 +405,7 @@ def memory_index(req: MemoryIndexRequest, request: Request):
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 
+
 # ---- User-controlled Digital Twin routes ----
 
 digital_twin_router = APIRouter(prefix="/v1/digital-twin", tags=["digital-twin"])
@@ -446,6 +450,7 @@ def delete_digital_twin_fact(fact_id: str):
     if not get_digital_twin_store().delete(fact_id):
         raise HTTPException(status_code=404, detail="Digital Twin fact not found")
     return {"status": "deleted", "fact_id": fact_id}
+
 
 # ---- Traces routes ----
 
@@ -555,6 +560,7 @@ async def get_trace(trace_id: str, request: Request):
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 
+
 # ---- Telemetry routes ----
 
 telemetry_router = APIRouter(prefix="/v1/telemetry", tags=["telemetry"])
@@ -645,6 +651,7 @@ async def telemetry_energy(request: Request):
     except Exception as exc:
         return {"error": str(exc)}
 
+
 # ---- Skills routes ----
 
 skills_router = APIRouter(prefix="/v1/skills", tags=["skills"])
@@ -682,6 +689,7 @@ async def remove_skill(skill_name: str, request: Request):
         "message": "Skill removal not yet supported via API",
     }
 
+
 # ---- Sessions routes ----
 
 sessions_router = APIRouter(prefix="/v1/sessions", tags=["sessions"])
@@ -717,6 +725,7 @@ async def get_session(session_id: str, request: Request):
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 
+
 # ---- Budget routes ----
 
 budget_router = APIRouter(prefix="/v1/budget", tags=["budget"])
@@ -745,6 +754,7 @@ async def set_budget_limits(req: BudgetLimitsRequest, request: Request):
     if req.max_requests_per_hour is not None:
         _budget_limits["max_requests_per_hour"] = req.max_requests_per_hour
     return {"status": "updated", "limits": _budget_limits}
+
 
 # ---- Prometheus metrics ----
 
@@ -794,6 +804,7 @@ async def prometheus_metrics(request: Request):
         from starlette.responses import PlainTextResponse
 
         return PlainTextResponse("# No metrics available\n", media_type="text/plain")
+
 
 # ---- WebSocket streaming routes ----
 
@@ -1012,6 +1023,7 @@ async def websocket_chat_stream(websocket: WebSocket):
     except WebSocketDisconnect:
         pass  # Client disconnected — nothing to clean up
 
+
 # ---- Learning routes ----
 
 learning_router = APIRouter(prefix="/v1/learning", tags=["learning"])
@@ -1092,6 +1104,7 @@ async def learning_policy(request: Request):
         result["metrics"] = {}
 
     return result
+
 
 # ---- Speech routes ----
 
@@ -1212,6 +1225,7 @@ async def speech_health(request: Request):
         "backend": backend.backend_id,
         **({"reason": reason} if reason else {}),
     }
+
 
 # Synthesis is CPU-bound and runs in a worker thread; cap the input so one
 # request cannot occupy that thread for minutes.
@@ -1345,6 +1359,7 @@ async def tts_health(request: Request):
         "speed": speed,
     }
 
+
 # ---- Feedback routes ----
 
 feedback_router = APIRouter(prefix="/v1/feedback", tags=["feedback"])
@@ -1380,6 +1395,7 @@ async def submit_feedback(req: FeedbackScoreRequest, request: Request):
 async def feedback_stats(request: Request):
     """Get feedback statistics."""
     return {"total": 0, "mean_score": 0.0}
+
 
 # ---- Optimize routes ----
 
@@ -1441,6 +1457,7 @@ async def start_optimize_run(req: OptimizeRunRequest, request: Request):
     """Start a new optimization run."""
     return {"status": "started", "run_id": "placeholder"}
 
+
 # ---- Persistent follow-up reminders ----
 
 follow_ups_router = APIRouter(prefix="/v1/follow-ups", tags=["follow-ups"])
@@ -1489,6 +1506,7 @@ def complete_follow_up(body: FollowUpCompleteRequest):
     if not completed:
         raise HTTPException(status_code=404, detail="Active follow-up not found")
     return {"status": "completed", "follow_up_id": body.follow_up_id}
+
 
 # ---- Drawing, site-visit, and priority intelligence ----
 
