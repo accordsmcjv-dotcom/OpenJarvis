@@ -10,6 +10,8 @@ def test_speech_config_defaults():
     assert cfg.language == ""
     assert cfg.device == "auto"
     assert cfg.compute_type == "float16"
+    assert cfg.tts_backend == "elevenlabs"
+    assert cfg.voice_id == "sY45IbgHsqwL3lqU9fLk"
 
 
 def test_jarvis_config_has_speech():

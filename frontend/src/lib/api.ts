@@ -368,6 +368,7 @@ export async function transcribeAudio(audioBlob: Blob, filename = 'recording.web
     try {
       const buffer = await audioBlob.arrayBuffer();
       return await tauriInvoke<TranscriptionResult>('transcribe_audio', {
+        apiUrl: getBase(),
         audioData: Array.from(new Uint8Array(buffer)),
         filename,
       });
