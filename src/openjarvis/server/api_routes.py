@@ -23,18 +23,22 @@ logger = logging.getLogger(__name__)
 
 # ---- Request/Response models ----
 
+
 class AgentCreateRequest(BaseModel):
     agent_type: str
     tools: Optional[List[str]] = None
     agent_id: Optional[str] = None
 
+
 class AgentMessageRequest(BaseModel):
     message: str
+
 
 class SpeechSynthesizeRequest(BaseModel):
     text: str
     voice_id: Optional[str] = None
     speed: Optional[float] = None
+
 
 class VoiceMemorySaveRequest(BaseModel):
     transcript: str
@@ -43,25 +47,31 @@ class VoiceMemorySaveRequest(BaseModel):
     language: str = ""
     source: str = "voice_capture"
 
+
 class MemoryStoreRequest(BaseModel):
     content: str
     metadata: Optional[Dict[str, Any]] = None
+
 
 class MemorySearchRequest(BaseModel):
     query: str
     top_k: int = 5
 
+
 class MemoryIndexRequest(BaseModel):
     path: str
+
 
 class BudgetLimitsRequest(BaseModel):
     max_tokens_per_day: Optional[int] = None
     max_requests_per_hour: Optional[int] = None
 
+
 class FeedbackScoreRequest(BaseModel):
     trace_id: str
     score: float
     source: str = "api"
+
 
 class OptimizeRunRequest(BaseModel):
     benchmark: str
@@ -72,6 +82,7 @@ class OptimizeRunRequest(BaseModel):
 # ---- Agent routes ----
 
 agents_router = APIRouter(prefix="/v1/agents", tags=["agents"])
+
 
 def _execute_agent_admin_tool(request: Request, tool: Any, params: Dict[str, Any]):
     """Execute an agent lifecycle operation through server security gates."""
@@ -87,6 +98,7 @@ def _execute_agent_admin_tool(request: Request, tool: Any, params: Dict[str, Any
         agent_id="server:api",
     )
 
+
 def _raise_agent_tool_failure(result: Any, *, not_found: bool = False) -> None:
     if result.success:
         return
@@ -95,6 +107,7 @@ def _raise_agent_tool_failure(result: Any, *, not_found: bool = False) -> None:
     if result.content.startswith("Rate limit exceeded"):
         raise HTTPException(status_code=429, detail=result.content)
     raise HTTPException(status_code=404 if not_found else 400, detail=result.content)
+
 
 @agents_router.get("")
 async def list_agents(request: Request):
@@ -137,6 +150,7 @@ async def list_agents(request: Request):
 
     return {"registered": registered, "running": running}
 
+
 @agents_router.post("")
 async def create_agent(req: AgentCreateRequest, request: Request):
     """Spawn a new agent."""
@@ -159,6 +173,7 @@ async def create_agent(req: AgentCreateRequest, request: Request):
     except ImportError:
         raise HTTPException(status_code=501, detail="Agent tools not available")
 
+
 @agents_router.delete("/{agent_id}")
 async def kill_agent(agent_id: str, request: Request):
     """Kill a running agent."""
@@ -171,6 +186,7 @@ async def kill_agent(agent_id: str, request: Request):
         return {"status": "stopped", "agent_id": agent_id}
     except ImportError:
         raise HTTPException(status_code=501, detail="Agent tools not available")
+
 
 @agents_router.post("/{agent_id}/message")
 async def message_agent(agent_id: str, req: AgentMessageRequest, request: Request):
@@ -192,6 +208,7 @@ async def message_agent(agent_id: str, req: AgentMessageRequest, request: Reques
 # ---- Memory routes ----
 
 memory_router = APIRouter(prefix="/v1/memory", tags=["memory"])
+
 
 def _get_memory_backend(request: Request):
     """Return the app-level memory backend, falling back to a fresh SQLiteMemory.
@@ -221,6 +238,7 @@ def _get_memory_backend(request: Request):
             return None
     return backend
 
+
 @memory_router.post("/store")
 def memory_store(req: MemoryStoreRequest, request: Request):
     """Store content in memory."""
@@ -234,6 +252,7 @@ def memory_store(req: MemoryStoreRequest, request: Request):
         return {"status": "stored"}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
+
 
 @memory_router.post("/search")
 def memory_search(req: MemorySearchRequest, request: Request):
@@ -255,6 +274,7 @@ def memory_search(req: MemorySearchRequest, request: Request):
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 
+
 @memory_router.get("/stats")
 def memory_stats(request: Request):
     """Get memory backend statistics."""
@@ -268,6 +288,7 @@ def memory_stats(request: Request):
         }
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
+
 
 @memory_router.get("/config")
 async def memory_config(request: Request):
@@ -316,6 +337,7 @@ async def memory_config(request: Request):
         }
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
+
 
 @memory_router.post("/index")
 def memory_index(req: MemoryIndexRequest, request: Request):
@@ -384,11 +406,13 @@ def memory_index(req: MemoryIndexRequest, request: Request):
 
 digital_twin_router = APIRouter(prefix="/v1/digital-twin", tags=["digital-twin"])
 
+
 class DigitalTwinFactRequest(BaseModel):
     category: str
     title: str
     content: str
     fact_id: str = ""
+
 
 @digital_twin_router.get("")
 def get_digital_twin():
@@ -396,6 +420,7 @@ def get_digital_twin():
     from openjarvis.tools.digital_twin import get_digital_twin_store
 
     return get_digital_twin_store().summary()
+
 
 @digital_twin_router.post("/facts")
 def save_digital_twin_fact(body: DigitalTwinFactRequest):
@@ -412,6 +437,7 @@ def save_digital_twin_fact(body: DigitalTwinFactRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"item": item}
 
+
 @digital_twin_router.delete("/facts/{fact_id}")
 def delete_digital_twin_fact(fact_id: str):
     """Delete a user-controlled Digital Twin fact."""
@@ -424,6 +450,7 @@ def delete_digital_twin_fact(fact_id: str):
 # ---- Traces routes ----
 
 traces_router = APIRouter(prefix="/v1/traces", tags=["traces"])
+
 
 def _serialise_trace(trace) -> dict:
     """Convert a Trace dataclass to a frontend-friendly dict."""
@@ -446,6 +473,7 @@ def _serialise_trace(trace) -> dict:
             step["step_type"] = st.value
     return d
 
+
 @traces_router.get("")
 async def list_traces(request: Request, limit: int = 20):
     """List recent traces."""
@@ -458,6 +486,7 @@ async def list_traces(request: Request, limit: int = 20):
         return {"traces": items}
     except Exception as exc:
         return {"traces": [], "error": str(exc)}
+
 
 @traces_router.get("/history")
 async def trace_history(
@@ -509,6 +538,7 @@ async def trace_history(
             detail="Trace history could not be loaded",
         ) from exc
 
+
 @traces_router.get("/{trace_id}")
 async def get_trace(trace_id: str, request: Request):
     """Get a specific trace by ID."""
@@ -529,6 +559,7 @@ async def get_trace(trace_id: str, request: Request):
 
 telemetry_router = APIRouter(prefix="/v1/telemetry", tags=["telemetry"])
 
+
 def _telemetry_db_path(request: Request) -> Path:
     """Resolve telemetry storage from the active app configuration.
 
@@ -546,6 +577,7 @@ def _telemetry_db_path(request: Request) -> Path:
     from openjarvis.core.paths import get_config_dir
 
     return get_config_dir() / "telemetry.db"
+
 
 @telemetry_router.get("/stats")
 async def telemetry_stats(request: Request):
@@ -572,6 +604,7 @@ async def telemetry_stats(request: Request):
             agg.close()
     except Exception as exc:
         return {"error": str(exc)}
+
 
 @telemetry_router.get("/energy")
 async def telemetry_energy(request: Request):
@@ -616,6 +649,7 @@ async def telemetry_energy(request: Request):
 
 skills_router = APIRouter(prefix="/v1/skills", tags=["skills"])
 
+
 @skills_router.get("")
 async def list_skills(request: Request):
     """List installed skills."""
@@ -630,6 +664,7 @@ async def list_skills(request: Request):
         logger.warning("Failed to list skills: %s", exc)
         return {"skills": []}
 
+
 @skills_router.post("")
 async def install_skill(request: Request):
     """Install a skill (placeholder)."""
@@ -637,6 +672,7 @@ async def install_skill(request: Request):
         "status": "not_implemented",
         "message": "Use TOML files in ~/.openjarvis/skills/",
     }
+
 
 @skills_router.delete("/{skill_name}")
 async def remove_skill(skill_name: str, request: Request):
@@ -650,6 +686,7 @@ async def remove_skill(skill_name: str, request: Request):
 
 sessions_router = APIRouter(prefix="/v1/sessions", tags=["sessions"])
 
+
 @sessions_router.get("")
 async def list_sessions(request: Request, limit: int = 20):
     """List active sessions."""
@@ -662,6 +699,7 @@ async def list_sessions(request: Request, limit: int = 20):
         return {"sessions": items}
     except Exception as exc:
         return {"sessions": [], "error": str(exc)}
+
 
 @sessions_router.get("/{session_id}")
 async def get_session(session_id: str, request: Request):
@@ -692,10 +730,12 @@ _budget_usage: Dict[str, int] = {
     "requests_this_hour": 0,
 }
 
+
 @budget_router.get("")
 async def get_budget(request: Request):
     """Get current budget usage and limits."""
     return {"limits": _budget_limits, "usage": _budget_usage}
+
 
 @budget_router.put("/limits")
 async def set_budget_limits(req: BudgetLimitsRequest, request: Request):
@@ -709,6 +749,7 @@ async def set_budget_limits(req: BudgetLimitsRequest, request: Request):
 # ---- Prometheus metrics ----
 
 metrics_router = APIRouter(tags=["metrics"])
+
 
 @metrics_router.get("/metrics")
 async def prometheus_metrics(request: Request):
@@ -759,6 +800,7 @@ async def prometheus_metrics(request: Request):
 websocket_router = APIRouter(tags=["websocket"])
 _SYNC_STREAM_END = object()
 
+
 async def _next_sync_stream(iterator: Any) -> Any:
     """Fetch one sync-stream item without blocking or racing cancellation."""
     next_task = asyncio.create_task(asyncio.to_thread(next, iterator, _SYNC_STREAM_END))
@@ -773,6 +815,7 @@ async def _next_sync_stream(iterator: Any) -> Any:
         except Exception:
             pass
         raise
+
 
 async def _iterate_sync_stream(iterator: Any):
     """Adapt a blocking iterator to an async generator, closing it safely."""
@@ -789,6 +832,7 @@ async def _iterate_sync_stream(iterator: Any):
                 await asyncio.to_thread(close)
             except Exception as exc:
                 logger.warning("Failed to close synchronous engine stream: %s", exc)
+
 
 def _record_ws_trace(
     trace_store,
@@ -812,6 +856,7 @@ def _record_ws_trace(
         started_at=started_at,
         ended_at=ended_at,
     )
+
 
 @websocket_router.websocket("/v1/chat/stream")
 async def websocket_chat_stream(websocket: WebSocket):
@@ -971,6 +1016,7 @@ async def websocket_chat_stream(websocket: WebSocket):
 
 learning_router = APIRouter(prefix="/v1/learning", tags=["learning"])
 
+
 @learning_router.get("/stats")
 async def learning_stats(request: Request):
     """Return learning system statistics across all sub-policies."""
@@ -991,6 +1037,7 @@ async def learning_stats(request: Request):
 
     return result
 
+
 @learning_router.get("/log")
 async def learning_log(limit: int = 50):
     """Return recent learning-cycle outcomes from the local Learning Log."""
@@ -1004,6 +1051,7 @@ async def learning_log(limit: int = 50):
     except Exception as exc:
         logger.warning("Failed to load Learning Log: %s", exc)
         raise HTTPException(status_code=500, detail="Learning Log unavailable") from exc
+
 
 @learning_router.get("/policy")
 async def learning_policy(request: Request):
@@ -1049,6 +1097,7 @@ async def learning_policy(request: Request):
 
 speech_router = APIRouter(prefix="/v1/speech", tags=["speech"])
 
+
 @speech_router.post("/memory")
 async def save_voice_memory(body: VoiceMemorySaveRequest):
     """Save transcript text only after the user explicitly confirms consent."""
@@ -1069,6 +1118,7 @@ async def save_voice_memory(body: VoiceMemorySaveRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"status": "saved", "memory": item}
 
+
 @speech_router.get("/memory")
 async def list_voice_memories(query: str = "", limit: int = 20):
     """Search or list the user's locally saved voice-memory transcripts."""
@@ -1082,6 +1132,7 @@ async def list_voice_memories(query: str = "", limit: int = 20):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items, "count": len(items)}
 
+
 @speech_router.delete("/memory/{memory_id}")
 async def delete_voice_memory(memory_id: str):
     """Delete one locally saved voice memory by its ID."""
@@ -1094,6 +1145,7 @@ async def delete_voice_memory(memory_id: str):
     if not deleted:
         raise HTTPException(status_code=404, detail="Voice memory not found")
     return {"status": "deleted", "memory_id": memory_id}
+
 
 @speech_router.post("/transcribe")
 async def transcribe_speech(request: Request):
@@ -1135,6 +1187,7 @@ async def transcribe_speech(request: Request):
         "duration_seconds": result.duration_seconds,
     }
 
+
 @speech_router.get("/health")
 async def speech_health(request: Request):
     """Check if a speech backend is available."""
@@ -1163,6 +1216,7 @@ async def speech_health(request: Request):
 # Synthesis is CPU-bound and runs in a worker thread; cap the input so one
 # request cannot occupy that thread for minutes.
 _MAX_TTS_CHARS = 5000
+
 
 async def _resolve_tts_backend(request: Request):
     """Return a healthy TTS backend, resolved once and cached on app state.
@@ -1209,6 +1263,7 @@ async def _resolve_tts_backend(request: Request):
         app.state.tts_resolved = True
     return backend
 
+
 def _tts_voice_and_speed(request: Request, backend) -> tuple[str, float]:
     """Resolve the voice ID and speed to use with *backend*.
 
@@ -1227,6 +1282,7 @@ def _tts_voice_and_speed(request: Request, backend) -> tuple[str, float]:
     if active and active != preferred:
         voice_id = default_voice_for(active)
     return voice_id, speed
+
 
 @speech_router.post("/synthesize")
 async def synthesize_speech(request: Request, body: SpeechSynthesizeRequest):
@@ -1273,6 +1329,7 @@ async def synthesize_speech(request: Request, body: SpeechSynthesizeRequest):
         },
     )
 
+
 @speech_router.get("/tts/health")
 async def tts_health(request: Request):
     """Report whether voice output is available, and with which voice."""
@@ -1291,6 +1348,7 @@ async def tts_health(request: Request):
 # ---- Feedback routes ----
 
 feedback_router = APIRouter(prefix="/v1/feedback", tags=["feedback"])
+
 
 @feedback_router.post("")
 async def submit_feedback(req: FeedbackScoreRequest, request: Request):
@@ -1317,6 +1375,7 @@ async def submit_feedback(req: FeedbackScoreRequest, request: Request):
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 
+
 @feedback_router.get("/stats")
 async def feedback_stats(request: Request):
     """Get feedback statistics."""
@@ -1325,6 +1384,7 @@ async def feedback_stats(request: Request):
 # ---- Optimize routes ----
 
 optimize_router = APIRouter(prefix="/v1/optimize", tags=["optimize"])
+
 
 @optimize_router.get("/runs")
 async def list_optimize_runs(request: Request):
@@ -1344,6 +1404,7 @@ async def list_optimize_runs(request: Request):
     except Exception as exc:
         logger.warning("Failed to list optimization runs: %s", exc)
         return {"runs": []}
+
 
 @optimize_router.get("/runs/{run_id}")
 async def get_optimize_run(run_id: str, request: Request):
@@ -1374,6 +1435,7 @@ async def get_optimize_run(run_id: str, request: Request):
         logger.warning("Failed to get optimization run %s: %s", run_id, exc)
         return {"run_id": run_id, "status": "not_found"}
 
+
 @optimize_router.post("/runs")
 async def start_optimize_run(req: OptimizeRunRequest, request: Request):
     """Start a new optimization run."""
@@ -1383,14 +1445,17 @@ async def start_optimize_run(req: OptimizeRunRequest, request: Request):
 
 follow_ups_router = APIRouter(prefix="/v1/follow-ups", tags=["follow-ups"])
 
+
 class FollowUpCreateRequest(BaseModel):
     title: str
     due_at: str
     context: str = ""
     source: str = ""
 
+
 class FollowUpCompleteRequest(BaseModel):
     follow_up_id: str
+
 
 @follow_ups_router.get("")
 def list_follow_ups(status: str = "active"):
@@ -1401,6 +1466,7 @@ def list_follow_ups(status: str = "active"):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items, "count": len(items)}
+
 
 @follow_ups_router.post("")
 def create_follow_up(body: FollowUpCreateRequest):
@@ -1413,6 +1479,7 @@ def create_follow_up(body: FollowUpCreateRequest):
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"item": item}
+
 
 @follow_ups_router.post("/complete")
 def complete_follow_up(body: FollowUpCompleteRequest):
@@ -1427,10 +1494,12 @@ def complete_follow_up(body: FollowUpCompleteRequest):
 
 workspace_router = APIRouter(prefix="/v1/workspace", tags=["workspace"])
 
+
 class DrawingSaveRequest(BaseModel):
     title: str
     description: str = ""
     image_data: str
+
 
 class SiteVisitCreateRequest(BaseModel):
     site_name: str
@@ -1444,6 +1513,7 @@ class SiteVisitCreateRequest(BaseModel):
     latitude: Optional[float] = None
     longitude: Optional[float] = None
 
+
 class PriorityCreateRequest(BaseModel):
     title: str
     details: str = ""
@@ -1451,10 +1521,12 @@ class PriorityCreateRequest(BaseModel):
     importance: int = 3
     urgency: int = 3
 
+
 def _workspace_store():
     from openjarvis.tools.workspace_memory import get_workspace_memory_store
 
     return get_workspace_memory_store()
+
 
 @workspace_router.get("/drawings")
 def list_workspace_drawings(limit: int = 30):
@@ -1463,6 +1535,7 @@ def list_workspace_drawings(limit: int = 30):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items, "count": len(items)}
+
 
 @workspace_router.post("/drawings")
 def save_workspace_drawing(body: DrawingSaveRequest):
@@ -1474,6 +1547,7 @@ def save_workspace_drawing(body: DrawingSaveRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"item": item}
 
+
 @workspace_router.get("/drawings/{drawing_id}")
 def get_workspace_drawing(drawing_id: str):
     item = _workspace_store().get_drawing(drawing_id)
@@ -1481,11 +1555,13 @@ def get_workspace_drawing(drawing_id: str):
         raise HTTPException(status_code=404, detail="Drawing not found")
     return {"item": item}
 
+
 @workspace_router.delete("/drawings/{drawing_id}")
 def delete_workspace_drawing(drawing_id: str):
     if not _workspace_store().delete_drawing(drawing_id):
         raise HTTPException(status_code=404, detail="Drawing not found")
     return {"status": "deleted", "drawing_id": drawing_id}
+
 
 @workspace_router.get("/site-visits")
 def list_workspace_site_visits(limit: int = 50):
@@ -1495,6 +1571,7 @@ def list_workspace_site_visits(limit: int = 50):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items, "count": len(items)}
 
+
 @workspace_router.post("/site-visits")
 def create_workspace_site_visit(body: SiteVisitCreateRequest):
     try:
@@ -1502,6 +1579,7 @@ def create_workspace_site_visit(body: SiteVisitCreateRequest):
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"item": item}
+
 
 @workspace_router.get("/priorities")
 def list_workspace_priorities(status: str = "active", limit: int = 50):
@@ -1511,6 +1589,7 @@ def list_workspace_priorities(status: str = "active", limit: int = 50):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items, "count": len(items)}
 
+
 @workspace_router.post("/priorities")
 def create_workspace_priority(body: PriorityCreateRequest):
     try:
@@ -1519,11 +1598,13 @@ def create_workspace_priority(body: PriorityCreateRequest):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"item": item}
 
+
 @workspace_router.post("/priorities/{item_id}/complete")
 def complete_workspace_priority(item_id: str):
     if not _workspace_store().complete_priority(item_id):
         raise HTTPException(status_code=404, detail="Active priority item not found")
     return {"status": "completed", "item_id": item_id}
+
 
 def include_all_routes(app) -> None:
     """Include all extended API routers in a FastAPI app."""
