@@ -19,7 +19,6 @@ tauri-plugin-updater = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-process = "2"
 tauri-plugin-dialog = "2"
-tauri-plugin-shivam-device-actions = { path = "plugins/shivam-device-actions" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.13", features = ["json", "multipart"] }
