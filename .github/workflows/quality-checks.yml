@@ -3,6 +3,12 @@ name: SHIVAM Quality Checks
 on:
   push:
     branches:
+      - fix/google-drive-on-clean-home-assistant
+      - fix/home-assistant-on-clean-github-projects
+      - fix/github-project-actions-on-clean-sheets
+      - fix/google-sheets-on-clean-zapier
+      - fix/zapier-on-clean-trello
+      - fix/trello-connector-on-google-keep
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
