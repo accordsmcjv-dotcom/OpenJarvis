@@ -1,0 +1,64 @@
+name: SHIVAM Android Native Compile
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "frontend/src-tauri/**"
+      - "frontend/src/lib/androidDeviceActions*"
+      - ".github/workflows/android-native-compile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shivam-android-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugin-rust:
+    name: Native plugin Rust checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check plugin crate
+        run: cargo check --manifest-path frontend/src-tauri/plugins/shivam-device-actions/Cargo.toml
+      - name: Test plugin crate
+        run: cargo test --manifest-path frontend/src-tauri/plugins/shivam-device-actions/Cargo.toml
+
+  android-compile:
+    name: Android Kotlin and manifest compile (no APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+      - name: Install Rust Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Generate Tauri Android project
+        working-directory: frontend
+        run: npx tauri android init
+      - name: Compile Rust for Android (check only)
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/28.2.13676358
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: ${{ env.ANDROID_SDK_ROOT }}/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang
+        run: cargo check --manifest-path frontend/src-tauri/Cargo.toml --target aarch64-linux-android
+      - name: Compile Android app and bundled native plugin Kotlin
+        working-directory: frontend/src-tauri/gen/android
+        run: ./gradlew --no-daemon :app:compileDebugKotlin
+      - name: Run native plugin unit tests
+        working-directory: frontend/src-tauri/gen/android
+        run: ./gradlew --no-daemon testDebugUnitTest
