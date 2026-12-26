@@ -40,6 +40,8 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
+      - name: Install Android SDK compile platform
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Install frontend and Capacitor dependencies
         working-directory: frontend
         run: npm ci --include=dev
