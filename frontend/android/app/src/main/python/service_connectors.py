@@ -5,6 +5,7 @@ Provider client secrets belong in server environment variables, never in Git.
 """
 import json
 from google_sheets_connector import read_values as read_google_sheet_values, append_row as append_google_sheet_row
+from home_assistant_tv import list_media_players as list_home_assistant_media_players, control_media_player as control_home_assistant_media_player
 from github_connector import list_repositories as list_github_repositories, list_issues as list_github_issues, list_pull_requests as list_github_pull_requests, list_workflow_runs as list_github_workflow_runs, create_issue as create_github_issue
 from evernote_enex import import_enex, search_notes
 import os
@@ -697,6 +698,145 @@ def geocode_google_maps_address(directory, payload):
                         str(latitude) + "," + str(longitude)}
 
 
+
+
+def get_google_maps_directions(directory, payload):
+    """Return a bounded route summary using the Google Directions API."""
+    import httpx
+    if not isinstance(payload, dict):
+        raise ValueError("मार्गासाठी origin, destination आणि mode द्या.")
+    saved = _credentials(directory)
+    account = saved.get("google_maps", {}) if isinstance(saved, dict) else {}
+    api_key = account.get("api_key") if isinstance(account, dict) else None
+    if not isinstance(api_key, str) or not api_key.strip():
+        raise RuntimeError("Google Maps API key आधी जतन करा.")
+    origin = str(payload.get("origin", "")).strip()
+    destination = str(payload.get("destination", "")).strip()
+    mode = str(payload.get("mode", "driving")).strip().lower()
+    if not origin or len(origin) > 500 or not destination or len(destination) > 500:
+        raise ValueError("सुरुवातीचे आणि अंतिम ठिकाण 1 ते 500 अक्षरांचे असावे.")
+    if mode not in ("driving", "walking", "bicycling", "transit"):
+        raise ValueError("प्रवासाचा प्रकार driving, walking, bicycling किंवा transit असावा.")
+    try:
+        response = httpx.get("https://maps.googleapis.com/maps/api/directions/json",
+            params={"origin": origin, "destination": destination, "mode": mode, "key": api_key},
+            headers={"Accept": "application/json"}, timeout=25,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Maps शी संपर्क होऊ शकला नाही."}
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Google Maps मार्ग मिळवू शकले नाही."}
+    try:
+        data = response.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Google Maps कडून अवैध प्रतिसाद मिळाला."}
+    if not isinstance(data, dict):
+        return {"success": False, "status_code": 502, "detail": "Google Maps प्रतिसादाचा नमुना अवैध आहे."}
+    status = data.get("status")
+    if status == "ZERO_RESULTS":
+        return {"success": False, "status_code": 404, "detail": "या दोन ठिकाणांमध्ये मार्ग सापडला नाही."}
+    routes = data.get("routes")
+    if status != "OK" or not isinstance(routes, list) or not routes or not isinstance(routes[0], dict):
+        return {"success": False, "status_code": 502, "detail": "Google Maps Directions API, API key आणि billing तपासा."}
+    route = routes[0]
+    legs = route.get("legs")
+    if not isinstance(legs, list) or not legs or not isinstance(legs[0], dict):
+        return {"success": False, "status_code": 502, "detail": "Google Maps कडून मार्गाची माहिती अपूर्ण मिळाली."}
+    leg = legs[0]
+    steps_data = leg.get("steps", [])
+    if not isinstance(steps_data, list):
+        return {"success": False, "status_code": 502, "detail": "Google Maps मार्गातील पायऱ्या अवैध आहेत."}
+    steps = []
+    for step in steps_data[:20]:
+        if not isinstance(step, dict):
+            continue
+        distance = step.get("distance") if isinstance(step.get("distance"), dict) else {}
+        duration = step.get("duration") if isinstance(step.get("duration"), dict) else {}
+        steps.append({"instruction": str(step.get("html_instructions", ""))[:500],
+                      "distance": str(distance.get("text", ""))[:80],
+                      "duration": str(duration.get("text", ""))[:80]})
+    from urllib.parse import urlencode
+    maps_url = "https://www.google.com/maps/dir/?" + urlencode(
+        {"api": "1", "origin": origin, "destination": destination, "travelmode": mode})
+    distance = leg.get("distance") if isinstance(leg.get("distance"), dict) else {}
+    duration = leg.get("duration") if isinstance(leg.get("duration"), dict) else {}
+    return {"success": True, "origin": str(leg.get("start_address", origin)),
+            "destination": str(leg.get("end_address", destination)),
+            "distance": str(distance.get("text", "")), "duration": str(duration.get("text", "")),
+            "summary": str(route.get("summary", ""))[:300], "steps": steps,
+            "maps_url": maps_url, "mode": mode}
+
+def search_google_maps_nearby(directory, payload):
+    """Search a small, bounded set of nearby places around supplied coordinates."""
+    import httpx
+    if not isinstance(payload, dict):
+        raise ValueError("ठिकाण शोधासाठी coordinates द्या.")
+    saved = _credentials(directory)
+    account = saved.get("google_maps", {}) if isinstance(saved, dict) else {}
+    api_key = account.get("api_key") if isinstance(account, dict) else None
+    if not isinstance(api_key, str) or not api_key.strip():
+        raise RuntimeError("Google Maps API key आधी जतन करा.")
+    try:
+        latitude, longitude = float(payload.get("latitude")), float(payload.get("longitude"))
+        radius = int(payload.get("radius", 1500))
+    except (TypeError, ValueError):
+        raise ValueError("Latitude, longitude आणि radius वैध संख्यांमध्ये द्या.")
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        raise ValueError("Latitude किंवा longitude मर्यादेबाहेर आहे.")
+    if radius < 1 or radius > 50000:
+        raise ValueError("शोधाचा radius 1 ते 50000 मीटर असावा.")
+    place_type = str(payload.get("type", "")).strip().lower()
+    allowed_types = {"restaurant", "cafe", "hospital", "pharmacy", "gas_station",
+                     "atm", "bank", "hotel", "supermarket", "parking", "bus_station",
+                     "train_station", "tourist_attraction"}
+    if place_type and place_type not in allowed_types:
+        raise ValueError("या प्रकारचा जवळचा ठिकाण शोध समर्थित नाही.")
+    params = {"location": str(latitude) + "," + str(longitude), "radius": radius, "key": api_key}
+    if place_type:
+        params["type"] = place_type
+    try:
+        response = httpx.get("https://maps.googleapis.com/maps/api/place/nearbysearch/json",
+            params=params, headers={"Accept": "application/json"}, timeout=25,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Maps शी संपर्क होऊ शकला नाही."}
+    if response.status_code >= 400:
+        return {"success": False, "status_code": response.status_code, "detail": "Google Maps जवळची ठिकाणे शोधू शकले नाही."}
+    try:
+        data = response.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Google Maps कडून अवैध प्रतिसाद मिळाला."}
+    if not isinstance(data, dict):
+        return {"success": False, "status_code": 502, "detail": "Google Places प्रतिसादाचा नमुना अवैध आहे."}
+    status = data.get("status")
+    if status == "ZERO_RESULTS":
+        return {"success": True, "places": []}
+    if status != "OK":
+        return {"success": False, "status_code": 502, "detail": "Google Places API, API key आणि billing तपासा."}
+    rows = data.get("results")
+    if not isinstance(rows, list):
+        return {"success": False, "status_code": 502, "detail": "Google Places results यादी अवैध आहे."}
+    from urllib.parse import urlencode
+    places = []
+    for item in rows[:20]:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            continue
+        geometry = item.get("geometry") if isinstance(item.get("geometry"), dict) else {}
+        location = geometry.get("location") if isinstance(geometry.get("location"), dict) else {}
+        types = item.get("types") if isinstance(item.get("types"), list) else []
+        place_id = item.get("place_id") if isinstance(item.get("place_id"), str) else ""
+        name = item.get("name", "")
+        places.append({"name": name[:200], "address": str(item.get("vicinity", ""))[:300],
+            "rating": item.get("rating") if isinstance(item.get("rating"), (int, float)) else None,
+            "user_ratings_total": item.get("user_ratings_total") if isinstance(item.get("user_ratings_total"), int) else None,
+            "place_id": place_id, "latitude": location.get("lat") if isinstance(location.get("lat"), (int, float)) else None,
+            "longitude": location.get("lng") if isinstance(location.get("lng"), (int, float)) else None,
+            "types": [str(value) for value in types[:8] if isinstance(value, str)],
+            "maps_url": "https://www.google.com/maps/search/?" + urlencode(
+                {"api": "1", "query": name, "query_place_id": place_id})})
+    next_token = data.get("next_page_token")
+    return {"success": True, "places": places,
+            "next_page_token": next_token if isinstance(next_token, str) else None}
 def list_google_contacts(directory, page_size=100):
     """List a bounded page of contacts from the authorized Google People API account."""
     import httpx
@@ -1499,27 +1639,53 @@ def create_google_task(directory, payload):
 
 
 
-def list_google_drive_files(directory):
-    """List a bounded set of non-trashed files visible to the authorized Drive app."""
+def list_google_drive_files(directory, query="", folder_id="", page_token=""):
+    """Search/list a bounded Drive page, optionally inside a selected folder."""
     import httpx
-    access_token = _credentials(directory).get("google_drive", {}).get("access_token")
-    if not access_token:
+    saved = _credentials(directory)
+    account = saved.get("google_drive", {}) if isinstance(saved, dict) else {}
+    access_token = account.get("access_token") if isinstance(account, dict) else None
+    if not isinstance(access_token, str) or not access_token.strip():
         raise RuntimeError("Google Drive खाते आधी authorize करा.")
-    response = httpx.get(
-        "https://www.googleapis.com/drive/v3/files",
-        headers={"Authorization": "Bearer " + access_token},
-        params={"pageSize": 20, "orderBy": "modifiedTime desc", "q": "trashed = false",
-                "fields": "files(id,name,mimeType,modifiedTime,webViewLink)"},
-        timeout=25,
-    )
+    query, folder_id, page_token = str(query or "").strip(), str(folder_id or "").strip(), str(page_token or "").strip()
+    if len(query) > 120 or len(folder_id) > 200 or len(page_token) > 2048:
+        raise ValueError("Google Drive शोध किंवा folder माहिती खूप मोठी आहे.")
+    clauses = ["trashed = false"]
+    if folder_id:
+        if not all(c.isalnum() or c in "_-" for c in folder_id):
+            raise ValueError("Google Drive folder ID अवैध आहे.")
+        clauses.append("'" + folder_id + "' in parents")
+    if query:
+        safe_query = query.replace("\\", "\\\\").replace("'", "\\'")
+        clauses.append("name contains '" + safe_query + "'")
+    params = {"pageSize": 50, "orderBy": "folder,name", "q": " and ".join(clauses),
+              "fields": "nextPageToken,files(id,name,mimeType,modifiedTime,webViewLink,size,parents)"}
+    if page_token:
+        params["pageToken"] = page_token
+    try:
+        response = httpx.get("https://www.googleapis.com/drive/v3/files",
+            headers={"Authorization": "Bearer " + access_token}, params=params, timeout=25,
+            follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Drive शी संपर्क होऊ शकला नाही."}
     if response.status_code >= 400:
         return {"success": False, "status_code": response.status_code,
                 "detail": "Google Drive कडून फाइल यादी मिळाली नाही."}
-    files = response.json().get("files", [])
-    return {"success": True, "files": [
-        {key: item.get(key) for key in ("id", "name", "mimeType", "modifiedTime", "webViewLink")}
-        for item in files if isinstance(item, dict) and item.get("id")
-    ]}
+    try:
+        payload = response.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Google Drive कडून अवैध प्रतिसाद मिळाला."}
+    if not isinstance(payload, dict) or not isinstance(payload.get("files", []), list):
+        return {"success": False, "status_code": 502, "detail": "Google Drive फाइल यादीचा नमुना अवैध आहे."}
+    files = []
+    for item in payload.get("files", []):
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str) or not item["id"]:
+            continue
+        files.append({key: item.get(key) for key in ("id", "name", "mimeType", "modifiedTime", "webViewLink", "size", "parents")})
+    next_token = payload.get("nextPageToken")
+    if next_token is not None and not isinstance(next_token, str):
+        return {"success": False, "status_code": 502, "detail": "Google Drive pagination token अवैध आहे."}
+    return {"success": True, "files": files, "next_page_token": next_token}
 
 
 def create_google_drive_text_file(directory, payload):
@@ -1810,6 +1976,72 @@ def list_microsoft_todo_tasks(directory, max_results=50, query=""):
                 break
             task_url, params = next_link, None
     return {"success": True, "tasks": tasks[:limit], "has_more": has_more}
+def download_google_drive_file(directory, file_id):
+    """Download one selected Drive file, streaming no more than 8 MB into memory."""
+    import base64
+    import httpx
+    from urllib.parse import quote
+    saved = _credentials(directory)
+    account = saved.get("google_drive", {}) if isinstance(saved, dict) else {}
+    access_token = account.get("access_token") if isinstance(account, dict) else None
+    if not isinstance(access_token, str) or not access_token.strip():
+        raise RuntimeError("Google Drive खाते आधी authorize करा.")
+    file_id = str(file_id or "").strip()
+    if not file_id or len(file_id) > 200 or not all(c.isalnum() or c in "_-" for c in file_id):
+        raise ValueError("Google Drive file ID अवैध आहे.")
+    headers = {"Authorization": "Bearer " + access_token}
+    file_url = "https://www.googleapis.com/drive/v3/files/" + quote(file_id, safe="")
+    try:
+        meta = httpx.get(file_url, headers=headers, params={"fields": "id,name,mimeType"},
+                         timeout=20, follow_redirects=False, trust_env=False)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Drive फाइलची माहिती मिळाली नाही."}
+    if meta.status_code >= 400:
+        return {"success": False, "status_code": meta.status_code, "detail": "फाइलची माहिती मिळाली नाही."}
+    try:
+        info = meta.json()
+    except (ValueError, TypeError):
+        return {"success": False, "status_code": 502, "detail": "Google Drive फाइल metadata अवैध आहे."}
+    if not isinstance(info, dict):
+        return {"success": False, "status_code": 502, "detail": "Google Drive फाइल metadata अवैध आहे."}
+    mime = info.get("mimeType", "application/octet-stream")
+    name = info.get("name") or "drive-file"
+    if not isinstance(mime, str) or not isinstance(name, str):
+        return {"success": False, "status_code": 502, "detail": "Google Drive फाइल metadata अवैध आहे."}
+    if mime.startswith("application/vnd.google-apps."):
+        url = file_url + "/export"
+        params = {"mimeType": "application/pdf"}
+        if not name.lower().endswith(".pdf"):
+            name += ".pdf"
+        mime = "application/pdf"
+    else:
+        url = file_url
+        params = {"alt": "media"}
+    chunks = []
+    total = 0
+    try:
+        with httpx.stream("GET", url, headers=headers, params=params, timeout=40,
+                          follow_redirects=False, trust_env=False) as response:
+            if response.status_code >= 400:
+                return {"success": False, "status_code": response.status_code,
+                        "detail": "Google Drive फाइल डाउनलोड करू शकले नाही."}
+            for chunk in response.iter_bytes():
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > 8_000_000:
+                    return {"success": False, "status_code": 413,
+                            "detail": "फाइल 8 MB पेक्षा मोठी आहे; डाउनलोड मर्यादा लागू आहे."}
+                chunks.append(chunk)
+    except httpx.HTTPError:
+        return {"success": False, "status_code": 502, "detail": "Google Drive डाउनलोडमध्ये नेटवर्क त्रुटी आली."}
+    content = b"".join(chunks)
+    return {"success": True, "name": name[:240], "mime_type": mime,
+            "content_base64": base64.b64encode(content).decode("ascii")}
+
+
+
+
 
 def handle_request(handler, method, directory):
     route = urlsplit(handler.path).path
@@ -1846,6 +2078,12 @@ def handle_request(handler, method, directory):
             handler.send_json(200, test_connection(directory, connector_id))
         elif action == "geocode" and method == "POST" and connector_id == "google_maps":
             result = geocode_google_maps_address(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "directions" and method == "POST" and connector_id == "google_maps":
+            result = get_google_maps_directions(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "places" and method == "POST" and connector_id == "google_maps":
+            result = search_google_maps_nearby(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
             result = list_google_contacts(directory)
@@ -2201,6 +2439,12 @@ def handle_request(handler, method, directory):
         elif action == "geocode" and method == "POST" and connector_id == "google_maps":
             result = geocode_google_maps_address(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "directions" and method == "POST" and connector_id == "google_maps":
+            result = get_google_maps_directions(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "places" and method == "POST" and connector_id == "google_maps":
+            result = search_google_maps_nearby(directory, _body(handler))
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "contacts" and method == "GET" and connector_id == "google_contacts":
             result = list_google_contacts(directory)
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
@@ -2257,6 +2501,12 @@ def handle_request(handler, method, directory):
             query = parse_qs(urlsplit(handler.path).query)
             result = list_github_workflow_runs(directory, query.get("repository", [""])[0],
                 query.get("max_results", ["20"])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "media_players" and method == "GET" and connector_id == "home_assistant":
+            result = list_home_assistant_media_players(directory)
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "tv_control" and method == "POST" and connector_id == "home_assistant":
+            result = control_home_assistant_media_player(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "trigger" and method == "POST" and connector_id == "zapier":
             result = trigger_zapier_webhook(directory, _body(handler))
@@ -2361,7 +2611,13 @@ def handle_request(handler, method, directory):
             result = create_google_task(directory, _body(handler))
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "files" and method == "GET" and connector_id == "google_drive":
-            result = list_google_drive_files(directory)
+            query = parse_qs(urlsplit(handler.path).query)
+            result = list_google_drive_files(directory, query.get("query", [""])[0],
+                query.get("folder_id", [""])[0], query.get("page_token", [""])[0])
+            handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
+        elif action == "download" and method == "GET" and connector_id == "google_drive":
+            query = parse_qs(urlsplit(handler.path).query)
+            result = download_google_drive_file(directory, query.get("file_id", [""])[0])
             handler.send_json(200 if result["success"] else result.get("status_code", 502), result)
         elif action == "upload" and method == "POST" and connector_id == "google_drive":
             result = create_google_drive_text_file(directory, _body(handler))

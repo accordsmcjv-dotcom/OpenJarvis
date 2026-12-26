@@ -35,6 +35,7 @@ import {
   sendTelegramMessage,
   fetchServiceConnectors,
   fetchGoogleDriveFiles,
+  downloadGoogleDriveFile,
   fetchGoogleContacts,
   fetchGoogleTasks,
   fetchGoogleSheetValues,
@@ -71,6 +72,10 @@ import {
   fetchGooglePickedMedia,
   deleteGooglePhotosPickerSession,
   geocodeGoogleMapsAddress,
+  getGoogleMapsDirections,
+  searchGoogleMapsNearby,
+  fetchHomeAssistantMediaPlayers,
+  controlHomeAssistantTv,
   startServiceConnectorOAuth,
   saveServiceConnectorCredentials,
   testServiceConnector,
@@ -2940,7 +2945,10 @@ function ServiceConnectorsPanel() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<Record<string,string>>({});
   const [actionValues, setActionValues] = useState<Record<string, Record<string,string>>>({});
-  const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>>([]);
+  const [driveFiles, setDriveFiles] = useState<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string;size?:string;parents?:string[]}>>([]);
+  const [driveSearch, setDriveSearch] = useState('');
+  const [driveFolderId, setDriveFolderId] = useState('');
+  const [driveNextPage, setDriveNextPage] = useState('');
   const [googleContacts, setGoogleContacts] = useState<Array<{resourceName?:string;name:string;emails:string[];phones:string[];organization:string}>>([]);
   const [googleTasks, setGoogleTasks] = useState<Array<{id:string;title:string;notes?:string;status:string;due?:string}>>([]);
   const [googleSheetValues, setGoogleSheetValues] = useState<Array<Array<string | number | boolean>>>([]);
@@ -2964,6 +2972,11 @@ function ServiceConnectorsPanel() {
   const [photosReady, setPhotosReady] = useState(false);
   const [pickedPhotos, setPickedPhotos] = useState<Array<{id:string;type:string;filename:string;mime_type:string;create_time?:string;width?:number;height?:number}>>([]);
   const [mapsResult, setMapsResult] = useState<{formatted_address:string;latitude:number;longitude:number;maps_url:string} | null>(null);
+  const [mapsDestination, setMapsDestination] = useState('');
+  const [mapsRoute, setMapsRoute] = useState<{distance:string;duration:string;summary:string;maps_url:string;steps:Array<{instruction:string;distance:string;duration:string}>} | null>(null);
+  const [mapsPlaces, setMapsPlaces] = useState<Array<{name:string;address:string;rating?:number;place_id?:string;maps_url:string}>>([]);
+  const [mapsPlaceType, setMapsPlaceType] = useState('restaurant');
+  const [mapsTravelMode, setMapsTravelMode] = useState('driving');
   const searchGoogleMaps = async () => {
     setBusy('google_maps');
     try {
@@ -2975,15 +2988,47 @@ function ServiceConnectorsPanel() {
       setNotice((p) => ({...p,google_maps:(e as Error).message}));
     } finally { setBusy(null); }
   };
-  const refreshDriveFiles = async () => {
+  const findGoogleMapsRoute = async () => {
+    setBusy('google_maps');
+    try {
+      const result = await getGoogleMapsDirections(actionValues.google_maps?.address || '', mapsDestination, mapsTravelMode);
+      setMapsRoute(result);
+      setNotice((p) => ({...p,google_maps:'मार्ग मिळाला: ' + result.distance + ' · ' + result.duration}));
+    } catch (e) { setMapsRoute(null); setNotice((p) => ({...p,google_maps:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const findGoogleMapsNearby = async () => {
+    if (!mapsResult) { setNotice((p) => ({...p,google_maps:'आधी वरील पत्ता शोधा.'})); return; }
+    setBusy('google_maps');
+    try {
+      const places = await searchGoogleMapsNearby(mapsResult.latitude, mapsResult.longitude, 2000, mapsPlaceType);
+      setMapsPlaces(places);
+      setNotice((p) => ({...p,google_maps:places.length + ' जवळची ठिकाणे मिळाली.'}));
+    } catch (e) { setMapsPlaces([]); setNotice((p) => ({...p,google_maps:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const refreshDriveFiles = async (pageToken='',folderOverride=driveFolderId) => {
     setBusy('google_drive');
     try {
-      const files = await fetchGoogleDriveFiles();
-      setDriveFiles(files);
-      setNotice((p) => ({...p,google_drive: 'Drive मधील ' + files.length + ' फाइल्स मिळाल्या.'}));
+      const result = await fetchGoogleDriveFiles(driveSearch,folderOverride,pageToken);
+      setDriveFiles(pageToken ? [...driveFiles,...result.files] : result.files);
+      setDriveNextPage(result.nextPageToken||'');
+      setNotice((p) => ({...p,google_drive: 'Drive मधील ' + result.files.length + ' फाइल्स मिळाल्या.'}));
     } catch (e) {
       setNotice((p) => ({...p,google_drive:(e as Error).message}));
     } finally { setBusy(null); }
+  };
+  const saveGoogleDriveDownload = async (fileId:string) => {
+    setBusy('google_drive');
+    try {
+      const file=await downloadGoogleDriveFile(fileId);
+      const raw=atob(file.contentBase64);const bytes=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+      const url=URL.createObjectURL(new Blob([bytes],{type:file.mimeType}));
+      const link=document.createElement('a');link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      setNotice((p)=>({...p,google_drive:'फाइल डाउनलोड झाली.'}));
+    } catch(e) { setNotice((p)=>({...p,google_drive:(e as Error).message})); }
+    finally { setBusy(null); }
   };
   const refreshGoogleContacts = async () => {
     setBusy('google_contacts');
@@ -3308,6 +3353,24 @@ function ServiceConnectorsPanel() {
     catch(e) { setNotice((p) => ({...p,spotify:(e as Error).message})); }
     finally { setBusy(null); }
   };
+  const [homeAssistantPlayers, setHomeAssistantPlayers] = useState<Array<{entity_id:string;name:string;state:string;source_list:string[];volume_level:number|null}>>([]);
+  const [homeAssistantEntity, setHomeAssistantEntity] = useState('');
+  const [homeAssistantVolume, setHomeAssistantVolume] = useState(0.3);
+  const refreshHomeAssistantPlayers = async () => {
+    setBusy('home_assistant');
+    try { const players = await fetchHomeAssistantMediaPlayers(); setHomeAssistantPlayers(players); if (!homeAssistantEntity && players.length) setHomeAssistantEntity(players[0].entity_id); setNotice((p) => ({...p,home_assistant:players.length ? 'TV devices मिळाली.' : 'Home Assistant मध्ये media_player device सापडली नाही.'})); }
+    catch(e) { setNotice((p) => ({...p,home_assistant:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
+  const runHomeAssistantTv = async (action:'turn_on'|'turn_off'|'media_play_pause'|'volume_set'|'select_source', extra:Record<string,unknown>={}) => {
+    if (!homeAssistantEntity) { setNotice((p) => ({...p,home_assistant:'आधी TV निवडा.'})); return; }
+    const actionLabels = {turn_on:'TV चालू',turn_off:'TV बंद',media_play_pause:'Play / Pause',volume_set:'आवाज बदलणे',select_source:'TV App / Input बदलणे'};
+    if (!window.confirm(`तुम्हाला ${homeAssistantEntity} वर "${actionLabels[action]}" आदेश पाठवायचा आहे का?`)) return;
+    setBusy('home_assistant');
+    try { await controlHomeAssistantTv({entity_id:homeAssistantEntity,action,...extra} as {entity_id:string;action:'turn_on'|'turn_off'|'media_play_pause'|'volume_set'|'select_source';volume_level?:number;source?:string}); setNotice((p) => ({...p,home_assistant:'TV आदेश पाठवला.'})); }
+    catch(e) { setNotice((p) => ({...p,home_assistant:(e as Error).message})); }
+    finally { setBusy(null); }
+  };
   const [personalWhatsAppNumber, setPersonalWhatsAppNumber] = useState('');
   const [personalWhatsAppText, setPersonalWhatsAppText] = useState('');
   const [personalWhatsAppError, setPersonalWhatsAppError] = useState('');
@@ -3429,6 +3492,31 @@ function ServiceConnectorsPanel() {
                   </button>
                 </div>
               )}
+              {item.configured && item.id === 'home_assistant' && (
+                <div style={{display:'grid',gap:7,marginTop:10,paddingTop:9,borderTop:'1px solid var(--color-border)'}}>
+                  <button onClick={refreshHomeAssistantPlayers} disabled={busy==='home_assistant'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>TV devices शोधा</button>
+                  {homeAssistantPlayers.length>0 && <>
+                    <select aria-label="Home Assistant TV" value={homeAssistantEntity} onChange={(e)=>setHomeAssistantEntity(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      {homeAssistantPlayers.map(player=><option key={player.entity_id} value={player.entity_id}>{player.name} · {player.state}</option>)}
+                    </select>
+                    <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+                      <button onClick={()=>runHomeAssistantTv('turn_on')} disabled={busy==='home_assistant'}>TV चालू</button>
+                      <button onClick={()=>runHomeAssistantTv('turn_off')} disabled={busy==='home_assistant'}>TV बंद</button>
+                      <button onClick={()=>runHomeAssistantTv('media_play_pause')} disabled={busy==='home_assistant'}>Play / Pause</button>
+                    </div>
+                    <label style={{fontSize:10,color:'var(--color-text-secondary)'}}>आवाज: {Math.round(homeAssistantVolume*100)}%
+                      <input aria-label="TV volume" type="range" min="0" max="1" step="0.05" value={homeAssistantVolume} onChange={(e)=>setHomeAssistantVolume(Number(e.target.value))} style={{display:'block',width:'100%'}} />
+                    </label>
+                    <button onClick={()=>runHomeAssistantTv('volume_set',{volume_level:homeAssistantVolume})} disabled={busy==='home_assistant'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>आवाज सेट करा</button>
+                    {(homeAssistantPlayers.find(p=>p.entity_id===homeAssistantEntity)?.source_list?.length ?? 0)>0 && <select aria-label="TV source" defaultValue="" onChange={(e)=>{if(e.target.value)void runHomeAssistantTv('select_source',{source:e.target.value});}} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      <option value="">TV App / Input निवडा</option>
+                      {homeAssistantPlayers.find(p=>p.entity_id===homeAssistantEntity)?.source_list?.map(source=><option key={source} value={source}>{source}</option>)}
+                    </select>}
+                  </>}
+                  {notice.home_assistant&&<div role="status" style={{fontSize:10,color:'var(--color-text-secondary)'}}>{notice.home_assistant}</div>}
+                  <span style={{fontSize:10,color:'var(--color-text-secondary)'}}>TV आणि SHIVAM/Home Assistant एकाच नेटवर्कवर असणे आवश्यक असू शकते. उपलब्ध क्रिया TV integration वर अवलंबून आहेत.</span>
+                </div>
+              )}
               {item.configured && item.id === 'google_maps' && (
                 <div style={{ display: 'grid', gap: 7, marginTop: 10, paddingTop: 9, borderTop: '1px solid var(--color-border)' }}>
                   <input aria-label="Google Maps address" placeholder="पत्ता किंवा ठिकाण शोधा (उदा. Sitabuldi, Nagpur)" value={actionValues.google_maps?.address || ''} onChange={(e) => setActionValues((p) => ({...p,google_maps:{...(p.google_maps || {}),address:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
@@ -3440,6 +3528,30 @@ function ServiceConnectorsPanel() {
                     <span>Latitude: {mapsResult.latitude} · Longitude: {mapsResult.longitude}</span>
                     <a href={mapsResult.maps_url} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>Google Maps मध्ये उघडा</a>
                   </div>}
+                  <div style={{display:'grid',gap:6,borderTop:'1px solid var(--color-border)',paddingTop:8}}>
+                    <strong style={{fontSize:11}}>प्रवासाचा मार्ग</strong>
+                    <input aria-label="Google Maps destination" placeholder="अंतिम ठिकाण (उदा. Pune)" value={mapsDestination} onChange={(e)=>setMapsDestination(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <select aria-label="Travel mode" value={mapsTravelMode} onChange={(e)=>setMapsTravelMode(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      <option value="driving">कार</option><option value="walking">पायी</option><option value="bicycling">सायकल</option><option value="transit">सार्वजनिक वाहतूक</option>
+                    </select>
+                    <button onClick={findGoogleMapsRoute} disabled={busy==='google_maps'||!actionValues.google_maps?.address?.trim()||!mapsDestination.trim()} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>मार्ग आणि वेळ शोधा</button>
+                    {mapsRoute&&<div style={{display:'grid',gap:4,fontSize:10}}>
+                      <strong>{mapsRoute.distance} · {mapsRoute.duration}</strong><span>{mapsRoute.summary}</span>
+                      {mapsRoute.steps.slice(0,8).map((step,i)=><span key={i}>{i+1}. {step.instruction.replace(/<[^>]*>/g,'')} ({step.distance})</span>)}
+                      <a href={mapsRoute.maps_url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>पूर्ण मार्ग Google Maps मध्ये उघडा</a>
+                    </div>}
+                  </div>
+                  <div style={{display:'grid',gap:6,borderTop:'1px solid var(--color-border)',paddingTop:8}}>
+                    <strong style={{fontSize:11}}>जवळची ठिकाणे</strong>
+                    <select aria-label="Nearby place type" value={mapsPlaceType} onChange={(e)=>setMapsPlaceType(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}}>
+                      <option value="restaurant">रेस्टॉरंट</option><option value="hospital">रुग्णालय</option><option value="pharmacy">औषधालय</option><option value="gas_station">पेट्रोल पंप</option><option value="atm">ATM</option><option value="bank">बँक</option><option value="hotel">हॉटेल</option><option value="supermarket">सुपरमार्केट</option><option value="parking">पार्किंग</option><option value="tourist_attraction">पर्यटन स्थळ</option>
+                    </select>
+                    <button onClick={findGoogleMapsNearby} disabled={busy==='google_maps'||!mapsResult} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>जवळची ठिकाणे शोधा</button>
+                    {mapsPlaces.map((place,i)=><div key={place.place_id||i} style={{display:'grid',gap:2,fontSize:10}}>
+                      <strong>{place.name}{place.rating ? ' · ★ ' + place.rating : ''}</strong><span>{place.address}</span>
+                      <a href={place.maps_url} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>Maps मध्ये उघडा</a>
+                    </div>)}
+                  </div>
                 </div>
               )}
               {item.configured && ['google_gmail','google_calendar','google_drive','google_contacts','google_tasks','google_photos','youtube','whatsapp','facebook_pages','instagram_business'].includes(item.id) && (
@@ -3702,15 +3814,22 @@ function ServiceConnectorsPanel() {
                     </div>}
                   </>}
                   {item.id === 'google_drive' && <>
-                    <button onClick={refreshDriveFiles} disabled={busy === 'google_drive'} style={{ justifySelf: 'start', fontSize: 10, padding: '5px 10px' }}>
-                      {busy === 'google_drive' ? 'Loading…' : 'Drive फाइल्स दाखवा'}
-                    </button>
-                    {driveFiles.length > 0 && <div style={{ display: 'grid', gap: 4, fontSize: 10 }}>
-                      {driveFiles.map((file) => <a key={file.id} href={file.webViewLink || '#'} target="_blank" rel="noreferrer" style={{ color: 'var(--color-accent)', overflowWrap: 'anywhere' }}>
-                        {file.name || file.id}
-                      </a>)}
+                    <input aria-label="Drive search" placeholder="फाइल नावाने शोधा" value={driveSearch} onChange={(e)=>setDriveSearch(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <input aria-label="Drive folder ID" placeholder="Folder ID (ऐच्छिक)" value={driveFolderId} onChange={(e)=>setDriveFolderId(e.target.value)} style={{padding:'7px 8px',borderRadius:5,border:'1px solid var(--color-border)',background:'var(--color-bg)',color:'var(--color-text)'}} />
+                    <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+                      <button onClick={()=>refreshDriveFiles()} disabled={busy==='google_drive'} style={{justifySelf:'start',fontSize:10,padding:'5px 10px'}}>फाइल शोधा</button>
+                      {driveFolderId && <button onClick={()=>{setDriveFolderId('');void refreshDriveFiles('','');}} disabled={busy==='google_drive'}>मुख्य फोल्डर</button>}
+                    </div>
+                    {driveFiles.length>0 && <div style={{display:'grid',gap:6,fontSize:10}}>
+                      {driveFiles.map(file=><div key={file.id} style={{padding:7,border:'1px solid var(--color-border)',borderRadius:5}}>
+                        <div><strong>{file.name||file.id}</strong></div><div>{file.mimeType||'फाइल'} {file.size?('· '+file.size+' bytes'):''}</div>
+                        {file.webViewLink && <a href={file.webViewLink} target="_blank" rel="noreferrer" style={{color:'var(--color-accent)'}}>Drive मध्ये उघडा</a>}
+                        <button onClick={()=>saveGoogleDriveDownload(file.id)} disabled={busy==='google_drive'}>डाउनलोड</button>
+                        {file.mimeType==='application/vnd.google-apps.folder' && <button onClick={()=>{setDriveFolderId(file.id);void refreshDriveFiles('',file.id);}}>फोल्डर उघडा</button>}
+                      </div>)}
+                      {driveNextPage && <button onClick={()=>refreshDriveFiles(driveNextPage)} disabled={busy==='google_drive'}>आणखी फाइल्स</button>}
                     </div>}
-                    <input aria-label="Drive file name" placeholder="फाइलचे नाव (उदा. notes.txt)" value={actionValues[item.id]?.name || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),name:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
+                    <input aria-label="Drive file name" placeholder="नवीन फाइलचे नाव (उदा. notes.txt)" value={actionValues[item.id]?.name || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),name:e.target.value}}))} style={{ padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                     <textarea aria-label="Drive file content" placeholder="फाइलमधील मजकूर" value={actionValues[item.id]?.content || ''} onChange={(e) => setActionValues((p) => ({...p,[item.id]:{...(p[item.id] || {}),content:e.target.value}}))} style={{ minHeight: 90, padding: '7px 8px', borderRadius: 5, border: '1px solid var(--color-border)', background: 'var(--color-bg)', color: 'var(--color-text)' }} />
                   </>}
                   {item.id === 'google_calendar' && <>

@@ -40,7 +40,7 @@ OAuth uses a random state and PKCE verifier with a ten-minute state lifetime. Pr
 ## Manual credentials
 
 - Google Maps: API key with the required Maps/Geocoding API enabled and billing configured.
-- Home Assistant: instance base URL and a long-lived access token.
+- Home Assistant: private-LAN IP address and a long-lived access token. Only literal RFC1918/ULA LAN IP addresses on port 8123 or HTTPS 443 are accepted; hostnames, public IPs, loopback and metadata addresses are rejected.
 - WhatsApp Cloud API: Meta access token and WhatsApp Phone Number ID. This is the official Cloud API, not a direct link to the WhatsApp consumer/business mobile app.
 - Facebook Pages and Instagram Professional: `META_APP_ID`, `META_APP_SECRET`, and the exact OAuth callback URLs. Instagram must be a Professional (Business/Creator) account linked to a Facebook Page. Meta app permissions/review and business verification may be required before publishing or messaging permissions are granted. Meta long-lived user tokens eventually expire and may require reauthorization.
 - Twilio: Account SID and Auth Token; the connection check reads the account resource only.
@@ -82,9 +82,11 @@ After authorizing Google Contacts, SHIVAM can list up to 100 contacts using the 
 
 Google Maps accepts a manually entered API key. Enable the Geocoding API and configure billing for the Google Cloud project. After saving and testing the key, the Agent Manager panel can submit a user-entered address to `POST /v1/connectors/google_maps/geocode` with `{"address":"Sitabuldi, Nagpur"}`. The API returns the formatted address, latitude, longitude, place ID, and a Google Maps search link. Input is limited to 500 characters; the UI only performs a lookup after the user presses the search button. Automated tests mock Google responses; live lookups require the user's own API key, enabled API, and billing.
 
+Google Maps also supports route planning and nearby place discovery with the same API key. Enable Directions API and Places API (Nearby Search) in the Google Cloud project and ensure billing is active. Use `POST /v1/connectors/google_maps/directions` with origin, destination and mode (driving, walking, bicycling or transit) to receive distance, duration, up to 20 route steps and a Google Maps directions link. Use `POST /v1/connectors/google_maps/places` with latitude, longitude, radius (maximum 50 km) and an optional allowlisted place type to retrieve up to 20 nearby results. Nearby search uses coordinates returned by the address lookup; SHIVAM does not request device location automatically. These requests incur Google Maps Platform usage and are tested with mocked responses only; live use requires the user's API key, enabled APIs and billing.
+
 ## Google Drive file actions
 
-Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files created or explicitly opened with the app. Existing broad Drive access is not requested. After reconnecting Google Drive, the app can list up to 20 recent non-trashed files with `GET /v1/connectors/google_drive/files` and create a plain-text file with `POST /v1/connectors/google_drive/upload` using `{"name":"notes.txt","content":"Notes" }`. File creation requires explicit user action in the app. Automated tests mock Google APIs; live listing/upload still requires user OAuth consent and account verification.
+Google Drive uses the `drive.file` OAuth scope, limiting SHIVAM to files created by or explicitly opened/shared with the app. In Agent Manager, search filenames, open a selected folder by ID, and paginate results with `GET /v1/connectors/google_drive/files?query=notes&folder_id=FOLDER_ID&page_token=...`. Download a selected file with `GET /v1/connectors/google_drive/download?file_id=FILE_ID`; Google Docs/Sheets/Slides export as PDF. Downloads are capped at 8 MB. Text-file creation remains an explicit user action. Automated tests mock Google APIs; live access requires the user's OAuth consent.
 
 
 ## Trello OAuth 1.0a
@@ -192,4 +194,7 @@ After authorizing Trello, SHIVAM can list up to 50 open boards with `GET /v1/con
 - In Agents > Personal service connectors > Google Sheets, paste the spreadsheet ID and a bounded range such as `Sheet1!A1:D20`.
 - SHIVAM reads up to 100 rows and 20 columns and can append one row after explicit user confirmation. It does not enumerate Drive files or create/delete spreadsheets.
 - Routes: `GET /v1/connectors/google_sheets/values` and `POST /v1/connectors/google_sheets/append`. Automated tests mock Google APIs; live OAuth and spreadsheet access require the user's own account consent and a shared spreadsheet.
+
+## Home Assistant TV controls
+Configure the Home Assistant instance URL and a long-lived access token in SHIVAM. The TV must be available as a `media_player` entity through a supported Home Assistant integration. SHIVAM lists media players and offers power, play/pause, volume and source selection. Every command requires a separate confirmation dialog. Capabilities depend on the device/integration; live device validation is pending.
 
