@@ -1689,6 +1689,7 @@ def include_all_routes(app) -> None:
     except Exception:
         logger.debug("WebSocket bridge not available", exc_info=True)
 
+
 __all__ = [
     "include_all_routes",
     "agents_router",
