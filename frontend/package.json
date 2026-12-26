@@ -73,6 +73,7 @@
     "katex": "$katex",
     "minimatch": "^11.0.8",
     "parse5": "^8.1.1",
+    "tar": "^8.2.1",
     "terser": "^5.51.3",
     "workbox-build": {
       "glob": "^14.0.6"
