@@ -208,6 +208,7 @@ public final class ShivamDeviceActionsPlugin extends Plugin {
 
     @ActivityCallback
     private void onDeviceAdminResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
         DevicePolicyManager policy = (DevicePolicyManager) getContext()
             .getSystemService(Context.DEVICE_POLICY_SERVICE);
         ComponentName admin = new ComponentName(getContext(), ShivamDeviceAdminReceiver.class);
