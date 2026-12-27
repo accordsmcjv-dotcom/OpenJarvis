@@ -266,6 +266,10 @@ public class ShivamDevicePlugin extends Plugin {
             result.put("internetValidated", internetValidated);
             result.put("wifiEnabled", wifiEnabled);
             result.put("wifiConnected", wifiConnected);
+            if (wifiManager != null && wifiConnected) {
+                int rssi = wifiManager.getConnectionInfo().getRssi();
+                if (rssi != -127) result.put("wifiRssiDbm", rssi);
+            }
             result.put("networkTransport", networkTransport);
 
             AudioManager audioManager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
