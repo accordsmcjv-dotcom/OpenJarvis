@@ -1,10 +1,16 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(
-    0,
-    str(Path(__file__).resolve().parents[1] / "frontend" / "android" / "app" / "src" / "main" / "python"),
+PYTHON_SOURCE = (
+    Path(__file__).resolve().parents[1]
+    / "frontend"
+    / "android"
+    / "app"
+    / "src"
+    / "main"
+    / "python"
 )
+sys.path.insert(0, str(PYTHON_SOURCE))
 
 from agent_security import (  # noqa: E402
     authorize_channel_sender,
