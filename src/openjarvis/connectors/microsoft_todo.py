@@ -95,6 +95,8 @@ class MicrosoftTodoConnector(BaseConnector):
             lists = lists_payload.get("value", [])
             if not isinstance(lists, list):
                 raise ValueError("Microsoft To Do returned an invalid task-list collection")
+            if len(lists) > _MAX_TASK_LISTS:
+                raise ValueError("Microsoft To Do has more than 50 task lists; sync stopped instead of silently truncating.")
             for task_list in lists[:_MAX_TASK_LISTS]:
                 if not isinstance(task_list, dict):
                     continue
@@ -104,7 +106,7 @@ class MicrosoftTodoConnector(BaseConnector):
                     continue
                 url = f"{_GRAPH_BASE}/me/todo/lists/{quote(list_id, safe='')}/tasks"
                 params: Optional[Dict[str, str]] = {"$top": "100"}
-                for _ in range(_MAX_PAGES_PER_COLLECTION):
+                for page_index in range(_MAX_PAGES_PER_COLLECTION):
                     page = _graph_get(token, url, params=params)
                     params = None
                     tasks = page.get("value", [])
@@ -143,6 +145,8 @@ class MicrosoftTodoConnector(BaseConnector):
                         break
                     if not isinstance(next_link, str) or not _trusted_graph_url(next_link):
                         raise ValueError("Microsoft To Do returned an untrusted pagination URL")
+                    if page_index == _MAX_PAGES_PER_COLLECTION - 1:
+                        raise ValueError("Microsoft To Do has more than 10 pages in a task list; sync stopped instead of silently truncating.")
                     url = next_link
             self._status = SyncStatus(
                 state="idle", items_synced=count, items_total=count,
