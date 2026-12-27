@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, Optional
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import httpx
 
@@ -102,7 +102,7 @@ class MicrosoftTodoConnector(BaseConnector):
                 list_name = task_list.get("displayName", "Tasks")
                 if not isinstance(list_id, str) or not list_id:
                     continue
-                url = f"{_GRAPH_BASE}/me/todo/lists/{list_id}/tasks"
+                url = f"{_GRAPH_BASE}/me/todo/lists/{quote(list_id, safe="")}/tasks"
                 params: Optional[Dict[str, str]] = {"$top": "100"}
                 for _ in range(_MAX_PAGES_PER_COLLECTION):
                     page = _graph_get(token, url, params=params)
