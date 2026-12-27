@@ -182,6 +182,10 @@ class RLMAgent(ToolUsingAgent):
             agent_id=agent_id,
             rate_limiter=rate_limiter,
         )
+        # Preserve interactive confirmation settings for the lazily-created REPL executor.
+        # ToolUsingAgent configures its eager executor but does not retain these values.
+        self._interactive = interactive
+        self._confirm_callback = confirm_callback
         self._runtime_bus = bus
         self._runtime_capability_policy = capability_policy
         self._runtime_rate_limiter = rate_limiter
