@@ -170,3 +170,7 @@ Authorize the Microsoft account through SHIVAM's Microsoft OAuth flow with the d
 ## Todoist read-only task listing
 
 Todoist uses a personal API token entered by the user in SHIVAM and stored in the protected local credentials file. `GET /v1/connectors/todoist/tasks?max_results=50&query=...` lists and locally filters task titles. The adapter validates the provider response, handles network/JSON failures, follows cursor pagination while searching, and scans at most ten provider pages per request. It returns at most 100 tasks and reports `has_more` when the scan limit leaves additional pages. Task links are exposed only for HTTPS URLs on `todoist.com` or `app.todoist.com`. This connector is read-only; it does not create, complete, edit, or delete tasks. Automated tests mock provider responses; live account verification requires the user's own Todoist token and explicit setup in SHIVAM.
+
+## Trello boards and cards (read-only)
+
+After authorizing Trello, SHIVAM can list up to 50 open boards with `GET /v1/connectors/trello/boards?max_results=50&query=...`, then list up to 100 cards from a selected board with `GET /v1/connectors/trello/cards?board_id=...&max_results=100&query=...`. Results include board/card names, descriptions, due dates, and Trello links. The connector uses signed OAuth 1.0a requests and read-only authorization. It does not create, edit, move, archive, or delete boards or cards. Automated tests mock Trello responses; live access requires the user's Trello API key/secret, OAuth authorization, and board membership.
