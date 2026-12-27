@@ -24,7 +24,7 @@ jobs:
       - name: Update Tauri and shared plugin core together
         run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tauri -p tauri-plugin
       - name: Refresh tao
-        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tao --precise 0.37.2
+        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tao --precise 0.38.0
       - name: Update zbus to fixed release
         run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p zbus@6.3.0 --precise 6.9.0
       - name: Verify no vulnerable zbus versions remain
