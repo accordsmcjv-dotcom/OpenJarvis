@@ -29,8 +29,14 @@ _STOP_WORKER = object()
 
 
 _SENSITIVE_ARGUMENT_KEYS = (
-    "token", "secret", "password", "api_key", "apikey", "authorization",
-    "credential", "private_key",
+    "token",
+    "secret",
+    "password",
+    "api_key",
+    "apikey",
+    "authorization",
+    "credential",
+    "private_key",
 )
 
 
@@ -462,8 +468,7 @@ class ToolExecutor:
             or side_effecting_browser_action
             or side_effecting_http_request
             or any(
-                (cap.value if hasattr(cap, "value") else cap)
-                in approval_capabilities
+                (cap.value if hasattr(cap, "value") else cap) in approval_capabilities
                 for cap in required_capabilities
             )
         )
