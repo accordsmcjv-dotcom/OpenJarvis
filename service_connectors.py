@@ -9,7 +9,7 @@ import os
 import secrets
 import tempfile
 import time
-from urllib.parse import urlencode, urlsplit, parse_qs
+from urllib.parse import urlencode, urlsplit, parse_qs, quote
 
 CONNECTORS = {
     "google_gmail": {"name": "Gmail", "auth": "google", "scopes": ["https://www.googleapis.com/auth/gmail.modify"], "test_url": "https://gmail.googleapis.com/gmail/v1/users/me/profile"},
@@ -23,6 +23,7 @@ CONNECTORS = {
     "google_maps": {"name": "Google Maps", "auth": "api_key", "credential_fields": ["api_key"], "test_url": "https://maps.googleapis.com/maps/api/geocode/json?address=Nagpur"},
     "microsoft_outlook": {"name": "Microsoft Outlook", "auth": "microsoft", "scopes": ["User.Read", "Mail.Read"], "test_url": "https://graph.microsoft.com/v1.0/me"},
     "microsoft_onedrive": {"name": "OneDrive", "auth": "microsoft", "scopes": ["User.Read", "Files.ReadWrite"], "test_url": "https://graph.microsoft.com/v1.0/me/drive"},
+    "microsoft_todo": {"name": "Microsoft To Do", "auth": "microsoft", "scopes": ["User.Read", "Tasks.Read"], "test_url": "https://graph.microsoft.com/v1.0/me/todo/lists"},
     "slack": {"name": "Slack", "auth": "slack", "scopes": ["chat:write", "channels:read", "groups:read", "im:history"], "test_url": "https://slack.com/api/auth.test"},
     "discord": {"name": "Discord", "auth": "discord", "scopes": ["identify", "guilds"], "test_url": "https://discord.com/api/users/@me"},
     "notion": {"name": "Notion", "auth": "notion", "scopes": [], "test_url": "https://api.notion.com/v1/users/me"},
@@ -1654,6 +1655,129 @@ def list_todoist_tasks(directory, limit=50, query=""):
             break
     return {"success": True, "tasks": tasks[:limit], "has_more": bool(cursor), "pages_scanned": pages}
 
+
+
+def list_microsoft_todo_tasks(directory, max_results=50, query=""):
+    """Read bounded Microsoft To Do tasks, validating Graph pagination and payloads."""
+    import httpx
+    from urllib.parse import quote, urlsplit
+
+    try:
+        limit = int(max_results)
+    except (TypeError, ValueError):
+        raise ValueError("Microsoft To Do page size अवैध आहे.")
+    if limit < 1 or limit > 100:
+        raise ValueError("एका विनंतीत 1 ते 100 Microsoft To Do tasks मागवा.")
+    if not isinstance(query, str) or len(query) > 200:
+        raise ValueError("Microsoft To Do शोध 200 अक्षरांपेक्षा कमी असावा.")
+    token = _credentials(directory).get("microsoft_todo", {}).get("access_token")
+    if not isinstance(token, str) or not token.strip():
+        raise RuntimeError("Microsoft To Do खाते आधी authorize करा.")
+    headers = {"Authorization": "Bearer " + token, "Accept": "application/json"}
+    base = "https://graph.microsoft.com/v1.0/me/todo"
+    max_pages = 10
+
+    def graph_page(url, params, expected_path):
+        parsed = urlsplit(url)
+        if (parsed.scheme != "https" or parsed.hostname != "graph.microsoft.com"
+                or parsed.username or parsed.password or parsed.port not in (None, 443)
+                or parsed.path != expected_path):
+            return None, {"success": False, "status_code": 502,
+                          "detail": "Microsoft Graph pagination link अवैध आहे."}
+        try:
+            response = httpx.get(url, headers=headers, params=params, timeout=25,
+                                 follow_redirects=False)
+            if response.status_code >= 400:
+                return None, {"success": False, "status_code": response.status_code,
+                              "detail": "Microsoft To Do माहिती मिळाली नाही."}
+            payload = response.json()
+        except (httpx.HTTPError, ValueError):
+            return None, {"success": False, "status_code": 502,
+                          "detail": "Microsoft To Do कडून वैध प्रतिसाद मिळाला नाही."}
+        if not isinstance(payload, dict) or not isinstance(payload.get("value"), list):
+            return None, {"success": False, "status_code": 502,
+                          "detail": "Microsoft To Do प्रतिसादाचा आकार अवैध आहे."}
+        return payload, None
+
+    lists, list_more, list_url, list_params = [], False, base + "/lists", {
+        "$top": 100, "$select": "id,displayName"
+    }
+    for page in range(max_pages):
+        payload, error = graph_page(list_url, list_params, "/v1.0/me/todo/lists")
+        if error:
+            return error
+        lists.extend(payload["value"])
+        next_link = payload.get("@odata.nextLink")
+        if not next_link:
+            break
+        if page == max_pages - 1:
+            list_more = True
+            break
+        list_url, list_params = next_link, None
+
+    needle = query.strip().casefold()
+    tasks, pages_scanned, has_more = [], 0, list_more
+    for task_list in lists:
+        if len(tasks) >= limit:
+            has_more = True
+            break
+        if not isinstance(task_list, dict):
+            continue
+        list_id = task_list.get("id")
+        if not isinstance(list_id, str) or not list_id or len(list_id) > 256:
+            continue
+        safe_id = quote(list_id, safe="")
+        expected = "/v1.0/me/todo/lists/" + safe_id + "/tasks"
+        task_url, params = base + "/lists/" + safe_id + "/tasks", {
+            "$top": min(100, limit), "$select": "id,title,body,dueDateTime,importance,status,lastModifiedDateTime"
+        }
+        for page in range(max_pages):
+            if pages_scanned >= max_pages:
+                has_more = True
+                break
+            payload, error = graph_page(task_url, params, expected)
+            if error:
+                return error
+            pages_scanned += 1
+            for item in payload["value"]:
+                if not isinstance(item, dict):
+                    continue
+                task_id, title = item.get("id"), item.get("title")
+                if not isinstance(task_id, str) or not task_id or len(task_id) > 256:
+                    continue
+                if not isinstance(title, str) or len(title) > 1000:
+                    continue
+                if needle and needle not in title.casefold():
+                    continue
+                due = item.get("dueDateTime")
+                body = item.get("body")
+                due = due if isinstance(due, dict) else {}
+                body = body if isinstance(body, dict) else {}
+                description = body.get("content", "")
+                tasks.append({
+                    "id": task_id, "list_id": list_id,
+                    "list_name": str(task_list.get("displayName", ""))[:120],
+                    "title": title, "description": description[:5000] if isinstance(description, str) else "",
+                    "due": due.get("dateTime") if isinstance(due.get("dateTime"), str) else None,
+                    "importance": item.get("importance") if item.get("importance") in ("low", "normal", "high") else "normal",
+                    "status": item.get("status") if item.get("status") in ("notStarted", "inProgress", "completed", "waitingOnOthers", "deferred") else "notStarted",
+                    "is_completed": item.get("status") == "completed",
+                    "modified_at": item.get("lastModifiedDateTime") if isinstance(item.get("lastModifiedDateTime"), str) else None,
+                })
+                if len(tasks) >= limit:
+                    has_more = bool(payload.get("@odata.nextLink")) or len(lists) > 1
+                    break
+            next_link = payload.get("@odata.nextLink")
+            if len(tasks) >= limit:
+                has_more = bool(next_link) or len(lists) > 1
+                break
+            if not next_link:
+                break
+            has_more = True
+            if pages_scanned >= max_pages:
+                break
+            task_url, params = next_link, None
+    return {"success": True, "tasks": tasks[:limit], "has_more": has_more}
 
 def handle_request(handler, method, directory):
     route = urlsplit(handler.path).path
