@@ -118,7 +118,9 @@ class GoogleSheetsConnector(BaseConnector):
                 tabs = metadata.get("sheets", [])
                 if not isinstance(tabs, list):
                     continue
-                for tab in tabs[:_MAX_TABS_PER_SHEET]:
+                if len(tabs) > _MAX_TABS_PER_SHEET:
+                    raise ValueError("A spreadsheet has more than 10 tabs; sync stopped instead of silently skipping tabs.")
+                for tab in tabs:
                     tab_props = tab.get("properties", {}) if isinstance(tab, dict) else {}
                     tab_title = tab_props.get("title", "") if isinstance(tab_props, dict) else ""
                     if not isinstance(tab_title, str) or not tab_title:
@@ -129,12 +131,14 @@ class GoogleSheetsConnector(BaseConnector):
                     rows = values.get("values", [])
                     if not isinstance(rows, list):
                         continue
+                    if len(rows) > _MAX_ROWS or any(isinstance(row, list) and len(row) > _MAX_COLUMNS for row in rows):
+                        raise ValueError("A sheet exceeds the 100-row or 20-column indexing limit; no rows were silently truncated.")
                     rendered = []
-                    for row in rows[:_MAX_ROWS]:
+                    for row in rows:
                         if not isinstance(row, list):
                             continue
                         rendered.append("\t".join(
-                            str(cell)[:_MAX_CELL_CHARS] for cell in row[:_MAX_COLUMNS]
+                            str(cell)[:_MAX_CELL_CHARS] for cell in row
                         ))
                     modified = _timestamp(str(item.get("modifiedTime", "")))
                     if since and modified <= since:
@@ -144,8 +148,7 @@ class GoogleSheetsConnector(BaseConnector):
                         source="google_sheets",
                         doc_type="spreadsheet",
                         title=f"{title} — {tab_title}",
-                        content="
-".join(rendered),
+                        content="\n".join(rendered),
                         timestamp=modified,
                         url=item.get("webViewLink") if isinstance(item.get("webViewLink"), str) else None,
                         metadata={"spreadsheet_id": spreadsheet_id, "sheet_title": tab_title,
