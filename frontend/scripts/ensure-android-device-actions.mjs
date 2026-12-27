@@ -16,7 +16,10 @@ fs.mkdirSync(javaRoot, { recursive: true });
 for (const filename of [
   'ShivamDeviceActionsPlugin.java',
   'ShivamDeviceAdminReceiver.java',
-  'DeviceActionValidation.java',\n  'ShivamWatchmanPlugin.java',\n  'ShivamWatchmanService.java',\n  'ShivamWatchmanBootReceiver.java',
+  'DeviceActionValidation.java',
+  'ShivamWatchmanPlugin.java',
+  'ShivamWatchmanService.java',
+  'ShivamWatchmanBootReceiver.java',
 ]) {
   const source = path.join(sourceRoot, filename);
   if (!fs.existsSync(source)) throw new Error(`Checked-in native source सापडला नाही: ${source}`);
@@ -96,7 +99,7 @@ if (!activity.includes('ShivamWatchmanPlugin')) {
     }
     activity = activity.replace(
       'registerPlugin(ShivamDeviceActionsPlugin.class);',
-      'registerPlugin(ShivamDeviceActionsPlugin.class);\\n        registerPlugin(ShivamWatchmanPlugin.class);',
+      'registerPlugin(ShivamDeviceActionsPlugin.class);\n        registerPlugin(ShivamWatchmanPlugin.class);',
     );
   } else {
     if (!activity.includes('registerPlugin(ShivamDeviceActionsPlugin::class.java)')) {
@@ -104,13 +107,19 @@ if (!activity.includes('ShivamWatchmanPlugin')) {
     }
     activity = activity.replace(
       'registerPlugin(ShivamDeviceActionsPlugin::class.java)',
-      'registerPlugin(ShivamDeviceActionsPlugin::class.java)\\n        registerPlugin(ShivamWatchmanPlugin::class.java)',
+      'registerPlugin(ShivamDeviceActionsPlugin::class.java)\n        registerPlugin(ShivamWatchmanPlugin::class.java)',
     );
   }
   fs.writeFileSync(activityPath, activity);
 }
 \nlet manifest = fs.readFileSync(manifestPath, 'utf8');
-const permissions = [\n  'android.permission.CAMERA',\n  'android.permission.FOREGROUND_SERVICE',\n  'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',\n  'android.permission.POST_NOTIFICATIONS',\n  'android.permission.RECEIVE_BOOT_COMPLETED',\n];
+const permissions = [
+  'android.permission.CAMERA',
+  'android.permission.FOREGROUND_SERVICE',
+  'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
+  'android.permission.POST_NOTIFICATIONS',
+  'android.permission.RECEIVE_BOOT_COMPLETED',
+];
 const appStart = manifest.indexOf('<application');
 if (appStart < 0) throw new Error('AndroidManifest.xml मध्ये application विभाग सापडला नाही.');
 
