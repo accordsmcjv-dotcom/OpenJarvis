@@ -14,7 +14,21 @@ def test_todoist_personal_token_is_persisted_by_connector_router(monkeypatch, tm
     ConnectorRegistry.clear()
     router_module._ensure_connectors_registered()
     router_module._instances.pop("todoist", None)
-    monkeypatch.setattr(router_module, "_start_sync", lambda *_args: "queued")
+    class _NoopThread:
+        def __init__(self, target, daemon=False):
+            self.target = target
+            self.daemon = daemon
+
+        def start(self):
+            return None
+
+        def is_alive(self):
+            return False
+
+        def join(self, timeout=None):
+            return None
+
+    monkeypatch.setattr(router_module.threading, "Thread", _NoopThread)
     app = FastAPI()
     app.include_router(create_connectors_router())
     try:
@@ -24,7 +38,7 @@ def test_todoist_personal_token_is_persisted_by_connector_router(monkeypatch, tm
             )  # noqa: E501
             assert response.status_code == 200, response.text
             assert response.json()["connected"] is True
-            assert response.json()["sync_status"] == "queued"
+            assert response.json()["sync_status"] == "started"
         connector = router_module._instances["todoist"]
         assert connector.is_connected()
         assert connector._token == "test-personal-token"
