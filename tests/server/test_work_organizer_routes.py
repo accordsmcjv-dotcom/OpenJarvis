@@ -34,7 +34,7 @@ def test_work_organizer_api_lifecycle(tmp_path, monkeypatch):
 
     planned = client.post(
         "/v1/work-organizer/plan",
-        json={"day": date.today().isoformat(), "start_hour": 9, "end_hour": 10},
+        json={"day": date.today().isoformat(), "start_hour": 9, "end_hour": 10, "apply": True},
     )
     assert planned.status_code == 200
     assert planned.json()["scheduled"][0]["id"] == item_id
