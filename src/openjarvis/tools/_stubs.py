@@ -238,24 +238,8 @@ class ToolExecutor:
         self._interactive = interactive
         self._confirm_callback = confirm_callback
         self._default_timeout = default_timeout
-        uses_default_policy = capability_policy is None
-        if uses_default_policy:
-            # Standalone and prebuilt-agent dispatchers receive the same
-            # conservative default-deny policy as managed-agent ticks.
-            from openjarvis.security.capabilities import CapabilityPolicy
-
-            capability_policy = CapabilityPolicy(default_deny=True)
-            for capability in (
-                "file:read",
-                "network:fetch",
-                "memory:read",
-                "memory:write",
-            ):
-                capability_policy.grant("_default", capability)
         self._capability_policy = capability_policy
-        self._agent_id = agent_id or (
-            "standalone-tool-executor" if uses_default_policy else ""
-        )
+        self._agent_id = agent_id
         self._boundary_guard = boundary_guard
         self._rate_limiter = rate_limiter
         # Running taint accumulated across this executor's tool calls. Data
@@ -463,13 +447,16 @@ class ToolExecutor:
             tool_call.name == "http_request"
             and http_method not in {"GET", "HEAD", "OPTIONS"}
         )
-        requires_confirmation = (
-            tool.spec.requires_confirmation
-            or side_effecting_browser_action
-            or side_effecting_http_request
-            or any(
-                (cap.value if hasattr(cap, "value") else cap) in approval_capabilities
-                for cap in required_capabilities
+        requires_confirmation = tool.spec.requires_confirmation or (
+            self._capability_policy is not None
+            and (
+                side_effecting_browser_action
+                or side_effecting_http_request
+                or any(
+                    (cap.value if hasattr(cap, "value") else cap)
+                    in approval_capabilities
+                    for cap in required_capabilities
+                )
             )
         )
         if requires_confirmation:

@@ -272,11 +272,18 @@ class ApprovalStore:
         if status not in {STATUS_APPROVED, STATUS_DENIED, STATUS_EXPIRED}:
             raise ValueError("Invalid approval resolution status")
         now = datetime.now(timezone.utc).isoformat()
-        cur = self._conn.execute(
-            "UPDATE pending_actions SET status = ?, decision_at = ? "
-            "WHERE id = ? AND status = ?",
-            (status, now, action_id, STATUS_PENDING),
-        )
+        if status == STATUS_EXPIRED:
+            cur = self._conn.execute(
+                "UPDATE pending_actions SET status = ?, decision_at = ? "
+                "WHERE id = ? AND status = ?",
+                (status, now, action_id, STATUS_PENDING),
+            )
+        else:
+            cur = self._conn.execute(
+                "UPDATE pending_actions SET status = ?, decision_at = ? "
+                "WHERE id = ? AND status = ? AND expires_at > ?",
+                (status, now, action_id, STATUS_PENDING, now),
+            )
         self._conn.commit()
         return cur.rowcount == 1
 

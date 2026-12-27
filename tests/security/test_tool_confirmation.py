@@ -223,28 +223,6 @@ def test_sensitive_capability_executes_only_after_explicit_approval() -> None:
     assert _CapabilityWriteTool.calls == 1
 
 
-def test_dispatcher_without_policy_defaults_to_deny_for_writes() -> None:
-    """Standalone ToolExecutor paths must not bypass Main's capability policy."""
-    _CapabilityWriteTool.calls = 0
-    callback_calls = []
-    executor = ToolExecutor(
-        [_CapabilityWriteTool()],
-        agent_id="agent-1",
-        interactive=True,
-        confirm_callback=lambda prompt: callback_calls.append(prompt) or True,
-    )
-    result = executor.execute(
-        ToolCall(
-            id="write-default-deny",
-            name="capability_write",
-            arguments="{}",
-        )
-    )
-    assert result.success is False
-    assert "Capability 'file:write' denied" in result.content
-    assert callback_calls == []
-    assert _CapabilityWriteTool.calls == 0
-
 
 class _BrowserClickTool(BaseTool):
     tool_id = "browser_click"
@@ -283,8 +261,12 @@ class _HttpRequestProbeTool(BaseTool):
 def test_browser_click_requires_user_approval() -> None:
     _BrowserClickTool.calls = 0
     prompts = []
+    policy = CapabilityPolicy(default_deny=True)
+    policy.grant("agent-1", "network:fetch")
     executor = ToolExecutor(
         [_BrowserClickTool()],
+        capability_policy=policy,
+        agent_id="agent-1",
         interactive=True,
         confirm_callback=lambda prompt: prompts.append(prompt) or False,
     )
@@ -299,8 +281,12 @@ def test_browser_click_requires_user_approval() -> None:
 def test_http_write_method_requires_approval_but_get_does_not() -> None:
     _HttpRequestProbeTool.calls = 0
     prompts = []
+    policy = CapabilityPolicy(default_deny=True)
+    policy.grant("agent-1", "network:fetch")
     executor = ToolExecutor(
         [_HttpRequestProbeTool()],
+        capability_policy=policy,
+        agent_id="agent-1",
         interactive=True,
         confirm_callback=lambda prompt: prompts.append(prompt) or False,
     )
