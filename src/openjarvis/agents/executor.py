@@ -154,7 +154,6 @@ class AgentExecutor:
                         "file:read",
                         "network:fetch",
                         "memory:read",
-                        "memory:write",
                     ):
                         policy.grant("_default", capability)
                     self._fallback_capability_policy = policy
