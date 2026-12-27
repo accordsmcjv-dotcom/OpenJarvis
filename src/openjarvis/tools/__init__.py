@@ -55,6 +55,8 @@ _BUILTIN_TOOL_MODULES = (
     "zapier",
     "home_assistant_tv",
     "github_projects",
+    "google_sheets_append",
+    "onedrive_upload",
 )
 
 for _name in _BUILTIN_TOOL_MODULES:
