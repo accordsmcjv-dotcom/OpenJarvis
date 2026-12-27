@@ -159,6 +159,10 @@ The Notion panel searches the first bounded page (up to 100 results) of pages vi
 
 
 
+## Google Keep read-only notes
+
+Authorize a Google Workspace account with the `https://www.googleapis.com/auth/keep.readonly` scope. SHIVAM lists note titles and text only, skips trashed notes, and scans up to ten pages per request while searching. It does not create, edit, or delete notes. The Google Keep API is restricted to eligible Workspace accounts; personal Google accounts may not be able to authorize this API. Live OAuth/account access requires the user's own Workspace consent; automated tests use mocked responses.
+
 ## Microsoft To Do read-only task listing
 
 Authorize the Microsoft account through SHIVAM's Microsoft OAuth flow with the delegated `Tasks.Read` scope. The connector reads task lists and task metadata only; it does not create, complete, edit, or delete tasks. `GET /v1/connectors/microsoft_todo/tasks?max_results=50&query=...` returns bounded task metadata and searches across a maximum of ten Graph pages. Live OAuth and account access require the user's own Microsoft app configuration and explicit consent; automated tests use mocked Graph responses.
