@@ -240,3 +240,84 @@ def test_dispatcher_without_policy_defaults_to_deny_for_writes() -> None:
     assert "Capability 'file:write' denied" in result.content
     assert callback_calls == []
     assert _CapabilityWriteTool.calls == 0
+
+
+class _BrowserClickTool(BaseTool):
+    tool_id = "browser_click"
+    calls = 0
+
+    @property
+    def spec(self) -> ToolSpec:
+        return ToolSpec(
+            name=self.tool_id,
+            description="Click a browser element.",
+            required_capabilities=["network:fetch"],
+        )
+
+    def execute(self, **params: Any) -> ToolResult:
+        type(self).calls += 1
+        return ToolResult(tool_name=self.tool_id, content="clicked", success=True)
+
+
+class _HttpRequestProbeTool(BaseTool):
+    tool_id = "http_request"
+    calls = 0
+
+    @property
+    def spec(self) -> ToolSpec:
+        return ToolSpec(
+            name=self.tool_id,
+            description="Make a test HTTP request.",
+            required_capabilities=["network:fetch"],
+        )
+
+    def execute(self, **params: Any) -> ToolResult:
+        type(self).calls += 1
+        return ToolResult(tool_name=self.tool_id, content="requested", success=True)
+
+
+def test_browser_click_requires_user_approval() -> None:
+    _BrowserClickTool.calls = 0
+    prompts = []
+    executor = ToolExecutor(
+        [_BrowserClickTool()],
+        interactive=True,
+        confirm_callback=lambda prompt: prompts.append(prompt) or False,
+    )
+    result = executor.execute(
+        ToolCall(id="click-1", name="browser_click", arguments='{"selector":"#buy"}')
+    )
+    assert result.success is False
+    assert len(prompts) == 1
+    assert _BrowserClickTool.calls == 0
+
+
+def test_http_write_method_requires_approval_but_get_does_not() -> None:
+    _HttpRequestProbeTool.calls = 0
+    prompts = []
+    executor = ToolExecutor(
+        [_HttpRequestProbeTool()],
+        interactive=True,
+        confirm_callback=lambda prompt: prompts.append(prompt) or False,
+    )
+    write_result = executor.execute(
+        ToolCall(
+            id="http-post",
+            name="http_request",
+            arguments='{"url":"https://example.test","method":"POST"}',
+        )
+    )
+    assert write_result.success is False
+    assert len(prompts) == 1
+    assert _HttpRequestProbeTool.calls == 0
+
+    read_result = executor.execute(
+        ToolCall(
+            id="http-get",
+            name="http_request",
+            arguments='{"url":"https://example.test","method":"GET"}',
+        )
+    )
+    assert read_result.success is True
+    assert len(prompts) == 1
+    assert _HttpRequestProbeTool.calls == 1

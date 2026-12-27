@@ -446,9 +446,24 @@ class ToolExecutor:
             "system:admin",
             "tool:invoke",
         }
-        requires_confirmation = tool.spec.requires_confirmation or any(
-            (cap.value if hasattr(cap, "value") else cap) in approval_capabilities
-            for cap in required_capabilities
+        http_method = str(params.get("method", "GET")).upper()
+        side_effecting_browser_action = tool_call.name in {
+            "browser_click",
+            "browser_type",
+        }
+        side_effecting_http_request = (
+            tool_call.name == "http_request"
+            and http_method not in {"GET", "HEAD", "OPTIONS"}
+        )
+        requires_confirmation = (
+            tool.spec.requires_confirmation
+            or side_effecting_browser_action
+            or side_effecting_http_request
+            or any(
+                (cap.value if hasattr(cap, "value") else cap)
+                in approval_capabilities
+                for cap in required_capabilities
+            )
         )
         if requires_confirmation:
             if not self._interactive or self._confirm_callback is None:
