@@ -110,6 +110,8 @@ class EvernoteENEXConnector(BaseConnector):
         if not self.is_connected():
             raise RuntimeError("Select a folder containing Evernote .enex exports")
         files = sorted(Path(self._vault_path).rglob("*.enex"))
+        if since is not None and since.tzinfo is None:
+            since = since.replace(tzinfo=timezone.utc)
         self._status = SyncStatus(state="syncing")
         count = 0
         seen: set[str] = set()
