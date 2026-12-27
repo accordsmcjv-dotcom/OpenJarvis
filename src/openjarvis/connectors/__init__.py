@@ -157,3 +157,8 @@ try:
     import openjarvis.connectors.microsoft_todo  # noqa: F401
 except ImportError:
     pass
+
+try:
+    import openjarvis.connectors.evernote_enex  # noqa: F401
+except ImportError:
+    pass
