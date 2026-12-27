@@ -10,7 +10,7 @@ import httpx
 
 from openjarvis.connectors._stubs import BaseConnector, Document, SyncStatus
 from openjarvis.connectors.google_auth import call_with_refresh
-from openjarvis.connectors.oauth import delete_tokens, load_tokens, resolve_google_credentials
+from openjarvis.connectors.oauth import delete_tokens, load_tokens, resolve_google_credentials  # noqa: E501
 from openjarvis.core.config import DEFAULT_CONFIG_DIR
 from openjarvis.core.registry import ConnectorRegistry
 
@@ -19,7 +19,7 @@ _DEFAULT_CREDENTIALS_PATH = str(DEFAULT_CONFIG_DIR / "connectors" / "google_keep
 _MAX_SYNC_PAGES = 10
 
 
-def _keep_api_list(token: str, *, page_size: int = 100, page_token: str = "") -> Dict[str, Any]:
+def _keep_api_list(token: str, *, page_size: int = 100, page_token: str = "") -> Dict[str, Any]:  # noqa: E501
     if not 1 <= page_size <= 100:
         raise ValueError("Google Keep page size must be between 1 and 100")
     params: Dict[str, Any] = {"pageSize": page_size}
@@ -114,7 +114,7 @@ class GoogleKeepConnector(BaseConnector):
                     name = note.get("name", "")
                     if not isinstance(name, str) or not name:
                         continue
-                    title = note.get("title", "") if isinstance(note.get("title", ""), str) else ""
+                    title = note.get("title", "") if isinstance(note.get("title", ""), str) else ""  # noqa: E501
                     content = _note_text(note)
                     updated = _parse_timestamp(str(note.get("updateTime", "")))
                     if since and updated <= since:
@@ -123,7 +123,7 @@ class GoogleKeepConnector(BaseConnector):
                     label_names = [
                         item.get("name", "")
                         for item in labels
-                        if isinstance(item, dict) and isinstance(item.get("name", ""), str)
+                        if isinstance(item, dict) and isinstance(item.get("name", ""), str)  # noqa: E501
                     ] if isinstance(labels, list) else []
                     yield Document(
                         doc_id=f"google_keep:{name}",
@@ -132,7 +132,7 @@ class GoogleKeepConnector(BaseConnector):
                         title=title or "Untitled note",
                         content=content,
                         timestamp=updated,
-                        metadata={"labels": label_names, "create_time": note.get("createTime", "")},
+                        metadata={"labels": label_names, "create_time": note.get("createTime", "")},  # noqa: E501
                     )
                     count += 1
                 pages += 1
