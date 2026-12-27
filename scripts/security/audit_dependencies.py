@@ -337,8 +337,15 @@ def cargo_config(
         '[sources]\nunknown-registry = "deny"\nunknown-git = "deny"\n'
         + (
             "allow-git = "
-            + json.dumps(sorted({entry["source"].split("?")[0].removeprefix("git+") for entry in (git_sources or [])}))
-            + "\\n"
+            + json.dumps(
+                sorted(
+                    {
+                        entry["source"].split("?")[0].removeprefix("git+")
+                        for entry in (git_sources or [])
+                    }
+                )
+            )
+            + "\n"
             if git_sources
             else ""
         )
