@@ -9,8 +9,12 @@ from openjarvis.tools.onedrive_upload import OneDriveUploadTool
 def test_google_sheets_append_requires_confirmation_and_bounds_values():
     tool = GoogleSheetsAppendTool()
     assert tool.spec.requires_confirmation is True
-    assert not tool.execute(spreadsheet_id="bad", range="Sheet1!A1:Z1", values=[["x"]]).success  # noqa: E501
-    assert not tool.execute(spreadsheet_id="abcdefghij", range="bad-range", values=[["x"]]).success  # noqa: E501
+    assert not tool.execute(
+        spreadsheet_id="bad", range="Sheet1!A1:Z1", values=[["x"]]
+    ).success  # noqa: E501
+    assert not tool.execute(
+        spreadsheet_id="abcdefghij", range="bad-range", values=[["x"]]
+    ).success  # noqa: E501
 
 
 def test_google_sheets_append_calls_google_api_after_validation():
