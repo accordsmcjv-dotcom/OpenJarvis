@@ -212,7 +212,6 @@ def test_exact_bounded_exception_is_valid(tmp_path):
     ]
 
 
-
 def test_exact_reviewed_git_source_is_allowed_only_for_matching_rust_lock(tmp_path):
     source = "git+https://github.com/example/project?rev=" + "a" * 40 + "#" + "a" * 40
     path = tmp_path / "Cargo.lock"
