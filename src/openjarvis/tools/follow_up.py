@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -65,8 +65,12 @@ class FollowUpStore:
     ) -> dict[str, Any]:
         if not isinstance(title, str) or not title.strip():
             raise ValueError("title is required")
-        if not isinstance(context, str) or not isinstance(source, str):
-            raise ValueError("context and source must be strings")
+        if len(title.strip()) > 200:
+            raise ValueError("title must contain at most 200 characters")
+        if not isinstance(context, str) or len(context) > 2000:
+            raise ValueError("context must be at most 2000 characters")
+        if not isinstance(source, str) or len(source) > 200:
+            raise ValueError("source must be at most 200 characters")
         due = self._parse_datetime(due_at)
         item = {
             "id": uuid.uuid4().hex[:12],
@@ -110,6 +114,53 @@ class FollowUpStore:
             """UPDATE follow_ups SET status='completed', completed_at=?
             WHERE id=? AND status='active'""",
             (datetime.now(timezone.utc).isoformat(), follow_up_id),
+        )
+        self._conn.commit()
+        return cursor.rowcount == 1
+
+    def snooze(self, follow_up_id: str, minutes: int) -> bool:
+        if isinstance(minutes, bool) or minutes not in {5, 10, 15}:
+            raise ValueError("minutes must be 5, 10, or 15")
+        due_at = (datetime.now(timezone.utc) + timedelta(minutes=minutes)).isoformat()
+        cursor = self._conn.execute(
+            "UPDATE follow_ups SET due_at=? WHERE id=? AND status='active'",
+            (due_at, follow_up_id),
+        )
+        self._conn.commit()
+        return cursor.rowcount == 1
+
+    def update(
+        self,
+        follow_up_id: str,
+        title: str,
+        due_at: str,
+        *,
+        context: str = "",
+        source: str = "",
+    ) -> Optional[dict[str, Any]]:
+        if not isinstance(title, str) or not title.strip() or len(title.strip()) > 200:
+            raise ValueError("title must contain 1 to 200 characters")
+        if not isinstance(context, str) or len(context) > 2000:
+            raise ValueError("context must be at most 2000 characters")
+        if not isinstance(source, str) or len(source) > 200:
+            raise ValueError("source must be at most 200 characters")
+        due = self._parse_datetime(due_at)
+        cursor = self._conn.execute(
+            """UPDATE follow_ups SET title=?, due_at=?, context=?, source=?
+            WHERE id=? AND status='active'""",
+            (title.strip(), due, context.strip(), source.strip(), follow_up_id),
+        )
+        self._conn.commit()
+        if cursor.rowcount == 0:
+            return None
+        row = self._conn.execute(
+            "SELECT * FROM follow_ups WHERE id=?", (follow_up_id,)
+        ).fetchone()
+        return dict(row) if row else None
+
+    def delete(self, follow_up_id: str) -> bool:
+        cursor = self._conn.execute(
+            "DELETE FROM follow_ups WHERE id=? AND status='active'", (follow_up_id,)
         )
         self._conn.commit()
         return cursor.rowcount == 1
@@ -274,10 +325,56 @@ class CompleteFollowUpTool(BaseTool):
         )
 
 
+@ToolRegistry.register("snooze_follow_up")
+class SnoozeFollowUpTool(BaseTool):
+    tool_id = "snooze_follow_up"
+
+    def __init__(self, store: Optional[FollowUpStore] = None) -> None:
+        self._store = store
+
+    @property
+    def spec(self) -> ToolSpec:
+        return ToolSpec(
+            name="snooze_follow_up",
+            description="Snooze an active reminder for exactly 5, 10, or 15 minutes. Requires explicit approval.",
+            parameters={
+                "type": "object",
+                "properties": {
+                    "follow_up_id": {"type": "string"},
+                    "minutes": {"type": "integer", "enum": [5, 10, 15]},
+                },
+                "required": ["follow_up_id", "minutes"],
+                "additionalProperties": False,
+            },
+            category="proactive",
+            requires_confirmation=True,
+            required_capabilities=["schedule:create"],
+        )
+
+    def execute(self, **params: Any) -> ToolResult:
+        follow_up_id = params.get("follow_up_id", "")
+        minutes = params.get("minutes")
+        if not isinstance(follow_up_id, str) or not follow_up_id.strip():
+            return ToolResult(tool_name=self.spec.name, content="follow_up_id is required", success=False)
+        if isinstance(minutes, bool) or not isinstance(minutes, int):
+            return ToolResult(tool_name=self.spec.name, content="minutes must be 5, 10, or 15", success=False)
+        try:
+            snoozed = (self._store or get_follow_up_store()).snooze(follow_up_id, minutes)
+        except ValueError as exc:
+            return ToolResult(tool_name=self.spec.name, content=str(exc), success=False)
+        return ToolResult(
+            tool_name=self.spec.name,
+            content=f"Follow-up snoozed for {minutes} minutes." if snoozed else "Active follow-up not found.",
+            success=snoozed,
+            metadata={"follow_up_id": follow_up_id, "minutes": minutes, "snoozed": snoozed},
+        )
+
+
 __all__ = [
     "CompleteFollowUpTool",
     "CreateFollowUpTool",
     "FollowUpStore",
     "ListFollowUpsTool",
+    "SnoozeFollowUpTool",
     "get_follow_up_store",
 ]
