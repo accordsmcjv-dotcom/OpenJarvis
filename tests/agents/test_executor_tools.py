@@ -721,6 +721,8 @@ def test_managed_executor_uses_default_deny_capability_policy(tmp_path):
         policy = executor._capability_policy_for_runtime()
         assert policy.check("agent-1", "file:read", "file_read")
         assert policy.check("agent-1", "network:fetch", "web_search")
+        assert policy.check("agent-1", "memory:read", "memory_read")
+        assert not policy.check("agent-1", "memory:write", "memory_write")
         assert not policy.check("agent-1", "file:write", "file_write")
         assert not policy.check("agent-1", "code:execute", "code_interpreter")
     finally:
