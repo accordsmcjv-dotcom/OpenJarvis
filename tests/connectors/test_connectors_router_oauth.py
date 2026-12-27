@@ -48,6 +48,8 @@ _ALL_GOOGLE_FILES = (
     "gcontacts.json",
     "gmail.json",
     "google_tasks.json",
+    "google_keep.json",
+    "google_sheets.json",
 )
 
 
@@ -95,6 +97,8 @@ def hermetic_connectors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path
         "openjarvis.connectors.gcontacts",
         "openjarvis.connectors.gmail",
         "openjarvis.connectors.google_tasks",
+        "openjarvis.connectors.google_keep",
+        "openjarvis.connectors.google_sheets",
         # Non-Google OAuth providers (Spotify, Strava) derive their default
         # credentials path from DEFAULT_CONFIG_DIR the same way -- reload
         # them too so the client-pair-detection tests below are hermetic.
