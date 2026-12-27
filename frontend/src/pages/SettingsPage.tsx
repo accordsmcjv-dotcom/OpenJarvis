@@ -36,6 +36,7 @@ import {
   type MemoryStats,
 } from '../lib/api';
 import { isAutoUpdateDisabled, setAutoUpdateDisabled } from '../components/Desktop/UpdateChecker';
+import SmartWatchmanPanel from '../components/SmartWatchmanPanel';
 
 const CLOUD_KEY_STATUS_CHANGED = 'openjarvis-cloud-key-status-changed';
 
@@ -508,6 +509,7 @@ export function SettingsPage() {
         </header>
 
         <div className="flex flex-col gap-4">
+          <SmartWatchmanPanel />
           {/* Appearance */}
           <Section title="Appearance">
             <SettingRow label="Theme" description="Choose how OpenJarvis looks">
