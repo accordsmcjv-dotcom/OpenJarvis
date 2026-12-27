@@ -67,7 +67,7 @@ GOOGLE_ALL_SCOPES: List[str] = [
     "https://www.googleapis.com/auth/gmail.modify",
     "https://www.googleapis.com/auth/tasks.readonly",
     "https://www.googleapis.com/auth/keep.readonly",
-    "https://www.googleapis.com/auth/spreadsheets.readonly",
+    "https://www.googleapis.com/auth/spreadsheets",
 ]
 
 OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
@@ -105,7 +105,7 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
         display_name="Microsoft",
         auth_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
         token_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/token",
-        scopes=["openid", "profile", "offline_access", "User.Read", "Tasks.Read", "Files.Read"],
+        scopes=["openid", "profile", "offline_access", "User.Read", "Tasks.Read", "Files.ReadWrite"],
         setup_url="https://entra.microsoft.com/",
         setup_hint="Register a Microsoft Entra application and enable the mobile/desktop public client flow",
         extra_auth_params={"response_mode": "query"},
