@@ -15,7 +15,9 @@ from openjarvis.core.config import DEFAULT_CONFIG_DIR
 from openjarvis.core.registry import ConnectorRegistry
 
 _GRAPH_BASE = "https://graph.microsoft.com/v1.0"
-_DEFAULT_CREDENTIALS_PATH = str(DEFAULT_CONFIG_DIR / "connectors" / "microsoft_todo.json")  # noqa: E501
+_DEFAULT_CREDENTIALS_PATH = str(
+    DEFAULT_CONFIG_DIR / "connectors" / "microsoft_todo.json"
+)  # noqa: E501
 _MAX_PAGES_PER_COLLECTION = 10
 _MAX_TASK_LISTS = 50
 
@@ -34,7 +36,9 @@ def _trusted_graph_url(value: str) -> bool:
         return False
 
 
-def _graph_get(token: str, url: str, *, params: Optional[Dict[str, str]] = None) -> Dict[str, Any]:  # noqa: E501
+def _graph_get(
+    token: str, url: str, *, params: Optional[Dict[str, str]] = None
+) -> Dict[str, Any]:  # noqa: E501
     if not _trusted_graph_url(url):
         raise ValueError("Microsoft Graph pagination URL is not trusted")
     response = httpx.get(
@@ -111,7 +115,9 @@ class MicrosoftTodoConnector(BaseConnector):
                     params = None
                     tasks = page.get("value", [])
                     if not isinstance(tasks, list):
-                        raise ValueError("Microsoft To Do returned an invalid task collection")  # noqa: E501
+                        raise ValueError(
+                            "Microsoft To Do returned an invalid task collection"
+                        )  # noqa: E501
                     for task in tasks:
                         if not isinstance(task, dict):
                             continue
@@ -135,7 +141,9 @@ class MicrosoftTodoConnector(BaseConnector):
                                 "task_list": list_name,
                                 "status": task.get("status", "notStarted"),
                                 "importance": task.get("importance", "normal"),
-                                "due": due.get("dateTime", "") if isinstance(due, dict) else "",  # noqa: E501
+                                "due": due.get("dateTime", "")
+                                if isinstance(due, dict)
+                                else "",  # noqa: E501
                                 "is_reminder_on": bool(task.get("isReminderOn", False)),
                             },
                         )
