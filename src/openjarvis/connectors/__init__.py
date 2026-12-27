@@ -167,3 +167,8 @@ try:
     import openjarvis.connectors.google_sheets  # noqa: F401
 except ImportError:
     pass
+
+try:
+    import openjarvis.connectors.trello  # noqa: F401
+except ImportError:
+    pass
