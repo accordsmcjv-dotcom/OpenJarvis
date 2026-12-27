@@ -13,7 +13,7 @@ def _write(path: Path, notes: str) -> None:
 
 def test_sync_reads_enex_notes_and_tags(tmp_path):
     _write(tmp_path / "export.enex", """
-      <note><title>Project</title><content>&lt;en-note&gt;Hello &lt;b&gt;SHIVAM&lt;/b&gt;&lt;/en-note&gt;</content>
+      <note><title>Project</title><content>&lt;en-note&gt;Hello &lt;b&gt;SHIVAM&lt;/b&gt;&lt;/en-note&gt;</content>  # noqa: E501
       <guid>g-1</guid><created>20261227T080000Z</created><tag>Work</tag></note>
     """)
     connector = EvernoteENEXConnector(str(tmp_path))
@@ -30,7 +30,7 @@ def test_rejects_non_enex_xml_doctype_and_oversize(tmp_path):
     bad.write_text("<wrong/>", encoding="utf-8")
     with pytest.raises(ValueError):
         _parse_enex(bad)
-    bad.write_text('<!DOCTYPE en-export [<!ENTITY x "boom">]><en-export/>', encoding="utf-8")
+    bad.write_text('<!DOCTYPE en-export [<!ENTITY x "boom">]><en-export/>', encoding="utf-8")  # noqa: E501
     with pytest.raises(ValueError):
         _parse_enex(bad)
     bad.write_bytes(b"x" * (25 * 1024 * 1024 + 1))
