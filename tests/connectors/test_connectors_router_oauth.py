@@ -142,7 +142,7 @@ def client(hermetic_connectors: Path) -> Iterator[TestClient]:
 
 
 @pytest.mark.parametrize(
-    "connector_id", ["gdrive", "gcalendar", "gcontacts", "gmail", "google_tasks", "google_keep", "google_sheets"]
+    "connector_id", ["gdrive", "gcalendar", "gcontacts", "gmail", "google_tasks", "google_keep", "google_sheets"]  # noqa: E501
 )
 def test_connect_client_pair_returns_oauth_required_no_browser(
     client: TestClient, hermetic_connectors: Path, connector_id: str
