@@ -104,7 +104,7 @@ class GoogleSheetsConnector(BaseConnector):
             files = listing.get("files", [])
             if not isinstance(files, list):
                 raise ValueError("Google Drive returned an invalid spreadsheet list")
-            for item in files[:_MAX_SPREADSHEETS]:
+            if listing.get("nextPageToken"):\n                raise ValueError("More than 20 spreadsheets found; narrow the Drive selection before syncing.")\n            for item in files[:_MAX_SPREADSHEETS]:
                 if not isinstance(item, dict):
                     continue
                 spreadsheet_id = item.get("id")
