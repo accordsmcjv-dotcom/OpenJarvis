@@ -85,6 +85,8 @@ class TodoistConnector(BaseConnector):
     ) -> Iterator[Document]:
         if not self._token:
             raise RuntimeError("Todoist personal API token is not configured")
+        if since is not None and since.tzinfo is None:
+            since = since.replace(tzinfo=timezone.utc)
         self._status = SyncStatus(state="syncing")
         next_cursor = cursor or ""
         pages = 0
