@@ -172,3 +172,8 @@ try:
     import openjarvis.connectors.trello  # noqa: F401
 except ImportError:
     pass
+
+try:
+    import openjarvis.connectors.onedrive  # noqa: F401
+except ImportError:
+    pass
