@@ -217,10 +217,10 @@ def test_exact_reviewed_git_source_is_allowed_only_for_matching_rust_lock(tmp_pa
     source = "git+https://github.com/example/project?rev=" + "a" * 40 + "#" + "a" * 40
     path = tmp_path / "Cargo.lock"
     path.write_text(
-        '[[package]]\\nname="example"\\nversion="1.2.3"\\n'
-        + 'source="' + source + '"\\n'
-        + '[[package]]\\nname="registry-dep"\\nversion="2.0.0"\\n'
-        + 'source="registry+https://github.com/rust-lang/crates.io-index"\\n'
+        '[[package]]\nname="example"\nversion="1.2.3"\n'
+        + 'source="' + source + '"\n'
+        + '[[package]]\nname="registry-dep"\nversion="2.0.0"\n'
+        + 'source="registry+https://github.com/rust-lang/crates.io-index"\n'
     )
     approved = [{"lockfile": "rust/Cargo.lock", "source": source, "reason": "Reviewed exact immutable source for the isolated test fixture."}]
     assert gate.lock_packages(path, "rust/Cargo.lock", approved) == [
@@ -234,7 +234,7 @@ def test_exact_reviewed_git_source_is_allowed_only_for_matching_rust_lock(tmp_pa
 def test_git_source_revision_must_match_exact_policy_entry(tmp_path):
     source = "git+https://github.com/example/project?rev=" + "a" * 40 + "#" + "a" * 40
     path = tmp_path / "Cargo.lock"
-    path.write_text('[[package]]\\nname="example"\\nversion="1.2.3"\\nsource="' + source + '"\\n')
+    path.write_text('[[package]]\nname="example"\nversion="1.2.3"\nsource="' + source + '"\n')
     altered = source.replace("a" * 40, "b" * 40, 1)
     approved = [{"lockfile": "rust/Cargo.lock", "source": altered, "reason": "Reviewed exact immutable source for the isolated test fixture."}]
     with pytest.raises(gate.AuditError, match="Unreviewed"):
