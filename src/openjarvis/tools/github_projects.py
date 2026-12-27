@@ -16,8 +16,13 @@ _API = "https://api.github.com"
 _REPO = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
 
 
-def _github_request(method: str, path: str, *, params: Dict[str, Any] | None = None,
-                    payload: Dict[str, Any] | None = None) -> Any:
+def _github_request(
+    method: str,
+    path: str,
+    *,
+    params: Dict[str, Any] | None = None,
+    payload: Dict[str, Any] | None = None,
+) -> Any:
     token = os.getenv("GITHUB_TOKEN", "").strip()
     if not token:
         raise RuntimeError("Configure GITHUB_TOKEN before using GitHub project tools.")
@@ -59,8 +64,19 @@ class GitHubProjectReadTool(BaseTool):
             parameters={
                 "type": "object",
                 "properties": {
-                    "action": {"type": "string", "enum": ["repositories", "issues", "pull_requests", "workflow_runs"]},  # noqa: E501
-                    "repository": {"type": "string", "description": "owner/name, required except for repositories."},  # noqa: E501
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "repositories",
+                            "issues",
+                            "pull_requests",
+                            "workflow_runs",
+                        ],
+                    },  # noqa: E501
+                    "repository": {
+                        "type": "string",
+                        "description": "owner/name, required except for repositories.",
+                    },  # noqa: E501
                 },
                 "required": ["action"],
                 "additionalProperties": False,
@@ -113,7 +129,11 @@ class GitHubCreateIssueTool(BaseTool):
                     "repository": {"type": "string"},
                     "title": {"type": "string", "minLength": 1, "maxLength": 256},
                     "body": {"type": "string", "maxLength": 10000},
-                    "labels": {"type": "array", "items": {"type": "string", "maxLength": 50}, "maxItems": 10},  # noqa: E501
+                    "labels": {
+                        "type": "array",
+                        "items": {"type": "string", "maxLength": 50},
+                        "maxItems": 10,
+                    },  # noqa: E501
                 },
                 "required": ["repository", "title"],
                 "additionalProperties": False,
