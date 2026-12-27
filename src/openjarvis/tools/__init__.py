@@ -51,7 +51,7 @@ _BUILTIN_TOOL_MODULES = (
     "browser_axtree",
     "proactive_tools",
     "follow_up",
-    "voice_memory",\n    "zapier",\n    "home_assistant_tv",
+    "voice_memory",\n    "zapier",\n    "home_assistant_tv",\n    "github_projects",
 )
 
 for _name in _BUILTIN_TOOL_MODULES:
