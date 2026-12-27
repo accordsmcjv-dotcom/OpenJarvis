@@ -81,8 +81,8 @@ def test_mini_swe_requires_explicit_approval_before_registered_agent_run():
 
     result = agent.run("perform workspace changes")
 
-    assert result.content == "completed"
-    agent._run_paradigm.assert_called_once()
+    assert "requires confirmation" in result.content
+    agent._run_paradigm.assert_not_called()
     assert limiter.keys == ["allowed-mini-swe:hybrid_agent_run"]
 
 
