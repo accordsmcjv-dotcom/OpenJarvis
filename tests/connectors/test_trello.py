@@ -28,13 +28,7 @@ def test_oauth_header_contains_signature_fields(monkeypatch):
     assert 'oauth_signature="' in header
 
 
-def test_sync_reads_boards_and_cards(connector=None, tmp_path=None, monkeypatch=None):
-    # Explicit fixture setup keeps the OAuth credential file isolated.
-    import tempfile
-    from pathlib import Path
-    if tmp_path is None:
-        tmp_path = Path(tempfile.mkdtemp())
-    monkeypatch = monkeypatch or pytest.MonkeyPatch()
+def test_sync_reads_boards_and_cards(tmp_path, monkeypatch):
     monkeypatch.setenv("TRELLO_API_KEY", "api-key")
     monkeypatch.setenv("TRELLO_API_SECRET", "api-secret")
     item = TrelloConnector(credentials_path=str(tmp_path / "trello.json"))
