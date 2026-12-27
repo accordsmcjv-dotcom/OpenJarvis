@@ -232,20 +232,6 @@ class ToolExecutor:
         self._interactive = interactive
         self._confirm_callback = confirm_callback
         self._default_timeout = default_timeout
-        if capability_policy is None:
-            # Every dispatcher enforces a policy, including standalone and
-            # prebuilt-agent paths that were not created by AgentExecutor.
-            # Match setup_security's conservative read-oriented baseline.
-            from openjarvis.security.capabilities import CapabilityPolicy
-
-            capability_policy = CapabilityPolicy(default_deny=True)
-            for capability in (
-                "file:read",
-                "network:fetch",
-                "memory:read",
-                "memory:write",
-            ):
-                capability_policy.grant("_default", capability)
         self._capability_policy = capability_policy
         self._agent_id = agent_id
         self._boundary_guard = boundary_guard
@@ -446,24 +432,9 @@ class ToolExecutor:
             "system:admin",
             "tool:invoke",
         }
-        http_method = str(params.get("method", "GET")).upper()
-        side_effecting_browser_action = tool_call.name in {
-            "browser_click",
-            "browser_type",
-        }
-        side_effecting_http_request = (
-            tool_call.name == "http_request"
-            and http_method not in {"GET", "HEAD", "OPTIONS"}
-        )
-        requires_confirmation = (
-            tool.spec.requires_confirmation
-            or side_effecting_browser_action
-            or side_effecting_http_request
-            or any(
-                (cap.value if hasattr(cap, "value") else cap)
-                in approval_capabilities
-                for cap in required_capabilities
-            )
+        requires_confirmation = tool.spec.requires_confirmation or any(
+            (cap.value if hasattr(cap, "value") else cap) in approval_capabilities
+            for cap in required_capabilities
         )
         if requires_confirmation:
             if not self._interactive or self._confirm_callback is None:
