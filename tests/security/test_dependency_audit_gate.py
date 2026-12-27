@@ -283,6 +283,29 @@ def test_git_source_policy_requires_immutable_matching_revision(tmp_path):
         gate.read_policy(path, TODAY)
 
 
+def test_exact_git_tag_with_locked_commit_is_accepted(tmp_path):
+    source = (
+        "git+https://github.com/example/project?tag=release-2.0.0#"
+        + "a" * 40
+    )
+    path = tmp_path / "Cargo.lock"
+    path.write_text(
+        '[[package]]\nname="example"\nversion="2.0.0"\nsource="'
+        + source
+        + '"\n'
+    )
+    approved = [
+        {
+            "lockfile": "rust/Cargo.lock",
+            "source": source,
+            "reason": "Reviewed exact immutable tag resolution for the isolated test fixture.",
+        }
+    ]
+    assert gate.lock_packages(path, "rust/Cargo.lock", approved) == [
+        {"name": "example", "version": "2.0.0"}
+    ]
+
+
 def test_cargo_config_allows_only_reviewed_git_host_and_keeps_unknown_git_denied():
     source = "git+https://github.com/example/project?rev=" + "a" * 40 + "#" + "a" * 40
     config = gate.tomllib.loads(
