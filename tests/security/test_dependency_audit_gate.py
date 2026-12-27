@@ -234,7 +234,8 @@ def test_exact_reviewed_git_source_is_allowed_only_for_matching_rust_lock(
             "lockfile": "rust/Cargo.lock",
             "source": source,
             "reason": (
-                "Reviewed exact immutable source for the isolated test fixture."
+                "Reviewed exact immutable source for the "
+                "isolated test fixture."
             ),
         }
     ]
