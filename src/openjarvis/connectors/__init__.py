@@ -162,3 +162,8 @@ try:
     import openjarvis.connectors.evernote_enex  # noqa: F401
 except ImportError:
     pass
+
+try:
+    import openjarvis.connectors.google_sheets  # noqa: F401
+except ImportError:
+    pass
