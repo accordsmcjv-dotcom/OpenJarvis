@@ -63,3 +63,13 @@ def test_work_organizer_api_validation(tmp_path, monkeypatch):
         json={"title": "Bad priority", "priority": "immediate"},
     )
     assert response.status_code == 422
+
+
+def test_main_api_registers_work_organizer_routes():
+    from openjarvis.server.api_routes import include_all_routes
+
+    app = FastAPI()
+    include_all_routes(app)
+    paths = [route.path for route in app.routes]
+    assert "/v1/work-organizer/tasks" in paths
+    assert "/v1/work-organizer/plan" in paths
