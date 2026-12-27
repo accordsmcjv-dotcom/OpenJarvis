@@ -139,7 +139,7 @@ def test_factory_synchronizes_prebuilt_rlm_lazy_executor_runtime(monkeypatch) ->
             return True, 0.0
 
     limiter = _Limiter()
-    agent = RLMAgent(engine, "model")
+    agent = RLMAgent(\n        engine, "model", interactive=True, confirm_callback=lambda _prompt: True\n    )
     repl_execute = MagicMock(return_value="should not execute")
     monkeypatch.setattr(RLMRepl, "execute", repl_execute)
 
