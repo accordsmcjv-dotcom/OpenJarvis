@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 
 def test_todoist_personal_token_is_persisted_by_connector_router(monkeypatch, tmp_path):
     import openjarvis.core.config as config_module
-    import openjarvis.connectors.todoist as todoist_module
     import openjarvis.server.connectors_router as router_module
     from openjarvis.core.registry import ConnectorRegistry
     from openjarvis.server.connectors_router import create_connectors_router
