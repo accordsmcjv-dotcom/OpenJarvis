@@ -14,21 +14,10 @@ def test_todoist_personal_token_is_persisted_by_connector_router(monkeypatch, tm
     ConnectorRegistry.clear()
     router_module._ensure_connectors_registered()
     router_module._instances.pop("todoist", None)
-    class _NoopThread:
-        def __init__(self, target, daemon=False):
-            self.target = target
-            self.daemon = daemon
-
-        def start(self):
-            return None
-
-        def is_alive(self):
-            return False
-
-        def join(self, timeout=None):
-            return None
-
-    monkeypatch.setattr(router_module.threading, "Thread", _NoopThread)
+    monkeypatch.setattr(
+        "openjarvis.connectors.todoist.TodoistConnector.sync",
+        lambda self, **_kwargs: iter(()),
+    )
     app = FastAPI()
     app.include_router(create_connectors_router())
     try:
