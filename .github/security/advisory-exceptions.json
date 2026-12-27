@@ -47,5 +47,17 @@
       "upstream": "https://github.com/advisories/GHSA-p9cj-vqc4-6qf6",
       "expires": "2027-01-05"
     }
+  ],
+  "git_sources": [
+    {
+      "lockfile": "frontend/src-tauri/Cargo.lock",
+      "source": "git+https://github.com/owenpkent/plugins-workspace?rev=b5658b33da66493972e5430d80817897aaaa5079#b5658b33da66493972e5430d80817897aaaa5079",
+      "reason": "Reviewed temporary upstream Tauri notification plugin migration pinned to this immutable commit while official crates.io release is pending. Lockfile source and revision must match exactly; re-review before replacing with a published release."
+    },
+    {
+      "lockfile": "frontend/src-tauri/Cargo.lock",
+      "source": "git+https://github.com/owenpkent/plugins-workspace?rev=f88a7fdae2e6467803a5ac7fd5cc58f066b4eb58#f88a7fdae2e6467803a5ac7fd5cc58f066b4eb58",
+      "reason": "Reviewed temporary upstream Tauri single-instance plugin migration pinned to this immutable commit while official crates.io release is pending. Lockfile source and revision must match exactly; re-review before replacing with a published release."
+    }
   ]
 }
