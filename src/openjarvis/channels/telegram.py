@@ -31,6 +31,8 @@ class TelegramChannel(BaseChannel):
         Telegram Bot API token.  Falls back to ``TELEGRAM_BOT_TOKEN`` env var.
     allowed_chat_ids:
         Comma-separated list of chat IDs allowed to interact.
+    allowed_user_ids:
+        Optional comma-separated list of Telegram user IDs allowed to interact.
     parse_mode:
         Message parse mode (``Markdown``, ``HTML``, etc.).
     bus:
@@ -44,11 +46,13 @@ class TelegramChannel(BaseChannel):
         bot_token: str = "",
         *,
         allowed_chat_ids: str = "",
+        allowed_user_ids: str = "",
         parse_mode: str = "Markdown",
         bus: Optional[EventBus] = None,
     ) -> None:
         self._token = bot_token or os.environ.get("TELEGRAM_BOT_TOKEN", "")
         self._allowed_chat_ids = allowed_chat_ids
+        self._allowed_user_ids = allowed_user_ids
         self._parse_mode = parse_mode
         self._bus = bus
         self._handlers: List[ChannelHandler] = []
@@ -242,6 +246,17 @@ class TelegramChannel(BaseChannel):
 
     # -- internal helpers -------------------------------------------------------
 
+    def _is_allowed_sender(self, sender_id: str) -> bool:
+        """Apply the optional exact Telegram sender-ID allowlist."""
+        if not self._allowed_user_ids:
+            return True
+        allowed = {
+            user_id.strip()
+            for user_id in self._allowed_user_ids.split(",")
+            if user_id.strip()
+        }
+        return sender_id in allowed
+
     def _stop_requested(self, async_stop_event: asyncio.Event) -> bool:
         return self._stop_event.is_set() or async_stop_event.is_set()
 
@@ -394,7 +409,10 @@ class TelegramChannel(BaseChannel):
                     message_id=str(msg.message_id),
                     conversation_id=str(msg.chat.id),
                 )
-                # Enforce allow-list when configured
+                # Enforce both chat and sender allow-lists when configured.
+                if not self._is_allowed_sender(cm.sender):
+                    logger.debug("Ignoring message from unlisted Telegram sender %s", cm.sender)
+                    return
                 if self._allowed_chat_ids:
                     _allowed = {
                         cid.strip()

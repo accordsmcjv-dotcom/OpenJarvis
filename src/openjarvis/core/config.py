@@ -1257,6 +1257,7 @@ class TelegramChannelConfig:
 
     bot_token: str = ""
     allowed_chat_ids: str = ""
+    allowed_user_ids: str = ""
     parse_mode: str = "Markdown"
 
 
