@@ -67,7 +67,7 @@ def test_learning_log_is_append_only_and_returns_newest_first(tmp_path):
 def test_learning_log_redacts_nested_credentials_and_bounds_payloads(tmp_path):
     store = LearningLogStore(str(tmp_path / "learning-log.db"))
     try:
-        item = store.record(
+        redacted = store.record(
             {
                 "status": "completed",
                 "sft_pairs": 4,
@@ -76,14 +76,19 @@ def test_learning_log_redacts_nested_credentials_and_bounds_payloads(tmp_path):
                     "safe_count": 2,
                     "nested": {"password": "hidden", "class": "routing"},
                 },
-                "note": "x" * 20000,
+            }
+        )
+        rendered = str(redacted["details"])
+        assert "do-not-store" not in rendered
+        assert "hidden" not in rendered
+        assert redacted["details"]["metadata"]["safe_count"] == 2
+
+        bounded = store.record(
+            {
+                "status": "completed",
                 "many": ["x" * 500 for _ in range(50)],
             }
         )
-        rendered = str(item["details"])
-        assert "do-not-store" not in rendered
-        assert "hidden" not in rendered
-        assert "safe_count" in rendered
-        assert item["details"] == {"truncated": True}
+        assert bounded["details"] == {"truncated": True}
     finally:
         store.close()
