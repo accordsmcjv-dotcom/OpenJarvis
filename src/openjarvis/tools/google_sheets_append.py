@@ -57,9 +57,23 @@ class GoogleSheetsAppendTool(BaseTool):
             parameters={
                 "type": "object",
                 "properties": {
-                    "spreadsheet_id": {"type": "string", "minLength": 10, "maxLength": 200},  # noqa: E501
-                    "range": {"type": "string", "description": "A1 range such as Sheet1!A1:Z1."},  # noqa: E501
-                    "values": {"type": "array", "items": {"type": "array", "items": {"type": ["string", "number", "boolean", "null"]}}, "maxItems": 50},  # noqa: E501
+                    "spreadsheet_id": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 200,
+                    },  # noqa: E501
+                    "range": {
+                        "type": "string",
+                        "description": "A1 range such as Sheet1!A1:Z1.",
+                    },  # noqa: E501
+                    "values": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {"type": ["string", "number", "boolean", "null"]},
+                        },
+                        "maxItems": 50,
+                    },  # noqa: E501
                 },
                 "required": ["spreadsheet_id", "range", "values"],
                 "additionalProperties": False,
