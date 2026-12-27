@@ -20,10 +20,8 @@ jobs:
         with:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
-      - name: Update Tauri to the plugin-compatible minor release
-        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tauri --precise 2.13.1
-      - name: Update shared Tauri plugin core
-        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tauri-plugin --precise 2.8.1
+      - name: Update Tauri and shared plugin core together
+        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tauri -p tauri-plugin
       - name: Update patched tao dependency
         run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tao --precise 0.37.2
       - name: Update zbus to the fixed 6.9.0 release
