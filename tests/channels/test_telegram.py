@@ -105,6 +105,17 @@ class TestInit:
         ch = TelegramChannel(bot_token="my-token")
         assert ch._token == "my-token"
 
+    def test_sender_allowlist_requires_exact_user_id(self):
+        ch = TelegramChannel(allowed_user_ids="111, -222")
+        assert ch._is_allowed_sender("111")
+        assert ch._is_allowed_sender("-222")
+        assert not ch._is_allowed_sender("999")
+        assert not ch._is_allowed_sender("1110")
+
+    def test_empty_sender_allowlist_preserves_existing_behavior(self):
+        ch = TelegramChannel()
+        assert ch._is_allowed_sender("any-user")
+
     def test_env_var_fallback(self):
         with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "env-token"}):
             ch = TelegramChannel()
