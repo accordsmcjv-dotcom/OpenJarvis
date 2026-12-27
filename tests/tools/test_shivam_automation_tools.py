@@ -2,8 +2,11 @@
 
 from unittest.mock import Mock, patch
 
+from openjarvis.tools.home_assistant_tv import (
+    HomeAssistantTvTool,
+    _private_home_assistant_url,
+)
 from openjarvis.tools.zapier import ZapierWebhookTool, _valid_zapier_hook
-from openjarvis.tools.home_assistant_tv import HomeAssistantTvTool, _private_home_assistant_url  # noqa: E501
 
 
 def test_zapier_hook_validation_and_confirmation_gate(monkeypatch):
