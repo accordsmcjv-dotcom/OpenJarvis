@@ -245,9 +245,7 @@ def test_git_source_revision_must_match_exact_policy_entry(tmp_path):
     source = "git+https://github.com/example/project?rev=" + "a" * 40 + "#" + "a" * 40
     path = tmp_path / "Cargo.lock"
     path.write_text(
-        '[[package]]\nname="example"\nversion="1.2.3"\nsource="'
-        + source
-        + '"\n'
+        '[[package]]\nname="example"\nversion="1.2.3"\nsource="' + source + '"\n'
     )
     altered = source.replace("a" * 40, "b" * 40, 1)
     approved = [
@@ -277,9 +275,7 @@ def test_git_source_policy_requires_immutable_matching_revision(tmp_path):
                             + "#"
                             + "b" * 40
                         ),
-                        "reason": (
-                            "Reviewed immutable source for this isolated test fixture."
-                        ),
+                        "reason": "Reviewed immutable source for this isolated test fixture.",
                     }
                 ],
             }
@@ -316,9 +312,7 @@ def test_cargo_config_allows_only_reviewed_git_host_and_keeps_unknown_git_denied
                 {
                     "lockfile": "rust/Cargo.lock",
                     "source": source,
-                    "reason": (
-                        "Reviewed immutable source for this isolated test fixture."
-                    ),
+                    "reason": "Reviewed immutable source for this isolated test fixture.",
                 }
             ],
         )
