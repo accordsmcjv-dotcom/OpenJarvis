@@ -2,6 +2,12 @@ name: Refresh Tauri Tao Security Lock
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/tauri-zbus6-security-20261227
+    paths:
+      - frontend/src-tauri/Cargo.toml
+      - .github/workflows/refresh-tao-security-lock.yml
 
 permissions:
   contents: write
@@ -16,14 +22,19 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Update patched tao dependency
         run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tao --precise 0.37.2
-      - name: Verify lockfile version
+      - name: Update zbus to the fixed 6.9.0 release
+        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p zbus@6.3.0 --precise 6.9.0
+      - name: Verify lockfile versions
         run: |
           python - <<'PY'
           import tomllib
           with open("frontend/src-tauri/Cargo.lock", "rb") as f:
               lock = tomllib.load(f)
-          tao = [p for p in lock["package"] if p["name"] == "tao"]
+          packages = lock["package"]
+          tao = [p for p in packages if p["name"] == "tao"]
+          zbus = [p for p in packages if p["name"] == "zbus"]
           assert tao and all(p["version"] == "0.37.2" for p in tao), tao
+          assert zbus and all(tuple(map(int, p["version"].split("."))) >= (6, 9, 0) for p in zbus), zbus
           PY
       - name: Commit lockfile
         run: |
