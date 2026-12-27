@@ -9,6 +9,7 @@ from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Iterator, Optional
+
 from lxml import etree as ElementTree
 
 from openjarvis.connectors._stubs import BaseConnector, Document, SyncStatus
