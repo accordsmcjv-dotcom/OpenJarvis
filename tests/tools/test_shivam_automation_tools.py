@@ -3,7 +3,7 @@
 from unittest.mock import Mock, patch
 
 from openjarvis.tools.zapier import ZapierWebhookTool, _valid_zapier_hook
-from openjarvis.tools.home_assistant_tv import HomeAssistantTvTool, _private_home_assistant_url
+from openjarvis.tools.home_assistant_tv import HomeAssistantTvTool, _private_home_assistant_url  # noqa: E501
 
 
 def test_zapier_hook_validation_and_confirmation_gate(monkeypatch):
@@ -29,8 +29,8 @@ def test_home_assistant_url_and_actions_are_lan_bounded(monkeypatch):
     monkeypatch.setenv("SHIVAM_HOME_ASSISTANT_URL", "http://192.168.1.20:8123")
     monkeypatch.setenv("SHIVAM_HOME_ASSISTANT_TOKEN", "test-token")
     response = Mock(status_code=200)
-    with patch("openjarvis.tools.home_assistant_tv.httpx.post", return_value=response) as post:
-        result = tool.execute(action="set_volume", entity_id="media_player.living_room", volume=0.5)
+    with patch("openjarvis.tools.home_assistant_tv.httpx.post", return_value=response) as post:  # noqa: E501
+        result = tool.execute(action="set_volume", entity_id="media_player.living_room", volume=0.5)  # noqa: E501
     assert result.success
-    assert post.call_args.kwargs["json"] == {"entity_id": "media_player.living_room", "volume_level": 0.5}
-    assert not tool.execute(action="set_volume", entity_id="media_player.living_room", volume=2).success
+    assert post.call_args.kwargs["json"] == {"entity_id": "media_player.living_room", "volume_level": 0.5}  # noqa: E501
+    assert not tool.execute(action="set_volume", entity_id="media_player.living_room", volume=2).success  # noqa: E501
