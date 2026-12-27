@@ -73,3 +73,23 @@ def test_main_api_registers_work_organizer_routes():
     paths = [route.path for route in app.routes]
     assert "/v1/work-organizer/tasks" in paths
     assert "/v1/work-organizer/plan" in paths
+
+
+def test_plan_preview_does_not_change_task_schedule(tmp_path, monkeypatch):
+    monkeypatch.setenv(
+        "OPENJARVIS_WORK_ORGANIZER_DB", str(tmp_path / "preview.db")
+    )
+    app = FastAPI()
+    app.include_router(router)
+    client = TestClient(app)
+    created = client.post("/v1/work-organizer/tasks", json={"title": "Preview task"})
+    item_id = created.json()["id"]
+
+    preview = client.post(
+        "/v1/work-organizer/plan",
+        json={"day": date.today().isoformat(), "start_hour": 9, "end_hour": 10},
+    )
+    assert preview.status_code == 200
+    assert preview.json()["applied"] is False
+    item = client.get(f"/v1/work-organizer/tasks/{item_id}").json()
+    assert item["scheduled_start"] is None
