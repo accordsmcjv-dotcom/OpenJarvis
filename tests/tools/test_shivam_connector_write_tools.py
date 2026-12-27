@@ -16,9 +16,16 @@ def test_google_sheets_append_requires_confirmation_and_bounds_values():
 def test_google_sheets_append_calls_google_api_after_validation():
     tool = GoogleSheetsAppendTool()
     response = {"updates": {"updatedRows": 1}}
-    with patch("openjarvis.tools.google_sheets_append.resolve_google_credentials", return_value="/tmp/google.json"), \
-         patch("openjarvis.tools.google_sheets_append.call_with_refresh", return_value=response) as call:  # noqa: E501
-        result = tool.execute(spreadsheet_id="abcdefghij", range="Sheet1!A1:Z1", values=[["done", 1]])  # noqa: E501
+    with (
+        patch(
+            "openjarvis.tools.google_sheets_append.resolve_google_credentials",
+            return_value="/tmp/google.json",
+        ),
+        patch(
+            "openjarvis.tools.google_sheets_append.call_with_refresh",
+            return_value=response,
+        ) as call,
+    ):
     assert result.success
     assert call.call_args.args[2:] == ("abcdefghij", "Sheet1!A1:Z1", [["done", 1]])
 
