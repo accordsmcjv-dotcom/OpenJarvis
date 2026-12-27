@@ -16,7 +16,7 @@ from openjarvis.core.types import ToolResult
 from openjarvis.tools._stubs import BaseTool, ToolSpec
 
 _SPREADSHEET_ID = re.compile(r"^[A-Za-z0-9_-]{10,200}$")
-_RANGE = re.compile(r"^'?[w .-]{1,100}'?![A-Z]{1,3}[1-9][0-9]*(?::[A-Z]{1,3}[1-9][0-9]*)?$")
+_RANGE = re.compile(r"^'?[\w .-]{1,100}'?![A-Z]{1,3}[1-9][0-9]*(?::[A-Z]{1,3}[1-9][0-9]*)?$")
 _CREDENTIALS = str(DEFAULT_CONFIG_DIR / "connectors" / "google_sheets.json")
 
 
