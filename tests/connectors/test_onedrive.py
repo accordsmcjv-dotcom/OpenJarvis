@@ -18,7 +18,7 @@ def test_sync_yields_bounded_file_metadata(connector):
     with patch("openjarvis.connectors.onedrive._onedrive_get", return_value={
         "value": [
             {"id": "file-1", "name": "notes.txt", "size": 20,
-             "file": {"mimeType": "text/plain"}, "webUrl": "https://onedrive.live.com/file",
+             "file": {"mimeType": "text/plain"}, "webUrl": "https://onedrive.live.com/file",  # noqa: E501
              "lastModifiedDateTime": "2026-12-27T08:00:00Z"},
             {"id": "folder-1", "name": "Archive", "folder": {"childCount": 2}},
         ]
