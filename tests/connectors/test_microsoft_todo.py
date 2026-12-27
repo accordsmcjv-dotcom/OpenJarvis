@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from openjarvis.connectors.microsoft_todo import MicrosoftTodoConnector, _trusted_graph_url
+from openjarvis.connectors.microsoft_todo import MicrosoftTodoConnector, _trusted_graph_url  # noqa: E501
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def test_sync_yields_tasks_and_follows_only_trusted_pagination(connector):
          "@odata.nextLink": "https://graph.microsoft.com/v1.0/me/todo/lists/list-1/tasks?$skip=1"},
         {"value": [{"id": "task-2", "title": "Buy milk", "status": "completed"}]},
     ]
-    with patch("openjarvis.connectors.microsoft_todo._graph_get", side_effect=pages) as get:
+    with patch("openjarvis.connectors.microsoft_todo._graph_get", side_effect=pages) as get:  # noqa: E501
         docs = list(connector.sync())
     assert [doc.doc_id for doc in docs] == [
         "microsoft_todo:list-1:task-1", "microsoft_todo:list-1:task-2"
