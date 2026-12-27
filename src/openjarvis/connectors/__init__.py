@@ -177,3 +177,23 @@ try:
     import openjarvis.connectors.onedrive  # noqa: F401
 except ImportError:
     pass
+
+try:
+    import openjarvis.connectors.asana  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.gitlab  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.jira  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.linear  # noqa: F401
+except ImportError:
+    pass
