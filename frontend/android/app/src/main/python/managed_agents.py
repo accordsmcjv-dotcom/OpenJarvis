@@ -12,6 +12,7 @@ import threading
 import time
 import uuid
 from urllib.parse import urlsplit, parse_qs
+from agent_security import normalize_tool_policy
 
 _STORE_LOCK = threading.RLock()
 _RUN_LOCKS = {}
@@ -503,7 +504,7 @@ def handle_managed_agent_request(handler, method):
             return False
         return True
 
-    match = re.fullmatch(r"/v1/managed-agents/([a-f0-9]{32})(?:/(tasks|pause|resume|run|recover|state|learning(?:/run)?|traces(?:/[a-f0-9]{32})?|channels(?:/[a-f0-9]{32})?|messages))?", route)
+    match = re.fullmatch(r"/v1/managed-agents/([a-f0-9]{32})(?:/(tasks|tool-policy|pause|resume|run|recover|state|learning(?:/run)?|traces(?:/[a-f0-9]{32})?|channels(?:/[a-f0-9]{32})?|messages))?", route)
     if not match:
         handler.send_json(404, {"detail": "Managed agent route not found"})
         return True
@@ -527,6 +528,28 @@ def handle_managed_agent_request(handler, method):
             return False
         return True
 
+    if action == "tool-policy":
+        config = agent.get("config") if isinstance(agent.get("config"), dict) else {}
+        if method == "GET":
+            policy = config.get("tool_policy") if isinstance(config.get("tool_policy"), dict) else {}
+            try:
+                policy = normalize_tool_policy(policy)
+            except ValueError:
+                policy = normalize_tool_policy({})
+            handler.send_json(200, {"policy": policy})
+            return True
+        if method == "PATCH":
+            try:
+                body = _read_optional_body(handler)
+                policy = normalize_tool_policy(body.get("policy"))
+                updated_config = dict(config)
+                updated_config["tool_policy"] = policy
+                updated = store.update_agent(agent_id, {"config": updated_config})
+                handler.send_json(200 if updated else 404, {"policy": policy} if updated else {"detail": "Agent not found"})
+            except (ValueError, json.JSONDecodeError) as exc:
+                handler.send_json(400, {"detail": str(exc)})
+            return True
+        return False
     if action == "tasks":
         if method == "GET":
             handler.send_json(200, {"tasks": store.list_tasks(agent_id)})
