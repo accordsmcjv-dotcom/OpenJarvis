@@ -27,7 +27,7 @@ def test_github_issue_creation_requires_confirmation_and_validates(monkeypatch):
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
     response = Mock(status_code=201)
     response.json.return_value = {"html_url": "https://github.com/owner/repo/issues/3"}
-    with patch("openjarvis.tools.github_projects.httpx.request", return_value=response) as request:
+    with patch("openjarvis.tools.github_projects.httpx.request", return_value=response) as request:  # noqa: E501
         result = tool.execute(repository="owner/repo", title="Review connector")
     assert result.success
     assert request.call_args.args[0] == "POST"
