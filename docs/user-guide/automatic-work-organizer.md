@@ -41,20 +41,23 @@ Create a task:
 }
 ```
 
-Generate a plan:
+Preview a plan (default; no tasks are changed):
 
 ```json
 {
   "day": "2026-12-15",
   "start_hour": 9,
   "end_hour": 17,
-  "break_minutes": 15
+  "break_minutes": 15,
+  "apply": false
 }
 ```
 
 The database defaults to ~/.openjarvis/work-organizer.db. Set
 OPENJARVIS_WORK_ORGANIZER_DB to override the location.
 
-The planner only schedules tasks that do not already have a scheduled_start.
-It does not run task actions, infer user availability, or modify external
-calendars; review the generated plan before relying on it.
+To persist the generated schedule, send the same request with `apply: true` only
+after the user explicitly approves it. The default is preview-only and does not
+change any task. The planner only schedules tasks that do not already have a
+scheduled_start. It does not run task actions, infer user availability, or modify
+external calendars; review the generated plan before applying it.
