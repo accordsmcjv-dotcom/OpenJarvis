@@ -232,6 +232,20 @@ class ToolExecutor:
         self._interactive = interactive
         self._confirm_callback = confirm_callback
         self._default_timeout = default_timeout
+        if capability_policy is None:
+            # Every dispatcher enforces a policy, including standalone and
+            # prebuilt-agent paths that were not created by AgentExecutor.
+            # Match setup_security's conservative read-oriented baseline.
+            from openjarvis.security.capabilities import CapabilityPolicy
+
+            capability_policy = CapabilityPolicy(default_deny=True)
+            for capability in (
+                "file:read",
+                "network:fetch",
+                "memory:read",
+                "memory:write",
+            ):
+                capability_policy.grant("_default", capability)
         self._capability_policy = capability_policy
         self._agent_id = agent_id
         self._boundary_guard = boundary_guard

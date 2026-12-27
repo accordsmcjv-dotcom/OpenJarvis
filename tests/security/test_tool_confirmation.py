@@ -217,3 +217,26 @@ def test_sensitive_capability_executes_only_after_explicit_approval() -> None:
     )
     assert result.success is True
     assert _CapabilityWriteTool.calls == 1
+
+
+def test_dispatcher_without_policy_defaults_to_deny_for_writes() -> None:
+    """Standalone ToolExecutor paths must not bypass Main's capability policy."""
+    _CapabilityWriteTool.calls = 0
+    callback_calls = []
+    executor = ToolExecutor(
+        [_CapabilityWriteTool()],
+        agent_id="agent-1",
+        interactive=True,
+        confirm_callback=lambda prompt: callback_calls.append(prompt) or True,
+    )
+    result = executor.execute(
+        ToolCall(
+            id="write-default-deny",
+            name="capability_write",
+            arguments="{}",
+        )
+    )
+    assert result.success is False
+    assert "Capability 'file:write' denied" in result.content
+    assert callback_calls == []
+    assert _CapabilityWriteTool.calls == 0
