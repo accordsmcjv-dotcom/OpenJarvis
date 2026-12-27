@@ -156,6 +156,26 @@ class SpotifyConnector(BaseConnector):
                 },
             )
 
+        playlists = _spotify_api_get(token, "me/playlists", params={"limit": "50", "offset": "0"})
+        for playlist in playlists.get("items", []):
+            owner = playlist.get("owner", {}) or {}
+            tracks = playlist.get("tracks", {}) or {}
+            yield Document(
+                doc_id=f"spotify-playlist-{playlist.get('id', '')}",
+                source="spotify",
+                doc_type="playlist",
+                content=json.dumps(playlist),
+                title=playlist.get("name", "Untitled playlist"),
+                author=owner.get("display_name", ""),
+                url=(playlist.get("external_urls", {}) or {}).get("spotify", ""),
+                metadata={
+                    "playlist_id": playlist.get("id", ""),
+                    "track_count": tracks.get("total", 0),
+                    "public": playlist.get("public"),
+                    "collaborative": playlist.get("collaborative", False),
+                },
+            )
+
         self._status.state = "idle"
         self._status.last_sync = datetime.now()
 
