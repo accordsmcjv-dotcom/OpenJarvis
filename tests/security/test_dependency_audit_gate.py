@@ -230,7 +230,7 @@ def test_exact_reviewed_git_source_is_allowed_only_for_matching_rust_lock(
         {
             "lockfile": "rust/Cargo.lock",
             "source": source,
-            "reason": "Reviewed immutable source for this isolated test fixture.",
+            "reason": "Reviewed immutable source fixture.",
         }
     ]
     assert gate.lock_packages(path, "rust/Cargo.lock", approved) == [
@@ -252,7 +252,7 @@ def test_git_source_revision_must_match_exact_policy_entry(tmp_path):
         {
             "lockfile": "rust/Cargo.lock",
             "source": altered,
-            "reason": "Reviewed immutable source for this isolated test fixture.",
+            "reason": "Reviewed immutable source fixture.",
         }
     ]
     with pytest.raises(gate.AuditError, match="Unreviewed"):
@@ -275,7 +275,7 @@ def test_git_source_policy_requires_immutable_matching_revision(tmp_path):
                             + "#"
                             + "b" * 40
                         ),
-                        "reason": "Reviewed immutable source for this isolated test fixture.",
+                        "reason": "Reviewed immutable source fixture.",
                     }
                 ],
             }
@@ -295,7 +295,7 @@ def test_exact_git_tag_with_locked_commit_is_accepted(tmp_path):
         {
             "lockfile": "rust/Cargo.lock",
             "source": source,
-            "reason": "Reviewed immutable tag for this isolated test fixture.",
+            "reason": "Reviewed immutable tag fixture.",
         }
     ]
     assert gate.lock_packages(path, "rust/Cargo.lock", approved) == [
@@ -312,7 +312,7 @@ def test_cargo_config_allows_only_reviewed_git_host_and_keeps_unknown_git_denied
                 {
                     "lockfile": "rust/Cargo.lock",
                     "source": source,
-                    "reason": "Reviewed immutable source for this isolated test fixture.",
+                    "reason": "Reviewed immutable source fixture.",
                 }
             ],
         )
