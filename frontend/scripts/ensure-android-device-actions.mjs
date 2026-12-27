@@ -115,6 +115,8 @@ if (!activity.includes('ShivamWatchmanPlugin')) {
 
 let manifest = fs.readFileSync(manifestPath, 'utf8');
 const permissions = [
+  'android.permission.ACCESS_NETWORK_STATE',
+  'android.permission.ACCESS_WIFI_STATE',
   'android.permission.CAMERA',
   'android.permission.FOREGROUND_SERVICE',
   'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
