@@ -224,10 +224,10 @@ def test_exact_reviewed_git_source_is_allowed_only_for_matching_rust_lock(
     )
     path = tmp_path / "Cargo.lock"
     path.write_text(
-        '[[package]]\\nname="example"\\nversion="1.2.3"\\n'
-        + 'source="' + source + '"\\n'
-        + '[[package]]\\nname="registry-dep"\\nversion="2.0.0"\\n'
-        + 'source="registry+https://github.com/rust-lang/crates.io-index"\\n'
+        '[[package]]\nname="example"\nversion="1.2.3"\n'
+        + 'source="' + source + '"\n'
+        + '[[package]]\nname="registry-dep"\nversion="2.0.0"\n'
+        + 'source="registry+https://github.com/rust-lang/crates.io-index"\n'
     )
     approved = [
         {
@@ -256,9 +256,9 @@ def test_git_source_revision_must_match_exact_policy_entry(tmp_path):
     )
     path = tmp_path / "Cargo.lock"
     path.write_text(
-        '[[package]]\\nname="example"\\nversion="1.2.3"\\nsource="'
+        '[[package]]\nname="example"\nversion="1.2.3"\nsource="'
         + source
-        + '"\\n'
+        + '"\n'
     )
     altered = source.replace("a" * 40, "b" * 40, 1)
     approved = [
@@ -311,9 +311,9 @@ def test_exact_git_tag_with_locked_commit_is_accepted(tmp_path):
     )
     path = tmp_path / "Cargo.lock"
     path.write_text(
-        '[[package]]\\nname="example"\\nversion="2.0.0"\\nsource="'
+        '[[package]]\nname="example"\nversion="2.0.0"\nsource="'
         + source
-        + '"\\n'
+        + '"\n'
     )
     approved = [
         {
