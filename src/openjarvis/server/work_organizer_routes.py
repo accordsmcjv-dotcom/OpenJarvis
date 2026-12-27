@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
-
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from openjarvis.core.paths import get_config_dir
 from openjarvis.organizer.store import WorkOrganizerError, WorkOrganizerStore
 
 router = APIRouter(prefix="/v1/work-organizer", tags=["work-organizer"])
@@ -52,7 +51,7 @@ def _store(request: Request) -> WorkOrganizerStore:
     if store is None:
         path = os.environ.get(
             "OPENJARVIS_WORK_ORGANIZER_DB",
-            str(Path.home() / ".openjarvis" / "work-organizer.db"),
+            str(get_config_dir() / "work-organizer.db"),
         )
         store = WorkOrganizerStore(path)
         request.app.state.work_organizer_store = store
