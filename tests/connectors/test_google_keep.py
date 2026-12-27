@@ -39,8 +39,10 @@ def test_sync_reads_pages_and_skips_trashed_notes(connector):
 
 
 def test_sync_is_bounded_to_ten_pages(connector):
-    with patch("openjarvis.connectors.google_keep.call_with_refresh",
-               return_value={"notes": [], "nextPageToken": "next"} ) as call:
+    with patch(
+        "openjarvis.connectors.google_keep.call_with_refresh",
+        return_value={"notes": [], "nextPageToken": "next"},
+    ) as call:
         list(connector.sync())
     assert call.call_count == 10
 
