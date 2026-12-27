@@ -133,12 +133,14 @@ class GoogleSheetsConnector(BaseConnector):
                         continue
                     if len(rows) > _MAX_ROWS or any(isinstance(row, list) and len(row) > _MAX_COLUMNS for row in rows):
                         raise ValueError("A sheet exceeds the 100-row or 20-column indexing limit; no rows were silently truncated.")
+                    if any(isinstance(cell, str) and len(cell) > _MAX_CELL_CHARS for row in rows if isinstance(row, list) for cell in row):
+                        raise ValueError("A cell exceeds the 500-character indexing limit; content was not silently truncated.")
                     rendered = []
                     for row in rows:
                         if not isinstance(row, list):
                             continue
                         rendered.append("\t".join(
-                            str(cell)[:_MAX_CELL_CHARS] for cell in row
+                            str(cell) for cell in row
                         ))
                     modified = _timestamp(str(item.get("modifiedTime", "")))
                     if since and modified <= since:
