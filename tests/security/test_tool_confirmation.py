@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from openjarvis.core.types import ToolCall, ToolResult
-from openjarvis.tools._stubs import BaseTool, ToolExecutor, ToolSpec
 from openjarvis.security.capabilities import CapabilityPolicy
+from openjarvis.tools._stubs import BaseTool, ToolExecutor, ToolSpec
 
 # ---------------------------------------------------------------------------
 # Test tool helpers
@@ -217,3 +217,27 @@ def test_sensitive_capability_executes_only_after_explicit_approval() -> None:
     )
     assert result.success is True
     assert _CapabilityWriteTool.calls == 1
+
+
+def test_approval_prompt_redacts_credential_arguments() -> None:
+    """Credential-like values must not be persisted in approval descriptions."""
+    received = []
+    policy = CapabilityPolicy(default_deny=True)
+    policy.grant("agent-1", "file:write", "capability_write")
+    executor = ToolExecutor(
+        [_CapabilityWriteTool()],
+        capability_policy=policy,
+        agent_id="agent-1",
+        interactive=True,
+        confirm_callback=lambda prompt: received.append(prompt) or False,
+    )
+    executor.execute(
+        ToolCall(
+            id="write-secret",
+            name="capability_write",
+            arguments='{"path":"report.txt","api_key":"do-not-store-this"}',
+        )
+    )
+    assert len(received) == 1
+    assert "do-not-store-this" not in received[0]
+    assert "[REDACTED]" in received[0]
