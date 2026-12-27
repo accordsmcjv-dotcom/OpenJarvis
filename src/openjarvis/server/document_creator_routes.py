@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import os
 import re
-from pathlib import Path
-
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
+from openjarvis.core.paths import get_config_dir
 from openjarvis.document_creator import DocumentStore
 from openjarvis.document_creator.exporters import render_docx
 from openjarvis.document_creator.store import TEMPLATE_LABELS, TEMPLATES
@@ -35,7 +34,7 @@ def _store(request: Request) -> DocumentStore:
     if store is None:
         path = os.environ.get(
             "OPENJARVIS_DOCUMENT_CREATOR_DB",
-            str(Path.home() / ".openjarvis" / "smart_document_creator.sqlite3"),
+            str(get_config_dir() / "smart_document_creator.sqlite3"),
         )
         store = DocumentStore(path)
         request.app.state.document_creator_store = store
