@@ -24,15 +24,15 @@ def test_note_text_supports_text_and_list_notes():
 def test_sync_reads_pages_and_skips_trashed_notes(connector):
     pages = [
         {"notes": [
-            {"name": "notes/1", "title": "Keep note", "body": {"text": {"text": "hello"}},
+            {"name": "notes/1", "title": "Keep note", "body": {"text": {"text": "hello"}},  # noqa: E501
              "updateTime": "2026-12-27T08:00:00Z", "labels": [{"name": "Work"}]},
             {"name": "notes/2", "title": "Trash", "trashed": True},
         ], "nextPageToken": "next"},
-        {"notes": [{"name": "notes/3", "title": "Second", "body": {"text": {"text": "world"}}}]},
+        {"notes": [{"name": "notes/3", "title": "Second", "body": {"text": {"text": "world"}}}]},  # noqa: E501
     ]
-    with patch("openjarvis.connectors.google_keep.call_with_refresh", side_effect=pages):
+    with patch("openjarvis.connectors.google_keep.call_with_refresh", side_effect=pages):  # noqa: E501
         docs = list(connector.sync())
-    assert [doc.doc_id for doc in docs] == ["google_keep:notes/1", "google_keep:notes/3"]
+    assert [doc.doc_id for doc in docs] == ["google_keep:notes/1", "google_keep:notes/3"]  # noqa: E501
     assert docs[0].content == "hello"
     assert docs[0].metadata["labels"] == ["Work"]
     assert connector.sync_status().items_synced == 2
