@@ -2,17 +2,6 @@
   "schema": 1,
   "exceptions": [
     {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "glib",
-      "version": "0.18.5",
-      "advisories": [
-        "RUSTSEC-2024-0429"
-      ],
-      "reason": "Reviewed 2026-12-21. The advisory is an unsound iterator implementation fixed upstream in glib 0.20.0; the current Tauri Linux GTK3 dependency graph still resolves glib 0.18.5. This exception is limited to the GTK3 transitive dependency and does not assert the issue is fixed. Track a GTK/Tauri migration separately and re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2024-0429.html",
-      "expires": "2027-03-20"
-    },
-    {
       "lockfile": "uv.lock",
       "package": "setuptools",
       "version": "80.10.2",
@@ -34,50 +23,6 @@
       ],
       "reason": "Reviewed 2026-12-21. RustSec classifies this exact transitive macro-only crate as unmaintained, not as a vulnerability or unsoundness. It remains in the futures dependency graph; track upstream removal and re-review before expiry.",
       "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0441.html",
-      "expires": "2027-03-20"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "proc-macro-error",
-      "version": "1.0.4",
-      "advisories": [
-        "RUSTSEC-2024-0370"
-      ],
-      "reason": "Reviewed 2026-12-21. This is a maintenance-only notice in the supported GTK3 desktop dependency graph, not a reported vulnerability. Replacing the crate requires a separately validated GTK/Tauri dependency migration; re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2024-0370.html",
-      "expires": "2027-03-20"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "zvariant",
-      "version": "5.12.0",
-      "advisories": [
-        "RUSTSEC-2026-0370"
-      ],
-      "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for the Zbus 5 dependency line used by the current OS credential-store backend, not a claim that a security vulnerability is fixed. Keep the working credential backend and track a separately tested Zbus 6 migration; re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0370.html",
-      "expires": "2027-03-20"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "zbus_names",
-      "version": "4.3.2",
-      "advisories": [
-        "RUSTSEC-2026-0371"
-      ],
-      "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for Zbus 5 name types required by the current OS credential-store backend, not a claim that a vulnerability is fixed. Track a separately tested Zbus 6 migration and re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0371.html",
-      "expires": "2027-03-20"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "zvariant_derive",
-      "version": "5.12.0",
-      "advisories": [
-        "RUSTSEC-2026-0372"
-      ],
-      "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for Zbus 5 derive macros required by the current OS credential-store backend, not a claim that a vulnerability is fixed. Track a separately tested Zbus 6 migration and re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0372.html",
       "expires": "2027-03-20"
     },
     {
