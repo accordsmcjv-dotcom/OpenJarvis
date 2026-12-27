@@ -19,7 +19,9 @@ def test_todoist_personal_token_is_persisted_by_connector_router(monkeypatch, tm
     app.include_router(create_connectors_router())
     try:
         with TestClient(app) as client:
-            response = client.post("/v1/connectors/todoist/connect", json={"token": "test-personal-token"})  # noqa: E501
+            response = client.post(
+                "/v1/connectors/todoist/connect", json={"token": "test-personal-token"}
+            )  # noqa: E501
             assert response.status_code == 200, response.text
             assert response.json()["connected"] is True
             assert response.json()["sync_status"] == "queued"
