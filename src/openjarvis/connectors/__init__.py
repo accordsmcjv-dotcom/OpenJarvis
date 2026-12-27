@@ -142,3 +142,13 @@ try:
     import openjarvis.connectors.news_rss  # noqa: F401
 except ImportError:
     pass
+
+try:
+    import openjarvis.connectors.google_keep  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.todoist  # noqa: F401
+except ImportError:
+    pass
