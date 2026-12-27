@@ -8,9 +8,10 @@ This document records the current Main-native integration contract for connector
 |---|---|---|
 | Evernote ENEX | Read-only local .enex folder indexing; refuses files over 25 MB and archives over 500 notes rather than silently truncating | Select the folder containing exports |
 | Todoist | Read-only task sync with bounded pagination | Personal API token |
-| Microsoft To Do | Read-only Microsoft Graph task-list/task sync; validates every pagination URL against graph.microsoft.com | Microsoft Entra OAuth; delegated Tasks.Read |\n| OneDrive | Read-only root file/folder metadata sync with bounded pagination and the same trusted Graph-host validation | Microsoft Entra OAuth; delegated Files.Read |
+| Microsoft To Do | Read-only Microsoft Graph task-list/task sync; validates every pagination URL against graph.microsoft.com | Microsoft Entra OAuth; delegated Tasks.Read |
+| OneDrive | Read-only root metadata sync; text-file upload is a separate approval-gated tool | Microsoft Entra OAuth; delegated Files.ReadWrite |
 | Google Keep | Read-only note sync; skips trashed notes and bounds pagination | Google OAuth; Keep API read-only scope |
-| Google Sheets | Read-only spreadsheet/tab indexing with fixed A1:T100 ranges and bounded file/tab counts | Google OAuth; Sheets read-only scope |
+| Google Sheets | Read-only spreadsheet/tab indexing with fixed A1:T100 ranges; row append is a separate approval-gated tool | Google OAuth; Sheets read/write scope |
 | Trello | Read-only board/card indexing using signed OAuth 1.0a requests | Server TRELLO_API_KEY and TRELLO_API_SECRET; connect with the OAuth access token and access-token secret separated by a colon |
 
 All of these use Main's BaseConnector, ConnectorRegistry, Document, sync-status and /v1/connectors lifecycle. The old service_connectors.py, duplicate Android Python copies and legacy AgentsPage are not copied.
@@ -23,6 +24,8 @@ All of these use Main's BaseConnector, ConnectorRegistry, Document, sync-status 
 | github_create_issue | Create an issue | requires_confirmation=True; repository/title/body/labels validated |
 | trigger_zapier_webhook | Send an explicit event to a Catch Hook | requires_confirmation=True; HTTPS hooks.zapier.com only; payload capped at 20 KB |
 | control_home_assistant_tv | Turn on/off, set volume or select source for a media player | requires_confirmation=True; private numeric LAN IP only; fixed media-player service allowlist |
+| google_sheets_append_rows | Append rows to a spreadsheet | requires_confirmation=True; A1 range, row/cell counts and payload size validated |
+| onedrive_upload_text_file | Upload small text/Markdown/CSV/JSON file to root | requires_confirmation=True; safe filename, 1 MB cap and fixed Graph host |
 
 Set GITHUB_TOKEN, SHIVAM_ZAPIER_WEBHOOK_URL, SHIVAM_HOME_ASSISTANT_URL and SHIVAM_HOME_ASSISTANT_TOKEN only in the server's protected environment. Do not commit credentials.
 
