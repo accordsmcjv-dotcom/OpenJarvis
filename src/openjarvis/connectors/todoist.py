@@ -63,7 +63,11 @@ class TodoistConnector(BaseConnector):
 
     def _load_token(self) -> None:
         tokens = load_tokens(str(self._credentials_path)) or {}
-        self._token = tokens.get("api_token") or tokens.get("access_token") or tokens.get("token", "")  # noqa: E501
+        self._token = (
+            tokens.get("api_token")
+            or tokens.get("access_token")
+            or tokens.get("token", "")
+        )  # noqa: E501
 
     def is_connected(self) -> bool:
         return bool(self._token)
@@ -114,7 +118,9 @@ class TodoistConnector(BaseConnector):
                         title=title if isinstance(title, str) else "Untitled task",
                         content=description if isinstance(description, str) else "",
                         timestamp=updated,
-                        url=url if isinstance(url, str) and url.startswith("https://") else None,  # noqa: E501
+                        url=url
+                        if isinstance(url, str) and url.startswith("https://")
+                        else None,  # noqa: E501
                         metadata={
                             "project_id": task.get("project_id"),
                             "labels": task.get("labels", []),
