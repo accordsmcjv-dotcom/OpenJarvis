@@ -132,8 +132,8 @@ class GoogleSheetsConnector(BaseConnector):
                     if not isinstance(rows, list):
                         continue
                     if len(rows) > _MAX_ROWS or any(isinstance(row, list) and len(row) > _MAX_COLUMNS for row in rows):  # noqa: E501
-                        raise ValueError("A sheet exceeds the 100-row or 20-column indexing limit; no rows were silently truncated.")
-                    if any(isinstance(cell, str) and len(cell) > _MAX_CELL_CHARS for row in rows if isinstance(row, list) for cell in row):
+                        raise ValueError("A sheet exceeds the 100-row or 20-column indexing limit; no rows were silently truncated.")  # noqa: E501
+                    if any(isinstance(cell, str) and len(cell) > _MAX_CELL_CHARS for row in rows if isinstance(row, list) for cell in row):  # noqa: E501
                         raise ValueError("A cell exceeds the 500-character indexing limit; content was not silently truncated.")  # noqa: E501
                     rendered = []
                     for row in rows:
