@@ -1,7 +1,5 @@
 """Route-level regression for connectors that use personal API tokens."""
 
-import pytest
-
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -14,8 +12,8 @@ def test_todoist_personal_token_is_persisted_by_connector_router(monkeypatch, tm
     from openjarvis.server.connectors_router import create_connectors_router
 
     monkeypatch.setattr(config_module, "DEFAULT_CONFIG_DIR", tmp_path)
-    monkeypatch.setattr(todoist_module, "_DEFAULT_CREDENTIALS_PATH", str(tmp_path / "todoist.json"))  # noqa: E501
-    ConnectorRegistry.register_value("todoist", todoist_module.TodoistConnector)
+    ConnectorRegistry.clear()
+    router_module._ensure_connectors_registered()
     router_module._instances.pop("todoist", None)
     monkeypatch.setattr(router_module, "_start_sync", lambda *_args: "queued")
     app = FastAPI()
@@ -31,4 +29,4 @@ def test_todoist_personal_token_is_persisted_by_connector_router(monkeypatch, tm
         assert connector._token == "test-personal-token"
     finally:
         router_module._instances.pop("todoist", None)
-        ConnectorRegistry.unregister("todoist") if ConnectorRegistry.contains("todoist") else None  # noqa: E501
+        ConnectorRegistry.clear()
