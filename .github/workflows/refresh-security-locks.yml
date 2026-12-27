@@ -21,12 +21,10 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
       - uses: dtolnay/rust-toolchain@stable
-      - name: Update Tauri for the zbus 6 plugin migration
-        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tauri --precise 2.13.1
+      - name: Update Tauri and shared plugin core together
+        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tauri -p tauri-plugin
       - name: Refresh tao
         run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tao --precise 0.37.2
-      - name: Update shared Tauri plugin core
-        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tauri-plugin --precise 2.8.1
       - name: Update zbus to fixed release
         run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p zbus@6.3.0 --precise 6.9.0
       - name: Verify no vulnerable zbus versions remain
