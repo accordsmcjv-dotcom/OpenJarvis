@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 import { CheckCircle2, RefreshCw, Sparkles } from 'lucide-react';
 import {
   getAdaptiveProfile,
@@ -72,7 +73,7 @@ export function AdaptiveLearningPanel() {
     }
   };
 
-  const submitFeedback = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submitFeedback = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!category.trim()) {
       setError('विभाग किंवा कौशल्याचे नाव लिहा.');
