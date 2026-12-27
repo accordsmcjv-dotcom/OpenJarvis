@@ -95,7 +95,7 @@ class MicrosoftTodoConnector(BaseConnector):
             lists = lists_payload.get("value", [])
             if not isinstance(lists, list):
                 raise ValueError("Microsoft To Do returned an invalid task-list collection")
-            if len(lists) > _MAX_TASK_LISTS:
+            if len(lists) > _MAX_TASK_LISTS or lists_payload.get("@odata.nextLink"):
                 raise ValueError("Microsoft To Do has more than 50 task lists; sync stopped instead of silently truncating.")
             for task_list in lists[:_MAX_TASK_LISTS]:
                 if not isinstance(task_list, dict):
