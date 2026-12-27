@@ -531,7 +531,9 @@ def create_connectors_router():
 
             elif auth_type == "token":
                 if not req.token:
-                    raise HTTPException(status_code=400, detail="A personal API token is required")  # noqa: E501
+                    raise HTTPException(
+                        status_code=400, detail="A personal API token is required"
+                    )  # noqa: E501
                 instance.handle_callback(req.token)
 
             elif auth_type == "oauth":
