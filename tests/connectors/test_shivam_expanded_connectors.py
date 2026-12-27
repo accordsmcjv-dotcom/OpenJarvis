@@ -1,5 +1,7 @@
 from datetime import datetime
 
+import pytest
+
 from openjarvis.connectors.asana import AsanaConnector
 from openjarvis.connectors.gitlab import GitLabConnector
 from openjarvis.connectors.linear import LinearConnector
@@ -76,3 +78,8 @@ def test_linear_sync_reads_assigned_issues(monkeypatch, tmp_path):
     assert len(docs) == 1
     assert docs[0].metadata["identifier"] == "SHI-1"
     assert isinstance(docs[0].timestamp, datetime)
+
+def test_asana_rejects_empty_personal_access_token(tmp_path):
+    connector = AsanaConnector(str(tmp_path / "asana.json"))
+    with pytest.raises(ValueError):
+        connector.handle_callback("   ")
