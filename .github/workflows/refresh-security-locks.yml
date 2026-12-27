@@ -1,4 +1,4 @@
-name: Refresh vulnerable dependency locks
+name: Refresh Tauri zbus security lock
 
 on:
   push:
@@ -6,48 +6,45 @@ on:
       - fix/security-audit-dependency-updates
     paths:
       - .github/workflows/refresh-security-locks.yml
+      - frontend/src-tauri/Cargo.toml
+      - frontend/src-tauri/Cargo.lock
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  refresh-lockfiles:
+  refresh-desktop-lock:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
-      - uses: astral-sh/setup-uv@v6
-      - name: Update Python security advisories
-        run: uv lock --upgrade-package filelock --upgrade-package ujson
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: 1.97.0
-      - name: Update backend Rust advisories
-        working-directory: rust
+      - name: Update Tauri for the zbus 6 plugin migration
+        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tauri --precise 2.13.1
+      - name: Refresh tao
+        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p tao --precise 0.37.2
+      - name: Update zbus to fixed release
+        run: cargo update --manifest-path frontend/src-tauri/Cargo.toml -p zbus@6.3.0 --precise 6.9.0
+      - name: Verify no vulnerable zbus versions remain
         run: |
-          cargo update -p url --precise 2.5.9
-          cargo update -p serde_json --precise 1.0.157
-          cargo update -p curve25519-dalek --precise 5.1.0
-          cargo update -p pin-project-lite
-      - name: Update desktop Rust advisories
-        working-directory: frontend/src-tauri
+          python - <<'PY'
+          import tomllib
+          with open("frontend/src-tauri/Cargo.lock", "rb") as stream:
+              lock = tomllib.load(stream)
+          zbus = [p for p in lock["package"] if p["name"] == "zbus"]
+          assert zbus, "zbus dependency disappeared unexpectedly"
+          assert all(tuple(map(int, p["version"].split("."))) >= (6, 9, 0) for p in zbus), zbus
+          PY
+      - name: Commit refreshed desktop lock
         run: |
-          cargo update -p url --precise 2.5.9
-          cargo update -p serde_json --precise 1.0.157
-          cargo update -p cookie --precise 0.18.3
-          cargo update -p pin-project-lite
-      - name: Commit refreshed lockfiles
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add uv.lock rust/Cargo.lock frontend/src-tauri/Cargo.lock
-          if git diff --cached --quiet; then
-            echo "No lockfile changes required"
+          if git diff --quiet -- frontend/src-tauri/Cargo.lock; then
+            echo "Desktop lockfile already current"
             exit 0
           fi
-          git commit -m "fix: update vulnerable dependency lockfiles"
-          git push
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/src-tauri/Cargo.lock
+          git commit -m "security: update Tauri zbus dependencies to 6.9.0"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
