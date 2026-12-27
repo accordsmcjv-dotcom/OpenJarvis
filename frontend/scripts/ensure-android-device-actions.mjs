@@ -112,7 +112,8 @@ if (!activity.includes('ShivamWatchmanPlugin')) {
   }
   fs.writeFileSync(activityPath, activity);
 }
-\nlet manifest = fs.readFileSync(manifestPath, 'utf8');
+
+let manifest = fs.readFileSync(manifestPath, 'utf8');
 const permissions = [
   'android.permission.CAMERA',
   'android.permission.FOREGROUND_SERVICE',
@@ -182,7 +183,8 @@ if (!manifest.includes('ShivamWatchmanService')) {
         </receiver>
     </application>`);
 }
-\nfs.writeFileSync(manifestPath, manifest);
+
+fs.writeFileSync(manifestPath, manifest);
 
 const gradlePath = path.resolve(root, 'android/app/build.gradle');
 if (fs.existsSync(gradlePath)) {
