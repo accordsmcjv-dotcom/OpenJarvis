@@ -26,7 +26,11 @@ def test_google_sheets_append_calls_google_api_after_validation():
             return_value=response,
         ) as call,
     ):
-        result = tool.execute(spreadsheet_id="abcdefghij", range="Sheet1!A1:Z1", values=[["done", 1]])
+        result = tool.execute(
+            spreadsheet_id="abcdefghij",
+            range="Sheet1!A1:Z1",
+            values=[["done", 1]],
+        )
     assert result.success
     assert call.call_args.args[2:] == ("abcdefghij", "Sheet1!A1:Z1", [["done", 1]])
 
