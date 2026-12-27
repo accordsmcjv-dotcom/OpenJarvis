@@ -44,6 +44,7 @@ class DayPlanRequest(BaseModel):
     start_hour: int = Field(default=9, ge=0, le=23)
     end_hour: int = Field(default=17, ge=1, le=24)
     break_minutes: int = Field(default=15, ge=0, le=120)
+    apply: bool = False
 
 
 def _store(request: Request) -> WorkOrganizerStore:
@@ -126,6 +127,7 @@ async def plan_work_day(payload: DayPlanRequest, request: Request):
             start_hour=payload.start_hour,
             end_hour=payload.end_hour,
             break_minutes=payload.break_minutes,
+            apply=payload.apply,
         )
     except WorkOrganizerError as exc:
         raise _translate_error(exc) from exc
