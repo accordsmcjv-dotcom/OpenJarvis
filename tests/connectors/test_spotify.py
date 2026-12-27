@@ -59,18 +59,36 @@ def connector(tmp_path):
     return SpotifyConnector(token_path=str(token_path))
 
 
-def test_sync_yields_tracks(connector):
-    with patch(
-        "openjarvis.connectors.spotify._spotify_api_get",
-        return_value=_RECENTLY_PLAYED_RESPONSE,
-    ):
+def test_sync_yields_tracks_and_playlists(connector):
+    def fake_get(_token, endpoint, params=None):
+        if endpoint == "me/player/recently-played":
+            return _RECENTLY_PLAYED_RESPONSE
+        if endpoint == "me/playlists":
+            return {
+                "items": [{
+                    "id": "playlist1",
+                    "name": "Focus",
+                    "owner": {"display_name": "User"},
+                    "tracks": {"total": 12},
+                    "public": False,
+                    "collaborative": False,
+                    "external_urls": {"spotify": "https://open.spotify.com/playlist/playlist1"},
+                }]
+            }
+        raise AssertionError(endpoint)
+
+    with patch("openjarvis.connectors.spotify._spotify_api_get", side_effect=fake_get):
         docs = list(connector.sync(since=datetime(2026, 4, 1)))
 
-    assert len(docs) == 2
-    assert docs[0].source == "spotify"
-    assert docs[0].doc_type == "recently_played"
-    assert "Queen" in docs[0].title
-    assert docs[0].metadata["track_name"] == "Bohemian Rhapsody"
+    tracks = [doc for doc in docs if doc.doc_type == "recently_played"]
+    playlists = [doc for doc in docs if doc.doc_type == "playlist"]
+    assert len(tracks) == 2
+    assert len(playlists) == 1
+    assert tracks[0].source == "spotify"
+    assert "Queen" in tracks[0].title
+    assert tracks[0].metadata["track_name"] == "Bohemian Rhapsody"
+    assert playlists[0].title == "Focus"
+    assert playlists[0].metadata["track_count"] == 12
 
 
 @pytest.mark.parametrize(
