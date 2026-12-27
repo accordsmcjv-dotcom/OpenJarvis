@@ -127,10 +127,38 @@ class AgentExecutor:
         self._bus = event_bus
         self._trace_store = trace_store
         self._toolkit_local = threading.local()
+        self._fallback_capability_policy = None
+        self._fallback_capability_policy_lock = threading.Lock()
 
     def set_system(self, system: Any) -> None:
         """Deferred system injection — called after JarvisSystem is constructed."""
         self._system = system
+
+    def _capability_policy_for_runtime(self) -> Any:
+        """Return the configured policy or a conservative managed-agent default.
+
+        When security is not configured, managed agents still get a default-deny
+        policy with the same read-oriented baseline used by setup_security.
+        Write, code, channel-send and admin capabilities therefore stay denied.
+        """
+        configured = getattr(self._system, "capability_policy", None)
+        if configured is not None:
+            return configured
+        if self._fallback_capability_policy is None:
+            with self._fallback_capability_policy_lock:
+                if self._fallback_capability_policy is None:
+                    from openjarvis.security.capabilities import CapabilityPolicy
+
+                    policy = CapabilityPolicy(default_deny=True)
+                    for capability in (
+                        "file:read",
+                        "network:fetch",
+                        "memory:read",
+                        "memory:write",
+                    ):
+                        policy.grant("_default", capability)
+                    self._fallback_capability_policy = policy
+        return self._fallback_capability_policy
 
     def _set_activity(self, agent_id: str, activity: str) -> None:
         """Update the agent's current_activity for progress visibility."""
@@ -200,7 +228,7 @@ class AgentExecutor:
             system_prompt=system_prompt,
             tools=instances,
             bus=self._bus,
-            capability_policy=getattr(system, "capability_policy", None),
+            capability_policy=self._capability_policy_for_runtime(),
             rate_limiter=getattr(system, "rate_limiter", None),
             agent_id=f"ephemeral:{agent_type}",
         )
@@ -513,20 +541,25 @@ class AgentExecutor:
         # went through ToolUsingAgent's default capability_policy=None /
         # rate_limiter=None, so tool calls were never actually gated even
         # when the config had capabilities/rate-limiting enabled.
-        if self._system is not None:
-            cap_policy = getattr(self._system, "capability_policy", None)
-            if cap_policy is not None:
-                agent_kwargs["capability_policy"] = cap_policy
-            rate_limiter = getattr(self._system, "rate_limiter", None)
-            if rate_limiter is not None:
-                agent_kwargs["rate_limiter"] = rate_limiter
+        cap_policy = self._capability_policy_for_runtime()
+        agent_kwargs["capability_policy"] = cap_policy
+        rate_limiter = getattr(self._system, "rate_limiter", None)
+        if rate_limiter is not None:
+            agent_kwargs["rate_limiter"] = rate_limiter
         agent_kwargs["agent_id"] = agent["id"]
-        # Propagate confirmation policy from the AgentExecutor down to the
-        # agent's own ToolExecutor. Set by CLI paths like `jarvis agents ask`
-        # so non-interactive runs can auto-approve tool execution.
-        if getattr(self, "_confirm_callback", None) is not None:
-            agent_kwargs["interactive"] = True
-            agent_kwargs["confirm_callback"] = self._confirm_callback
+        # Every managed tick uses the shared approval queue for sensitive
+        # tools. A custom callback may be injected by an embedding runtime;
+        # otherwise an approval must arrive through the approvals UI/API.
+        confirm_callback = getattr(self, "_confirm_callback", None)
+        if confirm_callback is None:
+            from openjarvis.security.tool_approval import request_tool_approval
+
+            confirm_callback = lambda prompt: request_tool_approval(
+                prompt,
+                agent["id"],
+            )
+        agent_kwargs["interactive"] = True
+        agent_kwargs["confirm_callback"] = confirm_callback
 
         # Wire cross-tick state plumbing into agent classes that accept it.
         # Without this, MonitorOperative/Operative agents have no working
@@ -621,7 +654,7 @@ class AgentExecutor:
         wire_agent_security(
             agent_instance,
             bus=self._bus,
-            capability_policy=getattr(self._system, "capability_policy", None),
+            capability_policy=cap_policy,
             rate_limiter=getattr(self._system, "rate_limiter", None),
             agent_id=agent["id"],
         )

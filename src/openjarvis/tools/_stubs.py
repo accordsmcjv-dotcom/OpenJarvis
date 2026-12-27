@@ -28,6 +28,30 @@ _MAX_PENDING_TOOL_CALLS = 8
 _STOP_WORKER = object()
 
 
+_SENSITIVE_ARGUMENT_KEYS = (
+    "token", "secret", "password", "api_key", "apikey", "authorization",
+    "credential", "private_key",
+)
+
+
+def _redact_approval_arguments(value: Any) -> Any:
+    """Redact credential-like values before arguments enter the approval DB."""
+    if isinstance(value, dict):
+        redacted = {}
+        for key, item in value.items():
+            key_text = str(key).lower().replace("-", "_")
+            if any(marker in key_text for marker in _SENSITIVE_ARGUMENT_KEYS):
+                redacted[key] = "[REDACTED]"
+            else:
+                redacted[key] = _redact_approval_arguments(item)
+        return redacted
+    if isinstance(value, list):
+        return [_redact_approval_arguments(item) for item in value]
+    if isinstance(value, tuple):
+        return [_redact_approval_arguments(item) for item in value]
+    return value
+
+
 class _BoundedToolRunner:
     """Run tools on a process-wide, bounded set of daemon workers.
 
@@ -324,17 +348,17 @@ class ToolExecutor:
                     success=False,
                 )
 
-        # RBAC capability check.  A built-in's canonical requirements are a
-        # security floor: a missing (or accidentally weakened) ToolSpec must
-        # not turn a privileged built-in into an unguarded tool.
+        # RBAC capability check. A built-in's canonical requirements are a
+        # security floor: a missing (or weakened) ToolSpec must not weaken
+        # the dispatcher policy. Resolve these requirements even when no
+        # policy was injected so the confirmation gate sees the same floor.
         required_capabilities = list(tool.spec.required_capabilities)
-        if self._capability_policy is not None:
-            from openjarvis.security.capabilities import canonical_tool_capabilities
+        from openjarvis.security.capabilities import canonical_tool_capabilities
 
-            for cap in canonical_tool_capabilities(tool):
-                cap_value = cap.value if hasattr(cap, "value") else cap
-                if cap_value not in required_capabilities:
-                    required_capabilities.append(cap_value)
+        for cap in canonical_tool_capabilities(tool):
+            cap_value = cap.value if hasattr(cap, "value") else cap
+            if cap_value not in required_capabilities:
+                required_capabilities.append(cap_value)
 
         if self._capability_policy is not None:
             for cap in required_capabilities:
@@ -397,8 +421,22 @@ class ToolExecutor:
         if isinstance(params, dict):
             params.pop("_taint", None)
 
-        # Confirmation check for sensitive tools
-        if tool.spec.requires_confirmation:
+        # Side-effecting capabilities always require an explicit user decision,
+        # even when a third-party or plugin ToolSpec forgot to set the flag.
+        approval_capabilities = {
+            "file:write",
+            "memory:write",
+            "code:execute",
+            "channel:send",
+            "schedule:create",
+            "system:admin",
+            "tool:invoke",
+        }
+        requires_confirmation = tool.spec.requires_confirmation or any(
+            (cap.value if hasattr(cap, "value") else cap) in approval_capabilities
+            for cap in required_capabilities
+        )
+        if requires_confirmation:
             if not self._interactive or self._confirm_callback is None:
                 return ToolResult(
                     tool_name=tool_call.name,
@@ -409,8 +447,18 @@ class ToolExecutor:
                     ),
                     success=False,
                 )
-            prompt = f"Allow execution of tool '{tool_call.name}' with args {params}?"
-            if not self._confirm_callback(prompt):
+            # Do not persist credentials or tokens in the approval queue.
+            safe_params = _redact_approval_arguments(params)
+            prompt = (
+                f"Allow execution of tool '{tool_call.name}' "
+                f"with args {json.dumps(safe_params, sort_keys=True)}?"
+            )
+            try:
+                approved = self._confirm_callback(prompt)
+            except Exception:
+                logger.exception("Tool approval callback failed for %s", tool_call.name)
+                approved = False
+            if approved is not True:
                 return ToolResult(
                     tool_name=tool_call.name,
                     content=f"Tool '{tool_call.name}' execution denied by user.",

@@ -262,6 +262,24 @@ class ApprovalStore:
         ).fetchall()
         return [PendingAction.from_row(r) for r in rows]
 
+    def resolve_pending_action(self, action_id: str, status: str) -> bool:
+        """Atomically resolve a pending approval exactly once.
+
+        The conditional update prevents late UI clicks from approving an
+        expired request and prevents approve/deny races from overwriting the
+        first decision.
+        """
+        if status not in {STATUS_APPROVED, STATUS_DENIED, STATUS_EXPIRED}:
+            raise ValueError("Invalid approval resolution status")
+        now = datetime.now(timezone.utc).isoformat()
+        cur = self._conn.execute(
+            "UPDATE pending_actions SET status = ?, decision_at = ? "
+            "WHERE id = ? AND status = ?",
+            (status, now, action_id, STATUS_PENDING),
+        )
+        self._conn.commit()
+        return cur.rowcount == 1
+
     def update_status(
         self,
         action_id: str,
