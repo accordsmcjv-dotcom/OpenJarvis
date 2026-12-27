@@ -105,7 +105,14 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
         display_name="Microsoft",
         auth_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
         token_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/token",
-        scopes=["openid", "profile", "offline_access", "User.Read", "Tasks.Read", "Files.ReadWrite"],  # noqa: E501
+        scopes=[
+            "openid",
+            "profile",
+            "offline_access",
+            "User.Read",
+            "Tasks.Read",
+            "Files.ReadWrite",
+        ],  # noqa: E501
         setup_url="https://entra.microsoft.com/",
         setup_hint="Register a Microsoft Entra application and enable the mobile/desktop public client flow",  # noqa: E501
         extra_auth_params={"response_mode": "query"},
