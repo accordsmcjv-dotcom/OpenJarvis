@@ -529,7 +529,7 @@ def create_connectors_router():
 
                     instance._connected = Path(req.path).is_dir()
 
-            elif auth_type == "oauth":
+            elif auth_type == "token":\n                if not req.token:\n                    raise HTTPException(status_code=400, detail="A personal API token is required")\n                instance.handle_callback(req.token)\n\n            elif auth_type == "oauth":
                 # A pasted ``client_id:client_secret`` pair is NOT a completed
                 # OAuth credential — it is the app registration. Persist it and
                 # hand the UI a directive to run the in-process browser consent
