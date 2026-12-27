@@ -70,7 +70,7 @@ class OneDriveConnector(BaseConnector):
         params: Optional[Dict[str, str]] = {"$top": "100"}
         count = 0
         try:
-            for _ in range(_MAX_PAGES):
+            for page_index in range(_MAX_PAGES):
                 page = _onedrive_get(token, url, params)
                 params = None
                 items = page.get("value", [])
@@ -108,14 +108,14 @@ class OneDriveConnector(BaseConnector):
                     )
                     count += 1
                     if count >= _MAX_ITEMS:
-                        break
-                if count >= _MAX_ITEMS:
-                    break
+                        raise ValueError("OneDrive root contains more than 500 items; sync stopped instead of silently truncating.")
                 next_link = page.get("@odata.nextLink", "")
                 if not next_link:
                     break
                 if not isinstance(next_link, str) or not _trusted_graph_url(next_link):
                     raise ValueError("OneDrive returned an untrusted pagination URL")
+                if page_index == _MAX_PAGES - 1:
+                    raise ValueError("OneDrive has more than 10 pages; sync stopped instead of silently truncating.")
                 url = next_link
             self._status = SyncStatus(state="idle", items_synced=count, items_total=count,
                                       last_sync=datetime.now(timezone.utc))
