@@ -1478,6 +1478,7 @@ def complete_follow_up(body: FollowUpCompleteRequest):
         raise HTTPException(status_code=404, detail="Active follow-up not found")
     return {"status": "completed", "follow_up_id": body.follow_up_id}
 
+
 class FollowUpSnoozeRequest(BaseModel):
     follow_up_id: str
     minutes: int
@@ -1498,7 +1499,6 @@ def snooze_follow_up(body: FollowUpSnoozeRequest):
         "follow_up_id": body.follow_up_id,
         "minutes": body.minutes,
     }
-
 
 
 class FollowUpUpdateRequest(BaseModel):
