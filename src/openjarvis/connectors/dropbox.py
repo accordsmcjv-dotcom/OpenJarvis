@@ -168,33 +168,62 @@ class DropboxConnector(BaseConnector):
     def is_connected(self) -> bool:
         """Return ``True`` if a credentials file with a valid token exists."""
         tokens = load_tokens(self._credentials_path)
-        if tokens is None:
+        if not tokens:
             return False
-        return bool(tokens)
+        access_token = tokens.get("access_token") or tokens.get("token", "")
+        return isinstance(access_token, str) and bool(access_token.strip())
 
     def disconnect(self) -> None:
         """Delete the stored credentials file."""
         delete_tokens(self._credentials_path)
 
     def auth_url(self) -> str:
-        """Return a Dropbox OAuth consent URL requesting file access scopes."""
+        """Return the configured Dropbox OAuth consent URL."""
         from urllib.parse import urlencode
 
+        from openjarvis.connectors.oauth import get_client_credentials, get_provider_for_connector
+
+        provider = get_provider_for_connector("dropbox")
+        credentials = get_client_credentials(provider) if provider else None
+        if provider is None or credentials is None:
+            return "https://www.dropbox.com/developers/apps"
+        client_id, _ = credentials
+        redirect_uri = f"http://{provider.callback_host}:{provider.callback_port}{provider.callback_path}"
         params = {
-            "client_id": "",  # placeholder — real client_id from config
+            "client_id": client_id,
+            "redirect_uri": redirect_uri,
             "response_type": "code",
             "token_access_type": "offline",
-            "scope": " ".join(_DROPBOX_SCOPES),
+            "scope": " ".join(provider.scopes),
         }
-        return f"{_DROPBOX_AUTH_URL}?{urlencode(params)}"
+        return f"{provider.auth_endpoint}?{urlencode(params)}"
 
     def handle_callback(self, code: str) -> None:
-        """Handle the OAuth callback by persisting the authorization code.
+        """Exchange the OAuth authorization code and persist real access tokens."""
+        from openjarvis.connectors.oauth import (
+            _CONNECTORS_DIR,
+            _exchange_token,
+            get_client_credentials,
+            get_provider_for_connector,
+            require_access_token,
+            save_tokens,
+        )
 
-        In a full implementation this would exchange the code for tokens.
-        For now the code is saved directly as the token value.
-        """
-        save_tokens(self._credentials_path, {"token": code})
+        provider = get_provider_for_connector("dropbox")
+        credentials = get_client_credentials(provider) if provider else None
+        if provider is None or credentials is None:
+            raise RuntimeError("Dropbox OAuth client credentials are not configured")
+        client_id, client_secret = credentials
+        redirect_uri = f"http://{provider.callback_host}:{provider.callback_port}{provider.callback_path}"
+        tokens = _exchange_token(provider, code, client_id, client_secret, redirect_uri)
+        payload = {
+            "access_token": require_access_token(tokens),
+            "refresh_token": tokens.get("refresh_token", ""),
+            "client_id": client_id,
+            "client_secret": client_secret,
+        }
+        for filename in provider.credential_files:
+            save_tokens(str(_CONNECTORS_DIR / filename), payload)
 
     def sync(
         self,
@@ -220,7 +249,7 @@ class DropboxConnector(BaseConnector):
         if not tokens:
             return
 
-        token: str = tokens.get("token", tokens.get("access_token", ""))
+        token: str = tokens.get("access_token", tokens.get("token", ""))
         if not token:
             return
 
