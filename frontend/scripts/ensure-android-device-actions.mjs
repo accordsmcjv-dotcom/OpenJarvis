@@ -16,7 +16,7 @@ fs.mkdirSync(javaRoot, { recursive: true });
 for (const filename of [
   'ShivamDeviceActionsPlugin.java',
   'ShivamDeviceAdminReceiver.java',
-  'DeviceActionValidation.java',
+  'DeviceActionValidation.java',\n  'ShivamWatchmanPlugin.java',\n  'ShivamWatchmanService.java',\n  'ShivamWatchmanBootReceiver.java',
 ]) {
   const source = path.join(sourceRoot, filename);
   if (!fs.existsSync(source)) throw new Error(`Checked-in native source सापडला नाही: ${source}`);
@@ -88,8 +88,29 @@ if (!activity.includes('ShivamDeviceActionsPlugin')) {
   fs.writeFileSync(activityPath, activity);
 }
 
-let manifest = fs.readFileSync(manifestPath, 'utf8');
-const permissions = ['android.permission.CAMERA'];
+
+if (!activity.includes('ShivamWatchmanPlugin')) {
+  if (activityPath.endsWith('.java')) {
+    if (!activity.includes('registerPlugin(ShivamDeviceActionsPlugin.class);')) {
+      throw new Error('ShivamDeviceActionsPlugin नोंदणी सापडली नाही; Watchman plugin सुरक्षितपणे जोडता आला नाही.');
+    }
+    activity = activity.replace(
+      'registerPlugin(ShivamDeviceActionsPlugin.class);',
+      'registerPlugin(ShivamDeviceActionsPlugin.class);\\n        registerPlugin(ShivamWatchmanPlugin.class);',
+    );
+  } else {
+    if (!activity.includes('registerPlugin(ShivamDeviceActionsPlugin::class.java)')) {
+      throw new Error('ShivamDeviceActionsPlugin नोंदणी सापडली नाही; Watchman plugin सुरक्षितपणे जोडता आला नाही.');
+    }
+    activity = activity.replace(
+      'registerPlugin(ShivamDeviceActionsPlugin::class.java)',
+      'registerPlugin(ShivamDeviceActionsPlugin::class.java)\\n        registerPlugin(ShivamWatchmanPlugin::class.java)',
+    );
+  }
+  fs.writeFileSync(activityPath, activity);
+}
+\nlet manifest = fs.readFileSync(manifestPath, 'utf8');
+const permissions = [\n  'android.permission.CAMERA',\n  'android.permission.FOREGROUND_SERVICE',\n  'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',\n  'android.permission.POST_NOTIFICATIONS',\n  'android.permission.RECEIVE_BOOT_COMPLETED',\n];
 const appStart = manifest.indexOf('<application');
 if (appStart < 0) throw new Error('AndroidManifest.xml मध्ये application विभाग सापडला नाही.');
 
@@ -130,7 +151,29 @@ if (!manifest.includes('ShivamDeviceAdminReceiver')) {
         </receiver>
     </application>`);
 }
-fs.writeFileSync(manifestPath, manifest);
+
+if (!manifest.includes('ShivamWatchmanService')) {
+  manifest = manifest.replace('</application>', `        <service
+            android:name=".ShivamWatchmanService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="opt-in device health monitoring and safety alerts" />
+        </service>
+        <receiver
+            android:name=".ShivamWatchmanBootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>`);
+}
+\nfs.writeFileSync(manifestPath, manifest);
 
 const gradlePath = path.resolve(root, 'android/app/build.gradle');
 if (fs.existsSync(gradlePath)) {
