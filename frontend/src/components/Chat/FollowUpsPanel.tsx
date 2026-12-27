@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Bell, CalendarClock, Check, Pencil, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '../../lib/api';
+import { useAppStore } from '../../lib/store';
+import { useTtsStore } from '../../lib/tts';
 import { requestSystemNotificationPermission, sendSystemNotification } from '../../lib/notifications';
 
 type FollowUp = {
@@ -32,6 +34,8 @@ export function FollowUpsPanel() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const notifiedRef = useRef(new Set<string>());
+  const voiceOutputEnabled = useAppStore((state) => state.settings.voiceOutputEnabled);
+  const speak = useTtsStore((state) => state.speak);
 
   const refresh = useCallback(async () => {
     const response = await apiFetch(`/v1/follow-ups?status=${status}`);
@@ -59,6 +63,9 @@ export function FollowUpsPanel() {
             notifiedRef.current.add(item.id);
             toast('स्मरणपत्राची वेळ झाली', { description: item.title, duration: 10000 });
             void sendSystemNotification('SHIVAM — स्मरणपत्र', item.title, item.id);
+            if (voiceOutputEnabled) {
+              void speak(`follow-up-${item.id}`, `तुमचे स्मरणपत्र: ${item.title}. काम पूर्ण झाले असल्यास पूर्ण करा; अन्यथा पाच, दहा किंवा पंधरा मिनिटांनी पुन्हा आठवण करून देऊ शकतो.`);
+            }
           }
         }
       } catch {
@@ -72,7 +79,7 @@ export function FollowUpsPanel() {
       void checkDue();
     }, 60000);
     return () => { cancelled = true; window.clearInterval(interval); };
-  }, [status, refresh]);
+  }, [status, refresh, voiceOutputEnabled, speak]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -133,6 +140,25 @@ export function FollowUpsPanel() {
       if (!response.ok) throw new Error('स्मरणपत्र पूर्ण करता आले नाही.');
       await refresh();
       toast.success('स्मरणपत्र पूर्ण झाले.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'त्रुटी आली.');
+    }
+  };
+
+  const snooze = async (id: string, minutes: 5 | 10 | 15) => {
+    try {
+      const response = await apiFetch('/v1/follow-ups/snooze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ follow_up_id: id, minutes }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.detail ?? 'पुन्हा सूचना ठरवता आली नाही.');
+      }
+      notifiedRef.current.delete(id);
+      await refresh();
+      toast.success(`${minutes} मिनिटांनी पुन्हा आठवण करून देईन.`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'त्रुटी आली.');
     }
@@ -205,6 +231,16 @@ export function FollowUpsPanel() {
             <p className="mt-1 text-xs text-muted-foreground">{new Date(item.due_at).toLocaleString()}</p>
             {item.context && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{item.context}</p>}
             {item.source && <p className="mt-1 text-xs text-muted-foreground">संदर्भ: {item.source}</p>}
+            {item.status === 'active' && new Date(item.due_at).getTime() <= Date.now() && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="w-full text-xs font-medium text-amber-600">हे काम पूर्ण झाले का?</span>
+                {([5, 10, 15] as const).map((minutes) => (
+                  <button key={minutes} type="button" onClick={() => void snooze(item.id, minutes)} className="rounded-lg border border-border px-2 py-1 text-xs hover:bg-muted">
+                    {minutes} मिनिटे
+                  </button>
+                ))}
+              </div>
+            )}
             {item.status === 'completed' && <p className="mt-1 text-xs text-green-600">पूर्ण</p>}
           </div>
           <div className="flex shrink-0 gap-1">
