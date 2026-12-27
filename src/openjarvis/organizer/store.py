@@ -270,7 +270,9 @@ class WorkOrganizerStore:
 
         candidates.sort(key=rank)
         cursor = datetime.combine(plan_date, time(hour=start_hour)).astimezone()
-        finish = datetime.combine(plan_date, time(hour=end_hour)).astimezone()
+        finish_day = plan_date + timedelta(days=1) if end_hour == 24 else plan_date
+        finish_hour = 0 if end_hour == 24 else end_hour
+        finish = datetime.combine(finish_day, time(hour=finish_hour)).astimezone()
         scheduled: list[dict[str, Any]] = []
         deferred: list[dict[str, str]] = []
         for item in candidates:
@@ -296,7 +298,7 @@ class WorkOrganizerStore:
             "day": plan_date.isoformat(),
             "working_window": {
                 "start": datetime.combine(plan_date, time(hour=start_hour)).isoformat(),
-                "end": datetime.combine(plan_date, time(hour=end_hour)).isoformat(),
+                "end": datetime.combine(finish_day, time(hour=finish_hour)).astimezone().isoformat(),
             },
             "scheduled": scheduled,
             "deferred": deferred,
