@@ -22,8 +22,8 @@ from openjarvis.core.registry import ConnectorRegistry
 
 _API = "https://api.trello.com/1"
 _DEFAULT_CREDENTIALS_PATH = str(DEFAULT_CONFIG_DIR / "connectors" / "trello.json")
-_MAX_BOARDS = 50
-_MAX_CARDS_PER_BOARD = 100
+_MAX_BOARDS = 1000
+_MAX_CARDS_PER_BOARD = 1000
 
 
 def _oauth_header(method: str, url: str, *, consumer_secret: str,
@@ -136,7 +136,7 @@ class TrelloConnector(BaseConnector):
                 f"{_API}/members/me/boards", self._token, self._token_secret,
                 {"filter": "open", "fields": "id,name,url,closed", "lists": "none", "limit": _MAX_BOARDS},
             )
-            for board in boards[:_MAX_BOARDS]:
+            if len(boards) >= _MAX_BOARDS:\n                raise ValueError("Trello returned 1,000 boards; sync stopped instead of silently truncating.")\n            for board in boards[:_MAX_BOARDS]:
                 if not isinstance(board, dict):
                     continue
                 board_id = board.get("id")
@@ -152,15 +152,15 @@ class TrelloConnector(BaseConnector):
                 count += 1
                 cards = _trello_get(
                     f"{_API}/boards/{board_id}/cards", self._token, self._token_secret,
-                    {"fields": "id,name,desc,due,dueComplete,url,idList,closed", "limit": _MAX_CARDS_PER_BOARD},
+                    {"fields": "id,name,desc,due,dueComplete,url,idList,closed,dateLastActivity", "limit": _MAX_CARDS_PER_BOARD},
                 )
-                for card in cards[:_MAX_CARDS_PER_BOARD]:
+                if len(cards) >= _MAX_CARDS_PER_BOARD:\n                    raise ValueError("A Trello board returned 1,000 cards; sync stopped instead of silently truncating.")\n                for card in cards[:_MAX_CARDS_PER_BOARD]:
                     if not isinstance(card, dict) or not isinstance(card.get("id"), str):
                         continue
                     title = card.get("name", "Trello card")
                     content = card.get("desc", "")
                     due = card.get("due", "")
-                    updated = datetime.now(timezone.utc)
+                    try:\n                        updated = datetime.fromisoformat(str(card.get("dateLastActivity", "")).replace("Z", "+00:00"))\n                    except ValueError:\n                        updated = datetime.now(timezone.utc)
                     if since and updated <= since:
                         continue
                     yield Document(
