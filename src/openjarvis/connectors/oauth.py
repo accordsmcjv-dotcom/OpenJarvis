@@ -86,6 +86,8 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
             "gcontacts",
             "gmail",
             "google_tasks",
+            "google_keep",
+            "google_sheets",
         ),
         credential_files=(
             "google.json",
@@ -94,6 +96,8 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
             "gcontacts.json",
             "gmail.json",
             "google_tasks.json",
+            "google_keep.json",
+            "google_sheets.json",
         ),
     ),
     "microsoft": OAuthProvider(
