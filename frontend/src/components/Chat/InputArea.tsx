@@ -14,6 +14,7 @@ import {
 import { MicButton } from './MicButton';
 import { useTtsStore } from '../../lib/tts';
 import { useSpeech } from '../../hooks/useSpeech';
+import { clipboardKindLabel, detectClipboardKind, type ClipboardKind } from '../../lib/clipboard-assistant';
 
 function normalizeShivamVoiceText(text: string): string {
   let value = String(text ?? '')
@@ -170,6 +171,7 @@ function useResearchCorpusSync(enabled: boolean): {
 export function InputArea() {
   const [input, setInput] = useState('');
   const [clipboardText, setClipboardText] = useState('');
+  const [clipboardKind, setClipboardKind] = useState<ClipboardKind | null>(null);
   const [quickCaptureMode, setQuickCaptureMode] = useState<'task' | 'reminder' | null>(null);
   const [quickCaptureDue, setQuickCaptureDue] = useState('');
   const [quickCaptureSaving, setQuickCaptureSaving] = useState(false);
@@ -1389,6 +1391,7 @@ export function InputArea() {
                   }
                   const limited = clipText.slice(0, 30000);
                   setClipboardText(limited);
+                  setClipboardKind(detectClipboardKind(limited));
                   setInput((current) => current ? current + '\n\n' + limited : limited);
                   toast.success(clipText.length > 30000
                     ? 'Clipboard मजकूर 30,000 अक्षरांपर्यंत आणला.'
@@ -1411,6 +1414,15 @@ export function InputArea() {
                 <button type="button" onClick={() => { setInput(`या मजकुराचा सोप्या मराठीत मुद्देसूद सारांश द्या:\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>सारांश</button>
                 <button type="button" onClick={() => { setInput(`खालील मजकूर अचूक आणि नैसर्गिक मराठीत भाषांतरित करा:\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>मराठी भाषांतर</button>
                 <button type="button" onClick={() => { setInput(`खालील मजकुराला योग्य, नम्र आणि संदर्भानुसार उत्तराचा मसुदा तयार करा. फक्त मसुदा द्या; स्वतःहून पाठवू नका.\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>उत्तराचा मसुदा</button>
+                {clipboardKind && <span className="px-2 py-1 rounded-full text-xs" style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}>ओळख: {clipboardKindLabel(clipboardKind)}</span>}
+                {clipboardKind === 'link' && <button type="button" onClick={() => { setInput(`या वेब लिंकवरील माहिती तपासून सोप्या मराठीत समजावून सांगा. लिंक उघडता आली नाही तर तसे स्पष्ट सांगा.\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>लिंक समजावून सांगा</button>}
+                {clipboardKind === 'email' && <button type="button" onClick={() => { setInput(`या ईमेल पत्त्यासाठी योग्य विषय आणि नम्र ईमेल मसुदा तयार करण्यास मदत करा. ईमेल स्वतःहून पाठवू नका.\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>ईमेल मसुदा</button>}
+                {clipboardKind === 'phone' && <button type="button" onClick={() => { setInput(`हा फोन नंबर योग्य भारतीय स्वरूपात मांडून द्या. कोणताही कॉल करू नका.\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>नंबर तपासा</button>}
+                {clipboardKind === 'code' && <>
+                  <button type="button" onClick={() => { setInput(`खालील कोड सोप्या भाषेत समजावून सांगा.\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>कोड समजवा</button>
+                  <button type="button" onClick={() => { setInput(`खालील कोडमधील संभाव्य चुका शोधा आणि सुरक्षित दुरुस्ती सुचवा.\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>कोड तपासा</button>
+                </>}
+                {clipboardKind === 'text' && <button type="button" onClick={() => { setInput(`खालील मजकुरातून महत्त्वाचे मुद्दे आणि करावयाची कामे वेगळी काढा.\n\n${clipboardText}`); textareaRef.current?.focus(); }} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs" style={{ border: '1px solid var(--color-border)', color: 'var(--color-text-secondary)' }}>मुद्दे व कामे काढा</button>}
               </>
             )}
 {clipboardText && (
