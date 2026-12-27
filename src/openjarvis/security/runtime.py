@@ -140,6 +140,8 @@ def execute_secured_tool(
     capability_policy: Any = None,
     rate_limiter: Any = None,
     agent_id: str,
+    interactive: bool = False,
+    confirm_callback: Any = None,
 ):
     """Run one direct operation through the canonical ToolExecutor gates."""
     from openjarvis.core.types import ToolCall
@@ -148,6 +150,8 @@ def execute_secured_tool(
     executor = ToolExecutor(
         [tool],
         bus=bus,
+        interactive=interactive,
+        confirm_callback=confirm_callback,
         capability_policy=capability_policy,
         rate_limiter=rate_limiter,
         agent_id=agent_id,
@@ -169,6 +173,8 @@ def authorize_secured_operation(
     capability_policy: Any = None,
     rate_limiter: Any = None,
     agent_id: str,
+    interactive: bool = False,
+    confirm_callback: Any = None,
 ):
     """Authorize one non-``BaseTool`` operation through standard gates."""
     from openjarvis.core.types import ToolResult
@@ -195,6 +201,8 @@ def authorize_secured_operation(
         capability_policy=capability_policy,
         rate_limiter=rate_limiter,
         agent_id=agent_id,
+        interactive=interactive,
+        confirm_callback=confirm_callback,
     )
 
 
