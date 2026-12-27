@@ -57,6 +57,8 @@ _BUILTIN_TOOL_MODULES = (
     "github_projects",
     "google_sheets_append",
     "onedrive_upload",
+    "asana_create_task",
+    "dropbox_upload",
 )
 
 for _name in _BUILTIN_TOOL_MODULES:
