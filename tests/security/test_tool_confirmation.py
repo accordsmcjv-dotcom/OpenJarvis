@@ -223,7 +223,6 @@ def test_sensitive_capability_executes_only_after_explicit_approval() -> None:
     assert _CapabilityWriteTool.calls == 1
 
 
-
 class _BrowserClickTool(BaseTool):
     tool_id = "browser_click"
     calls = 0
