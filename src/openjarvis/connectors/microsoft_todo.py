@@ -15,7 +15,7 @@ from openjarvis.core.config import DEFAULT_CONFIG_DIR
 from openjarvis.core.registry import ConnectorRegistry
 
 _GRAPH_BASE = "https://graph.microsoft.com/v1.0"
-_DEFAULT_CREDENTIALS_PATH = str(DEFAULT_CONFIG_DIR / "connectors" / "microsoft_todo.json")
+_DEFAULT_CREDENTIALS_PATH = str(DEFAULT_CONFIG_DIR / "connectors" / "microsoft_todo.json")  # noqa: E501
 _MAX_PAGES_PER_COLLECTION = 10
 _MAX_TASK_LISTS = 50
 
@@ -34,7 +34,7 @@ def _trusted_graph_url(value: str) -> bool:
         return False
 
 
-def _graph_get(token: str, url: str, *, params: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+def _graph_get(token: str, url: str, *, params: Optional[Dict[str, str]] = None) -> Dict[str, Any]:  # noqa: E501
     if not _trusted_graph_url(url):
         raise ValueError("Microsoft Graph pagination URL is not trusted")
     response = httpx.get(
@@ -91,12 +91,12 @@ class MicrosoftTodoConnector(BaseConnector):
         self._status = SyncStatus(state="syncing")
         count = 0
         try:
-            lists_payload = _graph_get(token, f"{_GRAPH_BASE}/me/todo/lists", params={"$top": "50"})
+            lists_payload = _graph_get(token, f"{_GRAPH_BASE}/me/todo/lists", params={"$top": "50"})  # noqa: E501
             lists = lists_payload.get("value", [])
             if not isinstance(lists, list):
-                raise ValueError("Microsoft To Do returned an invalid task-list collection")
+                raise ValueError("Microsoft To Do returned an invalid task-list collection")  # noqa: E501
             if len(lists) > _MAX_TASK_LISTS or lists_payload.get("@odata.nextLink"):
-                raise ValueError("Microsoft To Do has more than 50 task lists; sync stopped instead of silently truncating.")
+                raise ValueError("Microsoft To Do has more than 50 task lists; sync stopped instead of silently truncating.")  # noqa: E501
             for task_list in lists[:_MAX_TASK_LISTS]:
                 if not isinstance(task_list, dict):
                     continue
@@ -111,18 +111,18 @@ class MicrosoftTodoConnector(BaseConnector):
                     params = None
                     tasks = page.get("value", [])
                     if not isinstance(tasks, list):
-                        raise ValueError("Microsoft To Do returned an invalid task collection")
+                        raise ValueError("Microsoft To Do returned an invalid task collection")  # noqa: E501
                     for task in tasks:
                         if not isinstance(task, dict):
                             continue
                         task_id = task.get("id")
                         if not isinstance(task_id, str) or not task_id:
                             continue
-                        updated = _parse_timestamp(str(task.get("lastModifiedDateTime", "")))
+                        updated = _parse_timestamp(str(task.get("lastModifiedDateTime", "")))  # noqa: E501
                         if since and updated <= since:
                             continue
                         body = task.get("body", {})
-                        content = body.get("content", "") if isinstance(body, dict) else ""
+                        content = body.get("content", "") if isinstance(body, dict) else ""  # noqa: E501
                         due = task.get("dueDateTime", {})
                         yield Document(
                             doc_id=f"microsoft_todo:{list_id}:{task_id}",
@@ -135,7 +135,7 @@ class MicrosoftTodoConnector(BaseConnector):
                                 "task_list": list_name,
                                 "status": task.get("status", "notStarted"),
                                 "importance": task.get("importance", "normal"),
-                                "due": due.get("dateTime", "") if isinstance(due, dict) else "",
+                                "due": due.get("dateTime", "") if isinstance(due, dict) else "",  # noqa: E501
                                 "is_reminder_on": bool(task.get("isReminderOn", False)),
                             },
                         )
@@ -143,10 +143,10 @@ class MicrosoftTodoConnector(BaseConnector):
                     next_link = page.get("@odata.nextLink", "")
                     if not next_link:
                         break
-                    if not isinstance(next_link, str) or not _trusted_graph_url(next_link):
-                        raise ValueError("Microsoft To Do returned an untrusted pagination URL")
+                    if not isinstance(next_link, str) or not _trusted_graph_url(next_link):  # noqa: E501
+                        raise ValueError("Microsoft To Do returned an untrusted pagination URL")  # noqa: E501
                     if page_index == _MAX_PAGES_PER_COLLECTION - 1:
-                        raise ValueError("Microsoft To Do has more than 10 pages in a task list; sync stopped instead of silently truncating.")
+                        raise ValueError("Microsoft To Do has more than 10 pages in a task list; sync stopped instead of silently truncating.")  # noqa: E501
                     url = next_link
             self._status = SyncStatus(
                 state="idle", items_synced=count, items_total=count,
