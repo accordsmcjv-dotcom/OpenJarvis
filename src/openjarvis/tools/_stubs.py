@@ -232,7 +232,8 @@ class ToolExecutor:
         self._interactive = interactive
         self._confirm_callback = confirm_callback
         self._default_timeout = default_timeout
-        if capability_policy is None:
+        uses_default_policy = capability_policy is None
+        if uses_default_policy:
             # Standalone and prebuilt-agent dispatchers receive the same
             # conservative default-deny policy as managed-agent ticks.
             from openjarvis.security.capabilities import CapabilityPolicy
@@ -246,7 +247,9 @@ class ToolExecutor:
             ):
                 capability_policy.grant("_default", capability)
         self._capability_policy = capability_policy
-        self._agent_id = agent_id
+        self._agent_id = agent_id or (
+            "standalone-tool-executor" if uses_default_policy else ""
+        )
         self._boundary_guard = boundary_guard
         self._rate_limiter = rate_limiter
         # Running taint accumulated across this executor's tool calls. Data
