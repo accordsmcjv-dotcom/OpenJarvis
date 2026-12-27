@@ -30,3 +30,16 @@ def test_learning_log_route_uses_its_own_persistent_store(tmp_path, monkeypatch)
         assert len(reopened.list_runs()) == 1
     finally:
         reopened.close()
+
+
+def test_main_router_registers_dedicated_learning_memory_routes():
+    from fastapi import FastAPI
+
+    from openjarvis.server.api_routes import include_all_routes
+
+    app = FastAPI()
+    include_all_routes(app)
+    paths = [route.path for route in app.routes]
+    assert paths.count("/v1/learning/log") == 1
+    assert paths.count("/v1/traces/history") == 1
+    assert paths.count("/v1/adaptive-learning/profile") == 1
