@@ -84,7 +84,7 @@ def test_plan_prioritizes_urgent_and_due_work(store):
         }
     )
     plan = store.plan_day(
-        date.today().isoformat(), start_hour=9, end_hour=12, break_minutes=0
+        date.today().isoformat(), start_hour=9, end_hour=12, break_minutes=0, apply=True
     )
 
     assert [entry["id"] for entry in plan["scheduled"]] == [urgent["id"], low["id"]]
@@ -129,3 +129,11 @@ def test_rejects_oversized_fields_and_tag_sets(store):
         store.create({"title": "Description", "description": "x" * 10001})
     with pytest.raises(WorkOrganizerError, match="30 labels"):
         store.create({"title": "Too many tags", "tags": [f"tag-{i}" for i in range(31)]})
+
+
+def test_plan_preview_does_not_persist_until_applied(store):
+    item = store.create({"title": "Preview only"})
+    preview = store.plan_day(date.today().isoformat(), start_hour=9, end_hour=10)
+    assert preview["applied"] is False
+    assert preview["scheduled"][0]["id"] == item["id"]
+    assert store.get(item["id"])["scheduled_start"] is None
