@@ -22,9 +22,20 @@ def test_token_connect_persists_and_disconnects(connector):
 def test_sync_yields_tasks_and_follows_cursor(connector):
     connector.handle_callback("personal-token")
     pages = [
-        {"results": [{"id": "t1", "content": "Pay bill", "description": "Electricity",
-                      "updated_at": "2026-12-27T08:00:00Z", "url": "https://app.todoist.com/app/task/t1",  # noqa: E501
-                      "priority": 3, "labels": ["Home"]}], "next_cursor": "next"},
+        {
+            "results": [
+                {
+                    "id": "t1",
+                    "content": "Pay bill",
+                    "description": "Electricity",
+                    "updated_at": "2026-12-27T08:00:00Z",
+                    "url": "https://app.todoist.com/app/task/t1",  # noqa: E501
+                    "priority": 3,
+                    "labels": ["Home"],
+                }
+            ],
+            "next_cursor": "next",
+        },
         {"items": [{"id": "t2", "content": "Buy groceries", "is_completed": True}]},
     ]
     with patch("openjarvis.connectors.todoist._todoist_api_list", side_effect=pages):
@@ -42,7 +53,9 @@ def test_sync_requires_token(connector):
 
 def test_sync_bounds_pagination(connector):
     connector.handle_callback("personal-token")
-    with patch("openjarvis.connectors.todoist._todoist_api_list",
-               return_value={"results": [], "next_cursor": "next"}) as call:
+    with patch(
+        "openjarvis.connectors.todoist._todoist_api_list",
+        return_value={"results": [], "next_cursor": "next"},
+    ) as call:
         list(connector.sync())
     assert call.call_count == 10
