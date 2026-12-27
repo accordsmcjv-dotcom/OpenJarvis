@@ -38,7 +38,12 @@ jobs:
           tao = [p for p in packages if p["name"] == "tao"]
           zbus = [p for p in packages if p["name"] == "zbus"]
           assert tao and all(p["version"] == "0.37.2" for p in tao), tao
-          assert zbus and all(tuple(map(int, p["version"].split("."))) >= (6, 9, 0) for p in zbus), zbus
+          vulnerable = [
+              p for p in zbus
+              if tuple(map(int, p["version"].split(".")))[0] >= 5
+              and tuple(map(int, p["version"].split("."))) < (6, 9, 0)
+          ]
+          assert zbus and not vulnerable, vulnerable
           PY
       - name: Commit lockfile
         run: |
