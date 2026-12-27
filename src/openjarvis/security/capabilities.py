@@ -238,6 +238,8 @@ DEFAULT_TOOL_CAPABILITIES: Dict[str, List[str]] = {
     "agent_send": [Capability.SYSTEM_ADMIN],
     "agent_spawn": [Capability.SYSTEM_ADMIN],
     "apply_patch": [Capability.FILE_WRITE],
+    "asana_create_task": [Capability.NETWORK_FETCH],
+    "dropbox_upload_text_file": [Capability.NETWORK_FETCH],
     "audio_transcribe": [Capability.FILE_READ, Capability.NETWORK_FETCH],
     "browser_axtree": [Capability.NETWORK_FETCH],
     "browser_click": [Capability.NETWORK_FETCH],
