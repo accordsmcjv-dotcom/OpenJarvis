@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 import uuid
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -34,6 +35,7 @@ class WorkOrganizerStore:
         Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
+        self._lock = threading.RLock()
         self._conn.execute(
             """
             CREATE TABLE IF NOT EXISTS work_items (
@@ -59,7 +61,8 @@ class WorkOrganizerStore:
         self._conn.commit()
 
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
 
     @staticmethod
     def _validate(payload: dict[str, Any], *, creating: bool = False) -> dict[str, Any]:
@@ -82,6 +85,12 @@ class WorkOrganizerStore:
             data["title"] = str(data["title"]).strip()
             if not data["title"]:
                 raise WorkOrganizerError("title cannot be empty")
+            if len(data["title"]) > 240:
+                raise WorkOrganizerError("title cannot exceed 240 characters")
+        if "description" in data and len(str(data["description"])) > 10000:
+            raise WorkOrganizerError("description cannot exceed 10000 characters")
+        if "project" in data and len(str(data["project"])) > 160:
+            raise WorkOrganizerError("project cannot exceed 160 characters")
         if "status" in data and data["status"] not in _STATUSES:
             raise WorkOrganizerError(
                 "status must be todo, in_progress, done, or cancelled"
@@ -102,6 +111,8 @@ class WorkOrganizerStore:
             ):
                 raise WorkOrganizerError("tags must be a list of strings")
             data["tags"] = sorted({tag.strip() for tag in data["tags"] if tag.strip()})
+            if len(data["tags"]) > 30 or any(len(tag) > 80 for tag in data["tags"]):
+                raise WorkOrganizerError("tags must contain at most 30 labels of 80 characters")
         for field in ("due_at", "scheduled_start"):
             if field in data and data[field]:
                 try:
@@ -152,20 +163,22 @@ class WorkOrganizerStore:
         }
         columns = ", ".join(item)
         placeholders = ", ".join("?" for _ in item)
-        self._conn.execute(
-            f"INSERT INTO work_items ({columns}) VALUES ({placeholders})",
-            tuple(item.values()),
-        )
-        self._conn.commit()
-        result = self.get(item["id"])
+        with self._lock:
+            self._conn.execute(
+                f"INSERT INTO work_items ({columns}) VALUES ({placeholders})",
+                tuple(item.values()),
+            )
+            self._conn.commit()
+            result = self.get(item["id"])
         assert result is not None
         return result
 
     def get(self, item_id: str) -> dict[str, Any] | None:
-        row = self._conn.execute(
-            "SELECT * FROM work_items WHERE id = ?", (item_id,)
-        ).fetchone()
-        return self._decode(row) if row else None
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT * FROM work_items WHERE id = ?", (item_id,)
+            ).fetchone()
+            return self._decode(row) if row else None
 
     def list_items(
         self,
@@ -187,14 +200,15 @@ class WorkOrganizerStore:
             clauses.append("project = ?")
             params.append(project)
         where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
-        rows = self._conn.execute(
-            f"SELECT * FROM work_items{where} ORDER BY "
-            "CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 "
-            "WHEN 'medium' THEN 2 ELSE 3 END, "
-            "CASE WHEN due_at IS NULL THEN 1 ELSE 0 END, due_at, created_at",
-            params,
-        ).fetchall()
-        return [self._decode(row) for row in rows]
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM work_items{where} ORDER BY "
+                "CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 "
+                "WHEN 'medium' THEN 2 ELSE 3 END, "
+                "CASE WHEN due_at IS NULL THEN 1 ELSE 0 END, due_at, created_at",
+                params,
+            ).fetchall()
+            return [self._decode(row) for row in rows]
 
     def update(self, item_id: str, payload: dict[str, Any]) -> dict[str, Any] | None:
         if not self.get(item_id):
@@ -206,17 +220,19 @@ class WorkOrganizerStore:
             data["tags"] = json.dumps(data["tags"])
         data["updated_at"] = _now()
         assignments = ", ".join(f"{key} = ?" for key in data)
-        self._conn.execute(
-            f"UPDATE work_items SET {assignments} WHERE id = ?",
-            (*data.values(), item_id),
-        )
-        self._conn.commit()
-        return self.get(item_id)
+        with self._lock:
+            self._conn.execute(
+                f"UPDATE work_items SET {assignments} WHERE id = ?",
+                (*data.values(), item_id),
+            )
+            self._conn.commit()
+            return self.get(item_id)
 
     def delete(self, item_id: str) -> bool:
-        cursor = self._conn.execute("DELETE FROM work_items WHERE id = ?", (item_id,))
-        self._conn.commit()
-        return cursor.rowcount > 0
+        with self._lock:
+            cursor = self._conn.execute("DELETE FROM work_items WHERE id = ?", (item_id,))
+            self._conn.commit()
+            return cursor.rowcount > 0
 
     def plan_day(
         self,
