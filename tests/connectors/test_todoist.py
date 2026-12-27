@@ -23,7 +23,7 @@ def test_sync_yields_tasks_and_follows_cursor(connector):
     connector.handle_callback("personal-token")
     pages = [
         {"results": [{"id": "t1", "content": "Pay bill", "description": "Electricity",
-                      "updated_at": "2026-12-27T08:00:00Z", "url": "https://app.todoist.com/app/task/t1",
+                      "updated_at": "2026-12-27T08:00:00Z", "url": "https://app.todoist.com/app/task/t1",  # noqa: E501
                       "priority": 3, "labels": ["Home"]}], "next_cursor": "next"},
         {"items": [{"id": "t2", "content": "Buy groceries", "is_completed": True}]},
     ]
