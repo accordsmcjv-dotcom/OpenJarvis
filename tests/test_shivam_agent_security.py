@@ -1,9 +1,16 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "frontend" / "android" / "app" / "src" / "main" / "python"))
+sys.path.insert(
+    0,
+    str(Path(__file__).resolve().parents[1] / "frontend" / "android" / "app" / "src" / "main" / "python"),
+)
 
-from agent_security import authorize_channel_sender, authorize_tool, normalize_tool_policy  # noqa: E402
+from agent_security import (  # noqa: E402
+    authorize_channel_sender,
+    authorize_tool,
+    normalize_tool_policy,
+)
 
 
 def test_policy_denies_by_default_and_honors_approval():
