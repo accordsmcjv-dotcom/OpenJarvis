@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { Send, Square, Paperclip, Search } from 'lucide-react';
+import { Send, Square, Paperclip, Search, ClipboardPaste } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore, generateId } from '../../lib/store';
 import { streamChat, streamResearch } from '../../lib/sse';
@@ -14,6 +14,7 @@ import { MicButton } from './MicButton';
 import { VoiceMemoryHistory } from './VoiceMemoryHistory';
 import { useSpeech } from '../../hooks/useSpeech';
 import { parseDeviceVoiceCommand } from '../../lib/device-voice-actions';
+import { detectClipboardKind, clipboardKindLabel } from '../../lib/clipboard-assistant';
 import { androidDeviceActions } from '../../lib/androidDeviceActions';
 import type {
   ChatMessage,
@@ -209,6 +210,30 @@ export function InputArea() {
       await startRecording();
     }
   }, [speechState, startRecording, stopRecording]);
+
+  // Clipboard access is user-initiated only; never read the clipboard in the background.
+  const handlePasteClipboard = useCallback(async () => {
+    if (!navigator.clipboard?.readText) {
+      toast.error('या ब्राउझरमध्ये Clipboard वाचन उपलब्ध नाही.');
+      return;
+    }
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (!text) {
+        toast.info('Clipboard रिकामा आहे.');
+        return;
+      }
+      if (text.length > 20000) {
+        toast.error('Clipboard मजकूर खूप मोठा आहे. २०,००० अक्षरांपर्यंतच स्वीकारला जाईल.');
+        return;
+      }
+      const kind = detectClipboardKind(text);
+      setInput((previous) => previous ? previous + '\\n' + text : text);
+      toast.success(clipboardKindLabel(kind) + ' Clipboard मधून जोडला.');
+    } catch {
+      toast.error('Clipboard वाचण्याची परवानगी मिळाली नाही.');
+    }
+  }, []);
 
   const handleSaveVoiceMemory = useCallback(async () => {
     if (!voiceTranscript || savingVoiceMemory) return;
@@ -694,6 +719,17 @@ export function InputArea() {
           </button>
         ) : (
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handlePasteClipboard}
+              disabled={streamState.isStreaming || modelLoading}
+              className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+              style={{ color: 'var(--color-text-secondary)' }}
+              title="Clipboard मधून मजकूर जोडा"
+              aria-label="Clipboard मधून मजकूर जोडा"
+            >
+              <ClipboardPaste size={16} />
+            </button>
             <MicButton
               state={speechState}
               onClick={handleMicClick}
