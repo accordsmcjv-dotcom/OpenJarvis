@@ -172,7 +172,11 @@ def test_sensitive_capability_requires_approval_even_without_spec_flag() -> None
         confirm_callback=lambda _prompt: False,
     )
     result = executor.execute(
-        ToolCall(id="write-1", name="capability_write", arguments='{"path":"report.txt"}')
+        ToolCall(
+            id="write-1",
+            name="capability_write",
+            arguments='{"path":"report.txt"}',
+        )
     )
     assert result.success is False
     assert "denied by user" in result.content
