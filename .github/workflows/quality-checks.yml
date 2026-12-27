@@ -17,6 +17,7 @@ on:
       - feature/linear-readonly-actions
       - feature/notion-readonly-actions
       - feature/evernote-enex-import
+      - feature/todoist-task-actions
   pull_request:
     branches:
       - personal-jarvis
@@ -34,6 +35,7 @@ on:
       - feature/linear-readonly-actions
       - feature/notion-readonly-actions
       - feature/evernote-enex-import
+      - feature/todoist-task-actions
     types:
       - opened
       - synchronize
@@ -69,6 +71,7 @@ jobs:
           python -m unittest discover -s tests -p "test_telegram_connector.py" -v
           python -m unittest discover -s tests -p "test_service_connectors.py" -v
           python -m unittest discover -s tests -p "test_evernote_enex.py" -v
+          python -m unittest discover -s tests -p "test_todoist_connector.py" -v
 
   frontend-checks:
     name: Frontend tests and TypeScript build
