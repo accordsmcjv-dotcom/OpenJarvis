@@ -39,13 +39,13 @@ def read_git_sources(path: Path, scope: str | None = None) -> list[dict]:
             raise AuditError("Git source exception must contain lockfile, source and reason")
         lockfile, source, reason = (entry.get(k) for k in ("lockfile", "source", "reason"))
         match = re.fullmatch(
-            r"git\+(https://github\.com/[^?]+)\?rev=([0-9a-f]{40})#([0-9a-f]{40})",
+            r"git\+(https://github\.com/[^?]+)\?(?:rev=([0-9a-f]{40})|tag=[A-Za-z0-9._-]+)#([0-9a-f]{40})",
             source if isinstance(source, str) else "",
         )
         if (
             lockfile not in LOCKFILES - {"uv.lock"}
             or match is None
-            or match.group(2) != match.group(3)
+            or (match.group(2) is not None and match.group(2) != match.group(3))
             or not isinstance(reason, str)
             or len(reason.strip()) < 30
         ):
