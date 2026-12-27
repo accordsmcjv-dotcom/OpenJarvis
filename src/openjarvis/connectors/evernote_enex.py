@@ -65,7 +65,8 @@ def _parse_enex(path: Path) -> list[Document]:
     notes = root.findall("note")
     if len(notes) > _MAX_NOTES:
         raise ValueError(
-            f"Evernote ENEX file contains more than {_MAX_NOTES} notes; import was not truncated"
+            f"Evernote ENEX file contains more than {_MAX_NOTES} notes; "
+            "import was not truncated"
         )  # noqa: E501
     documents: list[Document] = []
     for note in notes:
