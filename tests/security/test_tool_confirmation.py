@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from openjarvis.core.types import ToolCall, ToolResult
-from openjarvis.tools._stubs import BaseTool, ToolExecutor, ToolSpec
 from openjarvis.security.capabilities import CapabilityPolicy
+from openjarvis.tools._stubs import BaseTool, ToolExecutor, ToolSpec
 
 # ---------------------------------------------------------------------------
 # Test tool helpers
@@ -325,3 +325,27 @@ def test_http_write_method_requires_approval_but_get_does_not() -> None:
     assert read_result.success is True
     assert len(prompts) == 1
     assert _HttpRequestProbeTool.calls == 1
+
+
+def test_approval_prompt_redacts_credential_arguments() -> None:
+    """Credential-like values must not be persisted in approval descriptions."""
+    received = []
+    policy = CapabilityPolicy(default_deny=True)
+    policy.grant("agent-1", "file:write", "capability_write")
+    executor = ToolExecutor(
+        [_CapabilityWriteTool()],
+        capability_policy=policy,
+        agent_id="agent-1",
+        interactive=True,
+        confirm_callback=lambda prompt: received.append(prompt) or False,
+    )
+    executor.execute(
+        ToolCall(
+            id="write-secret",
+            name="capability_write",
+            arguments='{"path":"report.txt","api_key":"do-not-store-this"}',
+        )
+    )
+    assert len(received) == 1
+    assert "do-not-store-this" not in received[0]
+    assert "[REDACTED]" in received[0]
