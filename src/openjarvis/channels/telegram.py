@@ -411,7 +411,10 @@ class TelegramChannel(BaseChannel):
                 )
                 # Enforce both chat and sender allow-lists when configured.
                 if not self._is_allowed_sender(cm.sender):
-                    logger.debug("Ignoring message from unlisted Telegram sender %s", cm.sender)
+                    logger.debug(
+                        "Ignoring message from unlisted Telegram sender %s",
+                        cm.sender,
+                    )
                     return
                 if self._allowed_chat_ids:
                     _allowed = {
