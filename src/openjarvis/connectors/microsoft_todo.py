@@ -86,6 +86,8 @@ class MicrosoftTodoConnector(BaseConnector):
         token = tokens.get("access_token") or tokens.get("token", "")
         if not token:
             raise RuntimeError("Microsoft To Do OAuth authorization is required")
+        if since is not None and since.tzinfo is None:
+            since = since.replace(tzinfo=timezone.utc)
         self._status = SyncStatus(state="syncing")
         count = 0
         try:
