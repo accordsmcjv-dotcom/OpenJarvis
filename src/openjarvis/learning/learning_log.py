@@ -104,17 +104,18 @@ class LearningLogStore:
             "summary": summary,
             "details": safe_details,
         }
-        self._conn.execute(
-            "INSERT INTO learning_runs VALUES (?, ?, ?, ?, ?)",
-            (
-                item["id"],
-                item["created_at"],
-                status,
-                summary,
-                json.dumps(safe_details, ensure_ascii=False, separators=(",", ":")),
-            ),
-        )
-        self._conn.commit()
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO learning_runs VALUES (?, ?, ?, ?, ?)",
+                (
+                    item["id"],
+                    item["created_at"],
+                    status,
+                    summary,
+                    json.dumps(safe_details, ensure_ascii=False, separators=(",", ":")),
+                ),
+            )
+            self._conn.commit()
         return item
 
     def list_runs(self, limit: int = 50) -> list[dict[str, Any]]:
@@ -124,13 +125,15 @@ class LearningLogStore:
             or not 1 <= limit <= 200
         ):
             raise ValueError("limit must be between 1 and 200")
-        rows = self._conn.execute(
-            "SELECT * FROM learning_runs ORDER BY created_at DESC LIMIT ?", (limit,)
-        ).fetchall()
-        return [{**dict(row), "details": json.loads(row["details"])} for row in rows]
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT * FROM learning_runs ORDER BY created_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+            return [{**dict(row), "details": json.loads(row["details"])} for row in rows]
 
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
 
 
 _default_store: LearningLogStore | None = None
