@@ -1,8 +1,6 @@
 """Tests for Trello OAuth 1.0a read-only connector."""
 
-from unittest.mock import Mock, patch
-
-import pytest
+from unittest.mock import patch
 
 from openjarvis.connectors.trello import TrelloConnector, _oauth_header
 
