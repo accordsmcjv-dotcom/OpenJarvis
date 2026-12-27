@@ -246,6 +246,8 @@ class RLMAgent(ToolUsingAgent):
         repl_executor = ToolExecutor(
             [_RLMReplTool(repl)],
             bus=self._runtime_bus,
+            interactive=self._interactive,
+            confirm_callback=self._confirm_callback,
             capability_policy=self._runtime_capability_policy,
             rate_limiter=self._runtime_rate_limiter,
             agent_id=self._runtime_agent_id,
