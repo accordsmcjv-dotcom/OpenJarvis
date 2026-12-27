@@ -66,6 +66,8 @@ GOOGLE_ALL_SCOPES: List[str] = [
     # can trash and label-modify (archive) emails after user approval.
     "https://www.googleapis.com/auth/gmail.modify",
     "https://www.googleapis.com/auth/tasks.readonly",
+    "https://www.googleapis.com/auth/keep.readonly",
+    "https://www.googleapis.com/auth/spreadsheets",
 ]
 
 OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
@@ -84,6 +86,8 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
             "gcontacts",
             "gmail",
             "google_tasks",
+            "google_keep",
+            "google_sheets",
         ),
         credential_files=(
             "google.json",
@@ -92,7 +96,28 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
             "gcontacts.json",
             "gmail.json",
             "google_tasks.json",
+            "google_keep.json",
+            "google_sheets.json",
         ),
+    ),
+    "microsoft": OAuthProvider(
+        name="microsoft",
+        display_name="Microsoft",
+        auth_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+        token_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/token",
+        scopes=[
+            "openid",
+            "profile",
+            "offline_access",
+            "User.Read",
+            "Tasks.Read",
+            "Files.ReadWrite",
+        ],  # noqa: E501
+        setup_url="https://entra.microsoft.com/",
+        setup_hint="Register a Microsoft Entra application and enable the mobile/desktop public client flow",  # noqa: E501
+        extra_auth_params={"response_mode": "query"},
+        connector_ids=("microsoft_todo", "onedrive"),
+        credential_files=("microsoft_todo.json", "onedrive.json"),
     ),
     "strava": OAuthProvider(
         name="strava",
