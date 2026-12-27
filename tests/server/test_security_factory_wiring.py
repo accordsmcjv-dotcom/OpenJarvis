@@ -129,6 +129,7 @@ def test_factory_synchronizes_prebuilt_rlm_lazy_executor_runtime(monkeypatch) ->
     policy = CapabilityPolicy(default_deny=True)
     # The explicit approval callback must also reach the lazily-created REPL tool.
     policy.grant("server-rlm", "code:execute", "agent_run")
+    policy.grant("server-rlm", "code:execute", "rlm_repl")
 
     class _Limiter:
         def __init__(self):
