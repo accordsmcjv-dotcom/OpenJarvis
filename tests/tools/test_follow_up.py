@@ -12,6 +12,7 @@ from openjarvis.tools.follow_up import (
     CreateFollowUpTool,
     FollowUpStore,
     ListFollowUpsTool,
+    SnoozeFollowUpTool,
 )
 
 
@@ -119,3 +120,26 @@ def test_completed_follow_up_cannot_be_edited_or_deleted(store):
     completed = store.list(status="completed")
     assert len(completed) == 1
     assert completed[0]["id"] == item["id"]
+
+def test_snooze_moves_active_follow_up_and_requires_approval(store):
+    item = store.create("Call back", datetime.now(timezone.utc).isoformat())
+    before = datetime.now(timezone.utc)
+    assert store.snooze(item["id"], 10) is True
+    due = datetime.fromisoformat(store.list()[0]["due_at"])
+    assert before + timedelta(minutes=10) <= due <= datetime.now(timezone.utc) + timedelta(minutes=10, seconds=2)
+    assert SnoozeFollowUpTool(store).spec.requires_confirmation is True
+
+
+def test_snooze_rejects_invalid_intervals_and_completed_items(store):
+    item = store.create("Review quote", datetime.now(timezone.utc).isoformat())
+    with pytest.raises(ValueError, match="5, 10, or 15"):
+        store.snooze(item["id"], 20)
+    assert store.complete(item["id"]) is True
+    assert store.snooze(item["id"], 5) is False
+
+
+def test_snooze_tool_rejects_invalid_requests(store):
+    tool = SnoozeFollowUpTool(store)
+    assert not tool.execute(follow_up_id="", minutes=5).success
+    assert not tool.execute(follow_up_id="missing", minutes=True).success
+    assert not tool.execute(follow_up_id="missing", minutes=20).success
