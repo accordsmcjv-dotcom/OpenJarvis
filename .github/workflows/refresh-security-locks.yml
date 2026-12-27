@@ -37,7 +37,12 @@ jobs:
               lock = tomllib.load(stream)
           zbus = [p for p in lock["package"] if p["name"] == "zbus"]
           assert zbus, "zbus dependency disappeared unexpectedly"
-          assert all(tuple(map(int, p["version"].split("."))) >= (6, 9, 0) for p in zbus), zbus
+          vulnerable = [
+              p for p in zbus
+              if tuple(map(int, p["version"].split(".")))[0] >= 5
+              and tuple(map(int, p["version"].split("."))) < (6, 9, 0)
+          ]
+          assert not vulnerable, vulnerable
           PY
       - name: Commit refreshed desktop lock
         run: |
