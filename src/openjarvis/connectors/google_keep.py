@@ -10,7 +10,11 @@ import httpx
 
 from openjarvis.connectors._stubs import BaseConnector, Document, SyncStatus
 from openjarvis.connectors.google_auth import call_with_refresh
-from openjarvis.connectors.oauth import delete_tokens, load_tokens, resolve_google_credentials  # noqa: E501
+from openjarvis.connectors.oauth import (
+    delete_tokens,
+    load_tokens,
+    resolve_google_credentials,
+) 
 from openjarvis.core.config import DEFAULT_CONFIG_DIR
 from openjarvis.core.registry import ConnectorRegistry
 
