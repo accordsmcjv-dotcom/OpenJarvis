@@ -111,3 +111,21 @@ def test_plan_defers_items_that_do_not_fit(store):
 def test_plan_rejects_invalid_working_window(store):
     with pytest.raises(WorkOrganizerError):
         store.plan_day(date.today().isoformat(), start_hour=17, end_hour=9)
+
+
+def test_plan_supports_midnight_as_end_of_working_window(store):
+    item = store.create({"title": "Evening task", "estimate_minutes": 60})
+    plan = store.plan_day(
+        date.today().isoformat(), start_hour=23, end_hour=24, break_minutes=0
+    )
+    assert plan["scheduled"][0]["id"] == item["id"]
+    assert plan["working_window"]["end"].endswith("T00:00:00+05:30") or "T00:00:00" in plan["working_window"]["end"]
+
+
+def test_rejects_oversized_fields_and_tag_sets(store):
+    with pytest.raises(WorkOrganizerError, match="240"):
+        store.create({"title": "x" * 241})
+    with pytest.raises(WorkOrganizerError, match="10000"):
+        store.create({"title": "Description", "description": "x" * 10001})
+    with pytest.raises(WorkOrganizerError, match="30 labels"):
+        store.create({"title": "Too many tags", "tags": [f"tag-{i}" for i in range(31)]})
