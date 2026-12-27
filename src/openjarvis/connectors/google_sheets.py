@@ -21,7 +21,9 @@ from openjarvis.core.registry import ConnectorRegistry
 
 _DRIVE_API = "https://www.googleapis.com/drive/v3"
 _SHEETS_API = "https://sheets.googleapis.com/v4"
-_DEFAULT_CREDENTIALS_PATH = str(DEFAULT_CONFIG_DIR / "connectors" / "google_sheets.json")  # noqa: E501
+_DEFAULT_CREDENTIALS_PATH = str(
+    DEFAULT_CONFIG_DIR / "connectors" / "google_sheets.json"
+)  # noqa: E501
 _MAX_SPREADSHEETS = 20
 _MAX_TABS_PER_SHEET = 10
 _MAX_ROWS = 100
@@ -29,7 +31,9 @@ _MAX_COLUMNS = 20
 _MAX_CELL_CHARS = 500
 
 
-def _google_get(token: str, url: str, *, params: Optional[Dict[str, str]] = None) -> Dict[str, Any]:  # noqa: E501
+def _google_get(
+    token: str, url: str, *, params: Optional[Dict[str, str]] = None
+) -> Dict[str, Any]:  # noqa: E501
     response = httpx.get(
         url,
         headers={"Authorization": f"Bearer {token}"},
@@ -44,19 +48,26 @@ def _google_get(token: str, url: str, *, params: Optional[Dict[str, str]] = None
 
 
 def _drive_list_spreadsheets(token: str) -> Dict[str, Any]:
-    return _google_get(token, f"{_DRIVE_API}/files", params={
-        "q": "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",
-        "pageSize": str(_MAX_SPREADSHEETS),
-        "orderBy": "modifiedTime desc",
-        "fields": "files(id,name,webViewLink,modifiedTime),nextPageToken",
-    })
+    return _google_get(
+        token,
+        f"{_DRIVE_API}/files",
+        params={
+            "q": "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",
+            "pageSize": str(_MAX_SPREADSHEETS),
+            "orderBy": "modifiedTime desc",
+            "fields": "files(id,name,webViewLink,modifiedTime),nextPageToken",
+        },
+    )
 
 
 def _sheets_metadata(token: str, spreadsheet_id: str) -> Dict[str, Any]:
     if not spreadsheet_id or len(spreadsheet_id) > 200 or "/" in spreadsheet_id:
         raise ValueError("Invalid spreadsheet ID")
-    return _google_get(token, f"{_SHEETS_API}/spreadsheets/{quote(spreadsheet_id, safe='')}",  # noqa: E501
-                       params={"fields": "spreadsheetId,properties.title,sheets.properties"})  # noqa: E501
+    return _google_get(
+        token,
+        f"{_SHEETS_API}/spreadsheets/{quote(spreadsheet_id, safe='')}",  # noqa: E501
+        params={"fields": "spreadsheetId,properties.title,sheets.properties"},
+    )  # noqa: E501
 
 
 def _sheets_values(token: str, spreadsheet_id: str, sheet_title: str) -> Dict[str, Any]:
