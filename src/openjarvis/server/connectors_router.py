@@ -529,6 +529,23 @@ def create_connectors_router():
 
                     instance._connected = Path(req.path).is_dir()
 
+            elif connector_id in {"github_notifications", "oura"}:
+                if not req.token:
+                    raise HTTPException(status_code=400, detail="A token is required")
+                instance.set_token(req.token)
+
+            elif connector_id == "weather":
+                if not req.token:
+                    raise HTTPException(
+                        status_code=400, detail="An OpenWeather API key is required"
+                    )
+                location = (req.config or {}).get("location")
+                if not isinstance(location, str) or not location.strip():
+                    raise HTTPException(
+                        status_code=400, detail="A weather location is required"
+                    )
+                instance.configure(api_key=req.token, location=location)
+
             elif auth_type == "token":
                 if not req.token:
                     raise HTTPException(
@@ -592,26 +609,6 @@ def create_connectors_router():
                         instance._token = req.token
                     else:
                         instance.handle_callback(req.token)
-
-            elif connector_id in {"github_notifications", "oura"}:
-                if not req.token:
-                    raise HTTPException(status_code=400, detail="A token is required")
-                # These token connectors persist their credentials themselves;
-                # they intentionally do not expose the OAuth-only ``_token``
-                # attribute or ``handle_callback`` hook.
-                instance.set_token(req.token)
-
-            elif connector_id == "weather":
-                if not req.token:
-                    raise HTTPException(
-                        status_code=400, detail="An OpenWeather API key is required"
-                    )
-                location = (req.config or {}).get("location")
-                if not isinstance(location, str) or not location.strip():
-                    raise HTTPException(
-                        status_code=400, detail="A weather location is required"
-                    )
-                instance.configure(api_key=req.token, location=location)
 
             elif connector_id == "news_rss":
                 feeds = (req.config or {}).get("feeds")
