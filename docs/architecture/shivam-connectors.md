@@ -8,7 +8,7 @@ This document records the current Main-native integration contract for connector
 |---|---|---|
 | Evernote ENEX | Read-only local .enex folder indexing; refuses files over 25 MB and archives over 500 notes rather than silently truncating | Select the folder containing exports |
 | Todoist | Read-only task sync with bounded pagination | Personal API token |
-| Microsoft To Do | Read-only Microsoft Graph task-list/task sync; validates every pagination URL against graph.microsoft.com | Microsoft Entra OAuth; delegated Tasks.Read |
+| Microsoft To Do | Read-only Microsoft Graph task-list/task sync; validates every pagination URL against graph.microsoft.com | Microsoft Entra OAuth; delegated Tasks.Read |\n| OneDrive | Read-only root file/folder metadata sync with bounded pagination and the same trusted Graph-host validation | Microsoft Entra OAuth; delegated Files.Read |
 | Google Keep | Read-only note sync; skips trashed notes and bounds pagination | Google OAuth; Keep API read-only scope |
 | Google Sheets | Read-only spreadsheet/tab indexing with fixed A1:T100 ranges and bounded file/tab counts | Google OAuth; Sheets read-only scope |
 | Trello | Read-only board/card indexing using signed OAuth 1.0a requests | Server TRELLO_API_KEY and TRELLO_API_SECRET; connect with the OAuth access token and access-token secret separated by a colon |
