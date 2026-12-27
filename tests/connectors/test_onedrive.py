@@ -15,14 +15,22 @@ def connector(tmp_path):
 
 
 def test_sync_yields_bounded_file_metadata(connector):
-    with patch("openjarvis.connectors.onedrive._onedrive_get", return_value={
-        "value": [
-            {"id": "file-1", "name": "notes.txt", "size": 20,
-             "file": {"mimeType": "text/plain"}, "webUrl": "https://onedrive.live.com/file",  # noqa: E501
-             "lastModifiedDateTime": "2026-12-27T08:00:00Z"},
-            {"id": "folder-1", "name": "Archive", "folder": {"childCount": 2}},
-        ]
-    }):
+    with patch(
+        "openjarvis.connectors.onedrive._onedrive_get",
+        return_value={
+            "value": [
+                {
+                    "id": "file-1",
+                    "name": "notes.txt",
+                    "size": 20,
+                    "file": {"mimeType": "text/plain"},
+                    "webUrl": "https://onedrive.live.com/file",  # noqa: E501
+                    "lastModifiedDateTime": "2026-12-27T08:00:00Z",
+                },
+                {"id": "folder-1", "name": "Archive", "folder": {"childCount": 2}},
+            ]
+        },
+    ):
         docs = list(connector.sync())
     assert len(docs) == 2
     assert docs[0].doc_type == "file"
@@ -31,9 +39,13 @@ def test_sync_yields_bounded_file_metadata(connector):
 
 
 def test_sync_rejects_untrusted_pagination_link(connector):
-    with patch("openjarvis.connectors.onedrive._onedrive_get", return_value={
-        "value": [], "@odata.nextLink": "https://graph.microsoft.com.evil.test/next"
-    }):
+    with patch(
+        "openjarvis.connectors.onedrive._onedrive_get",
+        return_value={
+            "value": [],
+            "@odata.nextLink": "https://graph.microsoft.com.evil.test/next",
+        },
+    ):
         with pytest.raises(ValueError, match="untrusted"):
             list(connector.sync())
 
