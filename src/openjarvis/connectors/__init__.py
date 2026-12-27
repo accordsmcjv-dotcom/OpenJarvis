@@ -152,3 +152,8 @@ try:
     import openjarvis.connectors.todoist  # noqa: F401
 except ImportError:
     pass
+
+try:
+    import openjarvis.connectors.microsoft_todo  # noqa: F401
+except ImportError:
+    pass
