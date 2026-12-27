@@ -228,7 +228,7 @@ def test_exact_reviewed_git_source_is_allowed_only_for_matching_rust_lock(
         {
             "lockfile": "rust/Cargo.lock",
             "source": source,
-            "reason": "Reviewed exact immutable source for the isolated test fixture.",
+            "reason": (\n                            "Reviewed exact immutable source for the isolated test fixture."\n                        ),
         }
     ]
     assert gate.lock_packages(path, "rust/Cargo.lock", approved) == [
@@ -298,7 +298,7 @@ def test_exact_git_tag_with_locked_commit_is_accepted(tmp_path):
         {
             "lockfile": "rust/Cargo.lock",
             "source": source,
-            "reason": "Reviewed exact immutable tag resolution for the isolated test fixture.",
+            "reason": (\n                "Reviewed exact immutable tag resolution for the isolated test fixture."\n            ),
         }
     ]
     assert gate.lock_packages(path, "rust/Cargo.lock", approved) == [
