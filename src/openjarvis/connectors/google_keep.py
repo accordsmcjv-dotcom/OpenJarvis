@@ -92,6 +92,8 @@ class GoogleKeepConnector(BaseConnector):
         self, *, since: Optional[datetime] = None, cursor: Optional[str] = None
     ) -> Iterator[Document]:
         page_token = cursor or ""
+        if since is not None and since.tzinfo is None:
+            since = since.replace(tzinfo=timezone.utc)
         self._status = SyncStatus(state="syncing")
         pages = 0
         count = 0
