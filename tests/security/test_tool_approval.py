@@ -83,3 +83,25 @@ def test_approval_payload_keeps_context_for_user(tmp_path, monkeypatch):
         )
     finally:
         store.close()
+
+
+def test_expired_request_cannot_be_approved(tmp_path):
+    store = ApprovalStore(db_path=str(tmp_path / "expired.db"))
+    try:
+        action = store.queue_action(
+            action_type="tool_execution",
+            description="Allow write?",
+            payload={},
+            permission_key="tool_execution:agent-1",
+            tier="high",
+        )
+        store._conn.execute(
+            "UPDATE pending_actions SET expires_at = ? WHERE id = ?",
+            ("2000-01-01T00:00:00+00:00", action.id),
+        )
+        store._conn.commit()
+        assert not store.resolve_pending_action(action.id, STATUS_APPROVED)
+        store.expire_stale()
+        assert store.get_action(action.id).status == STATUS_EXPIRED
+    finally:
+        store.close()

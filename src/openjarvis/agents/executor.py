@@ -554,10 +554,10 @@ class AgentExecutor:
         if confirm_callback is None:
             from openjarvis.security.tool_approval import request_tool_approval
 
-            def managed_tool_approval(prompt: str) -> bool:
-                return request_tool_approval(prompt, agent["id"])
-
-            confirm_callback = managed_tool_approval
+            confirm_callback = lambda prompt: request_tool_approval(
+                prompt,
+                agent["id"],
+            )
         agent_kwargs["interactive"] = True
         agent_kwargs["confirm_callback"] = confirm_callback
 
