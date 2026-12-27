@@ -94,6 +94,18 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
             "google_tasks.json",
         ),
     ),
+    "microsoft": OAuthProvider(
+        name="microsoft",
+        display_name="Microsoft",
+        auth_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+        token_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/token",
+        scopes=["openid", "profile", "offline_access", "User.Read", "Tasks.Read"],
+        setup_url="https://entra.microsoft.com/",
+        setup_hint="Register a Microsoft Entra application and enable the mobile/desktop public client flow",
+        extra_auth_params={"response_mode": "query"},
+        connector_ids=("microsoft_todo",),
+        credential_files=("microsoft_todo.json",),
+    ),
     "strava": OAuthProvider(
         name="strava",
         display_name="Strava",
