@@ -1571,6 +1571,19 @@ def include_all_routes(app) -> None:
     )
 
     app.include_router(self_health_router)
+    from openjarvis.server.adaptive_learning_routes import (  # noqa: PLC0415
+        router as adaptive_learning_router,
+    )
+    from openjarvis.server.learning_log_routes import (  # noqa: PLC0415
+        router as learning_log_router,
+    )
+    from openjarvis.server.trace_history_routes import (  # noqa: PLC0415
+        router as trace_history_router,
+    )
+
+    app.include_router(learning_log_router)
+    app.include_router(trace_history_router)
+
     from openjarvis.server.workspace_reflection_routes import (  # noqa: PLC0415
         router as workspace_reflection_router,
     )
@@ -1590,18 +1603,6 @@ def include_all_routes(app) -> None:
     app.include_router(websocket_router)
     app.include_router(learning_router)
 
-    from openjarvis.server.adaptive_learning_routes import (  # noqa: PLC0415
-        router as adaptive_learning_router,
-    )
-    from openjarvis.server.learning_log_routes import (  # noqa: PLC0415
-        router as learning_log_router,
-    )
-    from openjarvis.server.trace_history_routes import (  # noqa: PLC0415
-        router as trace_history_router,
-    )
-
-    app.include_router(learning_log_router)
-    app.include_router(trace_history_router)
     app.include_router(adaptive_learning_router)
     app.include_router(speech_router)
     app.include_router(feedback_router)
