@@ -216,26 +216,22 @@ def test_exact_bounded_exception_is_valid(tmp_path):
 def test_exact_reviewed_git_source_is_allowed_only_for_matching_rust_lock(
     tmp_path,
 ):
-    source = (
-        "git+https://github.com/example/project?rev="
-        + "a" * 40
-        + "#"
-        + "a" * 40
-    )
+    source = "git+https://github.com/example/project?rev=" + "a" * 40 + "#" + "a" * 40
     path = tmp_path / "Cargo.lock"
     path.write_text(
-        '[[package]]\nname="example"\nversion="1.2.3"\n'
-        + 'source="' + source + '"\n'
-        + '[[package]]\nname="registry-dep"\nversion="2.0.0"\n'
-        + 'source="registry+https://github.com/rust-lang/crates.io-index"\n'
+        '[[package]]\\nname="example"\\nversion="1.2.3"\\n'
+        + 'source="'
+        + source
+        + '"\\n'
+        + '[[package]]\\nname="registry-dep"\\nversion="2.0.0"\\n'
+        + 'source="registry+https://github.com/rust-lang/crates.io-index"\\n'
     )
     approved = [
         {
             "lockfile": "rust/Cargo.lock",
             "source": source,
             "reason": (
-                "Reviewed exact immutable source for the "
-                "isolated test fixture."
+                "Reviewed exact immutable source for the isolated test fixture."
             ),
         }
     ]
@@ -248,17 +244,12 @@ def test_exact_reviewed_git_source_is_allowed_only_for_matching_rust_lock(
 
 
 def test_git_source_revision_must_match_exact_policy_entry(tmp_path):
-    source = (
-        "git+https://github.com/example/project?rev="
-        + "a" * 40
-        + "#"
-        + "a" * 40
-    )
+    source = "git+https://github.com/example/project?rev=" + "a" * 40 + "#" + "a" * 40
     path = tmp_path / "Cargo.lock"
     path.write_text(
-        '[[package]]\nname="example"\nversion="1.2.3"\nsource="'
+        '[[package]]\\nname="example"\\nversion="1.2.3"\\nsource="'
         + source
-        + '"\n'
+        + '"\\n'
     )
     altered = source.replace("a" * 40, "b" * 40, 1)
     approved = [
@@ -266,8 +257,7 @@ def test_git_source_revision_must_match_exact_policy_entry(tmp_path):
             "lockfile": "rust/Cargo.lock",
             "source": altered,
             "reason": (
-                "Reviewed exact immutable source for the "
-                "isolated test fixture."
+                "Reviewed exact immutable source for the isolated test fixture."
             ),
         }
     ]
@@ -292,8 +282,7 @@ def test_git_source_policy_requires_immutable_matching_revision(tmp_path):
                             + "b" * 40
                         ),
                         "reason": (
-                            "Reviewed exact immutable source for the "
-                "isolated test fixture."
+                            "Reviewed exact immutable source for the isolated test fixture."
                         ),
                     }
                 ],
@@ -305,15 +294,10 @@ def test_git_source_policy_requires_immutable_matching_revision(tmp_path):
 
 
 def test_exact_git_tag_with_locked_commit_is_accepted(tmp_path):
-    source = (
-        "git+https://github.com/example/project?tag=release-2.0.0#"
-        + "a" * 40
-    )
+    source = "git+https://github.com/example/project?tag=release-2.0.0#" + "a" * 40
     path = tmp_path / "Cargo.lock"
     path.write_text(
-        '[[package]]\nname="example"\nversion="2.0.0"\nsource="'
-        + source
-        + '"\n'
+        '[[package]]\\nname="example"\\nversion="2.0.0"\\nsource="' + source + '"\\n'
     )
     approved = [
         {
@@ -330,12 +314,7 @@ def test_exact_git_tag_with_locked_commit_is_accepted(tmp_path):
 
 
 def test_cargo_config_allows_only_reviewed_git_host_and_keeps_unknown_git_denied():
-    source = (
-        "git+https://github.com/example/project?rev="
-        + "a" * 40
-        + "#"
-        + "a" * 40
-    )
+    source = "git+https://github.com/example/project?rev=" + "a" * 40 + "#" + "a" * 40
     config = gate.tomllib.loads(
         gate.cargo_config(
             [],
@@ -344,8 +323,7 @@ def test_cargo_config_allows_only_reviewed_git_host_and_keeps_unknown_git_denied
                     "lockfile": "rust/Cargo.lock",
                     "source": source,
                     "reason": (
-                        "Reviewed exact immutable source for the "
-                "isolated test fixture."
+                        "Reviewed exact immutable source for the isolated test fixture."
                     ),
                 }
             ],
