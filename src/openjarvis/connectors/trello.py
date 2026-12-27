@@ -127,6 +127,8 @@ class TrelloConnector(BaseConnector):
     ) -> Iterator[Document]:
         if not self.is_connected():
             raise RuntimeError("Trello API key, API secret and OAuth token pair are required.")
+        if since is not None and since.tzinfo is None:
+            since = since.replace(tzinfo=timezone.utc)
         self._status = SyncStatus(state="syncing")
         count = 0
         try:
