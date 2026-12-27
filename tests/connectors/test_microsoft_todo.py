@@ -4,7 +4,10 @@ from unittest.mock import patch
 
 import pytest
 
-from openjarvis.connectors.microsoft_todo import MicrosoftTodoConnector, _trusted_graph_url  # noqa: E501
+from openjarvis.connectors.microsoft_todo import (
+    MicrosoftTodoConnector,
+    _trusted_graph_url,
+)
 
 
 @pytest.fixture
