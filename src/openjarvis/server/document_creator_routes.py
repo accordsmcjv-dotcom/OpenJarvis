@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import httpx
 import os
 import re
-import httpx
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
