@@ -33,7 +33,9 @@ def test_rejects_non_enex_xml_doctype_and_oversize(tmp_path):
     bad.write_text("<wrong/>", encoding="utf-8")
     with pytest.raises(ValueError):
         _parse_enex(bad)
-    bad.write_text('<!DOCTYPE en-export [<!ENTITY x "boom">]><en-export/>', encoding="utf-8")  # noqa: E501
+    bad.write_text(
+        '<!DOCTYPE en-export [<!ENTITY x "boom">]><en-export/>', encoding="utf-8"
+    )  # noqa: E501
     with pytest.raises(ValueError):
         _parse_enex(bad)
     bad.write_bytes(b"x" * (25 * 1024 * 1024 + 1))
