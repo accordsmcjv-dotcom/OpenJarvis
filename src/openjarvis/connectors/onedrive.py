@@ -20,7 +20,9 @@ _MAX_PAGES = 10
 _MAX_ITEMS = 500
 
 
-def _onedrive_get(token: str, url: str, params: Optional[Dict[str, str]] = None) -> Dict[str, Any]:  # noqa: E501
+def _onedrive_get(
+    token: str, url: str, params: Optional[Dict[str, str]] = None
+) -> Dict[str, Any]:  # noqa: E501
     if not _trusted_graph_url(url):
         raise ValueError("OneDrive pagination URL is not trusted")
     response = httpx.get(
