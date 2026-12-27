@@ -8,10 +8,10 @@ from openjarvis.tools.home_assistant_tv import HomeAssistantTvTool, _private_hom
 
 def test_zapier_hook_validation_and_confirmation_gate(monkeypatch):
     assert _valid_zapier_hook("https://hooks.zapier.com/hooks/catch/123/abc/")
-    assert not _valid_zapier_hook("https://hooks.zapier.com.evil.test/hooks/catch/123/abc/")
+    assert not _valid_zapier_hook("https://hooks.zapier.com.evil.test/hooks/catch/123/abc/")  # noqa: E501
     assert not _valid_zapier_hook("http://hooks.zapier.com/hooks/catch/123/abc/")
     assert ZapierWebhookTool().spec.requires_confirmation is True
-    monkeypatch.setenv("SHIVAM_ZAPIER_WEBHOOK_URL", "https://hooks.zapier.com/hooks/catch/123/abc/")
+    monkeypatch.setenv("SHIVAM_ZAPIER_WEBHOOK_URL", "https://hooks.zapier.com/hooks/catch/123/abc/")  # noqa: E501
     response = Mock(status_code=200)
     with patch("openjarvis.tools.zapier.httpx.post", return_value=response) as post:
         result = ZapierWebhookTool().execute(event="task.done", data={"id": "1"})
