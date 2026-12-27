@@ -77,6 +77,7 @@ def test_learning_log_redacts_nested_credentials_and_bounds_payloads(tmp_path):
                     "nested": {"password": "hidden", "class": "routing"},
                 },
                 "note": "x" * 20000,
+                "many": ["x" * 500 for _ in range(50)],
             }
         )
         rendered = str(item["details"])
