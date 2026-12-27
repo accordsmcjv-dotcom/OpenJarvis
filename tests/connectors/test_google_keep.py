@@ -18,7 +18,7 @@ def test_note_text_supports_text_and_list_notes():
     assert _note_text({"body": {"text": {"text": "hello"}}}) == "hello"
     assert _note_text({"body": {"list": {"listItems": [
         {"text": {"text": "one"}}, {"text": {"text": "two"}}
-    ]}}) == "one\ntwo"
+    ]}}}) == "one\ntwo"
 
 
 def test_sync_reads_pages_and_skips_trashed_notes(connector):
