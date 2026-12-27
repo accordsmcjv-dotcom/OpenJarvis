@@ -1,6 +1,6 @@
 """API tests for explicit follow-up snooze intervals."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
