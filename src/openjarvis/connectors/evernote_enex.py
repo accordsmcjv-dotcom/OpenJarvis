@@ -64,7 +64,9 @@ def _parse_enex(path: Path) -> list[Document]:
         raise ValueError(f"Not an Evernote ENEX export: {path.name}")
     notes = root.findall("note")
     if len(notes) > _MAX_NOTES:
-        raise ValueError(f"Evernote ENEX file contains more than {_MAX_NOTES} notes; import was not truncated")  # noqa: E501
+        raise ValueError(
+            f"Evernote ENEX file contains more than {_MAX_NOTES} notes; import was not truncated"
+        )  # noqa: E501
     documents: list[Document] = []
     for note in notes:
         title = (note.findtext("title") or "Untitled note").strip()
@@ -72,18 +74,31 @@ def _parse_enex(path: Path) -> list[Document]:
         guid = (note.findtext("guid") or "").strip()
         created = (note.findtext("created") or "").strip()
         updated = (note.findtext("updated") or "").strip()
-        tags = [(item.text or "").strip() for item in note.findall("tag") if (item.text or "").strip()]  # noqa: E501
-        identity = guid or hashlib.sha256((title + "\0" + content).encode("utf-8")).hexdigest()  # noqa: E501
-        documents.append(Document(
-            doc_id=f"evernote:{identity}",
-            source="evernote",
-            doc_type="note",
-            title=title,
-            content=content,
-            timestamp=_timestamp(updated or created),
-            metadata={"guid": guid, "tags": tags, "created": created, "updated": updated,  # noqa: E501
-                      "export_file": path.name},
-        ))
+        tags = [
+            (item.text or "").strip()
+            for item in note.findall("tag")
+            if (item.text or "").strip()
+        ]  # noqa: E501
+        identity = (
+            guid or hashlib.sha256((title + "\0" + content).encode("utf-8")).hexdigest()
+        )  # noqa: E501
+        documents.append(
+            Document(
+                doc_id=f"evernote:{identity}",
+                source="evernote",
+                doc_type="note",
+                title=title,
+                content=content,
+                timestamp=_timestamp(updated or created),
+                metadata={
+                    "guid": guid,
+                    "tags": tags,
+                    "created": created,
+                    "updated": updated,  # noqa: E501
+                    "export_file": path.name,
+                },
+            )
+        )
     return documents
 
 
@@ -132,7 +147,9 @@ class EvernoteENEXConnector(BaseConnector):
                     yield doc
                     count += 1
             self._status = SyncStatus(
-                state="idle", items_synced=count, items_total=count,
+                state="idle",
+                items_synced=count,
+                items_total=count,
                 last_sync=datetime.now(timezone.utc),
             )
         except Exception as exc:
