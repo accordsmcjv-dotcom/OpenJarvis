@@ -159,6 +159,10 @@ The Notion panel searches the first bounded page (up to 100 results) of pages vi
 
 
 
+## Microsoft To Do read-only task listing
+
+Authorize the Microsoft account through SHIVAM's Microsoft OAuth flow with the delegated `Tasks.Read` scope. The connector reads task lists and task metadata only; it does not create, complete, edit, or delete tasks. `GET /v1/connectors/microsoft_todo/tasks?max_results=50&query=...` returns bounded task metadata and searches across a maximum of ten Graph pages. Live OAuth and account access require the user's own Microsoft app configuration and explicit consent; automated tests use mocked Graph responses.
+
 ## Todoist read-only task listing
 
 Todoist uses a personal API token entered by the user in SHIVAM and stored in the protected local credentials file. `GET /v1/connectors/todoist/tasks?max_results=50&query=...` lists and locally filters task titles. The adapter validates the provider response, handles network/JSON failures, follows cursor pagination while searching, and scans at most ten provider pages per request. It returns at most 100 tasks and reports `has_more` when the scan limit leaves additional pages. Task links are exposed only for HTTPS URLs on `todoist.com` or `app.todoist.com`. This connector is read-only; it does not create, complete, edit, or delete tasks. Automated tests mock provider responses; live account verification requires the user's own Todoist token and explicit setup in SHIVAM.
