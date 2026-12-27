@@ -783,7 +783,7 @@ def test_sender_allowlist_is_forwarded_from_toml_to_channel(tmp_path):
 
     config_path = tmp_path / "telegram-allowlist.toml"
     config_path.write_text(
-        '[channel.telegram]\n'
+        "[channel.telegram]\n"
         'bot_token = "test-token"\n'
         'allowed_chat_ids = "42"\n'
         'allowed_user_ids = "9001, 9002"\n'
