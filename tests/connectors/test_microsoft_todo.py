@@ -27,7 +27,7 @@ def test_sync_yields_tasks_and_follows_only_trusted_pagination(connector):
         {"value": [{"id": "task-1", "title": "Pay bill", "status": "notStarted",
                     "lastModifiedDateTime": "2026-12-27T08:00:00Z",
                     "body": {"content": "Electricity"}}],
-         "@odata.nextLink": "https://graph.microsoft.com/v1.0/me/todo/lists/list-1/tasks?$skip=1"},
+         "@odata.nextLink": "https://graph.microsoft.com/v1.0/me/todo/lists/list-1/tasks?$skip=1"},  # noqa: E501
         {"value": [{"id": "task-2", "title": "Buy milk", "status": "completed"}]},
     ]
     with patch("openjarvis.connectors.microsoft_todo._graph_get", side_effect=pages) as get:  # noqa: E501
