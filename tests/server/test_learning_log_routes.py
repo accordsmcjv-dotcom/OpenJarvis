@@ -42,4 +42,5 @@ def test_main_router_registers_dedicated_learning_memory_routes():
     paths = [route.path for route in app.routes]
     assert paths.count("/v1/learning/log") == 1
     assert paths.count("/v1/traces/history") == 1
+    assert paths.index("/v1/traces/history") < paths.index("/v1/traces/{trace_id}")
     assert paths.count("/v1/adaptive-learning/profile") == 1
