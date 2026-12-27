@@ -21,7 +21,6 @@ from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
-
 # ---- Request/Response models ----
 
 
@@ -1132,34 +1131,6 @@ async def save_voice_memory(body: VoiceMemorySaveRequest):
     return {"status": "saved", "memory": item}
 
 
-@speech_router.get("/memory")
-async def list_voice_memories(query: str = "", limit: int = 20):
-    """Search or list the user's locally saved voice-memory transcripts."""
-    if not 1 <= limit <= 100:
-        raise HTTPException(status_code=400, detail="limit must be between 1 and 100")
-    try:
-        from openjarvis.tools.voice_memory import get_voice_memory_store
-
-        items = get_voice_memory_store().search(query, limit=limit)
-    except (TypeError, ValueError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return {"items": items, "count": len(items)}
-
-
-@speech_router.delete("/memory/{memory_id}")
-async def delete_voice_memory(memory_id: str):
-    """Delete one locally saved voice memory by its ID."""
-    try:
-        from openjarvis.tools.voice_memory import get_voice_memory_store
-
-        deleted = get_voice_memory_store().delete(memory_id)
-    except (TypeError, ValueError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Voice memory not found")
-    return {"status": "deleted", "memory_id": memory_id}
-
-
 @speech_router.post("/transcribe")
 async def transcribe_speech(request: Request):
     """Transcribe uploaded audio to text."""
@@ -1506,6 +1477,41 @@ def complete_follow_up(body: FollowUpCompleteRequest):
     if not completed:
         raise HTTPException(status_code=404, detail="Active follow-up not found")
     return {"status": "completed", "follow_up_id": body.follow_up_id}
+
+
+class FollowUpUpdateRequest(BaseModel):
+    title: str
+    due_at: str
+    context: str = ""
+    source: str = ""
+
+
+@follow_ups_router.put("/{follow_up_id}")
+def update_follow_up(follow_up_id: str, body: FollowUpUpdateRequest):
+    from openjarvis.tools.follow_up import get_follow_up_store
+
+    try:
+        item = get_follow_up_store().update(
+            follow_up_id,
+            body.title,
+            body.due_at,
+            context=body.context,
+            source=body.source,
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if item is None:
+        raise HTTPException(status_code=404, detail="Active follow-up not found")
+    return {"item": item}
+
+
+@follow_ups_router.delete("/{follow_up_id}")
+def delete_follow_up(follow_up_id: str):
+    from openjarvis.tools.follow_up import get_follow_up_store
+
+    if not get_follow_up_store().delete(follow_up_id):
+        raise HTTPException(status_code=404, detail="Follow-up not found")
+    return {"status": "deleted", "follow_up_id": follow_up_id}
 
 
 # ---- Drawing, site-visit, and priority intelligence ----
