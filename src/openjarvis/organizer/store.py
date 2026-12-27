@@ -241,6 +241,7 @@ class WorkOrganizerStore:
         start_hour: int = 9,
         end_hour: int = 17,
         break_minutes: int = 15,
+        apply: bool = False,
     ) -> dict[str, Any]:
         """Schedule eligible items into a work window, highest-value first."""
         try:
@@ -282,7 +283,8 @@ class WorkOrganizerStore:
                 continue
             start = cursor.isoformat(timespec="minutes")
             end = (cursor + duration).isoformat(timespec="minutes")
-            self.update(item["id"], {"scheduled_start": start})
+            if apply:
+                self.update(item["id"], {"scheduled_start": start})
             scheduled.append(
                 {
                     "id": item["id"],
@@ -296,6 +298,7 @@ class WorkOrganizerStore:
             cursor += duration + timedelta(minutes=break_minutes)
         return {
             "day": plan_date.isoformat(),
+            "applied": apply,
             "working_window": {
                 "start": datetime.combine(plan_date, time(hour=start_hour)).astimezone().isoformat(),
                 "end": datetime.combine(finish_day, time(hour=finish_hour)).astimezone().isoformat(),
