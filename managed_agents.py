@@ -14,6 +14,7 @@ import uuid
 from urllib.parse import urlsplit, parse_qs
 from telegram_connector import handle_telegram_request, send_message as telegram_send_message, start_polling as start_telegram_polling
 import service_connectors
+from agent_security import authorize_channel_sender, normalize_tool_policy
 
 _STORE_LOCK = threading.RLock()
 _RUN_LOCKS = {}
@@ -487,28 +488,23 @@ def _process_telegram_message(directory, message):
     if sender.get("is_bot"):
         return
     chat_id = str(message["chat"].get("id", "")).strip()
+    sender_id = str(sender.get("id", "")).strip()
     content = message.get("text")
-    if not chat_id or not isinstance(content, str) or not content.strip():
+    if not chat_id or not sender_id or not isinstance(content, str) or not content.strip():
         return
     store = AgentStore(directory)
-    candidates = []
+    selected = []
     for candidate in store.list_agents():
         for binding in store.list_records("channels", candidate.get("id"), 100):
             if str(binding.get("channel_type", "")).casefold() != "telegram":
                 continue
             config = binding.get("config") if isinstance(binding.get("config"), dict) else {}
-            if config.get("enabled", True) is False:
-                continue
-            configured_chat = str(config.get("chat_id", "")).strip()
-            if configured_chat and configured_chat != chat_id:
-                continue
-            candidates.append((candidate, bool(configured_chat)))
-    exact = [item for item in candidates if item[1]]
-    selected = exact if exact else [item for item in candidates if not item[1]]
+            if authorize_channel_sender(config, chat_id, sender_id):
+                selected.append(candidate)
     if len(selected) != 1:
-        print("[SHIVAM Telegram] Message ignored: no unique Agent channel binding.")
+        print("[SHIVAM Telegram] Message ignored: sender is not uniquely authorized for an Agent.")
         return
-    agent = selected[0][0]
+    agent = selected[0]
     agent_id = agent.get("id")
     user_record = {"id": _id(), "agent_id": agent_id, "direction": "user_to_agent",
                    "channel": "telegram", "chat_id": chat_id, "content": content.strip(),
@@ -583,7 +579,7 @@ def handle_managed_agent_request(handler, method):
             return False
         return True
 
-    match = re.fullmatch(r"/v1/managed-agents/([a-f0-9]{32})(?:/(tasks|pause|resume|run|recover|state|learning(?:/run)?|traces(?:/[a-f0-9]{32})?|channels(?:/[a-f0-9]{32})?|messages))?", route)
+    match = re.fullmatch(r"/v1/managed-agents/([a-f0-9]{32})(?:/(tasks|pause|resume|run|recover|state|learning(?:/run)?|traces(?:/[a-f0-9]{32})?|channels(?:/[a-f0-9]{32})?|tool-policy|messages))?", route)
     if not match:
         handler.send_json(404, {"detail": "Managed agent route not found"})
         return True
@@ -592,6 +588,27 @@ def handle_managed_agent_request(handler, method):
     if agent is None:
         handler.send_json(404, {"detail": "Agent not found"})
         return True
+    if action == "tool-policy":
+        config = agent.get("config") if isinstance(agent.get("config"), dict) else {}
+        current_policy = config.get("tool_policy", {"default": "deny", "allowed_tools": [], "approval_required_tools": []})
+        if method == "GET":
+            try:
+                handler.send_json(200, {"policy": normalize_tool_policy(current_policy)})
+            except ValueError:
+                handler.send_json(200, {"policy": {"default": "deny", "allowed_tools": [], "approval_required_tools": []}})
+        elif method == "PATCH":
+            try:
+                body = _read_optional_body(handler)
+                policy = normalize_tool_policy(body.get("policy"))
+                config["tool_policy"] = policy
+                updated = store.update_agent(agent_id, {"config": config})
+                handler.send_json(200, {"policy": policy, "agent_id": agent_id})
+            except (ValueError, json.JSONDecodeError) as exc:
+                handler.send_json(400, {"detail": str(exc)})
+        else:
+            return False
+        return True
+
     if action is None:
         if method == "GET":
             handler.send_json(200, agent)
