@@ -59,8 +59,14 @@ class HomeAssistantTvTool(BaseTool):
             parameters={
                 "type": "object",
                 "properties": {
-                    "action": {"type": "string", "enum": ["turn_on", "turn_off", "set_volume", "select_source"]},  # noqa: E501
-                    "entity_id": {"type": "string", "description": "Exact media_player entity ID."},  # noqa: E501
+                    "action": {
+                        "type": "string",
+                        "enum": ["turn_on", "turn_off", "set_volume", "select_source"],
+                    },  # noqa: E501
+                    "entity_id": {
+                        "type": "string",
+                        "description": "Exact media_player entity ID.",
+                    },  # noqa: E501
                     "volume": {"type": "number", "minimum": 0, "maximum": 1},
                     "source": {"type": "string", "maxLength": 100},
                 },
@@ -95,7 +101,11 @@ class HomeAssistantTvTool(BaseTool):
         elif action == "select_source":
             source = params.get("source")
             if not isinstance(source, str) or not _SOURCE.fullmatch(source):
-                return ToolResult(tool_name=self.tool_id, content="A valid media source is required.", success=False)  # noqa: E501
+                return ToolResult(
+                    tool_name=self.tool_id,
+                    content="A valid media source is required.",
+                    success=False,
+                )  # noqa: E501
             service = "select_source"
             payload["source"] = source
         url = f"{base_url}/api/services/media_player/{service}"
