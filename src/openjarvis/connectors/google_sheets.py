@@ -95,6 +95,8 @@ class GoogleSheetsConnector(BaseConnector):
     def sync(
         self, *, since: Optional[datetime] = None, cursor: Optional[str] = None
     ) -> Iterator[Document]:
+        if since is not None and since.tzinfo is None:
+            since = since.replace(tzinfo=timezone.utc)
         self._status = SyncStatus(state="syncing")
         count = 0
         try:
