@@ -1478,6 +1478,28 @@ def complete_follow_up(body: FollowUpCompleteRequest):
         raise HTTPException(status_code=404, detail="Active follow-up not found")
     return {"status": "completed", "follow_up_id": body.follow_up_id}
 
+class FollowUpSnoozeRequest(BaseModel):
+    follow_up_id: str
+    minutes: int
+
+
+@follow_ups_router.post("/snooze")
+def snooze_follow_up(body: FollowUpSnoozeRequest):
+    from openjarvis.tools.follow_up import get_follow_up_store
+
+    try:
+        snoozed = get_follow_up_store().snooze(body.follow_up_id, body.minutes)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not snoozed:
+        raise HTTPException(status_code=404, detail="Active follow-up not found")
+    return {
+        "status": "snoozed",
+        "follow_up_id": body.follow_up_id,
+        "minutes": body.minutes,
+    }
+
+
 
 class FollowUpUpdateRequest(BaseModel):
     title: str
