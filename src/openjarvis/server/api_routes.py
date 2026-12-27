@@ -493,57 +493,6 @@ async def list_traces(request: Request, limit: int = 20):
         return {"traces": [], "error": str(exc)}
 
 
-@traces_router.get("/history")
-async def trace_history(
-    request: Request,
-    limit: int = 50,
-    query: str = "",
-    agent: str | None = None,
-    outcome: str | None = None,
-):
-    """Search and filter saved interaction traces for the Trace History view."""
-    if not 1 <= limit <= 200:
-        raise HTTPException(status_code=400, detail="limit must be between 1 and 200")
-    store = getattr(request.app.state, "trace_store", None)
-    if store is None:
-        return {"items": [], "count": 0, "total": 0}
-    try:
-        if query.strip():
-            matches = store.search(query.strip(), agent=agent, limit=limit)
-            items = [
-                {
-                    "id": item["trace_id"],
-                    "query": item["query"],
-                    "result": item["result"],
-                    "agent": item["agent"],
-                    "model": item["model"],
-                    "outcome": item["outcome"],
-                    "created_at": item["started_at"],
-                }
-                for item in matches
-            ]
-        else:
-            traces = store.list_traces(agent=agent, outcome=outcome, limit=limit)
-            items = [
-                {
-                    "id": trace.trace_id,
-                    "query": trace.query,
-                    "result": trace.result,
-                    "agent": trace.agent,
-                    "model": trace.model,
-                    "outcome": trace.outcome,
-                    "created_at": trace.started_at,
-                }
-                for trace in traces
-            ]
-        return {"items": items, "count": len(items), "total": store.count()}
-    except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail="Trace history could not be loaded",
-        ) from exc
-
-
 @traces_router.get("/{trace_id}")
 async def get_trace(trace_id: str, request: Request):
     """Get a specific trace by ID."""
@@ -1048,21 +997,6 @@ async def learning_stats(request: Request):
         result["skill_discovery"] = {"available": False}
 
     return result
-
-
-@learning_router.get("/log")
-async def learning_log(limit: int = 50):
-    """Return recent learning-cycle outcomes from the local Learning Log."""
-    try:
-        from openjarvis.learning.learning_log import get_learning_log_store
-
-        runs = get_learning_log_store().list_runs(limit=limit)
-        return {"runs": runs, "count": len(runs)}
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.warning("Failed to load Learning Log: %s", exc)
-        raise HTTPException(status_code=500, detail="Learning Log unavailable") from exc
 
 
 @learning_router.get("/policy")
@@ -1655,6 +1589,20 @@ def include_all_routes(app) -> None:
     app.include_router(metrics_router)
     app.include_router(websocket_router)
     app.include_router(learning_router)
+
+    from openjarvis.server.learning_log_routes import (  # noqa: PLC0415
+        router as learning_log_router,
+    )
+    from openjarvis.server.trace_history_routes import (  # noqa: PLC0415
+        router as trace_history_router,
+    )
+    from openjarvis.server.adaptive_learning_routes import (  # noqa: PLC0415
+        router as adaptive_learning_router,
+    )
+
+    app.include_router(learning_log_router)
+    app.include_router(trace_history_router)
+    app.include_router(adaptive_learning_router)
     app.include_router(speech_router)
     app.include_router(feedback_router)
     app.include_router(optimize_router)
