@@ -26,6 +26,39 @@ class AuditError(ValueError):
     """An audit cannot establish a complete, valid result."""
 
 
+def read_git_sources(path: Path, scope: str | None = None) -> list[dict]:
+    """Read exact, reviewed immutable Git sources allowed in Rust lockfiles."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    entries = data.get("git_sources", [])
+    if not isinstance(entries, list):
+        raise AuditError("Git source policy must contain a git_sources list")
+    seen = set()
+    selected = []
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != {"lockfile", "source", "reason"}:
+            raise AuditError("Git source exception must contain lockfile, source and reason")
+        lockfile, source, reason = (entry.get(k) for k in ("lockfile", "source", "reason"))
+        match = re.fullmatch(
+            r"git\+(https://github\.com/[^?]+)\?rev=([0-9a-f]{40})#([0-9a-f]{40})",
+            source if isinstance(source, str) else "",
+        )
+        if (
+            lockfile not in LOCKFILES - {"uv.lock"}
+            or match is None
+            or match.group(2) != match.group(3)
+            or not isinstance(reason, str)
+            or len(reason.strip()) < 30
+        ):
+            raise AuditError("Git source exception must be an exact immutable reviewed GitHub revision")
+        key = (lockfile, source)
+        if key in seen:
+            raise AuditError("Duplicate Git source exception")
+        seen.add(key)
+        if scope is None or scope == lockfile:
+            selected.append(entry)
+    return selected
+
+
 def read_policy(path: Path, today: dt.date | None = None) -> list[dict]:
     today = today or dt.datetime.now(dt.timezone.utc).date()
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -35,6 +68,7 @@ def read_policy(path: Path, today: dt.date | None = None) -> list[dict]:
         or data["schema"] != 1
     ):
         raise AuditError("Invalid exception policy schema")
+    read_git_sources(path)
     entries = data.get("exceptions")
     if not isinstance(entries, list):
         raise AuditError("Exception policy must contain an exceptions list")
@@ -112,7 +146,9 @@ def read_policy(path: Path, today: dt.date | None = None) -> list[dict]:
     return entries
 
 
-def lock_packages(path: Path, scope: str) -> list[dict]:
+def lock_packages(
+    path: Path, scope: str, allowed_git_sources: list[dict] | None = None
+) -> list[dict]:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     packages = data.get("package")
     if not isinstance(packages, list) or not packages:
@@ -136,7 +172,13 @@ def lock_packages(path: Path, scope: str) -> list[dict]:
             if source is None:  # In-tree workspace/path dependencies are code-reviewed.
                 continue
             if source != "registry+https://github.com/rust-lang/crates.io-index":
-                raise AuditError(f"Unreviewed Rust package source: {package['name']}")
+                approved = {
+                    entry["source"]
+                    for entry in (allowed_git_sources or [])
+                    if entry["lockfile"] == scope
+                }
+                if not isinstance(source, str) or source not in approved:
+                    raise AuditError(f"Unreviewed Rust package source: {package['name']}")
         version = package.get("version")
         if not isinstance(version, str) or not version:
             raise AuditError("Locked registry package has no version")
@@ -272,7 +314,9 @@ def apply_exceptions(findings: list[dict], entries: list[dict]) -> list[dict]:
     return result
 
 
-def cargo_config(entries: list[dict]) -> str:
+def cargo_config(
+    entries: list[dict], git_sources: list[dict] | None = None
+) -> str:
     ignores = []
     for entry in entries:
         for advisory in entry["advisories"]:
@@ -291,6 +335,13 @@ def cargo_config(entries: list[dict]) -> str:
         'unmaintained = "all"\nunused-ignored-advisory = "deny"\n'
         "ignore = [" + ",\n".join(ignores) + "]\n\n"
         '[sources]\nunknown-registry = "deny"\nunknown-git = "deny"\n'
+        + (
+            "allow-git = "
+            + json.dumps(sorted({entry["source"].split("?")[0].removeprefix("git+") for entry in (git_sources or [])}))
+            + "\\n"
+            if git_sources
+            else ""
+        )
     )
 
 
@@ -305,12 +356,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if (args.mode == "python") != (args.lockfile == "uv.lock"):
             raise AuditError("Scanner does not match the lockfile")
-        policy = read_policy(Path(args.policy))
-        packages = lock_packages(Path(args.lockfile), args.lockfile)
+        policy_path = Path(args.policy)
+        policy = read_policy(policy_path)
+        git_sources = read_git_sources(policy_path, args.lockfile)
+        packages = lock_packages(Path(args.lockfile), args.lockfile, git_sources)
         entries = scoped_exceptions(policy, packages, args.lockfile)
         validate_parent_conditions(entries, Path(args.lockfile))
         if args.mode == "cargo-config":
-            output.write_text(cargo_config(entries), encoding="utf-8")
+            output.write_text(cargo_config(entries, git_sources), encoding="utf-8")
             return 0
         findings = apply_exceptions(python_findings(packages), entries)
         rejected = [f for f in findings if not f["excepted"]]
