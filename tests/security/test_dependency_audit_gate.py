@@ -266,7 +266,8 @@ def test_git_source_revision_must_match_exact_policy_entry(tmp_path):
             "lockfile": "rust/Cargo.lock",
             "source": altered,
             "reason": (
-                "Reviewed exact immutable source for the isolated test fixture."
+                "Reviewed exact immutable source for the "
+                "isolated test fixture."
             ),
         }
     ]
@@ -291,7 +292,8 @@ def test_git_source_policy_requires_immutable_matching_revision(tmp_path):
                             + "b" * 40
                         ),
                         "reason": (
-                            "Reviewed exact immutable source for the isolated test fixture."
+                            "Reviewed exact immutable source for the "
+                "isolated test fixture."
                         ),
                     }
                 ],
@@ -342,7 +344,8 @@ def test_cargo_config_allows_only_reviewed_git_host_and_keeps_unknown_git_denied
                     "lockfile": "rust/Cargo.lock",
                     "source": source,
                     "reason": (
-                        "Reviewed exact immutable source for the isolated test fixture."
+                        "Reviewed exact immutable source for the "
+                "isolated test fixture."
                     ),
                 }
             ],
