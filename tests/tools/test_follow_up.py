@@ -126,7 +126,8 @@ def test_snooze_moves_active_follow_up_and_requires_approval(store):
     before = datetime.now(timezone.utc)
     assert store.snooze(item["id"], 10) is True
     due = datetime.fromisoformat(store.list()[0]["due_at"])
-    assert before + timedelta(minutes=10) <= due <= datetime.now(timezone.utc) + timedelta(minutes=10, seconds=2)
+    latest = datetime.now(timezone.utc) + timedelta(minutes=10, seconds=2)
+    assert before + timedelta(minutes=10) <= due <= latest
     assert SnoozeFollowUpTool(store).spec.requires_confirmation is True
 
 
