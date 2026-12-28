@@ -44,3 +44,6 @@ keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 [features]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
+
+[patch.crates-io]
+field-offset = { git = "https://github.com/Diggsey/rust-field-offset", rev = "b9e952d12be13b18dd07997cabdeca0ec5e0c685" }
