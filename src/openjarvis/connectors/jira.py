@@ -6,7 +6,7 @@ import base64
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, Iterator, Optional
+from typing import Dict, Iterator, Optional
 from urllib.parse import urlsplit
 
 import httpx
@@ -35,7 +35,9 @@ def _base_url(value: str) -> str:
         or parsed.query
         or parsed.fragment
     ):
-        raise ValueError("Use your HTTPS Atlassian Cloud site, such as company.atlassian.net")
+        raise ValueError(
+            "Use your HTTPS Atlassian Cloud site, such as company.atlassian.net"
+        )
     return f"https://{parsed.hostname}"
 
 
@@ -62,9 +64,14 @@ class JiraConnector(BaseConnector):
 
     def is_connected(self) -> bool:
         data = self._credentials()
-        return all(isinstance(data.get(key), str) and bool(data[key]) for key in ("email", "api_token", "base_url"))
+        return all(
+            isinstance(data.get(key), str) and bool(data[key])
+            for key in ("email", "api_token", "base_url")
+        )
 
-    def connect_with_credentials(self, email: str, api_token: str, *, base_url: str = "") -> None:
+    def connect_with_credentials(
+        self, email: str, api_token: str, *, base_url: str = ""
+    ) -> None:
         if not email.strip() or not api_token.strip():
             raise ValueError("Jira email and API token are required")
         site = _base_url(base_url)
@@ -104,7 +111,9 @@ class JiraConnector(BaseConnector):
             params={
                 "jql": jql,
                 "maxResults": 50,
-                "fields": "summary,status,issuetype,priority,project,updated,created,duedate",
+                "fields": (
+                    "summary,status,issuetype,priority,project,updated,created,duedate"
+                ),
             },
             timeout=25.0,
         )
@@ -128,7 +137,11 @@ class JiraConnector(BaseConnector):
                 content=json.dumps(issue, ensure_ascii=False),
                 title=fields.get("summary", key or "Jira issue"),
                 timestamp=timestamp,
-                url=f"{credentials['base_url']}/browse/{key}" if key else credentials["base_url"],
+                url=(
+                    f"{credentials['base_url']}/browse/{key}"
+                    if key
+                    else credentials["base_url"]
+                ),
                 metadata={
                     "issue_key": key,
                     "status": (fields.get("status") or {}).get("name", ""),
@@ -139,7 +152,9 @@ class JiraConnector(BaseConnector):
                 },
             )
             synced += 1
-        self._status = SyncStatus(state="idle", items_synced=synced, last_sync=datetime.now())
+        self._status = SyncStatus(
+            state="idle", items_synced=synced, last_sync=datetime.now()
+        )
 
     def sync_status(self) -> SyncStatus:
         return self._status
