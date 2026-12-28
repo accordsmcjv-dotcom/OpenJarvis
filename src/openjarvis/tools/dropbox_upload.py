@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Any
 import json
 import re
+from pathlib import Path
+from typing import Any
 
 import httpx
 
@@ -31,7 +31,10 @@ class DropboxUploadTextFileTool(BaseTool):
     def spec(self) -> ToolSpec:
         return ToolSpec(
             name="dropbox_upload_text_file",
-            description="Upload a small text, Markdown, CSV or JSON file to the Dropbox root. Always requires explicit user confirmation.",
+            description=(
+                "Upload a small text, Markdown, CSV or JSON file to the Dropbox root. "
+                "Always requires explicit user confirmation."
+            ),
             parameters={
                 "type": "object",
                 "properties": {
@@ -51,15 +54,31 @@ class DropboxUploadTextFileTool(BaseTool):
         filename = params.get("filename")
         content = params.get("content")
         if not isinstance(filename, str) or not _FILENAME.fullmatch(filename):
-            return ToolResult(tool_name=self.tool_id, content="Use a simple root-level filename.", success=False)
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="Use a simple root-level filename.",
+                success=False,
+            )
         if Path(filename).suffix.lower() not in _ALLOWED or filename in {".", ".."}:
-            return ToolResult(tool_name=self.tool_id, content="Only .txt, .md, .csv and .json files are allowed.", success=False)
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="Only .txt, .md, .csv and .json files are allowed.",
+                success=False,
+            )
         if not isinstance(content, str) or len(content.encode("utf-8")) > 1_000_000:
-            return ToolResult(tool_name=self.tool_id, content="File content must be text and at most 1 MB.", success=False)
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="File content must be text and at most 1 MB.",
+                success=False,
+            )
         tokens = load_tokens(_CREDENTIALS) or {}
         token = tokens.get("access_token") or tokens.get("token", "")
         if not isinstance(token, str) or not token:
-            return ToolResult(tool_name=self.tool_id, content="Connect Dropbox with OAuth first.", success=False)
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="Connect Dropbox with OAuth first.",
+                success=False,
+            )
         try:
             response = httpx.post(
                 "https://content.dropboxapi.com/2/files/upload",
@@ -79,6 +98,14 @@ class DropboxUploadTextFileTool(BaseTool):
             )
             response.raise_for_status()
             payload = response.json()
-            return ToolResult(tool_name=self.tool_id, content=f"Dropbox accepted {payload.get('name', filename)}.", success=True)
+            return ToolResult(
+                tool_name=self.tool_id,
+                content=f"Dropbox accepted {payload.get('name', filename)}.",
+                success=True,
+            )
         except (httpx.HTTPError, ValueError) as exc:
-            return ToolResult(tool_name=self.tool_id, content=f"Dropbox upload failed: {exc}", success=False)
+            return ToolResult(
+                tool_name=self.tool_id,
+                content=f"Dropbox upload failed: {exc}",
+                success=False,
+            )
