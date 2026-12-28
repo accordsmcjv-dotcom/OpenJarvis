@@ -586,7 +586,9 @@ def create_connectors_router():
                         }
                     elif connector_id == "jira":
                         connection_options = {
-                            "base_url": req.host or (req.config or {}).get("base_url", ""),
+                            "base_url": (
+                                req.host or (req.config or {}).get("base_url", "")
+                            ),
                         }
                     await run_in_threadpool(
                         instance.connect_with_credentials,
