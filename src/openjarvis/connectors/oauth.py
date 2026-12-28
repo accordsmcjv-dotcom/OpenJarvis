@@ -114,7 +114,10 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
             "Files.ReadWrite",
         ],  # noqa: E501
         setup_url="https://entra.microsoft.com/",
-        setup_hint="Register a Microsoft Entra application and enable the mobile/desktop public client flow",  # noqa: E501
+        setup_hint=(
+            "Register a Microsoft Entra application and enable the "
+            "mobile/desktop public client flow"
+        ),
         extra_auth_params={"response_mode": "query"},
         connector_ids=("microsoft_todo", "onedrive"),
         credential_files=("microsoft_todo.json", "onedrive.json"),
