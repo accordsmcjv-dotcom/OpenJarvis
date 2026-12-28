@@ -67,7 +67,16 @@ class GitLabConnector(BaseConnector):
         token = self._token()
         if not token:
             return
-        projects = _get(token, "/projects", {"membership": "true", "simple": "true", "per_page": 50, "order_by": "last_activity_at"})
+        projects = _get(
+            token,
+            "/projects",
+            {
+                "membership": "true",
+                "simple": "true",
+                "per_page": 50,
+                "order_by": "last_activity_at",
+            },
+        )
         synced = 0
         for project in projects if isinstance(projects, list) else []:
             if not isinstance(project, dict):
@@ -82,23 +91,37 @@ class GitLabConnector(BaseConnector):
                 source="gitlab",
                 doc_type="project",
                 content=json.dumps(project, ensure_ascii=False),
-                title=project.get("name_with_namespace", project.get("name", "Project")),
+                title=project.get(
+                    "name_with_namespace", project.get("name", "Project")
+                ),
                 timestamp=timestamp,
                 url=project.get("web_url", ""),
-                metadata={"project_id": project.get("id"), "visibility": project.get("visibility")},
+                metadata={
+                    "project_id": project.get("id"),
+                    "visibility": project.get("visibility"),
+                },
             )
             synced += 1
             project_id = project.get("id")
             if not project_id:
                 continue
-            for kind, endpoint in (("issue", "issues"), ("merge_request", "merge_requests")):
-                items = _get(token, f"/projects/{project_id}/{endpoint}", {"scope": "assigned_to_me", "state": "opened", "per_page": 50})
+            for kind, endpoint in (
+                ("issue", "issues"),
+                ("merge_request", "merge_requests"),
+            ):
+                items = _get(
+                    token,
+                    f"/projects/{project_id}/{endpoint}",
+                    {"scope": "assigned_to_me", "state": "opened", "per_page": 50},
+                )
                 for item in items if isinstance(items, list) else []:
                     if not isinstance(item, dict):
                         continue
                     item_updated = item.get("updated_at") or ""
                     try:
-                        item_timestamp = datetime.fromisoformat(item_updated.replace("Z", "+00:00"))
+                        item_timestamp = datetime.fromisoformat(
+                            item_updated.replace("Z", "+00:00")
+                        )
                     except (ValueError, AttributeError):
                         item_timestamp = datetime.now()
                     yield Document(
@@ -118,7 +141,9 @@ class GitLabConnector(BaseConnector):
                     break
             if synced >= 500:
                 break
-        self._status = SyncStatus(state="idle", items_synced=synced, last_sync=datetime.now())
+        self._status = SyncStatus(
+            state="idle", items_synced=synced, last_sync=datetime.now()
+        )
 
     def sync_status(self) -> SyncStatus:
         return self._status
