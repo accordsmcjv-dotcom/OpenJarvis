@@ -18,7 +18,9 @@ _CREDENTIALS = DEFAULT_CONFIG_DIR / "connectors" / "asana.json"
 _API = "https://app.asana.com/api/1.0"
 
 
-def _get(token: str, path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def _get(
+    token: str, path: str, params: Optional[Dict[str, Any]] = None
+) -> Dict[str, Any]:
     response = httpx.get(
         f"{_API}{path}",
         headers={"Authorization": f"Bearer {token}"},
@@ -70,7 +72,11 @@ class AsanaConnector(BaseConnector):
         token = self._token()
         if not token:
             return
-        user = _get(token, "/users/me", {"opt_fields": "gid,name,workspaces.gid,workspaces.name"})
+        user = _get(
+            token,
+            "/users/me",
+            {"opt_fields": "gid,name,workspaces.gid,workspaces.name"},
+        )
         workspaces = (user.get("data") or {}).get("workspaces") or []
         synced = 0
         for workspace in workspaces[:5]:
@@ -83,7 +89,10 @@ class AsanaConnector(BaseConnector):
                     "assignee": "me",
                     "workspace": workspace_id,
                     "limit": 100,
-                    "opt_fields": "gid,name,notes,completed,due_on,created_at,modified_at,permalink_url,projects.name",
+                    "opt_fields": (
+                        "gid,name,notes,completed,due_on,created_at,modified_at,"
+                        "permalink_url,projects.name"
+                    ),
                 }
                 if offset:
                     params["offset"] = offset
@@ -93,7 +102,9 @@ class AsanaConnector(BaseConnector):
                         continue
                     updated = item.get("modified_at") or item.get("created_at") or ""
                     try:
-                        timestamp = datetime.fromisoformat(updated.replace("Z", "+00:00"))
+                        timestamp = datetime.fromisoformat(
+                            updated.replace("Z", "+00:00")
+                        )
                     except (ValueError, AttributeError):
                         timestamp = datetime.now()
                     yield Document(
@@ -113,12 +124,16 @@ class AsanaConnector(BaseConnector):
                     )
                     synced += 1
                 next_page = payload.get("next_page") or {}
-                offset = next_page.get("offset") if isinstance(next_page, dict) else None
+                offset = (
+                    next_page.get("offset") if isinstance(next_page, dict) else None
+                )
                 if not offset or synced >= 500:
                     break
             if synced >= 500:
                 break
-        self._status = SyncStatus(state="idle", items_synced=synced, last_sync=datetime.now())
+        self._status = SyncStatus(
+            state="idle", items_synced=synced, last_sync=datetime.now()
+        )
 
     def sync_status(self) -> SyncStatus:
         return self._status
