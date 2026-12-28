@@ -180,7 +180,7 @@ class TrelloConnector(BaseConnector):
             if len(boards) >= _MAX_BOARDS:
                 raise ValueError(
                     "Trello returned 1,000 boards; sync stopped instead of "
-                        "silently truncating."
+                    "silently truncating."
                 )  # noqa: E501
             for board in boards[:_MAX_BOARDS]:
                 if not isinstance(board, dict):
