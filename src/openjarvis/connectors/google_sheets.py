@@ -184,8 +184,8 @@ class GoogleSheetsConnector(BaseConnector):
                         for cell in row
                     ):  # noqa: E501
                         raise ValueError(
-                            "A cell exceeds the 500-character indexing limit; content was "
-                            "not silently truncated."
+                            "A cell exceeds the 500-character indexing limit; "
+                            "content was not silently truncated."
                         )  # noqa: E501
                     rendered = []
                     for row in rows:
