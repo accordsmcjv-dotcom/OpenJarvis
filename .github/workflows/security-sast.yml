@@ -84,6 +84,11 @@ jobs:
         env:
           MANIFEST: ${{ matrix.manifest }}
         run: cargo update --manifest-path "$MANIFEST" -p serde --precise 1.0.230
+      - name: Refresh yanked field-offset source
+        if: matrix.manifest == 'frontend/src-tauri/Cargo.toml'
+        env:
+          MANIFEST: ${{ matrix.manifest }}
+        run: cargo update --manifest-path "$MANIFEST" -p field-offset
       - name: Upload refreshed Cargo lockfile
         uses: actions/upload-artifact@v7
         with:
