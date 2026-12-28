@@ -124,13 +124,15 @@ class OneDriveConnector(BaseConnector):
                     break
                 if count >= _MAX_ITEMS:
                     raise ValueError(
-                        "OneDrive root contains more than 500 items; sync stopped instead of silently truncating."
+                        "OneDrive root contains more than 500 items; sync stopped "
+                        "instead of silently truncating."
                     )  # noqa: E501
                 if not isinstance(next_link, str) or not _trusted_graph_url(next_link):
                     raise ValueError("OneDrive returned an untrusted pagination URL")
                 if page_index == _MAX_PAGES - 1:
                     raise ValueError(
-                        "OneDrive has more than 10 pages; sync stopped instead of silently truncating."
+                        "OneDrive has more than 10 pages; sync stopped instead of "
+                        "silently truncating."
                     )  # noqa: E501
                 url = next_link
             self._status = SyncStatus(

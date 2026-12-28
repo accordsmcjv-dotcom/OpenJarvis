@@ -123,7 +123,8 @@ class GoogleSheetsConnector(BaseConnector):
                 raise ValueError("Google Drive returned an invalid spreadsheet list")
             if listing.get("nextPageToken"):
                 raise ValueError(
-                    "More than 20 spreadsheets found; narrow the Drive selection before syncing."
+                    "More than 20 spreadsheets found; narrow the Drive selection "
+                    "before syncing."
                 )  # noqa: E501
             for item in files[:_MAX_SPREADSHEETS]:
                 if not isinstance(item, dict):
@@ -145,7 +146,8 @@ class GoogleSheetsConnector(BaseConnector):
                     continue
                 if len(tabs) > _MAX_TABS_PER_SHEET:
                     raise ValueError(
-                        "A spreadsheet has more than 10 tabs; sync stopped instead of silently skipping tabs."
+                        "A spreadsheet has more than 10 tabs; sync stopped instead of "
+                        "silently skipping tabs."
                     )  # noqa: E501
                 for tab in tabs:
                     tab_props = (
@@ -172,7 +174,8 @@ class GoogleSheetsConnector(BaseConnector):
                         for row in rows
                     ):  # noqa: E501
                         raise ValueError(
-                            "A sheet exceeds the 100-row or 20-column indexing limit; no rows were silently truncated."
+                            "A sheet exceeds the 100-row or 20-column indexing limit; "
+                            "no rows were silently truncated."
                         )  # noqa: E501
                     if any(
                         isinstance(cell, str) and len(cell) > _MAX_CELL_CHARS
@@ -181,7 +184,8 @@ class GoogleSheetsConnector(BaseConnector):
                         for cell in row
                     ):  # noqa: E501
                         raise ValueError(
-                            "A cell exceeds the 500-character indexing limit; content was not silently truncated."
+                            "A cell exceeds the 500-character indexing limit; content was "
+                            "not silently truncated."
                         )  # noqa: E501
                     rendered = []
                     for row in rows:

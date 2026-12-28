@@ -105,7 +105,8 @@ class MicrosoftTodoConnector(BaseConnector):
                 )  # noqa: E501
             if len(lists) > _MAX_TASK_LISTS or lists_payload.get("@odata.nextLink"):
                 raise ValueError(
-                    "Microsoft To Do has more than 50 task lists; sync stopped instead of silently truncating."
+                    "Microsoft To Do has more than 50 task lists; sync stopped "
+                    "instead of silently truncating."
                 )  # noqa: E501
             for task_list in lists[:_MAX_TASK_LISTS]:
                 if not isinstance(task_list, dict):
@@ -169,7 +170,8 @@ class MicrosoftTodoConnector(BaseConnector):
                         )  # noqa: E501
                     if page_index == _MAX_PAGES_PER_COLLECTION - 1:
                         raise ValueError(
-                            "Microsoft To Do has more than 10 pages in a task list; sync stopped instead of silently truncating."
+                            "Microsoft To Do has more than 10 pages in a task list; sync "
+                            "stopped instead of silently truncating."
                         )  # noqa: E501
                     url = next_link
             self._status = SyncStatus(

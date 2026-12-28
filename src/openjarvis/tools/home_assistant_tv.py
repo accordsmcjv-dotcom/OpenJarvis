@@ -99,7 +99,10 @@ class HomeAssistantTvTool(BaseTool):
         if not token or not _private_home_assistant_url(base_url):
             return ToolResult(
                 tool_name=self.tool_id,
-                content="Configure a private-LAN Home Assistant URL and long-lived access token.",
+                content=(
+                    "Configure a private-LAN Home Assistant URL and "
+                    "long-lived access token."
+                ),
                 success=False,
             )  # noqa: E501
         service = action
@@ -142,7 +145,10 @@ class HomeAssistantTvTool(BaseTool):
             if response.status_code >= 300:
                 return ToolResult(
                     tool_name=self.tool_id,
-                    content=f"Home Assistant rejected the TV action (HTTP {response.status_code}).",
+                    content=(
+                        "Home Assistant rejected the TV action "
+                        f"(HTTP {response.status_code})."
+                    ),
                     success=False,
                 )  # noqa: E501
             return ToolResult(

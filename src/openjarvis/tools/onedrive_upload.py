@@ -67,7 +67,10 @@ class OneDriveUploadTool(BaseTool):
         ):  # noqa: E501
             return ToolResult(
                 tool_name=self.tool_id,
-                content="Only root-level .txt, .md, .csv or .json filenames are accepted.",
+                content=(
+                    "Only root-level .txt, .md, .csv or .json "
+                    "filenames are accepted."
+                ),
                 success=False,
             )  # noqa: E501
         if not isinstance(content, str) or len(content.encode("utf-8")) > 1_000_000:

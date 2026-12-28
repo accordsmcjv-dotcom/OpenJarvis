@@ -134,7 +134,8 @@ class TrelloConnector(BaseConnector):
         parts = value.split(":", 1) if isinstance(value, str) else []
         if len(parts) != 2 or not all(part.strip() for part in parts):
             raise ValueError(
-                "Paste the Trello OAuth access token and token secret separated by a colon."
+                "Paste the Trello OAuth access token and token secret "
+                "separated by a colon."
             )  # noqa: E501
         if len(parts[0]) > 4096 or len(parts[1]) > 4096:
             raise ValueError("Trello token pair is too long.")
@@ -178,7 +179,8 @@ class TrelloConnector(BaseConnector):
             )
             if len(boards) >= _MAX_BOARDS:
                 raise ValueError(
-                    "Trello returned 1,000 boards; sync stopped instead of silently truncating."
+                    "Trello returned 1,000 boards; sync stopped instead of "
+                        "silently truncating."
                 )  # noqa: E501
             for board in boards[:_MAX_BOARDS]:
                 if not isinstance(board, dict):
@@ -208,13 +210,17 @@ class TrelloConnector(BaseConnector):
                     self._token,
                     self._token_secret,
                     {
-                        "fields": "id,name,desc,due,dueComplete,url,idList,closed,dateLastActivity",
+                        "fields": (
+                            "id,name,desc,due,dueComplete,url,idList,closed,"
+                            "dateLastActivity"
+                        ),
                         "limit": _MAX_CARDS_PER_BOARD,
                     },  # noqa: E501
                 )
                 if len(cards) >= _MAX_CARDS_PER_BOARD:
                     raise ValueError(
-                        "A Trello board returned 1,000 cards; sync stopped instead of silently truncating."
+                        "A Trello board returned 1,000 cards; sync stopped instead of "
+                        "silently truncating."
                     )  # noqa: E501
                 for card in cards[:_MAX_CARDS_PER_BOARD]:
                     if not isinstance(card, dict) or not isinstance(
