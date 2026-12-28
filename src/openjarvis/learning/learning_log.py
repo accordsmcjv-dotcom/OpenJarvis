@@ -89,7 +89,9 @@ class LearningLogStore:
         safe_details = _safe_details(result)
         if not isinstance(safe_details, dict):
             safe_details = {}
-        encoded_details = json.dumps(safe_details, ensure_ascii=False, separators=(",", ":"))
+        encoded_details = json.dumps(
+            safe_details, ensure_ascii=False, separators=(",", ":")
+        )
         if len(encoded_details.encode("utf-8")) > 16_000:
             safe_details = {"truncated": True}
         summary = (
@@ -127,7 +129,8 @@ class LearningLogStore:
             raise ValueError("limit must be between 1 and 200")
         with self._lock:
             rows = self._conn.execute(
-                "SELECT * FROM learning_runs ORDER BY created_at DESC LIMIT ?", (limit,)
+                "SELECT * FROM learning_runs ORDER BY created_at DESC LIMIT ?",
+                (limit,),
             ).fetchall()
             return [{**dict(row), "details": json.loads(row["details"])} for row in rows]
 
