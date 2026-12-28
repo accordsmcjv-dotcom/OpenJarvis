@@ -24,18 +24,23 @@ def test_jira_connect_validates_cloud_site_and_syncs_assigned_issues(
         calls.append(url)
         if url.endswith("/myself"):
             return Response({"accountId": "acct-1"})
-        return Response({
-            "issues": [{
-                "id": "100", "key": "SHI-10",
-                "fields": {
-                    "summary": "Review permissions",
-                    "updated": "2026-12-27T10:00:00Z",
-                    "status": {"name": "In Progress"},
-                    "issuetype": {"name": "Task"},
-                    "project": {"name": "SHIVAM"},
-                },
-            }]
-        })
+        return Response(
+            {
+                "issues": [
+                    {
+                        "id": "100",
+                        "key": "SHI-10",
+                        "fields": {
+                            "summary": "Review permissions",
+                            "updated": "2026-12-27T10:00:00Z",
+                            "status": {"name": "In Progress"},
+                            "issuetype": {"name": "Task"},
+                            "project": {"name": "SHIVAM"},
+                        },
+                    }
+                ]
+            }
+        )
 
     monkeypatch.setattr("openjarvis.connectors.jira.httpx.get", fake_get)
     connector.connect_with_credentials(

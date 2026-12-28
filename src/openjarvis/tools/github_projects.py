@@ -31,8 +31,11 @@ def _github_request(
     response = httpx.request(
         method,
         _API + path,
-        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",  # noqa: E501
-                 "X-GitHub-Api-Version": "2022-11-28"},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",  # noqa: E501
+            "X-GitHub-Api-Version": "2022-11-28",
+        },
         params=params,
         json=payload,
         timeout=20.0,
@@ -90,23 +93,53 @@ class GitHubProjectReadTool(BaseTool):
         action = params.get("action")
         try:
             if action == "repositories":
-                data = _github_request("GET", "/user/repos", params={"per_page": 50, "sort": "updated"})  # noqa: E501
+                data = _github_request(
+                    "GET", "/user/repos", params={"per_page": 50, "sort": "updated"}
+                )  # noqa: E501
             else:
                 repo = _repo_path(params.get("repository"))
                 if action == "issues":
-                    data = _github_request("GET", f"/repos/{repo}/issues", params={"state": "open", "per_page": 50})  # noqa: E501
-                    data = [item for item in data if isinstance(item, dict) and "pull_request" not in item]  # noqa: E501
+                    data = _github_request(
+                        "GET",
+                        f"/repos/{repo}/issues",
+                        params={"state": "open", "per_page": 50},
+                    )  # noqa: E501
+                    data = [
+                        item
+                        for item in data
+                        if isinstance(item, dict) and "pull_request" not in item
+                    ]  # noqa: E501
                 elif action == "pull_requests":
-                    data = _github_request("GET", f"/repos/{repo}/pulls", params={"state": "open", "per_page": 50})  # noqa: E501
+                    data = _github_request(
+                        "GET",
+                        f"/repos/{repo}/pulls",
+                        params={"state": "open", "per_page": 50},
+                    )  # noqa: E501
                 elif action == "workflow_runs":
-                    data = _github_request("GET", f"/repos/{repo}/actions/runs", params={"per_page": 20})  # noqa: E501
-                    data = data.get("workflow_runs", []) if isinstance(data, dict) else []  # noqa: E501
+                    data = _github_request(
+                        "GET", f"/repos/{repo}/actions/runs", params={"per_page": 20}
+                    )  # noqa: E501
+                    data = (
+                        data.get("workflow_runs", []) if isinstance(data, dict) else []
+                    )  # noqa: E501
                 else:
-                    return ToolResult(tool_name=self.tool_id, content="Unsupported GitHub read action.", success=False)  # noqa: E501
+                    return ToolResult(
+                        tool_name=self.tool_id,
+                        content="Unsupported GitHub read action.",
+                        success=False,
+                    )  # noqa: E501
             if not isinstance(data, list):
-                return ToolResult(tool_name=self.tool_id, content="GitHub returned an unexpected response.", success=False)  # noqa: E501
-            return ToolResult(tool_name=self.tool_id, content=str(data[:50]), success=True,  # noqa: E501
-                              metadata={"count": min(len(data), 50), "action": action})
+                return ToolResult(
+                    tool_name=self.tool_id,
+                    content="GitHub returned an unexpected response.",
+                    success=False,
+                )  # noqa: E501
+            return ToolResult(
+                tool_name=self.tool_id,
+                content=str(data[:50]),
+                success=True,  # noqa: E501
+                metadata={"count": min(len(data), 50), "action": action},
+            )
         except (httpx.HTTPError, RuntimeError, ValueError) as exc:
             return ToolResult(tool_name=self.tool_id, content=str(exc), success=False)
 
@@ -154,14 +187,28 @@ class GitHubCreateIssueTool(BaseTool):
                 raise ValueError("Issue title must be 1–256 characters.")
             if not isinstance(body, str) or len(body) > 10000:
                 raise ValueError("Issue body must be at most 10,000 characters.")
-            if not isinstance(labels, list) or len(labels) > 10 or any(
-                not isinstance(label, str) or not label.strip() or len(label) > 50 for label in labels  # noqa: E501
+            if (
+                not isinstance(labels, list)
+                or len(labels) > 10
+                or any(
+                    not isinstance(label, str) or not label.strip() or len(label) > 50
+                    for label in labels  # noqa: E501
+                )
             ):
                 raise ValueError("At most 10 valid labels may be supplied.")
-            result = _github_request("POST", f"/repos/{repo}/issues",
-                                     payload={"title": title.strip(), "body": body, "labels": labels})  # noqa: E501
-            if not isinstance(result, dict) or not isinstance(result.get("html_url"), str):  # noqa: E501
+            result = _github_request(
+                "POST",
+                f"/repos/{repo}/issues",
+                payload={"title": title.strip(), "body": body, "labels": labels},
+            )  # noqa: E501
+            if not isinstance(result, dict) or not isinstance(
+                result.get("html_url"), str
+            ):  # noqa: E501
                 raise ValueError("GitHub returned an invalid issue response.")
-            return ToolResult(tool_name=self.tool_id, content=f"Created issue: {result['html_url']}", success=True)  # noqa: E501
+            return ToolResult(
+                tool_name=self.tool_id,
+                content=f"Created issue: {result['html_url']}",
+                success=True,
+            )  # noqa: E501
         except (httpx.HTTPError, RuntimeError, ValueError) as exc:
             return ToolResult(tool_name=self.tool_id, content=str(exc), success=False)

@@ -43,11 +43,20 @@ def test_onedrive_upload_requires_confirmation_and_safe_filename(monkeypatch, tm
     tool = OneDriveUploadTool()
     assert tool.spec.requires_confirmation is True
     assert not tool.execute(filename="../secret.txt", content="x").success
-    monkeypatch.setattr("openjarvis.tools.onedrive_upload._CREDENTIALS", tmp_path / "onedrive.json")  # noqa: E501
-    (tmp_path / "onedrive.json").write_text('{"access_token":"test-token"}', encoding="utf-8")  # noqa: E501
+    monkeypatch.setattr(
+        "openjarvis.tools.onedrive_upload._CREDENTIALS", tmp_path / "onedrive.json"
+    )  # noqa: E501
+    (tmp_path / "onedrive.json").write_text(
+        '{"access_token":"test-token"}', encoding="utf-8"
+    )  # noqa: E501
     response = Mock(status_code=200)
-    response.json.return_value = {"name": "notes.txt", "webUrl": "https://onedrive.live.com/file"}  # noqa: E501
-    with patch("openjarvis.tools.onedrive_upload.httpx.put", return_value=response) as put:  # noqa: E501
+    response.json.return_value = {
+        "name": "notes.txt",
+        "webUrl": "https://onedrive.live.com/file",
+    }  # noqa: E501
+    with patch(
+        "openjarvis.tools.onedrive_upload.httpx.put", return_value=response
+    ) as put:  # noqa: E501
         result = tool.execute(filename="notes.txt", content="hello")
     assert result.success
     assert put.call_args.args[0].startswith("https://graph.microsoft.com/")

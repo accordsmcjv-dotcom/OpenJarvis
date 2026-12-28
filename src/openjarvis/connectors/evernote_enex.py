@@ -54,9 +54,13 @@ def _parse_enex(path: Path) -> list[Document]:
         raise ValueError(f"Evernote ENEX file exceeds {_MAX_ENEX_BYTES} bytes")
     raw = path.read_bytes()
     if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
-        raise ValueError("Evernote ENEX document types and entity declarations are not accepted")  # noqa: E501
+        raise ValueError(
+            "Evernote ENEX document types and entity declarations are not accepted"
+        )  # noqa: E501
     try:
-        parser = ElementTree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False)  # noqa: E501
+        parser = ElementTree.XMLParser(
+            resolve_entities=False, no_network=True, load_dtd=False, huge_tree=False
+        )  # noqa: E501
         root = ElementTree.fromstring(raw, parser=parser)
     except ElementTree.ParseError as exc:
         raise ValueError(f"Invalid Evernote ENEX XML: {path.name}") from exc

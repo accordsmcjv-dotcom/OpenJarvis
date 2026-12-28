@@ -65,15 +65,19 @@ def test_sync_yields_tracks_and_playlists(connector):
             return _RECENTLY_PLAYED_RESPONSE
         if endpoint == "me/playlists":
             return {
-                "items": [{
-                    "id": "playlist1",
-                    "name": "Focus",
-                    "owner": {"display_name": "User"},
-                    "tracks": {"total": 12},
-                    "public": False,
-                    "collaborative": False,
-                    "external_urls": {"spotify": "https://open.spotify.com/playlist/playlist1"},
-                }]
+                "items": [
+                    {
+                        "id": "playlist1",
+                        "name": "Focus",
+                        "owner": {"display_name": "User"},
+                        "tracks": {"total": 12},
+                        "public": False,
+                        "collaborative": False,
+                        "external_urls": {
+                            "spotify": "https://open.spotify.com/playlist/playlist1"
+                        },
+                    }
+                ]
             }
         raise AssertionError(endpoint)
 

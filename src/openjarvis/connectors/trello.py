@@ -1,42 +1,25 @@
 """Read-only Trello connector using signed OAuth 1.0a requests."""
 
-from __future__ import annotations
-
-import base64
-import hashlib
-import hmac
-import os
-import secrets
-import time
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any, Dict, Iterator, Optional
-from urllib.parse import parse_qsl, quote, urlencode, urlsplit
-
-import httpx
-
-from openjarvis.connectors._stubs import BaseConnector, Document, SyncStatus
-from openjarvis.connectors.oauth import delete_tokens, load_tokens, save_tokens
-from openjarvis.core.config import DEFAULT_CONFIG_DIR
-from openjarvis.core.registry import ConnectorRegistry
-
-_API = "https://api.trello.com/1"
-_DEFAULT_CREDENTIALS_PATH = str(DEFAULT_CONFIG_DIR / "connectors" / "trello.json")
-_MAX_BOARDS = 1000
-_MAX_CARDS_PER_BOARD = 1000
-
-
-def _oauth_header(method: str, url: str, *, consumer_secret: str,
-                  token: str, token_secret: str, params: Optional[Dict[str, Any]] = None) -> str:  # noqa: E501
+def _oauth_header(
+    method: str,
+    url: str,
+    *,
+    consumer_secret: str,
+    token: str,
+    token_secret: str,
+    params: Optional[Dict[str, Any]] = None,
+) -> str:  # noqa: E501
     values: Dict[str, str] = {str(k): str(v) for k, v in (params or {}).items()}
-    values.update({
-        "oauth_consumer_key": os.getenv("TRELLO_API_KEY", "").strip(),
-        "oauth_token": token,
-        "oauth_nonce": secrets.token_urlsafe(18),
-        "oauth_signature_method": "HMAC-SHA1",
-        "oauth_timestamp": str(int(time.time())),
-        "oauth_version": "1.0",
-    })
+    values.update(
+        {
+            "oauth_consumer_key": os.getenv("TRELLO_API_KEY", "").strip(),
+            "oauth_token": token,
+            "oauth_nonce": secrets.token_urlsafe(18),
+            "oauth_signature_method": "HMAC-SHA1",
+            "oauth_timestamp": str(int(time.time())),
+            "oauth_version": "1.0",
+        }
+    )
     parsed = urlsplit(url)
     values.update(dict(parse_qsl(parsed.query, keep_blank_values=True)))
     base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
@@ -66,16 +49,24 @@ def _oauth_header(method: str, url: str, *, consumer_secret: str,
         for key in fields
     )
 
-
-def _trello_get(url: str, token: str, token_secret: str, params: Optional[Dict[str, Any]] = None) -> Any:  # noqa: E501
+def _trello_get(
+    url: str, token: str, token_secret: str, params: Optional[Dict[str, Any]] = None
+) -> Any:  # noqa: E501
     api_key = os.getenv("TRELLO_API_KEY", "").strip()
     api_secret = os.getenv("TRELLO_API_SECRET", "").strip()
     if not api_key or not api_secret:
-        raise RuntimeError("Configure TRELLO_API_KEY and TRELLO_API_SECRET on the server.")  # noqa: E501
+        raise RuntimeError(
+            "Configure TRELLO_API_KEY and TRELLO_API_SECRET on the server."
+        )  # noqa: E501
     query = urlencode(params or {})
     request_url = url + ("?" + query if query else "")
-    header = _oauth_header("GET", request_url, consumer_secret=api_secret,
-                           token=token, token_secret=token_secret)
+    header = _oauth_header(
+        "GET",
+        request_url,
+        consumer_secret=api_secret,
+        token=token,
+        token_secret=token_secret,
+    )
     response = httpx.get(request_url, headers={"Authorization": header}, timeout=20.0)
     response.raise_for_status()
     payload = response.json()
@@ -115,13 +106,18 @@ class TrelloConnector(BaseConnector):
     def handle_callback(self, value: str) -> None:
         parts = value.split(":", 1) if isinstance(value, str) else []
         if len(parts) != 2 or not all(part.strip() for part in parts):
-            raise ValueError("Paste the Trello OAuth access token and token secret separated by a colon.")  # noqa: E501
+            raise ValueError(
+                "Paste the Trello OAuth access token and token secret separated by a colon."
+            )  # noqa: E501
         if len(parts[0]) > 4096 or len(parts[1]) > 4096:
             raise ValueError("Trello token pair is too long.")
-        save_tokens(str(self._credentials_path), {
-            "access_token": parts[0].strip(),
-            "access_token_secret": parts[1].strip(),
-        })
+        save_tokens(
+            str(self._credentials_path),
+            {
+                "access_token": parts[0].strip(),
+                "access_token_secret": parts[1].strip(),
+            },
+        )
         self._token, self._token_secret = parts[0].strip(), parts[1].strip()
 
     def disconnect(self) -> None:
@@ -143,11 +139,20 @@ class TrelloConnector(BaseConnector):
         count = 0
         try:
             boards = _trello_get(
-                f"{_API}/members/me/boards", self._token, self._token_secret,
-                {"filter": "open", "fields": "id,name,url,closed", "lists": "none", "limit": _MAX_BOARDS},  # noqa: E501
+                f"{_API}/members/me/boards",
+                self._token,
+                self._token_secret,
+                {
+                    "filter": "open",
+                    "fields": "id,name,url,closed",
+                    "lists": "none",
+                    "limit": _MAX_BOARDS,
+                },  # noqa: E501
             )
             if len(boards) >= _MAX_BOARDS:
-                raise ValueError("Trello returned 1,000 boards; sync stopped instead of silently truncating.")  # noqa: E501
+                raise ValueError(
+                    "Trello returned 1,000 boards; sync stopped instead of silently truncating."
+                )  # noqa: E501
             for board in boards[:_MAX_BOARDS]:
                 if not isinstance(board, dict):
                     continue
@@ -156,20 +161,38 @@ class TrelloConnector(BaseConnector):
                     continue
                 board_name = board.get("name", "Trello board")
                 yield Document(
-                    doc_id=f"trello:board:{board_id}", source="trello", doc_type="board",  # noqa: E501
-                    title=board_name, content="",
-                    url=board.get("url") if isinstance(board.get("url"), str) and board["url"].startswith("https://trello.com/") else None,  # noqa: E501
-                    metadata={"board_id": board_id, "closed": bool(board.get("closed", False))},  # noqa: E501
+                    doc_id=f"trello:board:{board_id}",
+                    source="trello",
+                    doc_type="board",  # noqa: E501
+                    title=board_name,
+                    content="",
+                    url=board.get("url")
+                    if isinstance(board.get("url"), str)
+                    and board["url"].startswith("https://trello.com/")
+                    else None,  # noqa: E501
+                    metadata={
+                        "board_id": board_id,
+                        "closed": bool(board.get("closed", False)),
+                    },  # noqa: E501
                 )
                 count += 1
                 cards = _trello_get(
-                    f"{_API}/boards/{board_id}/cards", self._token, self._token_secret,
-                    {"fields": "id,name,desc,due,dueComplete,url,idList,closed,dateLastActivity", "limit": _MAX_CARDS_PER_BOARD},  # noqa: E501
+                    f"{_API}/boards/{board_id}/cards",
+                    self._token,
+                    self._token_secret,
+                    {
+                        "fields": "id,name,desc,due,dueComplete,url,idList,closed,dateLastActivity",
+                        "limit": _MAX_CARDS_PER_BOARD,
+                    },  # noqa: E501
                 )
                 if len(cards) >= _MAX_CARDS_PER_BOARD:
-                    raise ValueError("A Trello board returned 1,000 cards; sync stopped instead of silently truncating.")  # noqa: E501
+                    raise ValueError(
+                        "A Trello board returned 1,000 cards; sync stopped instead of silently truncating."
+                    )  # noqa: E501
                 for card in cards[:_MAX_CARDS_PER_BOARD]:
-                    if not isinstance(card, dict) or not isinstance(card.get("id"), str):  # noqa: E501
+                    if not isinstance(card, dict) or not isinstance(
+                        card.get("id"), str
+                    ):  # noqa: E501
                         continue
                     title = card.get("name", "Trello card")
                     content = card.get("desc", "")
@@ -183,18 +206,31 @@ class TrelloConnector(BaseConnector):
                     if since and updated <= since:
                         continue
                     yield Document(
-                        doc_id=f"trello:card:{card['id']}", source="trello", doc_type="task",  # noqa: E501
+                        doc_id=f"trello:card:{card['id']}",
+                        source="trello",
+                        doc_type="task",  # noqa: E501
                         title=title if isinstance(title, str) else "Trello card",
                         content=content if isinstance(content, str) else "",
                         timestamp=updated,
-                        url=card.get("url") if isinstance(card.get("url"), str) and card["url"].startswith("https://trello.com/") else None,  # noqa: E501
-                        metadata={"board_id": board_id, "list_id": card.get("idList"),
-                                  "due": due, "completed": bool(card.get("dueComplete", False)),  # noqa: E501
-                                  "closed": bool(card.get("closed", False))},
+                        url=card.get("url")
+                        if isinstance(card.get("url"), str)
+                        and card["url"].startswith("https://trello.com/")
+                        else None,  # noqa: E501
+                        metadata={
+                            "board_id": board_id,
+                            "list_id": card.get("idList"),
+                            "due": due,
+                            "completed": bool(card.get("dueComplete", False)),  # noqa: E501
+                            "closed": bool(card.get("closed", False)),
+                        },
                     )
                     count += 1
-            self._status = SyncStatus(state="idle", items_synced=count, items_total=count,  # noqa: E501
-                                      last_sync=datetime.now(timezone.utc))
+            self._status = SyncStatus(
+                state="idle",
+                items_synced=count,
+                items_total=count,  # noqa: E501
+                last_sync=datetime.now(timezone.utc),
+            )
         except Exception as exc:
             self._status = SyncStatus(state="error", items_synced=count, error=str(exc))
             raise

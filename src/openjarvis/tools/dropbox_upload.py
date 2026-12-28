@@ -85,13 +85,15 @@ class DropboxUploadTextFileTool(BaseTool):
                 headers={
                     "Authorization": f"Bearer {token}",
                     "Content-Type": "application/octet-stream",
-                    "Dropbox-API-Arg": json.dumps({
-                        "path": f"/{filename}",
-                        "mode": "add",
-                        "autorename": True,
-                        "mute": False,
-                        "strict_conflict": False,
-                    }),
+                    "Dropbox-API-Arg": json.dumps(
+                        {
+                            "path": f"/{filename}",
+                            "mode": "add",
+                            "autorename": True,
+                            "mute": False,
+                            "strict_conflict": False,
+                        }
+                    ),
                 },
                 content=content.encode("utf-8"),
                 timeout=30.0,

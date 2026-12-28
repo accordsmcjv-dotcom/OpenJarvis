@@ -83,19 +83,39 @@ class HomeAssistantTvTool(BaseTool):
         action = params.get("action")
         entity_id = params.get("entity_id")
         if action not in {"turn_on", "turn_off", "set_volume", "select_source"}:
-            return ToolResult(tool_name=self.tool_id, content="Unsupported Home Assistant TV action.", success=False)  # noqa: E501
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="Unsupported Home Assistant TV action.",
+                success=False,
+            )  # noqa: E501
         if not isinstance(entity_id, str) or not _ENTITY.fullmatch(entity_id):
-            return ToolResult(tool_name=self.tool_id, content="A valid media_player entity ID is required.", success=False)  # noqa: E501
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="A valid media_player entity ID is required.",
+                success=False,
+            )  # noqa: E501
         base_url = os.getenv("SHIVAM_HOME_ASSISTANT_URL", "").strip().rstrip("/")
         token = os.getenv("SHIVAM_HOME_ASSISTANT_TOKEN", "").strip()
         if not token or not _private_home_assistant_url(base_url):
-            return ToolResult(tool_name=self.tool_id, content="Configure a private-LAN Home Assistant URL and long-lived access token.", success=False)  # noqa: E501
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="Configure a private-LAN Home Assistant URL and long-lived access token.",
+                success=False,
+            )  # noqa: E501
         service = action
         payload: dict[str, Any] = {"entity_id": entity_id}
         if action == "set_volume":
             volume = params.get("volume")
-            if isinstance(volume, bool) or not isinstance(volume, (int, float)) or not 0 <= volume <= 1:  # noqa: E501
-                return ToolResult(tool_name=self.tool_id, content="Volume must be between 0 and 1.", success=False)  # noqa: E501
+            if (
+                isinstance(volume, bool)
+                or not isinstance(volume, (int, float))
+                or not 0 <= volume <= 1
+            ):  # noqa: E501
+                return ToolResult(
+                    tool_name=self.tool_id,
+                    content="Volume must be between 0 and 1.",
+                    success=False,
+                )  # noqa: E501
             service = "volume_set"
             payload["volume_level"] = float(volume)
         elif action == "select_source":
@@ -112,12 +132,28 @@ class HomeAssistantTvTool(BaseTool):
         try:
             response = httpx.post(
                 url,
-                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},  # noqa: E501
+                headers={
+                    "Authorization": f"***",
+                    "Content-Type": "application/json",
+                },  # noqa: E501
                 json=payload,
                 timeout=15.0,
             )
             if response.status_code >= 300:
-                return ToolResult(tool_name=self.tool_id, content=f"Home Assistant rejected the TV action (HTTP {response.status_code}).", success=False)  # noqa: E501
-            return ToolResult(tool_name=self.tool_id, content=f"Home Assistant accepted {action} for {entity_id}.", success=True)  # noqa: E501
+                return ToolResult(
+                    tool_name=self.tool_id,
+                    content=f"Home Assistant rejected the TV action (HTTP {response.status_code}).",
+                    success=False,
+                )  # noqa: E501
+            return ToolResult(
+                tool_name=self.tool_id,
+                content=f"Home Assistant accepted {action} for {entity_id}.",
+                success=True,
+            )  # noqa: E501
         except httpx.HTTPError:
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="Could not reach the configured Home Assistant device.",
+                success=False,
+            )  # noqa: E501
             return ToolResult(tool_name=self.tool_id, content="Could not reach the configured Home Assistant device.", success=False)  # noqa: E501
