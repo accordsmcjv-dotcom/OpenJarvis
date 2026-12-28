@@ -13,7 +13,7 @@ from typing import Any, Dict, Iterator, List, Optional
 import httpx
 
 from openjarvis.connectors._stubs import BaseConnector, Document, SyncStatus
-from openjarvis.connectors.oauth import delete_tokens, load_tokens, save_tokens
+from openjarvis.connectors.oauth import delete_tokens, load_tokens
 from openjarvis.core.config import DEFAULT_CONFIG_DIR
 from openjarvis.core.registry import ConnectorRegistry
 from openjarvis.tools._stubs import ToolSpec
@@ -181,14 +181,20 @@ class DropboxConnector(BaseConnector):
         """Return the configured Dropbox OAuth consent URL."""
         from urllib.parse import urlencode
 
-        from openjarvis.connectors.oauth import get_client_credentials, get_provider_for_connector
+        from openjarvis.connectors.oauth import (
+            get_client_credentials,
+            get_provider_for_connector,
+        )
 
         provider = get_provider_for_connector("dropbox")
         credentials = get_client_credentials(provider) if provider else None
         if provider is None or credentials is None:
             return "https://www.dropbox.com/developers/apps"
         client_id, _ = credentials
-        redirect_uri = f"http://{provider.callback_host}:{provider.callback_port}{provider.callback_path}"
+        redirect_uri = (
+            f"http://{provider.callback_host}:{provider.callback_port}"
+            f"{provider.callback_path}"
+        )
         params = {
             "client_id": client_id,
             "redirect_uri": redirect_uri,
