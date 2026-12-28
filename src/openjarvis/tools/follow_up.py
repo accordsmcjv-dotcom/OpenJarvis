@@ -336,7 +336,10 @@ class SnoozeFollowUpTool(BaseTool):
     def spec(self) -> ToolSpec:
         return ToolSpec(
             name="snooze_follow_up",
-            description="Snooze an active reminder for exactly 5, 10, or 15 minutes. Requires explicit approval.",
+            description=(
+                "Snooze an active reminder for exactly 5, 10, or 15 minutes. "
+                "Requires explicit approval."
+            ),
             parameters={
                 "type": "object",
                 "properties": {
@@ -355,18 +358,36 @@ class SnoozeFollowUpTool(BaseTool):
         follow_up_id = params.get("follow_up_id", "")
         minutes = params.get("minutes")
         if not isinstance(follow_up_id, str) or not follow_up_id.strip():
-            return ToolResult(tool_name=self.spec.name, content="follow_up_id is required", success=False)
+            return ToolResult(
+                tool_name=self.spec.name,
+                content="follow_up_id is required",
+                success=False,
+            )
         if isinstance(minutes, bool) or not isinstance(minutes, int):
-            return ToolResult(tool_name=self.spec.name, content="minutes must be 5, 10, or 15", success=False)
+            return ToolResult(
+                tool_name=self.spec.name,
+                content="minutes must be 5, 10, or 15",
+                success=False,
+            )
         try:
-            snoozed = (self._store or get_follow_up_store()).snooze(follow_up_id, minutes)
+            snoozed = (self._store or get_follow_up_store()).snooze(
+                follow_up_id, minutes
+            )
         except ValueError as exc:
             return ToolResult(tool_name=self.spec.name, content=str(exc), success=False)
         return ToolResult(
             tool_name=self.spec.name,
-            content=f"Follow-up snoozed for {minutes} minutes." if snoozed else "Active follow-up not found.",
+            content=(
+                f"Follow-up snoozed for {minutes} minutes."
+                if snoozed
+                else "Active follow-up not found."
+            ),
             success=snoozed,
-            metadata={"follow_up_id": follow_up_id, "minutes": minutes, "snoozed": snoozed},
+            metadata={
+                "follow_up_id": follow_up_id,
+                "minutes": minutes,
+                "snoozed": snoozed,
+            },
         )
 
 
