@@ -108,7 +108,10 @@ class SpotifyConnector(BaseConnector):
         if not provider or not creds:
             raise RuntimeError("Spotify client credentials not configured")
         client_id, client_secret = creds
-        redirect_uri = f"http://{provider.callback_host}:{provider.callback_port}{provider.callback_path}"
+        redirect_uri = (
+            f"http://{provider.callback_host}:{provider.callback_port}"
+            f"{provider.callback_path}"
+        )
         tokens = _exchange_token(provider, code, client_id, client_secret, redirect_uri)
         access_token = require_access_token(tokens)
         payload = {
