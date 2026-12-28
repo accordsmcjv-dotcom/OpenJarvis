@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Iterator, Optional
 
 import httpx
 
@@ -17,7 +17,11 @@ from openjarvis.core.registry import ConnectorRegistry
 _CREDENTIALS = DEFAULT_CONFIG_DIR / "connectors" / "linear.json"
 _QUERY = """query AssignedIssues($limit: Int!) {
   viewer { id name }
-  issues(filter: { assignee: { isMe: { eq: true } } }, first: $limit, orderBy: updatedAt) {
+  issues(
+    filter: { assignee: { isMe: { eq: true } } },
+    first: $limit,
+    orderBy: updatedAt
+  ) {
     nodes {
       id identifier title description url priority dueDate createdAt updatedAt
       state { name } team { name key } project { name }
@@ -107,7 +111,9 @@ class LinearConnector(BaseConnector):
                 },
             )
             synced += 1
-        self._status = SyncStatus(state="idle", items_synced=synced, last_sync=datetime.now())
+        self._status = SyncStatus(
+            state="idle", items_synced=synced, last_sync=datetime.now()
+        )
 
     def sync_status(self) -> SyncStatus:
         return self._status
