@@ -220,7 +220,10 @@ class DropboxConnector(BaseConnector):
         if provider is None or credentials is None:
             raise RuntimeError("Dropbox OAuth client credentials are not configured")
         client_id, client_secret = credentials
-        redirect_uri = f"http://{provider.callback_host}:{provider.callback_port}{provider.callback_path}"
+        redirect_uri = (
+            f"http://{provider.callback_host}:{provider.callback_port}"
+            f"{provider.callback_path}"
+        )
         tokens = _exchange_token(provider, code, client_id, client_secret, redirect_uri)
         payload = {
             "access_token": require_access_token(tokens),
