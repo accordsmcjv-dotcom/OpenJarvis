@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import date
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -28,14 +27,20 @@ class AsanaCreateTaskTool(BaseTool):
     def spec(self) -> ToolSpec:
         return ToolSpec(
             name="asana_create_task",
-            description="Create an Asana task in a selected workspace. Always requires explicit user confirmation.",
+            description=(
+                "Create an Asana task in a selected workspace. "
+                "Always requires explicit user confirmation."
+            ),
             parameters={
                 "type": "object",
                 "properties": {
                     "name": {"type": "string", "minLength": 1, "maxLength": 256},
                     "workspace": {"type": "string", "minLength": 1, "maxLength": 100},
                     "notes": {"type": "string", "maxLength": 10000},
-                    "due_on": {"type": "string", "description": "Optional YYYY-MM-DD date."},
+                    "due_on": {
+                        "type": "string",
+                        "description": "Optional YYYY-MM-DD date.",
+                    },
                 },
                 "required": ["name", "workspace"],
                 "additionalProperties": False,
@@ -52,20 +57,44 @@ class AsanaCreateTaskTool(BaseTool):
         notes = params.get("notes", "")
         due_on = params.get("due_on")
         if not isinstance(name, str) or not name.strip() or len(name) > 256:
-            return ToolResult(tool_name=self.tool_id, content="A valid task name is required.", success=False)
-        if not isinstance(workspace, str) or not workspace.strip() or len(workspace) > 100:
-            return ToolResult(tool_name=self.tool_id, content="A valid Asana workspace ID is required.", success=False)
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="A valid task name is required.",
+                success=False,
+            )
+        if (
+            not isinstance(workspace, str)
+            or not workspace.strip()
+            or len(workspace) > 100
+        ):
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="A valid Asana workspace ID is required.",
+                success=False,
+            )
         if not isinstance(notes, str) or len(notes) > 10000:
-            return ToolResult(tool_name=self.tool_id, content="Task notes must be at most 10,000 characters.", success=False)
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="Task notes must be at most 10,000 characters.",
+                success=False,
+            )
         if due_on is not None:
             try:
                 date.fromisoformat(due_on)
             except (TypeError, ValueError):
-                return ToolResult(tool_name=self.tool_id, content="Due date must use YYYY-MM-DD.", success=False)
+                return ToolResult(
+                    tool_name=self.tool_id,
+                    content="Due date must use YYYY-MM-DD.",
+                    success=False,
+                )
         tokens = load_tokens(_CREDENTIALS) or {}
         token = tokens.get("access_token") or tokens.get("token", "")
         if not isinstance(token, str) or not token:
-            return ToolResult(tool_name=self.tool_id, content="Connect Asana with a personal access token first.", success=False)
+            return ToolResult(
+                tool_name=self.tool_id,
+                content="Connect Asana with a personal access token first.",
+                success=False,
+            )
         data = {"name": name.strip(), "workspace": workspace.strip(), "notes": notes}
         if due_on:
             data["due_on"] = due_on
@@ -81,6 +110,14 @@ class AsanaCreateTaskTool(BaseTool):
             task = payload.get("data", {}) if isinstance(payload, dict) else {}
             gid = task.get("gid", "")
             url = task.get("permalink_url", "")
-            return ToolResult(tool_name=self.tool_id, content=f"Created Asana task {gid}. {url}".strip(), success=True)
+            return ToolResult(
+                tool_name=self.tool_id,
+                content=f"Created Asana task {gid}. {url}".strip(),
+                success=True,
+            )
         except (httpx.HTTPError, ValueError) as exc:
-            return ToolResult(tool_name=self.tool_id, content=f"Asana task creation failed: {exc}", success=False)
+            return ToolResult(
+                tool_name=self.tool_id,
+                content=f"Asana task creation failed: {exc}",
+                success=False,
+            )
