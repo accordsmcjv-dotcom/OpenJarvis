@@ -19,7 +19,8 @@ def test_asana_syncs_only_assigned_tasks(monkeypatch, tmp_path):
         return {
             "data": [{
                 "gid": "t1", "name": "Prepare release", "completed": False,
-                "modified_at": "2026-12-27T10:00:00Z", "permalink_url": "https://app.asana.com/t/t1",
+                "modified_at": "2026-12-27T10:00:00Z",
+                "permalink_url": "https://app.asana.com/t/t1",
             }],
             "next_page": None,
         }
@@ -39,11 +40,32 @@ def test_gitlab_sync_reads_projects_issues_and_merge_requests(monkeypatch, tmp_p
 
     def fake_get(token, path, params=None):
         if path == "/projects":
-            return [{"id": 12, "name": "SHIVAM", "last_activity_at": "2026-12-27T10:00:00Z", "web_url": "https://gitlab.com/a/shivam"}]
+            return [
+                {
+                    "id": 12,
+                    "name": "SHIVAM",
+                    "last_activity_at": "2026-12-27T10:00:00Z",
+                    "web_url": "https://gitlab.com/a/shivam",
+                }
+            ]
         if path.endswith("/issues"):
-            return [{"id": 20, "title": "Fix sync", "updated_at": "2026-12-27T11:00:00Z", "web_url": "https://gitlab.com/a/shivam/issues/20"}]
+            return [
+                {
+                    "id": 20,
+                    "title": "Fix sync",
+                    "updated_at": "2026-12-27T11:00:00Z",
+                    "web_url": "https://gitlab.com/a/shivam/issues/20",
+                }
+            ]
         if path.endswith("/merge_requests"):
-            return [{"id": 21, "title": "Add tests", "updated_at": "2026-12-27T12:00:00Z", "web_url": "https://gitlab.com/a/shivam/merge_requests/21"}]
+            return [
+                {
+                    "id": 21,
+                    "title": "Add tests",
+                    "updated_at": "2026-12-27T12:00:00Z",
+                    "web_url": "https://gitlab.com/a/shivam/merge_requests/21",
+                }
+            ]
         raise AssertionError(path)
 
     monkeypatch.setattr("openjarvis.connectors.gitlab._get", fake_get)
@@ -65,15 +87,22 @@ def test_linear_sync_reads_assigned_issues(monkeypatch, tmp_path):
                 "data": {
                     "issues": {
                         "nodes": [{
-                            "id": "i1", "identifier": "SHI-1", "title": "Secure dispatcher",
-                            "updatedAt": "2026-12-27T10:00:00Z", "url": "https://linear.app/issue/SHI-1",
-                            "state": {"name": "Todo"}, "team": {"name": "SHIVAM", "key": "SHI"},
+                            "id": "i1",
+                            "identifier": "SHI-1",
+                            "title": "Secure dispatcher",
+                            "updatedAt": "2026-12-27T10:00:00Z",
+                            "url": "https://linear.app/issue/SHI-1",
+                            "state": {"name": "Todo"},
+                            "team": {"name": "SHIVAM", "key": "SHI"},
                         }]
                     }
                 }
             }
 
-    monkeypatch.setattr("openjarvis.connectors.linear.httpx.post", lambda *args, **kwargs: Response())
+    monkeypatch.setattr(
+        "openjarvis.connectors.linear.httpx.post",
+        lambda *args, **kwargs: Response(),
+    )
     docs = list(connector.sync())
     assert len(docs) == 1
     assert docs[0].metadata["identifier"] == "SHI-1"
