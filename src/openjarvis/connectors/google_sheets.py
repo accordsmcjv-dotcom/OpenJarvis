@@ -128,6 +128,9 @@ class GoogleSheetsConnector(BaseConnector):
             for item in files[:_MAX_SPREADSHEETS]:
                 if not isinstance(item, dict):
                     continue
+                spreadsheet_id = item.get("id")
+                if not isinstance(spreadsheet_id, str) or not spreadsheet_id:
+                    continue
                 metadata = call_with_refresh(
                     _sheets_metadata, str(self._credentials_path), spreadsheet_id
                 )  # noqa: E501

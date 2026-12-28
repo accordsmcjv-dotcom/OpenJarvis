@@ -1,5 +1,31 @@
 """Read-only Trello connector using signed OAuth 1.0a requests."""
 
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import os
+import secrets
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, Iterator, Optional
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
+
+import httpx
+
+from openjarvis.connectors._stubs import BaseConnector, Document, SyncStatus
+from openjarvis.connectors.oauth import delete_tokens, load_tokens, save_tokens
+from openjarvis.core.config import DEFAULT_CONFIG_DIR
+from openjarvis.core.registry import ConnectorRegistry
+
+_API = "https://api.trello.com/1"
+_DEFAULT_CREDENTIALS_PATH = str(DEFAULT_CONFIG_DIR / "connectors" / "trello.json")
+_MAX_BOARDS = 1000
+_MAX_CARDS_PER_BOARD = 1000
+
+
 def _oauth_header(
     method: str,
     url: str,
@@ -48,6 +74,7 @@ def _oauth_header(
         quote(key, safe="~") + '="' + quote(values[key], safe="~") + '"'
         for key in fields
     )
+
 
 def _trello_get(
     url: str, token: str, token_secret: str, params: Optional[Dict[str, Any]] = None

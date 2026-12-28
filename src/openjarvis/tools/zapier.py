@@ -123,4 +123,3 @@ class ZapierWebhookTool(BaseTool):
                 content="Could not reach the configured Zapier hook.",
                 success=False,
             )  # noqa: E501
-            return ToolResult(tool_name=self.tool_id, content="Could not reach the configured Zapier hook.", success=False)  # noqa: E501

@@ -50,5 +50,3 @@ def test_home_assistant_url_and_actions_are_lan_bounded(monkeypatch):
     assert not tool.execute(
         action="set_volume", entity_id="media_player.living_room", volume=2
     ).success  # noqa: E501
-    assert post.call_args.kwargs["json"] == {"entity_id": "media_player.living_room", "volume_level": 0.5}  # noqa: E501
-    assert not tool.execute(action="set_volume", entity_id="media_player.living_room", volume=2).success  # noqa: E501

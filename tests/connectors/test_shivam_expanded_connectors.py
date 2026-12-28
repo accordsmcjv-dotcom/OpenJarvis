@@ -105,6 +105,15 @@ def test_linear_sync_reads_assigned_issues(monkeypatch, tmp_path):
                 }
             }
 
+    monkeypatch.setattr(
+        "openjarvis.connectors.linear.httpx.post",
+        lambda *args, **kwargs: Response(),
+    )
+    docs = list(connector.sync())
+    assert len(docs) == 1
+    assert docs[0].metadata["identifier"] == "SHI-1"
+    assert isinstance(docs[0].timestamp, datetime)
+
 
 def test_asana_rejects_empty_personal_access_token(tmp_path):
     connector = AsanaConnector(str(tmp_path / "asana.json"))

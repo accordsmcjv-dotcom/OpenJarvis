@@ -164,4 +164,3 @@ class GoogleSheetsAppendTool(BaseTool):
                 content=f"Google Sheets append failed: {exc}",
                 success=False,
             )  # noqa: E501
-            return ToolResult(tool_name=self.tool_id, content=f"Google Sheets append failed: {exc}", success=False)  # noqa: E501

@@ -93,7 +93,7 @@ class OneDriveUploadTool(BaseTool):
             response = httpx.put(
                 url,
                 headers={
-                    "Authorization": f"***",
+                    "Authorization": f"Bearer {token}",
                     "Content-Type": "text/plain; charset=utf-8",
                 },  # noqa: E501
                 content=content.encode("utf-8"),
@@ -118,4 +118,3 @@ class OneDriveUploadTool(BaseTool):
                 content=f"OneDrive upload failed: {exc}",
                 success=False,
             )  # noqa: E501
-            return ToolResult(tool_name=self.tool_id, content=f"OneDrive upload failed: {exc}", success=False)  # noqa: E501

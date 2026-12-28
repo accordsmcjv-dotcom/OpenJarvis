@@ -127,6 +127,9 @@ class MicrosoftTodoConnector(BaseConnector):
                     for task in tasks:
                         if not isinstance(task, dict):
                             continue
+                        task_id = task.get("id")
+                        if not isinstance(task_id, str) or not task_id:
+                            continue
                         updated = _parse_timestamp(
                             str(task.get("lastModifiedDateTime", ""))
                         )  # noqa: E501

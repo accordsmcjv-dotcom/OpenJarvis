@@ -133,7 +133,7 @@ class HomeAssistantTvTool(BaseTool):
             response = httpx.post(
                 url,
                 headers={
-                    "Authorization": f"***",
+                    "Authorization": f"Bearer {token}",
                     "Content-Type": "application/json",
                 },  # noqa: E501
                 json=payload,
@@ -156,4 +156,3 @@ class HomeAssistantTvTool(BaseTool):
                 content="Could not reach the configured Home Assistant device.",
                 success=False,
             )  # noqa: E501
-            return ToolResult(tool_name=self.tool_id, content="Could not reach the configured Home Assistant device.", success=False)  # noqa: E501
