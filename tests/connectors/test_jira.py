@@ -14,7 +14,9 @@ class Response:
         return self._payload
 
 
-def test_jira_connect_validates_cloud_site_and_syncs_assigned_issues(monkeypatch, tmp_path):
+def test_jira_connect_validates_cloud_site_and_syncs_assigned_issues(
+    monkeypatch, tmp_path
+):
     connector = JiraConnector(str(tmp_path / "jira.json"))
     calls = []
 
@@ -36,7 +38,9 @@ def test_jira_connect_validates_cloud_site_and_syncs_assigned_issues(monkeypatch
         })
 
     monkeypatch.setattr("openjarvis.connectors.jira.httpx.get", fake_get)
-    connector.connect_with_credentials("user@example.com", "api-token", base_url="company.atlassian.net")
+    connector.connect_with_credentials(
+        "user@example.com", "api-token", base_url="company.atlassian.net"
+    )
     assert connector.is_connected()
     docs = list(connector.sync())
     assert len(docs) == 1
@@ -48,9 +52,15 @@ def test_jira_connect_validates_cloud_site_and_syncs_assigned_issues(monkeypatch
 
 def test_jira_rejects_non_atlassian_or_plain_http_sites(tmp_path):
     connector = JiraConnector(str(tmp_path / "jira.json"))
-    for value in ("http://company.atlassian.net", "https://example.com", "https://user:pass@company.atlassian.net"):
+    for value in (
+        "http://company.atlassian.net",
+        "https://example.com",
+        "https://user:pass@company.atlassian.net",
+    ):
         try:
-            connector.connect_with_credentials("user@example.com", "token", base_url=value)
+            connector.connect_with_credentials(
+                "user@example.com", "token", base_url=value
+            )
         except ValueError:
             pass
         else:
