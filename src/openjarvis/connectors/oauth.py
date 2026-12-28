@@ -135,7 +135,11 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
         display_name="Spotify",
         auth_endpoint="https://accounts.spotify.com/authorize",
         token_endpoint="https://accounts.spotify.com/api/token",
-        scopes=["user-read-recently-played", "playlist-read-private", "playlist-read-collaborative"],
+        scopes=[
+            "user-read-recently-played",
+            "playlist-read-private",
+            "playlist-read-collaborative",
+        ],
         setup_url="https://developer.spotify.com/dashboard",
         setup_hint=("Create an app, add redirect URI: http://127.0.0.1:8888/callback"),
         callback_port=8888,
@@ -148,9 +152,16 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
         display_name="Dropbox",
         auth_endpoint="https://www.dropbox.com/oauth2/authorize",
         token_endpoint="https://api.dropboxapi.com/oauth2/token",
-        scopes=["account_info.read", "files.metadata.read", "files.content.read", "files.content.write"],
+        scopes=[
+            "account_info.read",
+            "files.metadata.read",
+            "files.content.read",
+            "files.content.write",
+        ],
         setup_url="https://www.dropbox.com/developers/apps",
-        setup_hint="Create a Dropbox app with the listed file scopes and local callback URI.",
+        setup_hint=(
+            "Create a Dropbox app with the listed file scopes and local callback URI."
+        ),
         callback_port=8889,
         token_auth="basic",
         extra_auth_params={"token_access_type": "offline"},
