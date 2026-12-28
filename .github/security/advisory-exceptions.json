@@ -63,6 +63,11 @@
       "lockfile": "frontend/src-tauri/Cargo.lock",
       "source": "git+https://github.com/tauri-apps/tauri?tag=tauri-plugin-v2.8.1#e8a798648533627cda58889c09ec970a47e56dc8",
       "reason": "Reviewed exact Tauri plugin workspace tag and resolved immutable commit required by the two pinned plugin forks. The Cargo.lock hash is fixed and must match exactly; re-review when the plugin dependencies return to official releases."
+    },
+    {
+      "lockfile": "frontend/src-tauri/Cargo.lock",
+      "source": "git+https://github.com/Diggsey/rust-field-offset?rev=b9e952d12be13b18dd07997cabdeca0ec5e0c685#b9e952d12be13b18dd07997cabdeca0ec5e0c685",
+      "reason": "Reviewed upstream field-offset 0.3.8 commit. It makes FieldOffset invariant in both struct and field types and adds compile-fail regression tests for lifetime variance; pin the exact immutable upstream revision until a non-yanked crates.io release is available."
     }
   ]
 }
