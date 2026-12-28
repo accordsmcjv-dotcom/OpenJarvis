@@ -102,5 +102,12 @@
       "upstream": "https://github.com/advisories/GHSA-p9cj-vqc4-6qf6",
       "expires": "2027-01-05"
     }
+  ],
+  "git_sources": [
+    {
+      "lockfile": "frontend/src-tauri/Cargo.lock",
+      "source": "git+https://github.com/Diggsey/rust-field-offset?rev=b9e952d12be13b18dd07997cabdeca0ec5e0c685#b9e952d12be13b18dd07997cabdeca0ec5e0c685",
+      "reason": "Reviewed immutable upstream field-offset 0.3.8 commit with invariant FieldOffset types and compile-fail variance regression tests."
+    }
   ]
 }
