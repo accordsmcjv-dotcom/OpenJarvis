@@ -132,7 +132,14 @@ jobs:
           # in the scanner container's actual Git configuration as well.
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           args=()
-          if [ -n "$BASELINE" ] && [ "$BASELINE" != 0000000000000000000000000000000000000000 ]; then
+          # workflow_dispatch has neither pull_request.base.sha nor push.before.
+          # Compare it with the merge base against main so inherited findings do not
+          # fail a manual branch verification; newly introduced findings still fail.
+          if [ -z "$BASELINE" ] || [ "$BASELINE" = 0000000000000000000000000000000000000000 ]; then
+            git fetch --no-tags origin main
+            BASELINE="$(git merge-base HEAD origin/main)"
+          fi
+          if [ -n "$BASELINE" ]; then
             git cat-file -e "$BASELINE^{commit}"
             args+=(--baseline-commit "$BASELINE")
           fi
