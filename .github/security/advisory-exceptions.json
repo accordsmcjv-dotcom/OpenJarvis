@@ -2,17 +2,6 @@
   "schema": 1,
   "exceptions": [
     {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "glib",
-      "version": "0.18.5",
-      "advisories": [
-        "RUSTSEC-2024-0429"
-      ],
-      "reason": "Reviewed 2026-12-21. The advisory is an unsound iterator implementation fixed upstream in glib 0.20.0; the current Tauri Linux GTK3 dependency graph still resolves glib 0.18.5. This exception is limited to the GTK3 transitive dependency and does not assert the issue is fixed. Track a GTK/Tauri migration separately and re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2024-0429.html",
-      "expires": "2027-03-20"
-    },
-    {
       "lockfile": "uv.lock",
       "package": "setuptools",
       "version": "80.10.2",
@@ -37,50 +26,6 @@
       "expires": "2027-03-20"
     },
     {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "proc-macro-error",
-      "version": "1.0.4",
-      "advisories": [
-        "RUSTSEC-2024-0370"
-      ],
-      "reason": "Reviewed 2026-12-21. This is a maintenance-only notice in the supported GTK3 desktop dependency graph, not a reported vulnerability. Replacing the crate requires a separately validated GTK/Tauri dependency migration; re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2024-0370.html",
-      "expires": "2027-03-20"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "zvariant",
-      "version": "5.12.0",
-      "advisories": [
-        "RUSTSEC-2026-0370"
-      ],
-      "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for the Zbus 5 dependency line used by the current OS credential-store backend, not a claim that a security vulnerability is fixed. Keep the working credential backend and track a separately tested Zbus 6 migration; re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0370.html",
-      "expires": "2027-03-20"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "zbus_names",
-      "version": "4.3.2",
-      "advisories": [
-        "RUSTSEC-2026-0371"
-      ],
-      "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for Zbus 5 name types required by the current OS credential-store backend, not a claim that a vulnerability is fixed. Track a separately tested Zbus 6 migration and re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0371.html",
-      "expires": "2027-03-20"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "zvariant_derive",
-      "version": "5.12.0",
-      "advisories": [
-        "RUSTSEC-2026-0372"
-      ],
-      "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for Zbus 5 derive macros required by the current OS credential-store backend, not a claim that a vulnerability is fixed. Track a separately tested Zbus 6 migration and re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0372.html",
-      "expires": "2027-03-20"
-    },
-    {
       "lockfile": "uv.lock",
       "package": "pillow",
       "version": "13.0.0",
@@ -101,6 +46,23 @@
       "reason": "Temporary exact-version exception reviewed 2026-12-22. This advisory targets the optional Transformers `serve` HTTP handlers (/load_model and /v1/audio/transcriptions). SHIVAM does not expose or invoke those handlers. Raising the global floor to 5.25.0 currently makes the full optional-extra lock unsatisfiable because vLLM requires transformers below 5.20/5.23 while the pinned LiteLLM integration requires huggingface-hub below 2 and newer vLLM requires hub 2+. Keep the exact locked version visible and re-review after the vLLM/LiteLLM constraint migration; do not use Transformers serve in production.",
       "upstream": "https://github.com/advisories/GHSA-p9cj-vqc4-6qf6",
       "expires": "2027-01-05"
+    }
+  ],
+  "git_sources": [
+    {
+      "lockfile": "frontend/src-tauri/Cargo.lock",
+      "source": "git+https://github.com/owenpkent/plugins-workspace?rev=b5658b33da66493972e5430d80817897aaaa5079#b5658b33da66493972e5430d80817897aaaa5079",
+      "reason": "Reviewed temporary upstream Tauri notification plugin migration pinned to this immutable commit while official crates.io release is pending. Lockfile source and revision must match exactly; re-review before replacing with a published release."
+    },
+    {
+      "lockfile": "frontend/src-tauri/Cargo.lock",
+      "source": "git+https://github.com/owenpkent/plugins-workspace?rev=f88a7fdae2e6467803a5ac7fd5cc58f066b4eb58#f88a7fdae2e6467803a5ac7fd5cc58f066b4eb58",
+      "reason": "Reviewed temporary upstream Tauri single-instance plugin migration pinned to this immutable commit while official crates.io release is pending. Lockfile source and revision must match exactly; re-review before replacing with a published release."
+    },
+    {
+      "lockfile": "frontend/src-tauri/Cargo.lock",
+      "source": "git+https://github.com/tauri-apps/tauri?tag=tauri-plugin-v2.8.1#e8a798648533627cda58889c09ec970a47e56dc8",
+      "reason": "Reviewed exact Tauri plugin workspace tag and resolved immutable commit required by the two pinned plugin forks. The Cargo.lock hash is fixed and must match exactly; re-review when the plugin dependencies return to official releases."
     }
   ]
 }
