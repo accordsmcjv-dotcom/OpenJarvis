@@ -80,7 +80,10 @@ class SpotifyConnector(BaseConnector):
         if not creds:
             return "https://developer.spotify.com/dashboard"
         client_id, _ = creds
-        redirect_uri = f"http://{provider.callback_host}:{provider.callback_port}{provider.callback_path}"
+        redirect_uri = (
+            f"http://{provider.callback_host}:{provider.callback_port}"
+            f"{provider.callback_path}"
+        )
         params = {
             "client_id": client_id,
             "redirect_uri": redirect_uri,
@@ -156,7 +159,9 @@ class SpotifyConnector(BaseConnector):
                 },
             )
 
-        playlists = _spotify_api_get(token, "me/playlists", params={"limit": "50", "offset": "0"})
+        playlists = _spotify_api_get(
+            token, "me/playlists", params={"limit": "50", "offset": "0"}
+        )
         for playlist in playlists.get("items", []):
             owner = playlist.get("owner", {}) or {}
             tracks = playlist.get("tracks", {}) or {}
