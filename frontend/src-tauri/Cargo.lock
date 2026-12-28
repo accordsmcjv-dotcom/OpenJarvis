@@ -1102,9 +1102,8 @@ dependencies = [
 
 [[package]]
 name = "field-offset"
-version = "0.3.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b0a5cff589680ff103df1735af675a35ebc6c8cf4e380414febcd1d08c7e26a"
+version = "0.3.8"
+source = "git+https://github.com/Diggsey/rust-field-offset?rev=b9e952d12be13b18dd07997cabdeca0ec5e0c685#b9e952d12be13b18dd07997cabdeca0ec5e0c685"
 dependencies = [
  "memoffset",
 ]
