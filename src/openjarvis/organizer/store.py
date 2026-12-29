@@ -304,12 +304,12 @@ class WorkOrganizerStore:
             "day": plan_date.isoformat(),
             "applied": apply,
             "working_window": {
-                "start": datetime.combine(
-                    plan_date, time(hour=start_hour)
-                ).astimezone().isoformat(),
-                "end": datetime.combine(
-                    finish_day, time(hour=finish_hour)
-                ).astimezone().isoformat(),
+                "start": datetime.combine(plan_date, time(hour=start_hour))
+                .astimezone()
+                .isoformat(),
+                "end": datetime.combine(finish_day, time(hour=finish_hour))
+                .astimezone()
+                .isoformat(),
             },
             "scheduled": scheduled,
             "deferred": deferred,
