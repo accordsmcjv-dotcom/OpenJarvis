@@ -46,11 +46,11 @@ def dismiss_context_notification(body: DismissNotificationRequest):
 
 
 @router.get("/quick-captures")
-def list_quick_captures(limit: int = 50):
+def list_quick_captures(limit: int = 50, query: str = ""):
     from openjarvis.tools.workspace_assist import get_workspace_assist_store
 
     try:
-        items = get_workspace_assist_store().list_captures(limit)
+        items = get_workspace_assist_store().list_captures(limit, query)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"items": items, "count": len(items)}
@@ -64,6 +64,21 @@ def create_quick_capture(body: QuickCaptureRequest):
         item = get_workspace_assist_store().create_capture(**body.model_dump())
     except (ValueError, TypeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"item": item}
+
+
+@router.put("/quick-captures/{capture_id}")
+def update_quick_capture(capture_id: str, body: QuickCaptureRequest):
+    from openjarvis.tools.workspace_assist import get_workspace_assist_store
+
+    try:
+        item = get_workspace_assist_store().update_capture(
+            capture_id, **body.model_dump()
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if item is None:
+        raise HTTPException(status_code=404, detail="Quick capture not found")
     return {"item": item}
 
 
