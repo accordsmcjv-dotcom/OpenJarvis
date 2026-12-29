@@ -120,12 +120,17 @@ jobs:
           if-no-files-found: error
 
   validate:
-    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ubuntu-22.04, windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.platform }}
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install system dependencies
+      - name: Install Linux system dependencies
+        if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -162,12 +167,13 @@ jobs:
           workspaces: 'frontend/src-tauri -> target'
 
       - name: Create frontend dist stub
+        shell: bash
         run: mkdir -p frontend/dist && echo '<html><body></body></html>' > frontend/dist/index.html
 
-      # `cargo test` builds the crate (same coverage as the old `cargo check`)
-      # and runs the unit tests, including the #331 uv-sync error-formatting
-      # helpers. Static command, no untrusted input — no injection surface.
+      # `cargo test` compiles the Tauri desktop dependencies and exercises the
+      # plugin integration on Linux, Windows and macOS before the PR can merge.
       - name: Cargo test
+        shell: bash
         working-directory: frontend/src-tauri
         run: cargo test
 

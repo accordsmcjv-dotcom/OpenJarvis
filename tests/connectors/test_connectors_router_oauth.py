@@ -48,6 +48,8 @@ _ALL_GOOGLE_FILES = (
     "gcontacts.json",
     "gmail.json",
     "google_tasks.json",
+    "google_keep.json",
+    "google_sheets.json",
 )
 
 
@@ -95,6 +97,8 @@ def hermetic_connectors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path
         "openjarvis.connectors.gcontacts",
         "openjarvis.connectors.gmail",
         "openjarvis.connectors.google_tasks",
+        "openjarvis.connectors.google_keep",
+        "openjarvis.connectors.google_sheets",
         # Non-Google OAuth providers (Spotify, Strava) derive their default
         # credentials path from DEFAULT_CONFIG_DIR the same way -- reload
         # them too so the client-pair-detection tests below are hermetic.
@@ -138,7 +142,16 @@ def client(hermetic_connectors: Path) -> Iterator[TestClient]:
 
 
 @pytest.mark.parametrize(
-    "connector_id", ["gdrive", "gcalendar", "gcontacts", "gmail", "google_tasks"]
+    "connector_id",
+    [
+        "gdrive",
+        "gcalendar",
+        "gcontacts",
+        "gmail",
+        "google_tasks",
+        "google_keep",
+        "google_sheets",
+    ],  # noqa: E501
 )
 def test_connect_client_pair_returns_oauth_required_no_browser(
     client: TestClient, hermetic_connectors: Path, connector_id: str
@@ -370,3 +383,13 @@ def test_oauth_callback_rejects_missing_access_token_without_false_success(
     from openjarvis.connectors.spotify import SpotifyConnector
 
     assert SpotifyConnector().is_connected() is False
+
+
+def test_microsoft_todo_is_registered_with_its_own_oauth_provider():
+    from openjarvis.connectors.oauth import get_provider_for_connector
+
+    provider = get_provider_for_connector("microsoft_todo")
+    assert provider is not None
+    assert provider.name == "microsoft"
+    assert "Tasks.Read" in provider.scopes
+    assert "offline_access" in provider.scopes

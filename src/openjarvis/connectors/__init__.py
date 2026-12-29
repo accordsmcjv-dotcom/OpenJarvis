@@ -142,3 +142,58 @@ try:
     import openjarvis.connectors.news_rss  # noqa: F401
 except ImportError:
     pass
+
+try:
+    import openjarvis.connectors.google_keep  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.todoist  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.microsoft_todo  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.evernote_enex  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.google_sheets  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.trello  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.onedrive  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.asana  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.gitlab  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.jira  # noqa: F401
+except ImportError:
+    pass
+
+try:
+    import openjarvis.connectors.linear  # noqa: F401
+except ImportError:
+    pass

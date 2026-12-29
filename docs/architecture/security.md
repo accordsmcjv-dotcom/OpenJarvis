@@ -209,3 +209,17 @@ The default path is `~/.openjarvis/audit.db`, configurable via `security.audit_l
 - [User Guide: Security](../user-guide/security.md) — how to configure and use the security system
 - [API Reference: Security](../api-reference/openjarvis/security/index.md) — complete class and function signatures
 - [Architecture: Query Flow](query-flow.md) — where security sits in the overall request lifecycle
+
+---
+
+## Agent Tool Authorization and Channel Identity
+
+Agent tool execution uses the existing capability policy and ToolExecutor; a second managed-agent policy implementation must not bypass or duplicate these gates.
+
+- Configure `security.capabilities.enabled = true` and `security.capabilities.default_deny = true` when a deny-by-default profile is required.
+- Grant only the capabilities required by an agent. Explicit denials take precedence over grants.
+- Tools marked `requires_confirmation` are blocked unless an interactive confirmation callback explicitly approves the invocation. A missing callback, non-interactive execution, or a negative response does not execute the tool.
+- Direct agent operations use the shared security runtime helpers so capability checks and rate limiting remain consistent with normal tool execution.
+- Telegram inbound messages can additionally be restricted by exact `allowed_chat_ids` and `allowed_user_ids`. The sender allowlist is passed through the TOML configuration and channel builder; an empty sender list preserves the existing chat-only configuration for backward compatibility. For a private SHIVAM deployment, configure both lists.
+
+The legacy SHIVAM Agent Security proposal's default-deny, per-tool capability restriction, approval requirement, and sender identity checks map to these existing Main mechanisms. Do not add a parallel `agent_security.py` / `managed_agents.py` authorization stack: it would create a second source of truth. The canonical implementation is covered by `tests/security/test_capabilities.py`, `tests/security/test_tool_confirmation.py`, and `tests/channels/test_telegram.py`.
