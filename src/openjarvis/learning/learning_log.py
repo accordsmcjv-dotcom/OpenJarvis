@@ -1,6 +1,6 @@
 """Append-only local log of learning cycles."""
 
-import json
+import json  # noqa: I001
 import sqlite3
 import threading
 import uuid
