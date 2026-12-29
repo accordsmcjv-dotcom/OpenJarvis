@@ -65,7 +65,7 @@ def test_registered_execution_agents_fail_closed_before_side_effects(
     assert denied[-1].data["agent_id"] == agent_id
 
 
-def test_mini_swe_explicit_grants_allow_registered_agent_run():
+def test_mini_swe_requires_explicit_approval_before_registered_agent_run():
     policy = CapabilityPolicy(default_deny=True)
     for capability in ("code:execute", "file:read", "file:write"):
         policy.grant("allowed-mini-swe", capability)
@@ -81,8 +81,8 @@ def test_mini_swe_explicit_grants_allow_registered_agent_run():
 
     result = agent.run("perform workspace changes")
 
-    assert result.content == "completed"
-    agent._run_paradigm.assert_called_once()
+    assert "requires confirmation" in result.content
+    agent._run_paradigm.assert_not_called()
     assert limiter.keys == ["allowed-mini-swe:hybrid_agent_run"]
 
 

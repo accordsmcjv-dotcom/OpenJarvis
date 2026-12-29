@@ -144,7 +144,13 @@ def test_json_calls_use_the_secured_executor(denied):
     policy = MagicMock()
     policy.check.return_value = not denied
     instance = NativeOpenHandsAgent(
-        engine, "test-model", tools=[tool], max_turns=2, capability_policy=policy
+        engine,
+        "test-model",
+        tools=[tool],
+        max_turns=2,
+        capability_policy=policy,
+        interactive=True,
+        confirm_callback=lambda _prompt: True,
     )
 
     result = instance.run("Record a value.")

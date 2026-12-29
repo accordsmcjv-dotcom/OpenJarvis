@@ -707,3 +707,23 @@ def test_executor_closes_resolver_resources_when_pre_run_setup_fails(
         resource.close.assert_called_once_with()
     finally:
         manager.close()
+
+
+def test_managed_executor_uses_default_deny_capability_policy(tmp_path):
+    """Managed-agent runtime is governed even when security config is absent."""
+    mgr = AgentManager(db_path=str(tmp_path / "policy.db"))
+    try:
+        executor = AgentExecutor(
+            manager=mgr,
+            event_bus=EventBus(),
+            system=SimpleNamespace(capability_policy=None),
+        )
+        policy = executor._capability_policy_for_runtime()
+        assert policy.check("agent-1", "file:read", "file_read")
+        assert policy.check("agent-1", "network:fetch", "web_search")
+        assert policy.check("agent-1", "memory:read", "memory_read")
+        assert not policy.check("agent-1", "memory:write", "memory_write")
+        assert not policy.check("agent-1", "file:write", "file_write")
+        assert not policy.check("agent-1", "code:execute", "code_interpreter")
+    finally:
+        mgr.close()

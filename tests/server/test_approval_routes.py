@@ -217,6 +217,18 @@ class TestApproveAction:
         resp = client.post("/v1/approvals/doesnotexist/approve")
         assert resp.status_code == 404
 
+    def test_approve_expired_action_returns_410(self, client, approval_store):
+        action_id = _queue(approval_store)
+        _expire(approval_store, action_id)
+        resp = client.post(f"/v1/approvals/{action_id}/approve")
+        assert resp.status_code == 410
+        assert approval_store.get_action(action_id).status == "expired"
+
+    def test_action_cannot_be_approved_twice(self, client, approval_store):
+        action_id = _queue(approval_store)
+        assert client.post(f"/v1/approvals/{action_id}/approve").status_code == 200
+        assert client.post(f"/v1/approvals/{action_id}/approve").status_code == 409
+
     def test_approve_only_removes_target(self, client, approval_store):
         """Approving one action must leave others untouched."""
         id_a = _queue(approval_store, description="Action A")
