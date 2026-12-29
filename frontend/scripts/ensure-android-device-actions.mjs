@@ -16,6 +16,8 @@ fs.mkdirSync(javaRoot, { recursive: true });
 for (const filename of [
   'ShivamDeviceActionsPlugin.java',
   'ShivamDeviceAdminReceiver.java',
+  'ShivamWatchmanService.java',
+  'ShivamWatchmanBootReceiver.java',
   'DeviceActionValidation.java',
 ]) {
   const source = path.join(sourceRoot, filename);
@@ -89,7 +91,7 @@ if (!activity.includes('ShivamDeviceActionsPlugin')) {
 }
 
 let manifest = fs.readFileSync(manifestPath, 'utf8');
-const permissions = ['android.permission.CAMERA'];
+const permissions = ['android.permission.CAMERA', 'android.permission.FOREGROUND_SERVICE', 'android.permission.FOREGROUND_SERVICE_SPECIAL_USE', 'android.permission.RECEIVE_BOOT_COMPLETED'];
 const appStart = manifest.indexOf('<application');
 if (appStart < 0) throw new Error('AndroidManifest.xml मध्ये application विभाग सापडला नाही.');
 
@@ -114,6 +116,15 @@ if (!manifest.includes('<queries>')) {
 ` + manifest.slice(applicationIndex);
 }
 
+if (!manifest.includes('ShivamWatchmanService')) {
+  manifest = manifest.replace('</application>', `        <service android:name=".ShivamWatchmanService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled local device health monitoring and alerts" />
+        </service>
+        <receiver android:name=".ShivamWatchmanBootReceiver" android:enabled="true" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
+        </receiver>
+    </application>`);
+}
 if (!manifest.includes('ShivamDeviceAdminReceiver')) {
   manifest = manifest.replace('</application>', `        <receiver
             android:name=".ShivamDeviceAdminReceiver"

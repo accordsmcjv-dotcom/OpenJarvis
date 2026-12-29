@@ -241,4 +241,28 @@ public final class ShivamDeviceActionsPlugin extends Plugin {
             call.resolve();
         });
     }
+    @PluginMethod
+    public void startWatchman(PluginCall call) {
+        try {
+            Intent service = new Intent(getContext(), ShivamWatchmanService.class);
+            service.setAction(ShivamWatchmanService.ACTION_START);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) getContext().startForegroundService(service);
+            else getContext().startService(service);
+            call.resolve(new com.getcapacitor.JSObject().put("started", true));
+        } catch (Exception error) { call.reject("Smart Watchman सुरू करता आला नाही.", error); }
+    }
+    @PluginMethod
+    public void stopWatchman(PluginCall call) {
+        try {
+            Intent service = new Intent(getContext(), ShivamWatchmanService.class);
+            service.setAction(ShivamWatchmanService.ACTION_STOP);
+            getContext().startService(service);
+            call.resolve(new com.getcapacitor.JSObject().put("stopping", true));
+        } catch (Exception error) { call.reject("Smart Watchman बंद करता आला नाही.", error); }
+    }
+    @PluginMethod
+    public void getWatchmanStatus(PluginCall call) {
+        boolean enabled = getContext().getSharedPreferences("shivam_watchman", Context.MODE_PRIVATE).getBoolean("user_enabled", false);
+        call.resolve(new com.getcapacitor.JSObject().put("enabled", enabled));
+    }
 }

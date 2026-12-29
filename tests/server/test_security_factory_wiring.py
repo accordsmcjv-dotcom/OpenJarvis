@@ -127,8 +127,9 @@ def test_factory_synchronizes_prebuilt_rlm_lazy_executor_runtime(monkeypatch) ->
     ]
     bus = EventBus(record_history=True)
     policy = CapabilityPolicy(default_deny=True)
-    # Permit the top-level agent gate, but not the lazily-created REPL tool.
+    # The explicit approval callback must also reach the lazily-created REPL tool.
     policy.grant("server-rlm", "code:execute", "agent_run")
+    policy.grant("server-rlm", "code:execute", "rlm_repl")
 
     class _Limiter:
         def __init__(self):
@@ -139,7 +140,9 @@ def test_factory_synchronizes_prebuilt_rlm_lazy_executor_runtime(monkeypatch) ->
             return True, 0.0
 
     limiter = _Limiter()
-    agent = RLMAgent(engine, "model")
+    agent = RLMAgent(
+        engine, "model", interactive=True, confirm_callback=lambda _prompt: True
+    )
     repl_execute = MagicMock(return_value="should not execute")
     monkeypatch.setattr(RLMRepl, "execute", repl_execute)
 
@@ -156,7 +159,7 @@ def test_factory_synchronizes_prebuilt_rlm_lazy_executor_runtime(monkeypatch) ->
     result = app.state.agent.run("execute generated code")
 
     assert result.content == "finished"
-    repl_execute.assert_not_called()
+    repl_execute.assert_called_once_with("sentinel = 42")
     assert agent._runtime_bus is bus
     assert agent._runtime_capability_policy is policy
     assert agent._runtime_rate_limiter is limiter
@@ -165,14 +168,9 @@ def test_factory_synchronizes_prebuilt_rlm_lazy_executor_runtime(monkeypatch) ->
         "server-rlm:agent_run",
         "server-rlm:rlm_repl",
     ]
-    assert any(
+    assert not any(
         event.event_type == EventType.CAPABILITY_DENIED
-        and event.data
-        == {
-            "agent_id": "server-rlm",
-            "capability": "code:execute",
-            "tool": "rlm_repl",
-        }
+        and event.data.get("tool") == "rlm_repl"
         for event in bus.history
     )
 

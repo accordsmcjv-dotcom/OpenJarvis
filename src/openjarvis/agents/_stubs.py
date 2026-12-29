@@ -79,7 +79,11 @@ class BaseAgent(ABC):
         capability_policy: Optional[Any] = None,
         rate_limiter: Optional[Any] = None,
         agent_id: Optional[str] = None,
+        interactive: bool = False,
+        confirm_callback: Optional[Any] = None,
     ) -> None:
+        self._interactive = interactive
+        self._confirm_callback = confirm_callback
         self._engine = engine
         self._model = model
         self._bus = bus
@@ -161,6 +165,8 @@ class BaseAgent(ABC):
             capability_policy=self._capability_policy,
             rate_limiter=self._rate_limiter,
             agent_id=self._runtime_agent_id,
+            interactive=self._interactive,
+            confirm_callback=self._confirm_callback,
         )
 
     def _emit_turn_start(self, input: str) -> None:
@@ -439,6 +445,8 @@ class ToolUsingAgent(BaseAgent):
             capability_policy=capability_policy,
             rate_limiter=rate_limiter,
             agent_id=agent_id,
+            interactive=interactive,
+            confirm_callback=confirm_callback,
         )
         from openjarvis.tools._stubs import ToolExecutor
 
