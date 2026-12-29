@@ -112,7 +112,9 @@ class WorkOrganizerStore:
                 raise WorkOrganizerError("tags must be a list of strings")
             data["tags"] = sorted({tag.strip() for tag in data["tags"] if tag.strip()})
             if len(data["tags"]) > 30 or any(len(tag) > 80 for tag in data["tags"]):
-                raise WorkOrganizerError("tags must contain at most 30 labels of 80 characters")
+                raise WorkOrganizerError(
+                    "tags must contain at most 30 labels of 80 characters"
+                )
         for field in ("due_at", "scheduled_start"):
             if field in data and data[field]:
                 try:
@@ -230,7 +232,9 @@ class WorkOrganizerStore:
 
     def delete(self, item_id: str) -> bool:
         with self._lock:
-            cursor = self._conn.execute("DELETE FROM work_items WHERE id = ?", (item_id,))
+            cursor = self._conn.execute(
+                "DELETE FROM work_items WHERE id = ?", (item_id,)
+            )
             self._conn.commit()
             return cursor.rowcount > 0
 
@@ -300,8 +304,12 @@ class WorkOrganizerStore:
             "day": plan_date.isoformat(),
             "applied": apply,
             "working_window": {
-                "start": datetime.combine(plan_date, time(hour=start_hour)).astimezone().isoformat(),
-                "end": datetime.combine(finish_day, time(hour=finish_hour)).astimezone().isoformat(),
+                "start": datetime.combine(
+                    plan_date, time(hour=start_hour)
+                ).astimezone().isoformat(),
+                "end": datetime.combine(
+                    finish_day, time(hour=finish_hour)
+                ).astimezone().isoformat(),
             },
             "scheduled": scheduled,
             "deferred": deferred,
