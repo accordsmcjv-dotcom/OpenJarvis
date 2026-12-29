@@ -1635,8 +1635,12 @@ def include_all_routes(app) -> None:
     from openjarvis.server.self_health_routes import (  # noqa: PLC0415
         router as self_health_router,
     )
+    from openjarvis.server.work_organizer_routes import (  # noqa: PLC0415
+        router as work_organizer_router,
+    )
 
     app.include_router(self_health_router)
+    app.include_router(work_organizer_router)
     from openjarvis.server.workspace_reflection_routes import (  # noqa: PLC0415
         router as workspace_reflection_router,
     )
