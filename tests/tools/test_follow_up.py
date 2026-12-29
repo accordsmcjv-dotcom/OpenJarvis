@@ -121,6 +121,7 @@ def test_completed_follow_up_cannot_be_edited_or_deleted(store):
     assert len(completed) == 1
     assert completed[0]["id"] == item["id"]
 
+
 def test_snooze_moves_active_follow_up_and_requires_approval(store):
     item = store.create("Call back", datetime.now(timezone.utc).isoformat())
     before = datetime.now(timezone.utc)
