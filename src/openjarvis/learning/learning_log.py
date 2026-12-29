@@ -132,7 +132,10 @@ class LearningLogStore:
                 "SELECT * FROM learning_runs ORDER BY created_at DESC LIMIT ?",
                 (limit,),
             ).fetchall()
-            return [{**dict(row), "details": json.loads(row["details"])} for row in rows]
+            return [
+                {**dict(row), "details": json.loads(row["details"])}
+                for row in rows
+            ]
 
     def close(self) -> None:
         with self._lock:
