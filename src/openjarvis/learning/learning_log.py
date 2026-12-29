@@ -1,7 +1,5 @@
 """Append-only local log of learning cycles."""
 
-from __future__ import annotations
-
 import json
 import sqlite3
 import threading
