@@ -1308,24 +1308,6 @@ export interface DigitalTwinFact {
   updated_at: string;
 }
 
-export interface LearningRun {
-  id: string;
-  created_at: string;
-  status: string;
-  summary: string;
-  details: Record<string, unknown>;
-}
-
-export interface TraceHistoryItem {
-  id: string;
-  query: string;
-  result: string;
-  agent: string;
-  model: string;
-  outcome: string;
-  created_at: number | string | null;
-}
-
 async function readFeatureResponse<T>(path: string): Promise<T> {
   const response = await apiFetch(path);
   if (!response.ok) {
@@ -1355,15 +1337,3 @@ export async function deleteDigitalTwinFact(id: string): Promise<void> {
   if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Delete failed: ${response.status}`);
 }
 
-export async function fetchLearningRunLog(limit = 50): Promise<{ runs: LearningRun[]; count: number }> {
-  return readFeatureResponse(`/v1/learning/log?limit=${limit}`);
-}
-
-export async function fetchTraceHistory(options: { limit?: number; query?: string; agent?: string; outcome?: string } = {}): Promise<{ items: TraceHistoryItem[]; count: number; total: number }> {
-  const params = new URLSearchParams();
-  params.set('limit', String(options.limit ?? 50));
-  if (options.query?.trim()) params.set('query', options.query.trim());
-  if (options.agent?.trim()) params.set('agent', options.agent.trim());
-  if (options.outcome?.trim()) params.set('outcome', options.outcome.trim());
-  return readFeatureResponse(`/v1/traces/history?${params.toString()}`);
-}
