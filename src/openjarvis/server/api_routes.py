@@ -1638,6 +1638,18 @@ def include_all_routes(app) -> None:
 
     app.include_router(self_health_router)
 
+    from openjarvis.server.adaptive_learning_routes import (  # noqa: PLC0415
+        router as adaptive_learning_router,
+    )
+
+    app.include_router(adaptive_learning_router)
+
+    from openjarvis.server.learning_log_routes import (  # noqa: PLC0415
+        router as learning_log_router,
+    )
+
+    app.include_router(learning_log_router)
+
     from openjarvis.server.document_creator_routes import (  # noqa: PLC0415
         router as document_creator_router,
     )
