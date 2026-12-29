@@ -131,8 +131,7 @@ class LearningLogStore:
                 (limit,),
             ).fetchall()
             return [
-                {**dict(row), "details": json.loads(row["details"])}
-                for row in rows
+                {**dict(row), "details": json.loads(row["details"])} for row in rows
             ]
 
     def close(self) -> None:
