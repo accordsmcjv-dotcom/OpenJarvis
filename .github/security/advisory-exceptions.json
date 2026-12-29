@@ -68,6 +68,11 @@
       "lockfile": "frontend/src-tauri/Cargo.lock",
       "source": "git+https://github.com/Diggsey/rust-field-offset?rev=b9e952d12be13b18dd07997cabdeca0ec5e0c685#b9e952d12be13b18dd07997cabdeca0ec5e0c685",
       "reason": "Reviewed immutable upstream field-offset 0.3.8 commit with invariant FieldOffset types and compile-fail variance regression tests."
+    },
+    {
+      "lockfile": "rust/Cargo.lock",
+      "source": "git+https://github.com/BrianHung/eventsource-stream?rev=665393df292ced43b7932b67d54c79a68bebe301#665393df292ced43b7932b67d54c79a68bebe301",
+      "reason": "Reviewed immutable upstream eventsource-stream commit fixing UTF-8 BOM byte slicing by using the encoded BOM length. This exact source is temporarily pinned because the crates.io release does not yet contain the fix; re-review and remove when a fixed release is available."
     }
   ]
 }
