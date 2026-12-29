@@ -81,9 +81,7 @@ def test_main_api_registers_work_organizer_routes():
 
 
 def test_plan_preview_does_not_change_task_schedule(tmp_path, monkeypatch):
-    monkeypatch.setenv(
-        "OPENJARVIS_WORK_ORGANIZER_DB", str(tmp_path / "preview.db")
-    )
+    monkeypatch.setenv("OPENJARVIS_WORK_ORGANIZER_DB", str(tmp_path / "preview.db"))
     app = FastAPI()
     app.include_router(router)
     client = TestClient(app)
