@@ -1,5 +1,9 @@
 # SHIVAM service connectors
 
+## Excluded integrations
+
+Slack, Twilio, iCloud, Google Meet, Discord, Zoom, and Outlook Calendar are intentionally not offered in SHIVAM.
+
 The Agent Manager > Messaging Channels panel includes account authorization for the following services:
 
 - Google: Gmail, Calendar, Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
@@ -42,7 +46,6 @@ Enter credentials only in the SHIVAM app. The API stores them in the local crede
 
 ## Current implementation boundary
 
-
 ## Messaging and publishing actions
 
 The SHIVAM Agent Manager > Personal service connectors panel exposes these account actions after credentials are configured:
@@ -64,7 +67,6 @@ Gmail sending uses the authorized Google OAuth access token and the Gmail API `u
 - Keeping the same number active in both WhatsApp Business App and Cloud API (Coexistence) is **not yet activated by this repository configuration**. It requires Meta Tech Provider/Solution Partner eligibility, an approved Embedded Signup configuration that enables the Coexistence flow, session logging, and a webhook that handles the Coexistence events. A successful signup and authorized sync are required before SHIVAM can report it connected.
 - Do not use unofficial WhatsApp Web automation, reverse-engineered clients, or scraping as a substitute for the official APIs.
 
-
 ## Google Contacts read-only access
 
 After authorizing Google Contacts, SHIVAM can list up to 100 contacts using the Google People API with the read-only `contacts.readonly` scope. The Agent Manager panel displays each contact's available name, email addresses, phone numbers, and organization. The endpoint is `GET /v1/connectors/google_contacts/contacts`; it does not create, edit, or delete contacts. Automated tests mock the People API response; live listing requires the user's Google OAuth client configuration and explicit account consent.
@@ -77,11 +79,9 @@ Google Maps accepts a manually entered API key. Enable the Geocoding API and con
 
 Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files created or explicitly opened with the app. Existing broad Drive access is not requested. After reconnecting Google Drive, the app can list up to 20 recent non-trashed files with `GET /v1/connectors/google_drive/files` and create a plain-text file with `POST /v1/connectors/google_drive/upload` using `{"name":"notes.txt","content":"Notes" }`. File creation requires explicit user action in the app. Automated tests mock Google APIs; live listing/upload still requires user OAuth consent and account verification.
 
-
 ## Trello OAuth 1.0a
 
 Configure `TRELLO_API_KEY`, `TRELLO_API_SECRET`, and the shared `SHIVAM_CONNECTOR_REDIRECT_BASE` on the SHIVAM API host. Register the exact callback URI `<SHIVAM_API_BASE>/v1/connectors/trello/oauth/callback` in the Trello Power-Up/API settings. SHIVAM obtains a short-lived request token, redirects the user to Trello for consent, validates the returned request token, and exchanges the verifier for an access token. Access-token values and token secrets are stored only in the protected local credentials file and are never returned by status/catalog responses. The connection check signs a read-only request for the authorized Trello member profile. OAuth tests mock Trello responses; live authorization requires the user's own Trello API key/secret and explicit consent.
-
 
 ## Google Photos Picker
 
@@ -95,11 +95,9 @@ Enable the Google Photos Picker API in the Google Cloud project and authorize th
 
 Google Tasks uses the Google OAuth `tasks` scope. After authorizing Google Tasks, SHIVAM can list up to 100 tasks from the default task list using `GET /v1/connectors/google_tasks/tasks` and create a task using `POST /v1/connectors/google_tasks/tasks` with `{"title":"Pay electricity bill","notes":"Before Friday","due":"2026-12-20T23:59:00+05:30"}`. Task creation is initiated only by the user in the Agent Manager panel. Due dates must include a timezone and are normalized to UTC. Automated tests mock Google Tasks; live listing/creation requires Google OAuth client configuration and explicit account consent.
 
-
 ## YouTube read-only channel and uploads
 
 YouTube uses the Google OAuth `youtube.readonly` scope. After authorizing the Google account, the Agent Manager > Personal service connectors panel can read the account's own channel metadata and list up to 25 recent items from its uploads playlist. Routes are `GET /v1/connectors/youtube/channel` and `GET /v1/connectors/youtube/videos?max_results=25`; the video route supports a Google API page token for pagination. Video links open on YouTube. This adapter does not upload, publish, edit, or delete videos. Enable YouTube Data API v3 in the Google Cloud project and grant explicit OAuth consent. Automated tests mock the provider API; live account access has not been verified without the user's Google OAuth setup and consent.
-
 
 ## Microsoft Outlook read-only inbox
 
@@ -107,7 +105,3 @@ After authorizing Microsoft Outlook, SHIVAM can retrieve up to 25 recent Inbox m
 
 The current Agent Manager view displays the first 25 newest Inbox entries; the API also returns Graph's next-page link for a future explicit pagination control. The view does not fetch or expose full email content.
 
-
-## Excluded integrations
-
-Slack, Twilio, iCloud, Google Meet, Discord, Zoom, and Outlook Calendar are intentionally not offered in SHIVAM.
