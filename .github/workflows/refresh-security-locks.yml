@@ -6,7 +6,6 @@ on:
       - fix/security-audit-dependency-updates
       - fix/pyarrow-brotli-lock-refresh
       - feature/calculator-input-safety
-      - fix/pyarrow-brotli-lock-refresh
     paths:
       - .github/workflows/refresh-security-locks.yml
       - uv.lock
@@ -34,7 +33,9 @@ jobs:
           toolchain: 1.97.0
       - name: Refresh frontend npm security locks
         working-directory: frontend
-        run: npm install --package-lock-only --ignore-scripts
+        run: |
+          npm update --package-lock-only --ignore-scripts minimatch tar
+          npm install --package-lock-only --ignore-scripts --force
       - name: Update backend Rust advisories
         working-directory: rust
         run: |
