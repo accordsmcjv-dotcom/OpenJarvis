@@ -46,17 +46,6 @@
       "reason": "Temporary exact-version exception reviewed 2026-12-22. This advisory targets the optional Transformers `serve` HTTP handlers (/load_model and /v1/audio/transcriptions). SHIVAM does not expose or invoke those handlers. Raising the global floor to 5.25.0 currently makes the full optional-extra lock unsatisfiable because vLLM requires transformers below 5.20/5.23 while the pinned LiteLLM integration requires huggingface-hub below 2 and newer vLLM requires hub 2+. Keep the exact locked version visible and re-review after the vLLM/LiteLLM constraint migration; do not use Transformers serve in production.",
       "upstream": "https://github.com/advisories/GHSA-p9cj-vqc4-6qf6",
       "expires": "2027-01-05"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "zvariant_derive",
-      "version": "5.12.0",
-      "advisories": [
-        "RUSTSEC-2026-0372"
-      ],
-      "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for Zbus 5 derive macros required by the current OS credential-store backend, not a claim that a vulnerability is fixed. Track a separately tested Zbus 6 migration and re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0372.html",
-      "expires": "2027-03-20"
     }
   ],
   "git_sources": [
