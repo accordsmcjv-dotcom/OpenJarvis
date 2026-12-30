@@ -1,5 +1,9 @@
 # SHIVAM service connectors
 
+## Excluded integrations
+
+Slack, Twilio, iCloud, Google Meet, Discord, Zoom, and Outlook Calendar are intentionally not offered in SHIVAM.
+
 The Agent Manager > Messaging Channels panel includes account authorization for the following services:
 
 - Google: Gmail, Calendar, Drive, Contacts, Tasks, Photos Picker, YouTube, and Maps API key.
@@ -79,7 +83,25 @@ Google Drive uses the `drive.file` OAuth scope so SHIVAM can access files create
 
 Configure `TRELLO_API_KEY`, `TRELLO_API_SECRET`, and the shared `SHIVAM_CONNECTOR_REDIRECT_BASE` on the SHIVAM API host. Register the exact callback URI `<SHIVAM_API_BASE>/v1/connectors/trello/oauth/callback` in the Trello Power-Up/API settings. SHIVAM obtains a short-lived request token, redirects the user to Trello for consent, validates the returned request token, and exchanges the verifier for an access token. Access-token values and token secrets are stored only in the protected local credentials file and are never returned by status/catalog responses. The connection check signs a read-only request for the authorized Trello member profile. OAuth tests mock Trello responses; live authorization requires the user's own Trello API key/secret and explicit consent.
 
+## Google Photos Picker
+
+Google Photos uses the official Photos Picker API with the read-only `photospicker.mediaitems.readonly` scope. In Agent Manager, start a selection session, open the returned Google Photos link in a separate tab (the Picker URI cannot be embedded in an iframe), choose media, and press Done. Then use the status check to confirm `mediaItemsSet` (respecting Google's returned `pollInterval` and `timeoutIn`) and retrieve up to 100 selected media metadata entries. The API supports explicit session deletion after use.
+
+Routes: `POST /v1/connectors/google_photos/session`, `GET /v1/connectors/google_photos/session?session_id=...`, `GET /v1/connectors/google_photos/media_items?session_id=...&page_size=100`, and `DELETE /v1/connectors/google_photos/session?session_id=...`. Only user-selected media are listed; SHIVAM does not scan the Google Photos library. The UI displays file metadata only and does not download or upload photo bytes. Picker session `baseUrl` values are short-lived and should not be treated as permanent links.
+
+Enable the Google Photos Picker API in the Google Cloud project and authorize the Google account. Automated tests mock the Picker API; live session creation and selection require the user's Google OAuth setup, consent, and an active Google Photos account.
+
 ## Google Tasks actions
 
 Google Tasks uses the Google OAuth `tasks` scope. After authorizing Google Tasks, SHIVAM can list up to 100 tasks from the default task list using `GET /v1/connectors/google_tasks/tasks` and create a task using `POST /v1/connectors/google_tasks/tasks` with `{"title":"Pay electricity bill","notes":"Before Friday","due":"2026-12-20T23:59:00+05:30"}`. Task creation is initiated only by the user in the Agent Manager panel. Due dates must include a timezone and are normalized to UTC. Automated tests mock Google Tasks; live listing/creation requires Google OAuth client configuration and explicit account consent.
+
+## YouTube read-only channel and uploads
+
+YouTube uses the Google OAuth `youtube.readonly` scope. After authorizing the Google account, the Agent Manager > Personal service connectors panel can read the account's own channel metadata and list up to 25 recent items from its uploads playlist. Routes are `GET /v1/connectors/youtube/channel` and `GET /v1/connectors/youtube/videos?max_results=25`; the video route supports a Google API page token for pagination. Video links open on YouTube. This adapter does not upload, publish, edit, or delete videos. Enable YouTube Data API v3 in the Google Cloud project and grant explicit OAuth consent. Automated tests mock the provider API; live account access has not been verified without the user's Google OAuth setup and consent.
+
+## Microsoft Outlook read-only inbox
+
+After authorizing Microsoft Outlook, SHIVAM can retrieve up to 25 recent Inbox message metadata entries using Microsoft Graph `GET /v1/connectors/microsoft_outlook/messages?max_results=25`. The response includes sender, subject, received time, read/unread status, attachment indicator, short provider-generated body preview, and Outlook web link. The adapter does not retrieve full message bodies, mark messages read, send, move, or delete mail. The Microsoft OAuth grant requests only User.Read and Mail.Read for this read-only inbox feature. Provider responses are mocked in automated tests; live access requires the user's Microsoft OAuth app configuration and explicit consent.
+
+The current Agent Manager view displays the first 25 newest Inbox entries; the API also returns Graph's next-page link for a future explicit pagination control. The view does not fetch or expose full email content.
 
