@@ -743,7 +743,7 @@ def list_google_photos_picker_items(directory, session_id, page_size=100, page_t
     if not access_token:
         raise RuntimeError("Google Photos खाते आधी authorize करा.")
     session_id = str(session_id or "").strip()
-    if not session_id or len(session_id) > 256 or "/" in session_id:
+    if not session_id or len(session_id) > 256 or not all(ch.isalnum() or ch in "_-" for ch in session_id):
         raise ValueError("Google Photos session ID अवैध आहे.")
     try:
         limit = int(page_size)
@@ -790,7 +790,7 @@ def delete_google_photos_picker_session(directory, session_id):
     if not access_token:
         raise RuntimeError("Google Photos खाते आधी authorize करा.")
     session_id = str(session_id or "").strip()
-    if not session_id or len(session_id) > 256 or "/" in session_id:
+    if not session_id or len(session_id) > 256 or not all(ch.isalnum() or ch in "_-" for ch in session_id):
         raise ValueError("Google Photos session ID अवैध आहे.")
     response = httpx.delete(
         "https://photospicker.googleapis.com/v1/sessions/" + session_id,
