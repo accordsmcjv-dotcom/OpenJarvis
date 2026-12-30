@@ -1,10 +1,6 @@
 name: Build OpenJarvis Android APK
 
 on:
-  push:
-    branches:
-      - shivam-apk-build
-      - shivam-reactor-final-layout
   workflow_dispatch:
     inputs:
       build_mode:
@@ -84,7 +80,7 @@ jobs:
         run: npx --yes --package=@capacitor/cli@8.6.0 cap sync android
 
       - name: Compile Java only (no APK)
-        if: inputs.build_mode == 'compile_only' || github.event_name == 'push'
+        if: github.event_name == 'workflow_dispatch' && inputs.build_mode == 'compile_only'
         working-directory: frontend/android
         env:
           EDITION: ${{ inputs.edition || 'full' }}
@@ -102,7 +98,7 @@ jobs:
           ./gradlew "assemble${EDITION^}Debug"
 
       - name: Upload APK
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build_mode == 'apk')
+        if: github.event_name == 'workflow_dispatch' && inputs.build_mode == 'apk'
         uses: actions/upload-artifact@v4
         with:
           name: SHIVAM-${{ inputs.edition || 'full' }}-APK

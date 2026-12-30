@@ -1,6 +1,18 @@
 name: Site Management CI
 
 on:
+  push:
+    branches:
+      - shivam-reactor-final-layout
+      - feature/site-management-server-storage
+    paths:
+      - "api_server.py"
+      - "frontend/android/app/src/main/python/api_server.py"
+      - "frontend/src/lib/api.ts"
+      - "frontend/src/pages/SiteManagementPage.tsx"
+      - ".github/workflows/site-management-ci.yml"
+      - ".github/workflows/android-apk.yml"
+      - "tests/test_site_management_api.py"
   pull_request:
     branches:
       - shivam-reactor-final-layout
@@ -10,15 +22,8 @@ on:
       - "frontend/src/lib/api.ts"
       - "frontend/src/pages/SiteManagementPage.tsx"
       - ".github/workflows/site-management-ci.yml"
-  push:
-    branches:
-      - shivam-reactor-final-layout
-    paths:
-      - "api_server.py"
-      - "frontend/android/app/src/main/python/api_server.py"
-      - "frontend/src/lib/api.ts"
-      - "frontend/src/pages/SiteManagementPage.tsx"
-      - ".github/workflows/site-management-ci.yml"
+      - ".github/workflows/android-apk.yml"
+      - "tests/test_site_management_api.py"
 
 permissions:
   contents: read
@@ -30,34 +35,29 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - name: Python syntax checks
         run: |
           python -m py_compile api_server.py frontend/android/app/src/main/python/api_server.py
-
+      - name: Site Management API CRUD integration tests
+        run: python -m unittest discover -s tests -p 'test_site_management_api.py' -v
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-
       - name: Update npm
         run: npm install -g npm@11.19.0
-
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci --include=dev
-
       - name: Frontend tests
         working-directory: frontend
         run: npm test
-
       - name: TypeScript and production build
         working-directory: frontend
         run: npm run build
