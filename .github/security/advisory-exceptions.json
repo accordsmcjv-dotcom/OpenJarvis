@@ -49,17 +49,6 @@
     },
     {
       "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "glib",
-      "version": "0.18.5",
-      "advisories": [
-        "RUSTSEC-2024-0429"
-      ],
-      "reason": "Reviewed 2026-12-21. The advisory is an unsound iterator implementation fixed upstream in glib 0.20.0; the current Tauri Linux GTK3 dependency graph still resolves glib 0.18.5. This exception is limited to the GTK3 transitive dependency and does not assert the issue is fixed. Track a GTK/Tauri migration separately and re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2024-0429.html",
-      "expires": "2027-03-20"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
       "package": "proc-macro-error",
       "version": "1.0.4",
       "advisories": [
