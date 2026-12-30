@@ -45,6 +45,7 @@ keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
 
+
 # Keep the shared plugin crate aligned with Tauri 2.13's tauri-utils version.
 [patch.crates-io]
 tauri-plugin = { git = "https://github.com/tauri-apps/tauri", tag = "tauri-plugin-v2.8.1" }
