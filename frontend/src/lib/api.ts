@@ -1337,7 +1337,7 @@ export async function deleteDigitalTwinFact(id: string): Promise<void> {
   if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Delete failed: ${response.status}`);
 }
 
---
+// ---------------------------------------------------------------------------
 // Risk & Mistake Predictor — user-entered risk register
 // ---------------------------------------------------------------------------
 export interface RiskAssessment {
