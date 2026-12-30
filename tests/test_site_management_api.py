@@ -44,6 +44,11 @@ class SiteManagementCrudTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as data_dir:
             module.BASE_DIR = data_dir
             module.SITE_REGISTER_FILE = os.path.join(data_dir, "sites.json")
+            module.SITE_VISITS_FILE = os.path.join(data_dir, "site_visits.json")
+            visit_records = [{"id": "visit-keep", "site": "Unrelated Site", "observations": "preserve"}]
+            with open(module.SITE_VISITS_FILE, "w", encoding="utf-8") as saved:
+                json.dump(visit_records, saved)
+            self.assertEqual(os.path.commonpath([data_dir, module.SITE_REGISTER_FILE]), data_dir)
             server = ThreadingHTTPServer(("127.0.0.1", 0), module.JarvisAPI)
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
@@ -88,8 +93,21 @@ class SiteManagementCrudTests(unittest.TestCase):
                 self.assertEqual(data["site"]["name"], "Updated CI Site", label)
                 self.assertEqual(data["site"]["status"], "on-hold", label)
 
+                status, data = request("POST", "/v1/sites", dict(site, name=""))
+                self.assertEqual(status, 400, label)
+                status, data = request("POST", "/v1/sites", dict(site, notes="x" * 4001))
+                self.assertEqual(status, 400, label)
+
                 status, data = request("PUT", "/v1/sites/" + site_id, dict(site, startDate="not-a-date"))
                 self.assertEqual(status, 400, label)
+                status, data = request("PUT", "/v1/sites/" + site_id, dict(site, status="unknown"))
+                self.assertEqual(status, 400, label)
+                status, data = request("PUT", "/v1/sites/not-a-uuid", site)
+                self.assertEqual(status, 404, label)
+
+                second_status, second_data = request("POST", "/v1/sites", dict(site, name="Second CI Site"))
+                self.assertEqual(second_status, 201, label)
+                second_id = second_data["site"]["id"]
 
                 status, data = request("DELETE", "/v1/sites/" + site_id)
                 self.assertEqual(status, 200, label)
@@ -97,13 +115,22 @@ class SiteManagementCrudTests(unittest.TestCase):
 
                 status, data = request("GET", "/v1/sites")
                 self.assertEqual(status, 200, label)
-                self.assertEqual(data["sites"], [], label)
+                self.assertEqual([item["id"] for item in data["sites"]], [second_id], label)
 
-                status, data = request("DELETE", "/v1/sites/" + site_id)
+                status, data = request("DELETE", "/v1/sites/not-a-uuid")
                 self.assertEqual(status, 404, label)
+                status, data = request("DELETE", "/v1/sites/" + second_id)
+                self.assertEqual(status, 200, label)
+
+                status, data = request("GET", "/v1/sites")
+                self.assertEqual(status, 200, label)
+                self.assertEqual(data["sites"], [], label)
 
                 with open(module.SITE_REGISTER_FILE, encoding="utf-8") as saved:
                     self.assertEqual(json.load(saved), [], label)
+                with open(module.SITE_VISITS_FILE, encoding="utf-8") as saved:
+                    self.assertEqual(json.load(saved), visit_records, label)
+                self.assertFalse(os.path.exists(module.SITE_REGISTER_FILE + ".tmp"), label)
             finally:
                 server.shutdown()
                 server.server_close()
