@@ -101,3 +101,15 @@ Enable the Google Photos Picker API in the Google Cloud project and authorize th
 ## Google Tasks actions
 
 Google Tasks uses the Google OAuth `tasks` scope. After authorizing Google Tasks, SHIVAM can list up to 100 tasks from the default task list using `GET /v1/connectors/google_tasks/tasks` and create a task using `POST /v1/connectors/google_tasks/tasks` with `{"title":"Pay electricity bill","notes":"Before Friday","due":"2026-12-20T23:59:00+05:30"}`. Task creation is initiated only by the user in the Agent Manager panel. Due dates must include a timezone and are normalized to UTC. Automated tests mock Google Tasks; live listing/creation requires Google OAuth client configuration and explicit account consent.
+
+
+## YouTube read-only channel and uploads
+
+YouTube uses the Google OAuth `youtube.readonly` scope. After authorizing the Google account, the Agent Manager > Personal service connectors panel can read the account's own channel metadata and list up to 25 recent items from its uploads playlist. Routes are `GET /v1/connectors/youtube/channel` and `GET /v1/connectors/youtube/videos?max_results=25`; the video route supports a Google API page token for pagination. Video links open on YouTube. This adapter does not upload, publish, edit, or delete videos. Enable YouTube Data API v3 in the Google Cloud project and grant explicit OAuth consent. Automated tests mock the provider API; live account access has not been verified without the user's Google OAuth setup and consent.
+
+
+## Microsoft Outlook read-only inbox
+
+After authorizing Microsoft Outlook, SHIVAM can retrieve up to 25 recent Inbox message metadata entries using Microsoft Graph `GET /v1/connectors/microsoft_outlook/messages?max_results=25`. The response includes sender, subject, received time, read/unread status, attachment indicator, short provider-generated body preview, and Outlook web link. The adapter does not retrieve full message bodies, mark messages read, send, move, or delete mail. The Microsoft OAuth grant requests only User.Read and Mail.Read for this read-only inbox feature. Provider responses are mocked in automated tests; live access requires the user's Microsoft OAuth app configuration and explicit consent.
+
+The current Agent Manager view displays the first 25 newest Inbox entries; the API also returns Graph's next-page link for a future explicit pagination control. The view does not fetch or expose full email content.

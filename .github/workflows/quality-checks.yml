@@ -8,6 +8,8 @@ on:
       - feature/unified-service-connectors
       - feature/google-tasks-actions
       - feature/google-photos-picker
+      - feature/youtube-readonly-actions
+      - feature/outlook-readonly-mail
   pull_request:
     branches:
       - personal-jarvis
@@ -15,6 +17,8 @@ on:
       - feature/unified-service-connectors
       - feature/google-tasks-actions
       - feature/google-photos-picker
+      - feature/youtube-readonly-actions
+      - feature/outlook-readonly-mail
     types:
       - opened
       - synchronize
