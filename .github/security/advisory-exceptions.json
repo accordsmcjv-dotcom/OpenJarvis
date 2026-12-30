@@ -49,17 +49,6 @@
     },
     {
       "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "zbus_names",
-      "version": "4.3.2",
-      "advisories": [
-        "RUSTSEC-2026-0371"
-      ],
-      "reason": "Reviewed 2026-12-21. This is a maintenance/migration notice for Zbus 5 name types required by the current OS credential-store backend, not a claim that a vulnerability is fixed. Track a separately tested Zbus 6 migration and re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2026-0371.html",
-      "expires": "2027-03-20"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
       "package": "zvariant_derive",
       "version": "5.12.0",
       "advisories": [
