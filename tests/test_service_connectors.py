@@ -492,9 +492,13 @@ class ServiceConnectorTests(unittest.TestCase):
         for size in (0, 2001, "invalid"):
             with self.assertRaises(ValueError):
                 sc.create_google_photos_picker_session(self.directory, size)
-        for session_id in ("", "../bad"):
+        for session_id in ("", "../bad", "bad?query", "bad#fragment"):
             with self.assertRaises(ValueError):
                 sc.get_google_photos_picker_session(self.directory, session_id)
+            with self.assertRaises(ValueError):
+                sc.list_google_photos_picker_items(self.directory, session_id)
+            with self.assertRaises(ValueError):
+                sc.delete_google_photos_picker_session(self.directory, session_id)
         with patch("httpx.get") as get:
             get.return_value.status_code = 403
             failed = sc.list_google_photos_picker_items(self.directory, "session-1")
