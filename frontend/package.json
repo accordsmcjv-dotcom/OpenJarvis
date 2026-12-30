@@ -71,9 +71,9 @@
     "es-toolkit": "^1.53.1",
     "glob": "^14.0.6",
     "katex": "$katex",
-    "minimatch": "^11.0.8",
+    "minimatch": "^11.0.25",
     "parse5": "^8.1.1",
-    "tar": "^8.2.1",
+    "tar": "^8.2.2",
     "terser": "^5.51.3",
     "workbox-build": {
       "glob": "^14.0.6"
