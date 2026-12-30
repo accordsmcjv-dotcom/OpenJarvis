@@ -126,5 +126,7 @@ def test_official_url_rejects_credentials_and_nonstandard_ports():
     assert schemes._is_official_url("https://mahadbt.maharashtra.gov.in/")
     assert not schemes._is_official_url("https://evil.gov.in.example.com/")
     assert not schemes._is_official_url("https://user@mahadbt.maharashtra.gov.in/")
-    assert not schemes._is_official_url("https://mahadbt.maharashtra.gov.in:8443/")
+    assert not schemes._is_official_url(
+        "https://mahadbt.maharashtra.gov.in:8443/"
+    )
 
