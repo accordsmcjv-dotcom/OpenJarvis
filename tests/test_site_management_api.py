@@ -20,6 +20,10 @@ tools_engine = types.ModuleType("tools_engine")
 tools_engine.execute_tool = lambda *args, **kwargs: None
 tools_engine.get_available_tools = lambda *args, **kwargs: []
 sys.modules.setdefault("tools_engine", tools_engine)
+managed_agents = types.ModuleType("managed_agents")
+managed_agents.handle_managed_agent_request = lambda *args, **kwargs: None
+managed_agents.start_scheduler = lambda *args, **kwargs: None
+sys.modules.setdefault("managed_agents", managed_agents)
 httpx = types.ModuleType("httpx")
 httpx.post = lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("httpx is not used in this test"))
 sys.modules.setdefault("httpx", httpx)
