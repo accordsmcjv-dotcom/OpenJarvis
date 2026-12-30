@@ -113,7 +113,7 @@
       "advisories": [
         "GHSA-p9cj-vqc4-6qf6"
       ],
-      "reason": "Reviewed 2026-12-23. The advisory affects the optional `transformers serve` HTTP handlers; this repository does not expose or invoke that server interface. The current vLLM 0.32.0 dependency requires transformers>=5.16.1,<5.20.0, so upgrading this shared lock entry to the patched 5.25.x line makes the vLLM and training extras unsatisfiable. Scope this temporary exception to transformers 5.17.0 and the exact locked parents; upgrade vLLM and remove this exception together in a separately tested change.",
+      "reason": "Reviewed 2026-12-23. The advisory affects the optional `transformers serve` HTTP handlers; this repository does not expose or invoke that server interface. The current vLLM 0.32.0 dependency requires transformers>=5.16.1,<5.20.0, so upgrading this shared lock entry to the patched 5.25.x line makes the vLLM and training extras unsatisfiable. Scope this temporary exception to transformers 5.19.0 and the exact locked parents; upgrade vLLM and remove this exception together in a separately tested change.",
       "upstream": "https://github.com/advisories/GHSA-p9cj-vqc4-6qf6",
       "expires": "2027-01-23"
     }
