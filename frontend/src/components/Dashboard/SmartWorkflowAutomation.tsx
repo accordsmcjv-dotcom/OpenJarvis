@@ -127,7 +127,7 @@ export function SmartWorkflowAutomation() {
   return (
     <section className="hud-panel rounded-xl p-4 space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">48. Smart Workflow & Routine Automation</h2>
+        <h2 className="text-lg font-semibold">34. Smart Workflow & Routine Automation</h2>
         <p className="text-xs opacity-70">
           तयार नमुन्यांमधून किंवा स्वतःच्या Checklist मधून कामांचे टप्पे आणि प्रगती सांभाळा.
         </p>

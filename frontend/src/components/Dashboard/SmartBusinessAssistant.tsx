@@ -44,7 +44,7 @@ export function SmartBusinessAssistant() {
   return (
     <section className="rounded-2xl border border-cyan-500/20 bg-slate-900/60 p-4 space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">Smart Business Assistant</h2>
+        <h2 className="text-lg font-semibold">28. Smart Business Assistant</h2>
         <p className="text-sm text-slate-400">Swachhand Architects · क्लायंट फॉलो-अप</p>
       </div>
       <form onSubmit={add} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
