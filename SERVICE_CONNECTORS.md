@@ -82,3 +82,4 @@ Configure `TRELLO_API_KEY`, `TRELLO_API_SECRET`, and the shared `SHIVAM_CONNECTO
 ## Google Tasks actions
 
 Google Tasks uses the Google OAuth `tasks` scope. After authorizing Google Tasks, SHIVAM can list up to 100 tasks from the default task list using `GET /v1/connectors/google_tasks/tasks` and create a task using `POST /v1/connectors/google_tasks/tasks` with `{"title":"Pay electricity bill","notes":"Before Friday","due":"2026-12-20T23:59:00+05:30"}`. Task creation is initiated only by the user in the Agent Manager panel. Due dates must include a timezone and are normalized to UTC. Automated tests mock Google Tasks; live listing/creation requires Google OAuth client configuration and explicit account consent.
+
