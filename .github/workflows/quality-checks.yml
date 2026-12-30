@@ -6,19 +6,16 @@ on:
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
-      - feature/google-tasks-actions
       - feature/google-photos-picker
-      - feature/youtube-readonly-actions
+      - feature/google-tasks-actions
       - feature/outlook-readonly-mail
+      - feature/youtube-readonly-actions
   pull_request:
     branches:
       - personal-jarvis
       - shivam-reactor-final-layout
       - feature/unified-service-connectors
       - feature/google-tasks-actions
-      - feature/google-photos-picker
-      - feature/youtube-readonly-actions
-      - feature/outlook-readonly-mail
     types:
       - opened
       - synchronize
@@ -53,6 +50,7 @@ jobs:
           python -m unittest discover -s tests -p "test_managed_agents.py" -v
           python -m unittest discover -s tests -p "test_telegram_connector.py" -v
           python -m unittest discover -s tests -p "test_service_connectors.py" -v
+          python -m unittest discover -s tests -p "test_api_provider_features.py" -v
 
   frontend-checks:
     name: Frontend tests and TypeScript build
@@ -136,3 +134,5 @@ jobs:
             echo "Gradle dependency/compile attempt $attempt failed; retrying in ${delay}s."
             sleep "$delay"
           done
+
+# Google Tasks CI trigger
