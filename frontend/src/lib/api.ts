@@ -1944,6 +1944,16 @@ export async function createGoogleTask(payload: {title:string;notes?:string;due?
   return data.task as GoogleTask;
 }
 
+
+export interface OutlookMessage { id:string; subject:string; from_name:string; from_address:string; received_at?:string; is_read:boolean; preview:string; web_link?:string; has_attachments:boolean; }
+export async function fetchOutlookInbox(maxResults = 25): Promise<OutlookMessage[]> {
+  const params = new URLSearchParams({max_results:String(maxResults)});
+  const res = await apiFetch('/v1/connectors/microsoft_outlook/messages?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Outlook inbox मिळाला नाही.');
+  return Array.isArray(data.messages) ? data.messages : [];
+}
+
 export interface YouTubeChannel { id:string; title:string; description?:string; custom_url?:string; thumbnail_url?:string; view_count:string; subscriber_count?:string; video_count:string; }
 export interface YouTubeVideo { id:string; title:string; description?:string; published_at?:string; thumbnail_url?:string; url:string; }
 export async function fetchYouTubeChannel(): Promise<YouTubeChannel | null> {
