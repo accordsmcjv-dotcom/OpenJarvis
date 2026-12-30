@@ -5232,19 +5232,6 @@ class JarvisAPI(BaseHTTPRequestHandler):
         if handle_managed_agent_request(self, "DELETE"):
             return
         route = self.path.split("?", 1)[0]
-        if route == "/v1/tools/gemini/credentials/GEMINI_API_KEY":
-            try:
-                credentials = load_tool_credentials()
-                gemini = credentials.get("gemini", {})
-                if isinstance(gemini, dict):
-                    gemini.pop("GEMINI_API_KEY", None)
-                    if not gemini:
-                        credentials.pop("gemini", None)
-                save_tool_credentials(credentials)
-                self.send_json(200, {"success": True})
-            except Exception:
-                self.send_json(500, {"error": "Gemini Credential हटवता आली नाही"})
-            return
         if route == "/v1/tools/web_search/credentials/TAVILY_API_KEY":
             try:
                 credentials = load_tool_credentials()
@@ -5257,6 +5244,19 @@ class JarvisAPI(BaseHTTPRequestHandler):
                 self.send_json(200, {"success": True})
             except Exception:
                 self.send_json(500, {"error": "Credential हटवता आली नाही"})
+            return
+        if route == "/v1/tools/gemini/credentials/GEMINI_API_KEY":
+            try:
+                credentials = load_tool_credentials()
+                gemini = credentials.get("gemini", {})
+                if isinstance(gemini, dict):
+                    gemini.pop("GEMINI_API_KEY", None)
+                    if not gemini:
+                        credentials.pop("gemini", None)
+                save_tool_credentials(credentials)
+                self.send_json(200, {"success": True})
+            except Exception:
+                self.send_json(500, {"error": "Gemini Credential हटवता आली नाही"})
             return
         match = re.fullmatch(r"/v1/notes/([0-9a-fA-F-]{36})", self.path.split("?", 1)[0])
         if not match:
