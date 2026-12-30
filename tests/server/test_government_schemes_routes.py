@@ -1,5 +1,7 @@
 """Tests for the Government Schemes Assistant search endpoint."""
 
+import httpx
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -85,6 +87,35 @@ def test_trims_query_before_search(monkeypatch):
     )
     assert response.status_code == 200
     assert seen["query"] == "pension scheme"
+    assert response.json()["sources"] == []
+
+
+def test_tavily_timeout_returns_502(monkeypatch):
+    monkeypatch.setenv("TAVILY_API_KEY", "test-key")
+
+    def timeout(query, key):
+        raise httpx.TimeoutException("Tavily request timed out")
+
+    monkeypatch.setattr(schemes, "_call_tavily", timeout)
+    response = _client().post(
+        "/v1/government-schemes/search",
+        json={"query": "शेतकरी योजना"},
+    )
+    assert response.status_code == 502
+
+
+def test_malformed_tavily_json_returns_502(monkeypatch):
+    monkeypatch.setenv("TAVILY_API_KEY", "test-key")
+
+    def malformed(query, key):
+        raise ValueError("invalid JSON response")
+
+    monkeypatch.setattr(schemes, "_call_tavily", malformed)
+    response = _client().post(
+        "/v1/government-schemes/search",
+        json={"query": "शेतकरी योजना"},
+    )
+    assert response.status_code == 502
 
 
 def test_rejects_malformed_provider_results(monkeypatch):
