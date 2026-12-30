@@ -34,7 +34,7 @@ jobs:
       - name: Refresh frontend npm security locks
         working-directory: frontend
         run: |
-          npm update --package-lock-only --ignore-scripts minimatch tar
+          npm update --package-lock-only --ignore-scripts --force minimatch tar
           npm install --package-lock-only --ignore-scripts --force
       - name: Update backend Rust advisories
         working-directory: rust
