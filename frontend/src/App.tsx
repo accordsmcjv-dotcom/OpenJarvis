@@ -8,6 +8,7 @@ import { GetStartedPage } from './pages/GetStartedPage';
 import { AgentsPage } from './pages/AgentsPage';
 import { DataSourcesPage } from './pages/DataSourcesPage';
 import { LogsPage } from './pages/LogsPage';
+import { DocumentCreatorPage } from './pages/DocumentCreatorPage';
 import { IntelligenceMemoryPage } from './pages/IntelligenceMemoryPage';
 import { RiskMistakePredictorPage } from './pages/RiskMistakePredictorPage';
 import { CommandPalette } from './components/CommandPalette';
@@ -202,6 +203,7 @@ export default function App() {
           <Route path="data-sources" element={<DataSourcesPage />} />
           <Route path="agents" element={<AgentsPage />} />
           <Route path="logs" element={<LogsPage />} />
+          <Route path="documents" element={<DocumentCreatorPage />} />
           <Route path="memory" element={<IntelligenceMemoryPage />} />
           <Route path="risk-mistake-predictor" element={<RiskMistakePredictorPage />} />
         </Route>
