@@ -30,6 +30,7 @@ class ServiceConnectorTests(unittest.TestCase):
         self.assertNotIn("access_token", json.dumps(items).lower())
         self.assertNotIn("client_secret", json.dumps(items).lower())
         self.assertIn("whatsapp", {x["id"] for x in items})
+        self.assertEqual(sc.CONNECTORS["microsoft_outlook"]["scopes"], ["User.Read", "Mail.Read"])
 
     def test_manual_credentials_saved_and_status_never_returns_secret(self):
         sc.save_credentials(self.directory, "whatsapp", {"access_token": "secret", "phone_number_id": "123"})
@@ -451,6 +452,85 @@ class ServiceConnectorTests(unittest.TestCase):
         list_contacts.assert_called_once_with(self.directory)
 
 
+    def test_google_photos_picker_create_session_and_list_selected_media(self):
+        sc._write(self.directory, {"service_connectors": {"google_photos": {"access_token": "photos-token"}}})
+        with patch("httpx.post") as post:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "session-1", "pickerUri": "https://photos.google.test/picker", "pollingConfig": {"pollInterval": "2s"}}
+            created = sc.create_google_photos_picker_session(self.directory, 25)
+        self.assertTrue(created["success"])
+        self.assertEqual(created["session_id"], "session-1")
+        self.assertEqual(post.call_args.kwargs["json"]["pickingConfig"]["maxItemCount"], "25")
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"mediaItems": [{"id": "photo-1", "type": "PHOTO", "createTime": "2026-12-18T10:00:00Z", "mediaFile": {"filename": "family.jpg", "mimeType": "image/jpeg", "baseUrl": "https://media.example", "mediaFileMetadata": {"width": 1200, "height": 800}}}]}
+            listed = sc.list_google_photos_picker_items(self.directory, "session-1")
+        self.assertTrue(listed["success"])
+        self.assertEqual(listed["media_items"][0]["filename"], "family.jpg")
+        self.assertEqual(get.call_args.kwargs["params"]["sessionId"], "session-1")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer photos-token")
+
+    def test_google_photos_picker_session_status_and_delete(self):
+        sc._write(self.directory, {"service_connectors": {"google_photos": {"access_token": "photos-token"}}})
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 200
+            get.return_value.json.return_value = {"id": "session-1", "mediaItemsSet": True}
+            status = sc.get_google_photos_picker_session(self.directory, "session-1")
+        self.assertTrue(status["media_items_set"])
+        with patch("httpx.delete") as delete:
+            delete.return_value.status_code = 200
+            result = sc.delete_google_photos_picker_session(self.directory, "session-1")
+        self.assertTrue(result["success"])
+        self.assertTrue(delete.call_args.args[0].endswith("/sessions/session-1"))
+
+    def test_google_photos_picker_validates_auth_and_limits_and_handles_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.create_google_photos_picker_session(self.directory)
+        sc._write(self.directory, {"service_connectors": {"google_photos": {"access_token": "photos-token"}}})
+        for size in (0, 2001, "invalid"):
+            with self.assertRaises(ValueError):
+                sc.create_google_photos_picker_session(self.directory, size)
+        for session_id in ("", "../bad", "bad?query", "bad#fragment"):
+            with self.assertRaises(ValueError):
+                sc.get_google_photos_picker_session(self.directory, session_id)
+            with self.assertRaises(ValueError):
+                sc.list_google_photos_picker_items(self.directory, session_id)
+            with self.assertRaises(ValueError):
+                sc.delete_google_photos_picker_session(self.directory, session_id)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            failed = sc.list_google_photos_picker_items(self.directory, "session-1")
+        self.assertFalse(failed["success"])
+        self.assertEqual(failed["status_code"], 403)
+
+    def test_google_photos_picker_routes_create_status_list_and_delete(self):
+        with patch.object(sc, "create_google_photos_picker_session", return_value={"success": True, "session_id": "s1"}) as create:
+            handler = Handler("/v1/connectors/google_photos/session", method="POST", body=b"{}")
+            self.assertTrue(sc.handle_request(handler, "POST", self.directory))
+            self.assertEqual(handler.payload["session_id"], "s1")
+            create.assert_called_once_with(self.directory, 200)
+        with patch.object(sc, "get_google_photos_picker_session", return_value={"success": True, "media_items_set": False}):
+            handler = Handler("/v1/connectors/google_photos/session?session_id=s1")
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        with patch.object(sc, "list_google_photos_picker_items", return_value={"success": True, "media_items": []}) as listing:
+            handler = Handler("/v1/connectors/google_photos/media_items?session_id=s1&page_size=20")
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+            listing.assert_called_once_with(self.directory, "s1", "20", "")
+        with patch.object(sc, "delete_google_photos_picker_session", return_value={"success": True}):
+            handler = Handler("/v1/connectors/google_photos/session?session_id=s1")
+            self.assertTrue(sc.handle_request(handler, "DELETE", self.directory))
+
+    def test_google_photos_connection_test_creates_and_cleans_temporary_session(self):
+        sc._write(self.directory, {"service_connectors": {"google_photos": {"access_token": "photos-token"}}})
+        with patch("httpx.post") as post, patch("httpx.delete") as delete:
+            post.return_value.status_code = 200
+            post.return_value.json.return_value = {"id": "probe-1", "pickerUri": "https://photos.google.test/picker"}
+            delete.return_value.status_code = 200
+            result = sc.test_connection(self.directory, "google_photos")
+        self.assertTrue(result["success"])
+        self.assertTrue(result["account"]["session_cleanup"])
+        self.assertNotIn("photos-token", json.dumps(result))
+        delete.assert_called_once()
     def test_google_tasks_lists_normalized_tasks_with_bearer_token(self):
         sc._write(self.directory, {"service_connectors": {"google_tasks": {"access_token": "tasks-token"}}})
         with patch("httpx.get") as get:
@@ -508,6 +588,101 @@ class ServiceConnectorTests(unittest.TestCase):
             self.assertTrue(sc.handle_request(handler, "POST", self.directory))
         self.assertEqual(handler.payload, expected)
         create.assert_called_once_with(self.directory, {"title": "Task"})
+
+
+
+    def test_outlook_inbox_lists_bounded_message_metadata_read_only(self):
+        sc._write(self.directory, {"service_connectors": {"microsoft_outlook": {"access_token": "outlook-token"}}})
+        response = Mock(status_code=200)
+        response.json.return_value = {"value": [{
+            "id": "message-1", "subject": "Meeting notes",
+            "from": {"emailAddress": {"name": "Alex", "address": "alex@example.com"}},
+            "receivedDateTime": "2026-12-18T10:00:00Z", "isRead": False,
+            "bodyPreview": "Please review the notes.", "webLink": "https://outlook.office.com/mail/id/message-1",
+            "hasAttachments": True,
+        }], "@odata.nextLink": "https://graph.microsoft.com/v1.0/next"}
+        with patch("httpx.get", return_value=response) as get:
+            result = sc.list_outlook_messages(self.directory, 10)
+        self.assertTrue(result["success"])
+        self.assertEqual(result["messages"][0]["from_address"], "alex@example.com")
+        self.assertFalse(result["messages"][0]["is_read"])
+        self.assertEqual(result["messages"][0]["preview"], "Please review the notes.")
+        self.assertEqual(result["next_link"], "https://graph.microsoft.com/v1.0/next")
+        self.assertEqual(get.call_args.args[0], "https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer outlook-token")
+        self.assertEqual(get.call_args.kwargs["params"]["$top"], 10)
+        self.assertNotIn("body", get.call_args.kwargs["params"]["$select"].split(","))
+
+    def test_outlook_inbox_requires_auth_validates_limit_and_handles_graph_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.list_outlook_messages(self.directory)
+        sc._write(self.directory, {"service_connectors": {"microsoft_outlook": {"access_token": "secret-token"}}})
+        for size in (0, 51, "invalid"):
+            with self.assertRaises(ValueError):
+                sc.list_outlook_messages(self.directory, size)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            result = sc.list_outlook_messages(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+        self.assertNotIn("secret-token", json.dumps(result))
+
+    def test_outlook_inbox_route_uses_requested_page_size(self):
+        handler = Handler("/v1/connectors/microsoft_outlook/messages?max_results=15")
+        expected = {"success": True, "messages": []}
+        with patch.object(sc, "list_outlook_messages", return_value=expected) as listing:
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.payload, expected)
+        listing.assert_called_once_with(self.directory, "15")
+
+    def test_youtube_channel_and_uploads_use_authorized_readonly_token(self):
+        sc._write(self.directory, {"service_connectors": {"youtube": {"access_token": "youtube-token"}}})
+        channel_response = Mock(status_code=200)
+        channel_response.json.return_value = {"items": [{
+            "id": "channel-1", "snippet": {"title": "My Channel", "customUrl": "@mychannel"},
+            "statistics": {"viewCount": "123", "subscriberCount": "7", "videoCount": "2"},
+            "contentDetails": {"relatedPlaylists": {"uploads": "uploads-1"}},
+        }]}
+        uploads_response = Mock(status_code=200)
+        uploads_response.json.return_value = {"items": [{
+            "snippet": {"title": "First video", "description": "desc", "publishedAt": "2026-01-01T00:00:00Z",
+                        "thumbnails": {"medium": {"url": "https://img.example/thumb.jpg"}},
+                        "resourceId": {"videoId": "video-1"}},
+            "contentDetails": {"videoId": "video-1"}}], "nextPageToken": "next"}
+        with patch("httpx.get", side_effect=[channel_response, channel_response, uploads_response]) as get:
+            channel = sc.get_youtube_channel(self.directory)
+            uploads = sc.list_youtube_uploads(self.directory, 10)
+        self.assertEqual(channel["channel"]["title"], "My Channel")
+        self.assertEqual(uploads["videos"][0]["url"], "https://www.youtube.com/watch?v=video-1")
+        self.assertEqual(uploads["next_page_token"], "next")
+        self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], "Bearer youtube-token")
+
+    def test_youtube_requires_auth_validates_page_size_and_handles_provider_errors(self):
+        with self.assertRaises(RuntimeError):
+            sc.get_youtube_channel(self.directory)
+        sc._write(self.directory, {"service_connectors": {"youtube": {"access_token": "token"}}})
+        for size in (0, 51, "invalid"):
+            with self.assertRaises(ValueError):
+                sc.list_youtube_uploads(self.directory, size)
+        with patch("httpx.get") as get:
+            get.return_value.status_code = 403
+            result = sc.get_youtube_channel(self.directory)
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status_code"], 403)
+        self.assertNotIn("token", json.dumps(result))
+
+    def test_youtube_routes_channel_and_video_list(self):
+        handler = Handler("/v1/connectors/youtube/channel")
+        expected = {"success": True, "channel": {"id": "c1"}}
+        with patch.object(sc, "get_youtube_channel", return_value=expected):
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.payload, expected)
+        handler = Handler("/v1/connectors/youtube/videos?max_results=10&page_token=next")
+        expected = {"success": True, "videos": []}
+        with patch.object(sc, "list_youtube_uploads", return_value=expected) as listing:
+            self.assertTrue(sc.handle_request(handler, "GET", self.directory))
+        self.assertEqual(handler.payload, expected)
+        listing.assert_called_once_with(self.directory, "10", "next")
 
     def test_trello_oauth1_request_token_and_authorize_url(self):
         with patch.dict(os.environ, {"TRELLO_API_KEY": "trello-key", "TRELLO_API_SECRET": "trello-secret",

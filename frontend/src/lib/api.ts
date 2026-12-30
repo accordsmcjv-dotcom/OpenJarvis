@@ -1902,6 +1902,32 @@ export async function fetchGoogleContacts(): Promise<GoogleContact[]> {
   if (!res.ok || !data.success) throw new Error(data.detail || 'Google Contacts यादी मिळाली नाही.');
   return Array.isArray(data.contacts) ? data.contacts : [];
 }
+export interface GooglePhotosPickerSession { session_id: string; picker_uri: string; polling_config?: { pollInterval?: string; timeoutIn?: string }; expire_time?: string; }
+export interface GooglePickedMedia { id: string; type: string; filename: string; mime_type: string; create_time?: string; width?: number; height?: number; base_url?: string; }
+export async function createGooglePhotosPickerSession(max_item_count = 50): Promise<GooglePhotosPickerSession> {
+  const res = await apiFetch('/v1/connectors/google_photos/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ max_item_count }) });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Photos निवड सत्र तयार झाले नाही.');
+  return data as GooglePhotosPickerSession;
+}
+export async function getGooglePhotosPickerSession(sessionId: string): Promise<{ media_items_set: boolean; polling_config?: { pollInterval?: string; timeoutIn?: string } }> {
+  const res = await apiFetch(`/v1/connectors/google_photos/session?session_id=${encodeURIComponent(sessionId)}`);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Photos सत्र तपासता आले नाही.');
+  return data;
+}
+export async function fetchGooglePickedMedia(sessionId: string): Promise<GooglePickedMedia[]> {
+  const res = await apiFetch(`/v1/connectors/google_photos/media_items?session_id=${encodeURIComponent(sessionId)}&page_size=100`);
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'निवडलेले फोटो मिळाले नाहीत.');
+  return Array.isArray(data.media_items) ? data.media_items : [];
+}
+export async function deleteGooglePhotosPickerSession(sessionId: string): Promise<void> {
+  const res = await apiFetch(`/v1/connectors/google_photos/session?session_id=${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Google Photos सत्र हटवता आले नाही.');
+}
+
 export interface GoogleTask { id: string; title: string; notes?: string; status: string; due?: string; }
 export async function fetchGoogleTasks(): Promise<GoogleTask[]> {
   const res = await apiFetch('/v1/connectors/google_tasks/tasks');
@@ -1916,6 +1942,33 @@ export async function createGoogleTask(payload: {title:string;notes?:string;due?
   const data = await res.json();
   if (!res.ok || !data.success) throw new Error(data.detail || 'Google Tasks मध्ये काम तयार झाले नाही.');
   return data.task as GoogleTask;
+}
+
+
+export interface OutlookMessage { id:string; subject:string; from_name:string; from_address:string; received_at?:string; is_read:boolean; preview:string; web_link?:string; has_attachments:boolean; }
+export async function fetchOutlookInbox(maxResults = 25): Promise<OutlookMessage[]> {
+  const params = new URLSearchParams({max_results:String(maxResults)});
+  const res = await apiFetch('/v1/connectors/microsoft_outlook/messages?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'Outlook inbox मिळाला नाही.');
+  return Array.isArray(data.messages) ? data.messages : [];
+}
+
+export interface YouTubeChannel { id:string; title:string; description?:string; custom_url?:string; thumbnail_url?:string; view_count:string; subscriber_count?:string; video_count:string; }
+export interface YouTubeVideo { id:string; title:string; description?:string; published_at?:string; thumbnail_url?:string; url:string; }
+export async function fetchYouTubeChannel(): Promise<YouTubeChannel | null> {
+  const res = await apiFetch('/v1/connectors/youtube/channel');
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'YouTube channel माहिती मिळाली नाही.');
+  return data.channel || null;
+}
+export async function fetchYouTubeUploads(maxResults = 25, pageToken = ''): Promise<{videos:YouTubeVideo[];nextPageToken?:string}> {
+  const params = new URLSearchParams({max_results:String(maxResults)});
+  if (pageToken) params.set('page_token', pageToken);
+  const res = await apiFetch('/v1/connectors/youtube/videos?' + params.toString());
+  const data = await res.json();
+  if (!res.ok || !data.success) throw new Error(data.detail || 'YouTube व्हिडिओ मिळाले नाहीत.');
+  return {videos:Array.isArray(data.videos) ? data.videos : [], nextPageToken:data.next_page_token};
 }
 export async function fetchGoogleDriveFiles(): Promise<Array<{id:string;name?:string;mimeType?:string;modifiedTime?:string;webViewLink?:string}>> {
   const res = await apiFetch('/v1/connectors/google_drive/files');

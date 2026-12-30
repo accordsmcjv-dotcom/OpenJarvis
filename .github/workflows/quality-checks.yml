@@ -8,6 +8,8 @@ on:
       - feature/unified-service-connectors
       - feature/google-photos-picker
       - feature/google-tasks-actions
+      - feature/outlook-readonly-mail
+      - feature/youtube-readonly-actions
   pull_request:
     branches:
       - personal-jarvis
