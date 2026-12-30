@@ -3,6 +3,8 @@ name: Feature branch frontend CI
 on:
   push:
     branches:
+      - feature/dashboard-3d-glass-groups
+      - feature/remove-sidebar-shortcuts
       - feature/dashboard-serial-numbers
 
 permissions:
