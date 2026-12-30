@@ -250,7 +250,7 @@ jobs:
           - platform: ubuntu-22.04
             # RPM rejects SemVer prerelease hyphens (e.g. 0.0.1-1418); keep Linux edge bundles to DEB/AppImage.
             args: '--bundles deb,appimage'
-          - platform: macos-15
+          - platform: macos-15-intel
             args: '--target universal-apple-darwin'
           - platform: windows-latest
             args: ''
@@ -286,7 +286,7 @@ jobs:
       # `xcrun` is preinstalled on macOS runners, hence placement before the
       # toolchain steps rather than next to "Configure Apple signing".
       - name: Preflight Apple notarization credentials
-        if: matrix.platform == 'macos-15'
+        if: matrix.platform == 'macos-15-intel'
         env:
           CERT: ${{ secrets.APPLE_CERTIFICATE }}
           A_ID: ${{ secrets.APPLE_ID }}
@@ -390,7 +390,7 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.platform == 'macos-15' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.platform == 'macos-15-intel' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
@@ -415,7 +415,7 @@ jobs:
           OLLAMA_TARGET: ${{ matrix.target }}
         run: |
           cd frontend/src-tauri/scripts && chmod +x download-ollama.sh
-          if [[ "${{ matrix.platform }}" == "macos-15" ]]; then
+          if [[ "${{ matrix.platform }}" == "macos-15-intel" ]]; then
             # Tauri builds each architecture first, then bundles the universal
             # app. Ollama's darwin archive already contains both slices, so
             # download it once and supply all three names Tauri looks for.
