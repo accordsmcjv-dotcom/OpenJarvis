@@ -5,6 +5,7 @@ import {
   CalendarClock, CheckCircle2, Clock3, ListTodo, RefreshCw,
   AlertCircle
 } from 'lucide-react';
+import { DashboardFeatureGlassPanel } from '../components/Dashboard/DashboardFeatureGlassPanel';
 import { EnergyDashboard } from '../components/Dashboard/EnergyDashboard';
 import { SmartBusinessAssistant } from '../components/Dashboard/SmartBusinessAssistant';
 import { SmartPersonalTools } from '../components/Dashboard/SmartPersonalTools';
@@ -392,6 +393,7 @@ export function DashboardPage() {
   return (
     <div className="flex-1 overflow-y-auto px-6 py-8">
       <div className="max-w-5xl mx-auto space-y-5">
+        <DashboardFeatureGlassPanel />
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-lg font-semibold" style={{ color: 'var(--color-text)' }}>
