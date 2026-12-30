@@ -49,17 +49,6 @@
     },
     {
       "lockfile": "frontend/src-tauri/Cargo.lock",
-      "package": "proc-macro-error",
-      "version": "1.0.4",
-      "advisories": [
-        "RUSTSEC-2024-0370"
-      ],
-      "reason": "Reviewed 2026-12-21. This is a maintenance-only notice in the supported GTK3 desktop dependency graph, not a reported vulnerability. Replacing the crate requires a separately validated GTK/Tauri dependency migration; re-review before expiry.",
-      "upstream": "https://rustsec.org/advisories/RUSTSEC-2024-0370.html",
-      "expires": "2027-03-20"
-    },
-    {
-      "lockfile": "frontend/src-tauri/Cargo.lock",
       "package": "zvariant",
       "version": "5.12.0",
       "advisories": [
