@@ -52,7 +52,7 @@ jobs:
           cargo update -p serde_json --precise 1.0.157
           cargo update -p cookie --precise 0.18.3
           cargo update -p pin-project-lite
-          cargo update -p zbus --precise 6.10.0
+          cargo update -p zbus@6.9.0 --precise 6.10.0
       - name: Commit refreshed lockfiles
         env:
           GH_TOKEN: ${{ github.token }}
