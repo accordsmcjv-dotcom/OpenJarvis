@@ -18,6 +18,7 @@ import {
   ScrollText,
   Database,
   Brain,
+  ShieldAlert,
   FileText,
 } from 'lucide-react';
 import { ConversationList } from './ConversationList';
@@ -62,6 +63,7 @@ export function Sidebar() {
     { path: '/logs', icon: ScrollText, label: 'Logs' },
     { path: '/documents', icon: FileText, label: 'Document Creator' },
     { path: '/memory', icon: Brain, label: 'Memory & Learning' },
+    { path: '/risk-mistake-predictor', icon: ShieldAlert, label: 'Risk & Mistake Predictor' },
     { path: '/settings', icon: Settings, label: 'Settings' },
     { path: '/get-started', icon: Rocket, label: 'Get Started' },
   ];

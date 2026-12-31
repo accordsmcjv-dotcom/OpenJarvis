@@ -10,6 +10,7 @@ import { DataSourcesPage } from './pages/DataSourcesPage';
 import { LogsPage } from './pages/LogsPage';
 import { DocumentCreatorPage } from './pages/DocumentCreatorPage';
 import { IntelligenceMemoryPage } from './pages/IntelligenceMemoryPage';
+import { RiskMistakePredictorPage } from './pages/RiskMistakePredictorPage';
 import { CommandPalette } from './components/CommandPalette';
 import { SetupScreen } from './components/SetupScreen';
 import { Toaster } from './components/ui/sonner';
@@ -204,6 +205,7 @@ export default function App() {
           <Route path="logs" element={<LogsPage />} />
           <Route path="documents" element={<DocumentCreatorPage />} />
           <Route path="memory" element={<IntelligenceMemoryPage />} />
+          <Route path="risk-mistake-predictor" element={<RiskMistakePredictorPage />} />
         </Route>
       </Routes>
       <Toaster position="bottom-right" />
