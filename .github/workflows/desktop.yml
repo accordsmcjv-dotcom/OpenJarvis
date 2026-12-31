@@ -123,7 +123,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [ubuntu-22.04, windows-latest, macos-15-intel]
+        platform: [ubuntu-22.04, windows-latest]
     runs-on: ${{ matrix.platform }}
 
     steps:
@@ -250,8 +250,6 @@ jobs:
           - platform: ubuntu-22.04
             # RPM rejects SemVer prerelease hyphens (e.g. 0.0.1-1418); keep Linux edge bundles to DEB/AppImage.
             args: '--bundles deb,appimage'
-          - platform: macos-15-intel
-            args: '--target universal-apple-darwin'
           - platform: windows-latest
             args: ''
             target: x86_64-pc-windows-msvc
@@ -718,7 +716,6 @@ jobs:
             gh release upload "$STABLE_TAG" "$DOWNLOAD_DIR/$alias" \
               --repo "$GITHUB_REPOSITORY" --clobber
           done <<EOF
-          OpenJarvis_${VERSION}_universal.dmg OpenJarvis_universal.dmg
           OpenJarvis_${VERSION}_x64-setup.exe OpenJarvis_x64-setup.exe
           OpenJarvis_${VERSION}_arm64-setup.exe OpenJarvis_arm64-setup.exe
           OpenJarvis_${VERSION}_amd64.deb OpenJarvis_amd64.deb
