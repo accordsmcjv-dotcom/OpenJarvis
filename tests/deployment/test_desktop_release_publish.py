@@ -16,7 +16,6 @@ def test_stable_publication_waits_for_every_build_and_manifest():
     platforms = {item["platform"] for item in build["strategy"]["matrix"]["include"]}
     assert platforms == {
         "ubuntu-22.04",
-        "macos-15-intel",
         "windows-latest",
         "windows-11-arm",
     }
@@ -74,7 +73,6 @@ def test_download_aliases_copy_the_verified_versioned_files(tmp_path):
     assert result.returncode == 0, result.stderr
     uploads = dict(json.loads(line) for line in log.read_text().splitlines())
     assert uploads == {
-        "OpenJarvis_universal.dmg": "OpenJarvis_1.0.5_universal.dmg",
         "OpenJarvis_x64-setup.exe": "OpenJarvis_1.0.5_x64-setup.exe",
         "OpenJarvis_arm64-setup.exe": "OpenJarvis_1.0.5_arm64-setup.exe",
         "OpenJarvis_amd64.deb": "OpenJarvis_1.0.5_amd64.deb",
