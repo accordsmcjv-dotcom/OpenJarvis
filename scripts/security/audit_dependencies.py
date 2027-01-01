@@ -21,6 +21,23 @@ except ImportError:  # Python 3.10 compatibility for local checks.
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 LOCKFILES = {"uv.lock", "rust/Cargo.lock", "frontend/src-tauri/Cargo.lock"}
 
+# Exact, reviewed Git revisions used for fixes or compatibility patches.
+# Any package, version, repository, tag, or commit change requires a new review.
+REVIEWED_GIT_SOURCES = {
+    ("rust/Cargo.lock", "eventsource-stream", "0.2.3"):
+        "git+https://github.com/BrianHung/eventsource-stream?rev=665393df292ced43b7932b67d54c79a68bebe301#665393df292ced43b7932b67d54c79a68bebe301",
+    ("frontend/src-tauri/Cargo.lock", "field-offset", "0.3.8"):
+        "git+https://github.com/Diggsey/rust-field-offset?rev=b9e952d12be13b18dd07997cabdeca0ec5e0c685#b9e952d12be13b18dd07997cabdeca0ec5e0c685",
+    ("frontend/src-tauri/Cargo.lock", "tauri-plugin", "2.8.1"):
+        "git+https://github.com/tauri-apps/tauri?tag=tauri-plugin-v2.8.1#e8a798648533627cda58889c09ec970a47e56dc8",
+    ("frontend/src-tauri/Cargo.lock", "tauri-plugin-notification", "2.8.1"):
+        "git+https://github.com/owenpkent/plugins-workspace?rev=b5658b33da66493972e5430d80817897aaaa5079#b5658b33da66493972e5430d80817897aaaa5079",
+    ("frontend/src-tauri/Cargo.lock", "tauri-plugin-single-instance", "2.5.5"):
+        "git+https://github.com/owenpkent/plugins-workspace?rev=f88a7fdae2e6467803a5ac7fd5cc58f066b4eb58#f88a7fdae2e6467803a5ac7fd5e0c685",
+    ("frontend/src-tauri/Cargo.lock", "tauri-utils", "2.11.1"):
+        "git+https://github.com/tauri-apps/tauri?tag=tauri-plugin-v2.8.1#e8a798648533627cda58889c09ec970a47e56dc8",
+}
+
 
 class AuditError(ValueError):
     """An audit cannot establish a complete, valid result."""
@@ -135,8 +152,13 @@ def lock_packages(path: Path, scope: str) -> list[dict]:
         else:
             if source is None:  # In-tree workspace/path dependencies are code-reviewed.
                 continue
+            version = package.get("version")
+            if not isinstance(version, str) or not version:
+                raise AuditError("Locked Rust package has no version")
             if source != "registry+https://github.com/rust-lang/crates.io-index":
-                raise AuditError(f"Unreviewed Rust package source: {package['name']}")
+                expected = REVIEWED_GIT_SOURCES.get((scope, package["name"], version))
+                if expected is None or source != expected:
+                    raise AuditError(f"Unreviewed Rust package source: {package['name']}")
         version = package.get("version")
         if not isinstance(version, str) or not version:
             raise AuditError("Locked registry package has no version")
