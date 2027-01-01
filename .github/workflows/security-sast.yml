@@ -84,6 +84,22 @@ jobs:
         env:
           MANIFEST: ${{ matrix.manifest }}
         run: cargo update --manifest-path "$MANIFEST" -p serde --precise 1.0.230
+      - name: Commit refreshed desktop Cargo lockfile to PR branch
+        if: matrix.artifact == 'desktop' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'frontend/src-tauri/Cargo.lock';
+            const branch = context.payload.pull_request.head.ref;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const current = await github.rest.repos.getContent({ owner, repo, path, ref: branch });
+            await github.rest.repos.createOrUpdateFileContents({
+              owner, repo, path, branch, sha: current.data.sha,
+              message: 'fix(desktop): commit patched zbus Cargo lockfile',
+              content: Buffer.from(fs.readFileSync(path, 'utf8')).toString('base64')
+            });
       - name: Upload refreshed Cargo lockfile
         uses: actions/upload-artifact@v7
         with:
