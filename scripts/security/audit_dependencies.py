@@ -33,7 +33,7 @@ REVIEWED_GIT_SOURCES = {
     ("frontend/src-tauri/Cargo.lock", "tauri-plugin-notification", "2.8.1"):
         "git+https://github.com/owenpkent/plugins-workspace?rev=b5658b33da66493972e5430d80817897aaaa5079#b5658b33da66493972e5430d80817897aaaa5079",
     ("frontend/src-tauri/Cargo.lock", "tauri-plugin-single-instance", "2.5.5"):
-        "git+https://github.com/owenpkent/plugins-workspace?rev=f88a7fdae2e6467803a5ac7fd5cc58f066b4eb58#f88a7fdae2e6467803a5ac7fd5e0c685",
+        "git+https://github.com/owenpkent/plugins-workspace?rev=f88a7fdae2e6467803a5ac7fd5cc58f066b4eb58#f88a7fdae2e6467803a5ac7fd5cc58f066b4eb58",
     ("frontend/src-tauri/Cargo.lock", "tauri-utils", "2.11.1"):
         "git+https://github.com/tauri-apps/tauri?tag=tauri-plugin-v2.8.1#e8a798648533627cda58889c09ec970a47e56dc8",
 }
