@@ -218,8 +218,7 @@ def test_exact_reviewed_rust_git_revisions_are_audited(tmp_path):
         ("rust/Cargo.lock", "eventsource-stream", "0.2.3")
     ]
     path.write_text(
-        '[[package]]\nname="eventsource-stream"\nversion="0.2.3"\n'
-        f'source="{source}"\n'
+        f'[[package]]\nname="eventsource-stream"\nversion="0.2.3"\nsource="{source}"\n'
     )
     assert gate.lock_packages(path, "rust/Cargo.lock") == [
         {"name": "eventsource-stream", "version": "0.2.3"}
