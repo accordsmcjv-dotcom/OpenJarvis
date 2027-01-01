@@ -1,8 +1,5 @@
 name: Frontend CI
 
-permissions:
-  contents: write
-
 on:
   push:
     branches: [main, feature/4-smart-phone-actions-completion]
@@ -38,30 +35,6 @@ jobs:
       - name: Use the reviewed npm toolchain
         run: npm install --global npm@11.19.0
 
-      - name: Refresh npm lockfile for audited dependency fixes
-        run: npm install --package-lock-only --ignore-scripts
-      - name: Upload refreshed npm lockfile
-        uses: actions/upload-artifact@v7
-        with:
-          name: refreshed-frontend-package-lock
-          path: frontend/package-lock.json
-          if-no-files-found: error
-      - name: Commit refreshed lockfile to PR branch
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const fs = require('fs');
-            const path = 'frontend/package-lock.json';
-            const branch = context.payload.pull_request.head.ref;
-            const owner = context.repo.owner;
-            const repo = context.repo.repo;
-            const current = await github.rest.repos.getContent({ owner, repo, path, ref: branch });
-            await github.rest.repos.createOrUpdateFileContents({
-              owner, repo, path, branch, sha: current.data.sha,
-              message: 'fix(frontend): commit audited npm lockfile refresh',
-              content: Buffer.from(fs.readFileSync(path, 'utf8')).toString('base64')
-            });
       - run: npm ci
       - name: Test audit policy
         run: node --test scripts/check-audit.node-test.mjs
