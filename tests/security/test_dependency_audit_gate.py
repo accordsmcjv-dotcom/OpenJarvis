@@ -212,6 +212,23 @@ def test_exact_bounded_exception_is_valid(tmp_path):
     ]
 
 
+def test_exact_reviewed_rust_git_revisions_are_audited(tmp_path):
+    path = tmp_path / "Cargo.lock"
+    source = gate.REVIEWED_GIT_SOURCES[
+        ("rust/Cargo.lock", "eventsource-stream", "0.2.3")
+    ]
+    path.write_text(
+        '[[package]]\\nname="eventsource-stream"\\nversion="0.2.3"\\n'
+        f'source="{source}"\\n'
+    )
+    assert gate.lock_packages(path, "rust/Cargo.lock") == [
+        {"name": "eventsource-stream", "version": "0.2.3"}
+    ]
+    path.write_text(path.read_text().replace("665393df292ced43b7932b67d54c79a68bebe301", "0000000000000000000000000000000000000000"))
+    with pytest.raises(gate.AuditError, match="Unreviewed Rust package source"):
+        gate.lock_packages(path, "rust/Cargo.lock")
+
+
 def test_new_package_source_cannot_silently_escape_python_audit(tmp_path):
     path = tmp_path / "uv.lock"
     path.write_text(
