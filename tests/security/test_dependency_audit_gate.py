@@ -300,7 +300,11 @@ def test_rust_config_denies_yanked_unsound_and_unknown_sources():
     config = gate.tomllib.loads(text)
     assert config["advisories"]["yanked"] == "deny"
     assert config["advisories"]["unsound"] == "all"
-    assert config["sources"] == {"unknown-registry": "deny", "unknown-git": "deny"}
+    assert config["sources"]["unknown-registry"] == "deny"
+    assert config["sources"]["unknown-git"] == "deny"
+    assert config["sources"]["allow-git"] == sorted(
+        {source.split("?")[0][4:] for source in gate.REVIEWED_GIT_SOURCES.values()}
+    )
 
 
 def test_exception_is_limited_to_its_lockfile():
