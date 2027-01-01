@@ -83,7 +83,9 @@ jobs:
       - name: Refresh yanked serde lock entry
         env:
           MANIFEST: ${{ matrix.manifest }}
-        run: cargo update --manifest-path "$MANIFEST" -p serde --precise 1.0.230
+        run: |
+          cargo update --manifest-path "$MANIFEST" -p serde --precise 1.0.230
+          cargo update --manifest-path "$MANIFEST" -p zbus --precise 6.12.0
       - name: Commit refreshed desktop Cargo lockfile to PR branch
         if: matrix.artifact == 'desktop' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v8
