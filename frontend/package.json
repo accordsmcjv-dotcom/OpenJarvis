@@ -66,10 +66,10 @@
   "overrides": {
     "katex": "$katex",
     "workbox-build": {
-      "glob": "^14.0.6"
+      "glob": "^15.0.14"
     },
     "dompurify": "^3.5.0",
-    "glob": "^14.0.6",
+    "glob": "^15.0.14",
     "minimatch": "^11.0.8",
     "terser": "^5.51.3",
     "semver": "6.3.2"
