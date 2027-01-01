@@ -1,10 +1,8 @@
 """Tests for the Government Schemes Assistant search endpoint."""
 
-import httpx
-
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-
+import httpx
 
 from openjarvis.server import government_schemes_routes as schemes
 
