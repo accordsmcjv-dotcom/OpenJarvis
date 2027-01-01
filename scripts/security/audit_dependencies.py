@@ -315,7 +315,7 @@ def cargo_config(entries: list[dict]) -> str:
         '[sources]\nunknown-registry = "deny"\nunknown-git = "deny"\n'
         + "allow-git = "
         + json.dumps(sorted({source.split("?")[0][4:] for source in REVIEWED_GIT_SOURCES.values()}))
-        + "\\n"
+        + "\n"
     )
 
 
