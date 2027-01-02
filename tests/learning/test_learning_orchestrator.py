@@ -260,6 +260,7 @@ class TestLearningOrchestrator:
         rows = log_store.list_runs(limit=5)
         assert retried["status"] == "completed"
         assert [row["status"] for row in rows] == ["completed", "error"]
-        assert rows[1]["details"]["error"] == "temporary learning failure"
+        assert rows[1]["details"]["error_type"] == "RuntimeError"
+        assert "error" not in rows[1]["details"]
         log_store.close()
         trace_store.close()
