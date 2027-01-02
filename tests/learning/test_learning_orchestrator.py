@@ -192,3 +192,74 @@ class TestLearningOrchestrator:
         assert "timestamp" in result
         assert isinstance(result["timestamp"], (int, float, str))
         store.close()
+
+
+    def test_learning_cycle_is_persisted_without_training_payloads(
+        self, tmp_path: Path, monkeypatch
+    ) -> None:
+        """A real orchestrator run writes concise, privacy-safe Learning Log metadata."""
+        from openjarvis.learning.learning_log import LearningLogStore
+        import openjarvis.learning.learning_log as learning_log_module
+
+        trace_store = TraceStore(tmp_path / "traces.db")
+        _populate_store(trace_store, count=10)
+        log_store = LearningLogStore(str(tmp_path / "learning-log.db"))
+        monkeypatch.setattr(
+            learning_log_module, "get_learning_log_store", lambda: log_store
+        )
+
+        result = LearningOrchestrator(
+            trace_store=trace_store,
+            config_dir=tmp_path / "configs",
+        ).run()
+
+        rows = log_store.list_runs()
+        assert len(rows) == 1
+        assert rows[0]["status"] == result["status"]
+        assert rows[0]["details"]["sft_pairs"] == result["sft_pairs"]
+        assert "training_data" not in rows[0]["details"]
+        assert "raw_traces" not in rows[0]["details"]
+        log_store.close()
+        trace_store.close()
+
+    def test_learning_cycle_failure_is_logged_and_retry_is_recorded(
+        self, tmp_path: Path, monkeypatch
+    ) -> None:
+        """A failed cycle is recorded, the error is re-raised, and a retry is logged."""
+        from openjarvis.learning.learning_log import LearningLogStore
+        import openjarvis.learning.learning_log as learning_log_module
+
+        log_store = LearningLogStore(str(tmp_path / "learning-log.db"))
+        monkeypatch.setattr(
+            learning_log_module, "get_learning_log_store", lambda: log_store
+        )
+        trace_store = TraceStore(tmp_path / "traces.db")
+        orchestrator = LearningOrchestrator(
+            trace_store=trace_store,
+            config_dir=tmp_path / "configs",
+        )
+
+        def fail_cycle(*, agent_id=None):
+            raise RuntimeError("temporary learning failure")
+
+        monkeypatch.setattr(orchestrator, "_run_cycle", fail_cycle)
+        try:
+            orchestrator.run()
+        except RuntimeError as exc:
+            assert str(exc) == "temporary learning failure"
+        else:
+            raise AssertionError("the original learning failure must be re-raised")
+
+        monkeypatch.setattr(
+            orchestrator,
+            "_run_cycle",
+            lambda *, agent_id=None: {"status": "completed", "sft_pairs": 1},
+        )
+        retried = orchestrator.run()
+
+        rows = log_store.list_runs(limit=5)
+        assert retried["status"] == "completed"
+        assert [row["status"] for row in rows] == ["completed", "error"]
+        assert rows[1]["details"]["error"] == "temporary learning failure"
+        log_store.close()
+        trace_store.close()
