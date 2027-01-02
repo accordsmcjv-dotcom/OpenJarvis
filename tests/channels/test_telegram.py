@@ -105,6 +105,17 @@ class TestInit:
         ch = TelegramChannel(bot_token="my-token")
         assert ch._token == "my-token"
 
+    def test_sender_allowlist_requires_exact_user_id(self):
+        ch = TelegramChannel(allowed_user_ids="111, -222")
+        assert ch._is_allowed_sender("111")
+        assert ch._is_allowed_sender("-222")
+        assert not ch._is_allowed_sender("999")
+        assert not ch._is_allowed_sender("1110")
+
+    def test_empty_sender_allowlist_preserves_existing_behavior(self):
+        ch = TelegramChannel()
+        assert ch._is_allowed_sender("any-user")
+
     def test_env_var_fallback(self):
         with patch.dict(os.environ, {"TELEGRAM_BOT_TOKEN": "env-token"}):
             ch = TelegramChannel()
@@ -764,3 +775,26 @@ class TestChannelAgentWiring:
 
         assert len(calls_a) == 1
         assert len(calls_b) == 1
+
+
+def test_sender_allowlist_is_forwarded_from_toml_to_channel(tmp_path):
+    """Main's config/builder path must preserve the exact Telegram sender allowlist."""
+    from openjarvis.core.config import load_config
+    from openjarvis.system._channel_kwargs import build_channel_kwargs
+
+    config_path = tmp_path / "telegram-allowlist.toml"
+    config_path.write_text(
+        "[channel.telegram]\n"
+        'bot_token = "test-token"\n'
+        'allowed_chat_ids = "42"\n'
+        'allowed_user_ids = "9001, 9002"\n'
+    )
+    config = load_config(config_path)
+    kwargs = build_channel_kwargs(config.channel, "telegram")
+
+    assert kwargs["allowed_chat_ids"] == "42"
+    assert kwargs["allowed_user_ids"] == "9001, 9002"
+    channel = TelegramChannel(**kwargs)
+    assert channel._is_allowed_sender("9001")
+    assert channel._is_allowed_sender("9002")
+    assert not channel._is_allowed_sender("9003")

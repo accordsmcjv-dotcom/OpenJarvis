@@ -106,7 +106,10 @@ OLLAMA_TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$OLLAMA_TMP_DIR"' EXIT
 
 echo "Downloading: $ASSET_URL"
-ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive.zip"
+ARCHIVE_FILE="$OLLAMA_TMP_DIR/ollama-archive"
+if [ "$ARCHIVE_TYPE" = "zip" ]; then
+    ARCHIVE_FILE+=".zip"
+fi
 curl -fSL --progress-bar "$ASSET_URL" -o "$ARCHIVE_FILE"
 
 echo "Extracting..."
@@ -127,12 +130,11 @@ case "$ARCHIVE_TYPE" in
         if command -v unzip >/dev/null 2>&1; then
             unzip -q "$ARCHIVE_FILE" -d "$OLLAMA_TMP_DIR"
         elif command -v powershell.exe >/dev/null 2>&1 && command -v cygpath >/dev/null 2>&1; then
-            ARCHIVE_WIN="$(cygpath -w "$ARCHIVE_FILE")"
-            DEST_WIN="$(cygpath -w "$OLLAMA_TMP_DIR")"
-            powershell.exe -NoProfile -NonInteractive -Command \
-                "Expand-Archive -LiteralPath '$ARCHIVE_WIN' -DestinationPath '$DEST_WIN' -Force"
+            ARCHIVE_WINDOWS_PATH="$(cygpath -w "$ARCHIVE_FILE")"
+            DEST_WINDOWS_PATH="$(cygpath -w "$OLLAMA_TMP_DIR")"
+            powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$ARCHIVE_WINDOWS_PATH' -DestinationPath '$DEST_WINDOWS_PATH' -Force"
         else
-            echo "unzip or Windows PowerShell Expand-Archive is required for ZIP extraction"
+            echo "No ZIP extractor found (need unzip or Windows PowerShell Expand-Archive)"
             exit 1
         fi
         ;;
@@ -172,7 +174,7 @@ if [ "$TARGET" = "aarch64-pc-windows-msvc" ]; then
     mkdir -p "$RUNTIME_DIR"
     for resource in "$OLLAMA_TMP_DIR"/*; do
         case "$(basename "$resource")" in
-            ollama.exe|ollama-archive.zip) continue ;;
+            ollama.exe|ollama-archive) continue ;;
         esac
         cp -R "$resource" "$RUNTIME_DIR/"
     done

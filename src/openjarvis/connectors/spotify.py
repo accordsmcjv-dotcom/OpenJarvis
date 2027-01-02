@@ -80,7 +80,10 @@ class SpotifyConnector(BaseConnector):
         if not creds:
             return "https://developer.spotify.com/dashboard"
         client_id, _ = creds
-        redirect_uri = f"http://{provider.callback_host}:{provider.callback_port}{provider.callback_path}"
+        redirect_uri = (
+            f"http://{provider.callback_host}:{provider.callback_port}"
+            f"{provider.callback_path}"
+        )
         params = {
             "client_id": client_id,
             "redirect_uri": redirect_uri,
@@ -105,7 +108,10 @@ class SpotifyConnector(BaseConnector):
         if not provider or not creds:
             raise RuntimeError("Spotify client credentials not configured")
         client_id, client_secret = creds
-        redirect_uri = f"http://{provider.callback_host}:{provider.callback_port}{provider.callback_path}"
+        redirect_uri = (
+            f"http://{provider.callback_host}:{provider.callback_port}"
+            f"{provider.callback_path}"
+        )
         tokens = _exchange_token(provider, code, client_id, client_secret, redirect_uri)
         access_token = require_access_token(tokens)
         payload = {
@@ -153,6 +159,28 @@ class SpotifyConnector(BaseConnector):
                     "track_name": track.get("name", ""),
                     "album": track.get("album", {}).get("name", ""),
                     "duration_ms": track.get("duration_ms", 0),
+                },
+            )
+
+        playlists = _spotify_api_get(
+            token, "me/playlists", params={"limit": "50", "offset": "0"}
+        )
+        for playlist in playlists.get("items", []):
+            owner = playlist.get("owner", {}) or {}
+            tracks = playlist.get("tracks", {}) or {}
+            yield Document(
+                doc_id=f"spotify-playlist-{playlist.get('id', '')}",
+                source="spotify",
+                doc_type="playlist",
+                content=json.dumps(playlist),
+                title=playlist.get("name", "Untitled playlist"),
+                author=owner.get("display_name", ""),
+                url=(playlist.get("external_urls", {}) or {}).get("spotify", ""),
+                metadata={
+                    "playlist_id": playlist.get("id", ""),
+                    "track_count": tracks.get("total", 0),
+                    "public": playlist.get("public"),
+                    "collaborative": playlist.get("collaborative", False),
                 },
             )
 

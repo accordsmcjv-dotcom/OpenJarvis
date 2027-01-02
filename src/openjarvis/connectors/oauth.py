@@ -66,6 +66,8 @@ GOOGLE_ALL_SCOPES: List[str] = [
     # can trash and label-modify (archive) emails after user approval.
     "https://www.googleapis.com/auth/gmail.modify",
     "https://www.googleapis.com/auth/tasks.readonly",
+    "https://www.googleapis.com/auth/keep.readonly",
+    "https://www.googleapis.com/auth/spreadsheets",
 ]
 
 OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
@@ -84,6 +86,8 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
             "gcontacts",
             "gmail",
             "google_tasks",
+            "google_keep",
+            "google_sheets",
         ),
         credential_files=(
             "google.json",
@@ -92,7 +96,31 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
             "gcontacts.json",
             "gmail.json",
             "google_tasks.json",
+            "google_keep.json",
+            "google_sheets.json",
         ),
+    ),
+    "microsoft": OAuthProvider(
+        name="microsoft",
+        display_name="Microsoft",
+        auth_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+        token_endpoint="https://login.microsoftonline.com/common/oauth2/v2.0/token",
+        scopes=[
+            "openid",
+            "profile",
+            "offline_access",
+            "User.Read",
+            "Tasks.Read",
+            "Files.ReadWrite",
+        ],  # noqa: E501
+        setup_url="https://entra.microsoft.com/",
+        setup_hint=(
+            "Register a Microsoft Entra application and enable the "
+            "mobile/desktop public client flow"
+        ),
+        extra_auth_params={"response_mode": "query"},
+        connector_ids=("microsoft_todo", "onedrive"),
+        credential_files=("microsoft_todo.json", "onedrive.json"),
     ),
     "strava": OAuthProvider(
         name="strava",
@@ -110,13 +138,38 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
         display_name="Spotify",
         auth_endpoint="https://accounts.spotify.com/authorize",
         token_endpoint="https://accounts.spotify.com/api/token",
-        scopes=["user-read-recently-played"],
+        scopes=[
+            "user-read-recently-played",
+            "playlist-read-private",
+            "playlist-read-collaborative",
+        ],
         setup_url="https://developer.spotify.com/dashboard",
         setup_hint=("Create an app, add redirect URI: http://127.0.0.1:8888/callback"),
         callback_port=8888,
         token_auth="basic",
         connector_ids=("spotify",),
         credential_files=("spotify.json",),
+    ),
+    "dropbox": OAuthProvider(
+        name="dropbox",
+        display_name="Dropbox",
+        auth_endpoint="https://www.dropbox.com/oauth2/authorize",
+        token_endpoint="https://api.dropboxapi.com/oauth2/token",
+        scopes=[
+            "account_info.read",
+            "files.metadata.read",
+            "files.content.read",
+            "files.content.write",
+        ],
+        setup_url="https://www.dropbox.com/developers/apps",
+        setup_hint=(
+            "Create a Dropbox app with the listed file scopes and local callback URI."
+        ),
+        callback_port=8889,
+        token_auth="basic",
+        extra_auth_params={"token_access_type": "offline"},
+        connector_ids=("dropbox",),
+        credential_files=("dropbox.json",),
     ),
 }
 

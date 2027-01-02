@@ -18,6 +18,8 @@ import {
   ScrollText,
   Database,
   Brain,
+  ShieldAlert,
+  FileText,
 } from 'lucide-react';
 import { ConversationList } from './ConversationList';
 import { useAppStore } from '../../lib/store';
@@ -59,7 +61,9 @@ export function Sidebar() {
     { path: '/data-sources', icon: Database, label: 'Data Sources' },
     { path: '/agents', icon: Bot, label: 'Agents' },
     { path: '/logs', icon: ScrollText, label: 'Logs' },
+    { path: '/documents', icon: FileText, label: 'Document Creator' },
     { path: '/memory', icon: Brain, label: 'Memory & Learning' },
+    { path: '/risk-mistake-predictor', icon: ShieldAlert, label: 'Risk & Mistake Predictor' },
     { path: '/settings', icon: Settings, label: 'Settings' },
     { path: '/get-started', icon: Rocket, label: 'Get Started' },
   ];

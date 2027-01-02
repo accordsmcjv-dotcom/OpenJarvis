@@ -15,6 +15,8 @@ def _telegram(c: Any) -> Dict[str, Any]:
     # allowed_chat_ids setting was silently ignored.
     if getattr(c, "allowed_chat_ids", ""):
         kw["allowed_chat_ids"] = c.allowed_chat_ids
+    if getattr(c, "allowed_user_ids", ""):
+        kw["allowed_user_ids"] = c.allowed_user_ids
     return kw
 
 

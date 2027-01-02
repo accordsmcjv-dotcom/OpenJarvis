@@ -368,6 +368,7 @@ export async function transcribeAudio(audioBlob: Blob, filename = 'recording.web
     try {
       const buffer = await audioBlob.arrayBuffer();
       return await tauriInvoke<TranscriptionResult>('transcribe_audio', {
+        apiUrl: getBase(),
         audioData: Array.from(new Uint8Array(buffer)),
         filename,
       });
@@ -421,6 +422,44 @@ export async function saveVoiceMemory(
     throw new Error(detail || `Voice memory save failed: ${res.status}`);
   }
   return res.json();
+}
+
+
+export interface VoiceMemory {
+  id: string;
+  title: string;
+  transcript: string;
+  language: string;
+  source: string;
+  tags: string[];
+  created_at: string;
+  key_points: string[];
+}
+
+export async function fetchVoiceMemories(
+  query = '',
+  limit = 30,
+): Promise<{ items: VoiceMemory[]; count: number }> {
+  const params = new URLSearchParams({ query, limit: String(limit) });
+  const res = await apiFetch(`/v1/speech/memory?${params.toString()}`);
+  if (!res.ok) throw new Error(`Voice memory history failed: ${res.status}`);
+  return res.json();
+}
+
+export async function deleteVoiceMemory(memoryId: string): Promise<void> {
+  const res = await apiFetch(`/v1/speech/memory/${encodeURIComponent(memoryId)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) {
+    let detail = '';
+    try {
+      const body = await res.json();
+      detail = typeof body.detail === 'string' ? body.detail : '';
+    } catch {
+      // Keep the status-only message below when the body is not JSON.
+    }
+    throw new Error(detail || `Voice memory delete failed: ${res.status}`);
+  }
 }
 
 export interface TtsHealth {
@@ -1269,24 +1308,6 @@ export interface DigitalTwinFact {
   updated_at: string;
 }
 
-export interface LearningRun {
-  id: string;
-  created_at: string;
-  status: string;
-  summary: string;
-  details: Record<string, unknown>;
-}
-
-export interface TraceHistoryItem {
-  id: string;
-  query: string;
-  result: string;
-  agent: string;
-  model: string;
-  outcome: string;
-  created_at: number | string | null;
-}
-
 async function readFeatureResponse<T>(path: string): Promise<T> {
   const response = await apiFetch(path);
   if (!response.ok) {
@@ -1316,15 +1337,45 @@ export async function deleteDigitalTwinFact(id: string): Promise<void> {
   if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Delete failed: ${response.status}`);
 }
 
-export async function fetchLearningRunLog(limit = 50): Promise<{ runs: LearningRun[]; count: number }> {
-  return readFeatureResponse(`/v1/learning/log?limit=${limit}`);
+// ---------------------------------------------------------------------------
+// Risk & Mistake Predictor — user-entered risk register
+// ---------------------------------------------------------------------------
+export interface RiskAssessment {
+  id: string;
+  title: string;
+  details: string;
+  likelihood: number;
+  impact: number;
+  risk_score: number;
+  risk_level: 'low' | 'medium' | 'high' | 'critical';
+  status: 'open' | 'reviewed' | 'resolved';
+  mistake_count: number;
+  omissions: Array<{ field: string; message: string; severity: string }>;
+  recommendations: string[];
+  created_at: number;
 }
-
-export async function fetchTraceHistory(options: { limit?: number; query?: string; agent?: string; outcome?: string } = {}): Promise<{ items: TraceHistoryItem[]; count: number; total: number }> {
-  const params = new URLSearchParams();
-  params.set('limit', String(options.limit ?? 50));
-  if (options.query?.trim()) params.set('query', options.query.trim());
-  if (options.agent?.trim()) params.set('agent', options.agent.trim());
-  if (options.outcome?.trim()) params.set('outcome', options.outcome.trim());
-  return readFeatureResponse(`/v1/traces/history?${params.toString()}`);
+export async function fetchRiskAssessments(): Promise<RiskAssessment[]> {
+  const data = await readFeatureResponse<{ assessments: RiskAssessment[] }>('/v1/risk-mistake-predictor/assessments');
+  return data.assessments;
+}
+export async function createRiskAssessment(input: {
+  title: string; details?: string; likelihood: number; impact: number;
+  owner?: string; deadline?: string; budget?: string; dependencies?: string;
+  backup_plan?: string; confirmation?: string;
+}): Promise<RiskAssessment> {
+  const response = await apiFetch('/v1/risk-mistake-predictor/assessments', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
+  });
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Save failed: ${response.status}`);
+  return (await response.json()).assessment as RiskAssessment;
+}
+export async function updateRiskAssessmentStatus(id: string, status: RiskAssessment['status']): Promise<void> {
+  const response = await apiFetch(`/v1/risk-mistake-predictor/assessments/${encodeURIComponent(id)}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }),
+  });
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Update failed: ${response.status}`);
+}
+export async function deleteRiskAssessment(id: string): Promise<void> {
+  const response = await apiFetch(`/v1/risk-mistake-predictor/assessments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  if (!response.ok) throw new Error((await response.text().catch(() => '')) || `Delete failed: ${response.status}`);
 }

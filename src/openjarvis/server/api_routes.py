@@ -21,6 +21,7 @@ from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
+
 # ---- Request/Response models ----
 
 
@@ -1049,21 +1050,6 @@ async def learning_stats(request: Request):
     return result
 
 
-@learning_router.get("/log")
-async def learning_log(limit: int = 50):
-    """Return recent learning-cycle outcomes from the local Learning Log."""
-    try:
-        from openjarvis.learning.learning_log import get_learning_log_store
-
-        runs = get_learning_log_store().list_runs(limit=limit)
-        return {"runs": runs, "count": len(runs)}
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.warning("Failed to load Learning Log: %s", exc)
-        raise HTTPException(status_code=500, detail="Learning Log unavailable") from exc
-
-
 @learning_router.get("/policy")
 async def learning_policy(request: Request):
     """Return current routing policy configuration."""
@@ -1129,6 +1115,34 @@ async def save_voice_memory(body: VoiceMemorySaveRequest):
     except (TypeError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"status": "saved", "memory": item}
+
+
+@speech_router.get("/memory")
+async def list_voice_memories(query: str = "", limit: int = 20):
+    """Search or list the user's locally saved voice-memory transcripts."""
+    if not 1 <= limit <= 100:
+        raise HTTPException(status_code=400, detail="limit must be between 1 and 100")
+    try:
+        from openjarvis.tools.voice_memory import get_voice_memory_store
+
+        items = get_voice_memory_store().search(query, limit=limit)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"items": items, "count": len(items)}
+
+
+@speech_router.delete("/memory/{memory_id}")
+async def delete_voice_memory(memory_id: str):
+    """Delete one locally saved voice memory by its ID."""
+    try:
+        from openjarvis.tools.voice_memory import get_voice_memory_store
+
+        deleted = get_voice_memory_store().delete(memory_id)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Voice memory not found")
+    return {"status": "deleted", "memory_id": memory_id}
 
 
 @speech_router.post("/transcribe")
@@ -1479,6 +1493,63 @@ def complete_follow_up(body: FollowUpCompleteRequest):
     return {"status": "completed", "follow_up_id": body.follow_up_id}
 
 
+class FollowUpSnoozeRequest(BaseModel):
+    follow_up_id: str
+    minutes: int
+
+
+@follow_ups_router.post("/snooze")
+def snooze_follow_up(body: FollowUpSnoozeRequest):
+    from openjarvis.tools.follow_up import get_follow_up_store
+
+    try:
+        snoozed = get_follow_up_store().snooze(body.follow_up_id, body.minutes)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not snoozed:
+        raise HTTPException(status_code=404, detail="Active follow-up not found")
+    return {
+        "status": "snoozed",
+        "follow_up_id": body.follow_up_id,
+        "minutes": body.minutes,
+    }
+
+
+class FollowUpUpdateRequest(BaseModel):
+    title: str
+    due_at: str
+    context: str = ""
+    source: str = ""
+
+
+@follow_ups_router.put("/{follow_up_id}")
+def update_follow_up(follow_up_id: str, body: FollowUpUpdateRequest):
+    from openjarvis.tools.follow_up import get_follow_up_store
+
+    try:
+        item = get_follow_up_store().update(
+            follow_up_id,
+            body.title,
+            body.due_at,
+            context=body.context,
+            source=body.source,
+        )
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if item is None:
+        raise HTTPException(status_code=404, detail="Active follow-up not found")
+    return {"item": item}
+
+
+@follow_ups_router.delete("/{follow_up_id}")
+def delete_follow_up(follow_up_id: str):
+    from openjarvis.tools.follow_up import get_follow_up_store
+
+    if not get_follow_up_store().delete(follow_up_id):
+        raise HTTPException(status_code=404, detail="Follow-up not found")
+    return {"status": "deleted", "follow_up_id": follow_up_id}
+
+
 # ---- Drawing, site-visit, and priority intelligence ----
 
 workspace_router = APIRouter(prefix="/v1/workspace", tags=["workspace"])
@@ -1602,6 +1673,42 @@ def include_all_routes(app) -> None:
     )
 
     app.include_router(approval_router)
+
+    from openjarvis.server.self_health_routes import (  # noqa: PLC0415
+        router as self_health_router,
+    )
+
+    app.include_router(self_health_router)
+
+    from openjarvis.server.adaptive_learning_routes import (  # noqa: PLC0415
+        router as adaptive_learning_router,
+    )
+
+    app.include_router(adaptive_learning_router)
+
+    from openjarvis.server.learning_log_routes import (  # noqa: PLC0415
+        router as learning_log_router,
+    )
+
+    app.include_router(learning_log_router)
+
+    from openjarvis.server.work_organizer_routes import (  # noqa: PLC0415
+        router as work_organizer_router,
+    )
+
+    app.include_router(work_organizer_router)
+
+    from openjarvis.server.workspace_assist_routes import (  # noqa: PLC0415
+        router as workspace_assist_router,
+    )
+
+    app.include_router(workspace_assist_router, prefix="/v1/workspace")
+
+    from openjarvis.server.document_creator_routes import (  # noqa: PLC0415
+        router as document_creator_router,
+    )
+
+    app.include_router(document_creator_router)
     from openjarvis.server.workspace_reflection_routes import (  # noqa: PLC0415
         router as workspace_reflection_router,
     )

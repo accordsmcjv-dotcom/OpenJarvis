@@ -18,11 +18,13 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@capacitor/android": "8.6.0",
+    "@capacitor/core": "8.6.0",
     "@fontsource-variable/geist": "^5.3.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-autostart": "^2",
-    "@tauri-apps/plugin-dialog": "^2.8.4",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-global-shortcut": "^2",
     "@tauri-apps/plugin-notification": "^2",
     "@tauri-apps/plugin-process": "^2",
@@ -50,7 +52,8 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.12.4",
+    "@capacitor/cli": "8.6.0",
+    "@tauri-apps/cli": "^2.13.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
@@ -64,14 +67,16 @@
     "fsevents": false
   },
   "overrides": {
-    "katex": "$katex",
-    "workbox-build": {
-      "glob": "^14.0.6"
-    },
     "dompurify": "^3.5.0",
-    "glob": "^14.0.6",
-    "minimatch": "^11.0.8",
+    "es-toolkit": "^1.53.1",
+    "glob": "^15.0.20",
+    "katex": "$katex",
+    "minimatch": "^11.0.25",
+    "parse5": "^8.1.1",
+    "tar": "^8.2.2",
     "terser": "^5.51.3",
-    "parse5": "^8.1.1"
+    "workbox-build": {
+      "glob": "^15.0.20"
+    }
   }
 }

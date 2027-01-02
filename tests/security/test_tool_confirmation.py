@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from openjarvis.core.types import ToolCall, ToolResult
+from openjarvis.security.capabilities import CapabilityPolicy
 from openjarvis.tools._stubs import BaseTool, ToolExecutor, ToolSpec
 
 # ---------------------------------------------------------------------------
@@ -137,3 +138,199 @@ class TestToolConfirmation:
         assert len(received) == 1
         assert "dangerous" in received[0]
         assert "action" in received[0]
+
+
+class _CapabilityWriteTool(BaseTool):
+    """Write-capability tool whose spec intentionally omits confirmation."""
+
+    tool_id = "capability_write"
+    calls = 0
+
+    @property
+    def spec(self) -> ToolSpec:
+        return ToolSpec(
+            name=self.tool_id,
+            description="A write-capability tool.",
+            required_capabilities=["file:write"],
+        )
+
+    def execute(self, **params: Any) -> ToolResult:
+        type(self).calls += 1
+        return ToolResult(tool_name=self.tool_id, content="written", success=True)
+
+
+def test_sensitive_capability_requires_approval_even_without_spec_flag() -> None:
+    """A capability floor cannot be bypassed by omitting requires_confirmation."""
+    _CapabilityWriteTool.calls = 0
+    policy = CapabilityPolicy(default_deny=True)
+    policy.grant("agent-1", "file:write", "capability_write")
+    executor = ToolExecutor(
+        [_CapabilityWriteTool()],
+        capability_policy=policy,
+        agent_id="agent-1",
+        interactive=True,
+        confirm_callback=lambda _prompt: False,
+    )
+    result = executor.execute(
+        ToolCall(
+            id="write-1",
+            name="capability_write",
+            arguments='{"path":"report.txt"}',
+        )
+    )
+    assert result.success is False
+    assert "denied by user" in result.content
+    assert _CapabilityWriteTool.calls == 0
+
+
+def test_capability_denial_precedes_user_approval() -> None:
+    """An approval cannot override a missing capability grant."""
+    _CapabilityWriteTool.calls = 0
+    callback_calls = []
+    policy = CapabilityPolicy(default_deny=True)
+    executor = ToolExecutor(
+        [_CapabilityWriteTool()],
+        capability_policy=policy,
+        agent_id="agent-1",
+        interactive=True,
+        confirm_callback=lambda prompt: callback_calls.append(prompt) or True,
+    )
+    result = executor.execute(
+        ToolCall(id="write-2", name="capability_write", arguments="{}")
+    )
+    assert result.success is False
+    assert "Capability 'file:write' denied" in result.content
+    assert callback_calls == []
+    assert _CapabilityWriteTool.calls == 0
+
+
+def test_sensitive_capability_executes_only_after_explicit_approval() -> None:
+    """A granted capability still waits for the user's explicit approval."""
+    _CapabilityWriteTool.calls = 0
+    policy = CapabilityPolicy(default_deny=True)
+    policy.grant("agent-1", "file:write", "capability_write")
+    executor = ToolExecutor(
+        [_CapabilityWriteTool()],
+        capability_policy=policy,
+        agent_id="agent-1",
+        interactive=True,
+        confirm_callback=lambda _prompt: True,
+    )
+    result = executor.execute(
+        ToolCall(id="write-3", name="capability_write", arguments="{}")
+    )
+    assert result.success is True
+    assert _CapabilityWriteTool.calls == 1
+
+
+class _BrowserClickTool(BaseTool):
+    tool_id = "browser_click"
+    calls = 0
+
+    @property
+    def spec(self) -> ToolSpec:
+        return ToolSpec(
+            name=self.tool_id,
+            description="Click a browser element.",
+            required_capabilities=["network:fetch"],
+        )
+
+    def execute(self, **params: Any) -> ToolResult:
+        type(self).calls += 1
+        return ToolResult(tool_name=self.tool_id, content="clicked", success=True)
+
+
+class _HttpRequestProbeTool(BaseTool):
+    tool_id = "http_request"
+    calls = 0
+
+    @property
+    def spec(self) -> ToolSpec:
+        return ToolSpec(
+            name=self.tool_id,
+            description="Make a test HTTP request.",
+            required_capabilities=["network:fetch"],
+        )
+
+    def execute(self, **params: Any) -> ToolResult:
+        type(self).calls += 1
+        return ToolResult(tool_name=self.tool_id, content="requested", success=True)
+
+
+def test_browser_click_requires_user_approval() -> None:
+    _BrowserClickTool.calls = 0
+    prompts = []
+    policy = CapabilityPolicy(default_deny=True)
+    policy.grant("agent-1", "network:fetch")
+    executor = ToolExecutor(
+        [_BrowserClickTool()],
+        capability_policy=policy,
+        agent_id="agent-1",
+        interactive=True,
+        confirm_callback=lambda prompt: prompts.append(prompt) or False,
+    )
+    result = executor.execute(
+        ToolCall(id="click-1", name="browser_click", arguments='{"selector":"#buy"}')
+    )
+    assert result.success is False
+    assert len(prompts) == 1
+    assert _BrowserClickTool.calls == 0
+
+
+def test_http_write_method_requires_approval_but_get_does_not() -> None:
+    _HttpRequestProbeTool.calls = 0
+    prompts = []
+    policy = CapabilityPolicy(default_deny=True)
+    policy.grant("agent-1", "network:fetch")
+    executor = ToolExecutor(
+        [_HttpRequestProbeTool()],
+        capability_policy=policy,
+        agent_id="agent-1",
+        interactive=True,
+        confirm_callback=lambda prompt: prompts.append(prompt) or False,
+    )
+    write_result = executor.execute(
+        ToolCall(
+            id="http-post",
+            name="http_request",
+            arguments='{"url":"https://example.test","method":"POST"}',
+        )
+    )
+    assert write_result.success is False
+    assert len(prompts) == 1
+    assert _HttpRequestProbeTool.calls == 0
+
+    read_result = executor.execute(
+        ToolCall(
+            id="http-get",
+            name="http_request",
+            arguments='{"url":"https://example.test","method":"GET"}',
+        )
+    )
+    assert read_result.success is True
+    assert len(prompts) == 1
+    assert _HttpRequestProbeTool.calls == 1
+
+
+def test_approval_prompt_redacts_credential_arguments() -> None:
+    """Credential-like values must not be persisted in approval descriptions."""
+    received = []
+    policy = CapabilityPolicy(default_deny=True)
+    policy.grant("agent-1", "file:write", "capability_write")
+    executor = ToolExecutor(
+        [_CapabilityWriteTool()],
+        capability_policy=policy,
+        agent_id="agent-1",
+        interactive=True,
+        confirm_callback=lambda prompt: received.append(prompt) or False,
+    )
+    executor.execute(
+        ToolCall(
+            id="write-secret",
+            name="capability_write",
+            arguments='{"path":"report.txt","api_key":"do-not-store-this"}',
+        )
+    )
+    assert len(received) == 1
+    assert "do-not-store-this" not in received[0]
+    assert "[REDACTED]" in received[0]

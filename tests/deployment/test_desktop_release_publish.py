@@ -14,7 +14,11 @@ def test_stable_publication_waits_for_every_build_and_manifest():
     jobs = yaml.safe_load((ROOT / ".github/workflows/desktop.yml").read_text())["jobs"]
     build = jobs["build-and-release"]
     platforms = {item["platform"] for item in build["strategy"]["matrix"]["include"]}
-    assert platforms == {"ubuntu-22.04", "macos-15", "windows-latest", "windows-11-arm"}
+    assert platforms == {
+        "ubuntu-22.04",
+        "windows-latest",
+        "windows-11-arm",
+    }
     action = next(step for step in build["steps"] if step.get("id") == "tauri-build")
     stable_only = "startsWith(github.ref, 'refs/tags/desktop-v')"
     assert action["with"]["releaseDraft"] == "${{ " + stable_only + " }}"
@@ -69,7 +73,6 @@ def test_download_aliases_copy_the_verified_versioned_files(tmp_path):
     assert result.returncode == 0, result.stderr
     uploads = dict(json.loads(line) for line in log.read_text().splitlines())
     assert uploads == {
-        "OpenJarvis_universal.dmg": "OpenJarvis_1.0.5_universal.dmg",
         "OpenJarvis_x64-setup.exe": "OpenJarvis_1.0.5_x64-setup.exe",
         "OpenJarvis_arm64-setup.exe": "OpenJarvis_1.0.5_arm64-setup.exe",
         "OpenJarvis_amd64.deb": "OpenJarvis_1.0.5_amd64.deb",

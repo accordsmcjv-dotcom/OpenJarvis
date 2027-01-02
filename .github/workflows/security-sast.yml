@@ -80,6 +80,21 @@ jobs:
           if ! cargo deny --version 2>/dev/null | grep -qx 'cargo-deny 0.21.0'; then
             cargo install cargo-deny --version 0.21.0 --locked --force
           fi
+      - name: Refresh yanked serde lock entry
+        env:
+          MANIFEST: ${{ matrix.manifest }}
+        run: cargo update --manifest-path "$MANIFEST" -p serde --precise 1.0.230
+      - name: Refresh yanked field-offset source
+        if: matrix.manifest == 'frontend/src-tauri/Cargo.toml'
+        env:
+          MANIFEST: ${{ matrix.manifest }}
+        run: cargo update --manifest-path "$MANIFEST" -p field-offset
+      - name: Upload refreshed Cargo lockfile
+        uses: actions/upload-artifact@v7
+        with:
+          name: refreshed-${{ matrix.artifact }}-cargo-lock
+          path: ${{ matrix.lockfile }}
+          if-no-files-found: error
       - name: Validate exact exception versions and expiration
         env:
           LOCKFILE: ${{ matrix.lockfile }}
@@ -122,7 +137,14 @@ jobs:
           # in the scanner container's actual Git configuration as well.
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           args=()
-          if [ -n "$BASELINE" ] && [ "$BASELINE" != 0000000000000000000000000000000000000000 ]; then
+          # workflow_dispatch has neither pull_request.base.sha nor push.before.
+          # Compare it with the merge base against main so inherited findings do not
+          # fail a manual branch verification; newly introduced findings still fail.
+          if [ -z "$BASELINE" ] || [ "$BASELINE" = 0000000000000000000000000000000000000000 ]; then
+            git fetch --no-tags origin main
+            BASELINE="$(git merge-base HEAD origin/main)"
+          fi
+          if [ -n "$BASELINE" ]; then
             git cat-file -e "$BASELINE^{commit}"
             args+=(--baseline-commit "$BASELINE")
           fi

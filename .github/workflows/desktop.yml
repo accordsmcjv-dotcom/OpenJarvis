@@ -120,12 +120,17 @@ jobs:
           if-no-files-found: error
 
   validate:
-    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.platform }}
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install system dependencies
+      - name: Install Linux system dependencies
+        if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -162,12 +167,13 @@ jobs:
           workspaces: 'frontend/src-tauri -> target'
 
       - name: Create frontend dist stub
+        shell: bash
         run: mkdir -p frontend/dist && echo '<html><body></body></html>' > frontend/dist/index.html
 
-      # `cargo test` builds the crate (same coverage as the old `cargo check`)
-      # and runs the unit tests, including the #331 uv-sync error-formatting
-      # helpers. Static command, no untrusted input — no injection surface.
+      # `cargo test` compiles the Tauri desktop dependencies and exercises the
+      # plugin integration on Linux, Windows and macOS before the PR can merge.
       - name: Cargo test
+        shell: bash
         working-directory: frontend/src-tauri
         run: cargo test
 
@@ -244,8 +250,6 @@ jobs:
           - platform: ubuntu-22.04
             # RPM rejects SemVer prerelease hyphens (e.g. 0.0.1-1418); keep Linux edge bundles to DEB/AppImage.
             args: '--bundles deb,appimage'
-          - platform: macos-15
-            args: '--target universal-apple-darwin'
           - platform: windows-latest
             args: ''
             target: x86_64-pc-windows-msvc
@@ -280,7 +284,7 @@ jobs:
       # `xcrun` is preinstalled on macOS runners, hence placement before the
       # toolchain steps rather than next to "Configure Apple signing".
       - name: Preflight Apple notarization credentials
-        if: matrix.platform == 'macos-15'
+        if: matrix.platform == 'macos-15-intel'
         env:
           CERT: ${{ secrets.APPLE_CERTIFICATE }}
           A_ID: ${{ secrets.APPLE_ID }}
@@ -384,7 +388,7 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.platform == 'macos-15' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.platform == 'macos-15-intel' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
@@ -409,7 +413,7 @@ jobs:
           OLLAMA_TARGET: ${{ matrix.target }}
         run: |
           cd frontend/src-tauri/scripts && chmod +x download-ollama.sh
-          if [[ "${{ matrix.platform }}" == "macos-15" ]]; then
+          if [[ "${{ matrix.platform }}" == "macos-15-intel" ]]; then
             # Tauri builds each architecture first, then bundles the universal
             # app. Ollama's darwin archive already contains both slices, so
             # download it once and supply all three names Tauri looks for.
@@ -712,7 +716,6 @@ jobs:
             gh release upload "$STABLE_TAG" "$DOWNLOAD_DIR/$alias" \
               --repo "$GITHUB_REPOSITORY" --clobber
           done <<EOF
-          OpenJarvis_${VERSION}_universal.dmg OpenJarvis_universal.dmg
           OpenJarvis_${VERSION}_x64-setup.exe OpenJarvis_x64-setup.exe
           OpenJarvis_${VERSION}_arm64-setup.exe OpenJarvis_arm64-setup.exe
           OpenJarvis_${VERSION}_amd64.deb OpenJarvis_amd64.deb

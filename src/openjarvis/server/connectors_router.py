@@ -529,6 +529,30 @@ def create_connectors_router():
 
                     instance._connected = Path(req.path).is_dir()
 
+            elif connector_id in {"github_notifications", "oura"}:
+                if not req.token:
+                    raise HTTPException(status_code=400, detail="A token is required")
+                instance.set_token(req.token)
+
+            elif connector_id == "weather":
+                if not req.token:
+                    raise HTTPException(
+                        status_code=400, detail="An OpenWeather API key is required"
+                    )
+                location = (req.config or {}).get("location")
+                if not isinstance(location, str) or not location.strip():
+                    raise HTTPException(
+                        status_code=400, detail="A weather location is required"
+                    )
+                instance.configure(api_key=req.token, location=location)
+
+            elif auth_type == "token":
+                if not req.token:
+                    raise HTTPException(
+                        status_code=400, detail="A personal API token is required"
+                    )  # noqa: E501
+                instance.handle_callback(req.token)
+
             elif auth_type == "oauth":
                 # A pasted ``client_id:client_secret`` pair is NOT a completed
                 # OAuth credential — it is the app registration. Persist it and
@@ -560,6 +584,12 @@ def create_connectors_router():
                             "imap_port": req.port,
                             "imap_security": req.security or "",
                         }
+                    elif connector_id == "jira":
+                        connection_options = {
+                            "base_url": (
+                                req.host or (req.config or {}).get("base_url", "")
+                            ),
+                        }
                     await run_in_threadpool(
                         instance.connect_with_credentials,
                         req.email,
@@ -585,26 +615,6 @@ def create_connectors_router():
                         instance._token = req.token
                     else:
                         instance.handle_callback(req.token)
-
-            elif connector_id in {"github_notifications", "oura"}:
-                if not req.token:
-                    raise HTTPException(status_code=400, detail="A token is required")
-                # These token connectors persist their credentials themselves;
-                # they intentionally do not expose the OAuth-only ``_token``
-                # attribute or ``handle_callback`` hook.
-                instance.set_token(req.token)
-
-            elif connector_id == "weather":
-                if not req.token:
-                    raise HTTPException(
-                        status_code=400, detail="An OpenWeather API key is required"
-                    )
-                location = (req.config or {}).get("location")
-                if not isinstance(location, str) or not location.strip():
-                    raise HTTPException(
-                        status_code=400, detail="A weather location is required"
-                    )
-                instance.configure(api_key=req.token, location=location)
 
             elif connector_id == "news_rss":
                 feeds = (req.config or {}).get("feeds")
@@ -1013,6 +1023,95 @@ def create_connectors_router():
             "oldest_item_date": oldest_item_date,
             "error": effective_error,
         }
+
+    @router.get("/briefing/calendar")
+    def briefing_calendar_events(limit: int = 8):
+        """Return a small read-only window of upcoming Google Calendar events."""
+        from datetime import datetime, timedelta, timezone
+
+        if not 1 <= limit <= 25:
+            raise HTTPException(
+                status_code=400,
+                detail="limit must be between 1 and 25",
+            )
+        _ensure_connectors_registered()
+        if not ConnectorRegistry.contains("gcalendar"):
+            return {"connected": False, "items": []}
+        instance = _get_or_create("gcalendar")
+        if not instance.is_connected():
+            return {"connected": False, "items": []}
+        try:
+            docs = instance.sync(since=datetime.now(timezone.utc) - timedelta(hours=2))
+            now = datetime.now(timezone.utc)
+            items = []
+            for doc in docs:
+                stamp = getattr(doc, "timestamp", None)
+                if stamp is None:
+                    continue
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=timezone.utc)
+                if stamp < now:
+                    continue
+                items.append(
+                    {
+                        "id": str(getattr(doc, "doc_id", "")),
+                        "title": str(getattr(doc, "title", "") or "Untitled event"),
+                        "starts_at": stamp.isoformat(),
+                        "details": str(getattr(doc, "content", ""))[:500],
+                        "url": getattr(doc, "url", None),
+                    }
+                )
+            # Sort the complete upcoming-event set before applying the limit;
+            # connector sync order is not guaranteed to be chronological.
+            items.sort(key=lambda item: item["starts_at"])
+            return {"connected": True, "items": items[:limit]}
+        except Exception as exc:
+            logger.warning("Daily briefing calendar lookup failed: %s", exc)
+            raise HTTPException(
+                status_code=503,
+                detail="Google Calendar events are temporarily unavailable",
+            )
+
+    @router.get("/briefing/weather")
+    def briefing_weather(
+        request: Request,
+        location: str = "Badnera, Maharashtra, India",
+    ):
+        """Return current weather through the secured daily-briefing tool path."""
+        if not location.strip() or len(location) > 200:
+            raise HTTPException(
+                status_code=400,
+                detail="A valid weather location is required",
+            )
+        try:
+            import json
+
+            from openjarvis.security.runtime import execute_secured_tool
+            from openjarvis.tools.weather import WeatherTool
+
+            result = execute_secured_tool(
+                WeatherTool(),
+                {
+                    "location": location.strip(),
+                    "language": "mr",
+                    "include_forecast": False,
+                },
+                bus=getattr(request.app.state, "bus", None),
+                capability_policy=getattr(request.app.state, "capability_policy", None),
+                rate_limiter=getattr(request.app.state, "rate_limiter", None),
+                agent_id="server:daily-briefing",
+            )
+            if not result.success:
+                raise HTTPException(status_code=503, detail=result.content)
+            return {"available": True, "weather": json.loads(result.content)}
+        except HTTPException:
+            raise
+        except Exception as exc:
+            logger.warning("Daily briefing weather lookup failed: %s", exc)
+            raise HTTPException(
+                status_code=503,
+                detail="Weather information is temporarily unavailable",
+            )
 
     return router
 

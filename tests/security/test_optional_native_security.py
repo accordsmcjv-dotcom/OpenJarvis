@@ -67,7 +67,10 @@ def test_security_enforcement_in_process_without_native_extension():
                 effects.append('executed')
                 return ToolResult(tool_name=self.tool_id, content='ok', success=True)
         policy = CapabilityPolicy(default_deny=True)
-        executor = ToolExecutor([ProbeTool()], capability_policy=policy, agent_id='a')
+        executor = ToolExecutor(
+            [ProbeTool()], capability_policy=policy, agent_id='a',
+            interactive=True, confirm_callback=lambda _prompt: True,
+        )
         call = ToolCall(id='probe', name='fallback_probe', arguments='{}')
         assert executor.execute(call).success is False
         assert effects == []
