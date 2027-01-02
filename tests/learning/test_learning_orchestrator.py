@@ -197,9 +197,9 @@ class TestLearningOrchestrator:
     def test_learning_cycle_is_persisted_without_training_payloads(
         self, tmp_path: Path, monkeypatch
     ) -> None:
-        """A real orchestrator run writes concise, privacy-safe Learning Log metadata."""
-        from openjarvis.learning.learning_log import LearningLogStore
+        """A real run writes concise, privacy-safe Learning Log metadata."""
         import openjarvis.learning.learning_log as learning_log_module
+        from openjarvis.learning.learning_log import LearningLogStore
 
         trace_store = TraceStore(tmp_path / "traces.db")
         _populate_store(trace_store, count=10)
@@ -225,7 +225,7 @@ class TestLearningOrchestrator:
     def test_learning_cycle_failure_is_logged_and_retry_is_recorded(
         self, tmp_path: Path, monkeypatch
     ) -> None:
-        """A failed cycle is recorded, the error is re-raised, and a retry is logged."""
+        """A failed cycle is logged, re-raised, and followed by a recorded retry."""
         from openjarvis.learning.learning_log import LearningLogStore
         import openjarvis.learning.learning_log as learning_log_module
 
