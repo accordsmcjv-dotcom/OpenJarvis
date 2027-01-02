@@ -16,6 +16,7 @@ import { useSpeech } from '../../hooks/useSpeech';
 import { parseDeviceVoiceCommand } from '../../lib/device-voice-actions';
 import { detectClipboardKind, clipboardKindLabel } from '../../lib/clipboard-assistant';
 import { androidDeviceActions } from '../../lib/androidDeviceActions';
+import { upsertResearchSources } from '../../lib/research-sources';
 import type {
   ChatMessage,
   MessageTelemetry,
@@ -443,7 +444,23 @@ export function InputArea() {
               message: `Deep Research error: ${msg}`,
             });
             toast.error(msg, { duration: 8000 });
+          } else if (ev.type === 'final_sources') {
+            // The backend emits the canonical, renumbered source list after synthesis.
+            // Replace earlier entries by ref so final metadata wins.
+            upsertResearchSources(researchSourcesByRef, ev.sources);
+            updateLastAssistant(
+              convId,
+              accumulatedContent,
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              [...researchTraces],
+              flushSources(),
+            );
           } else if (ev.type === 'done') {
+            // Compatibility with servers that attach final sources to the terminal event.
+            upsertResearchSources(researchSourcesByRef, ev.sources);
             if (ev.usage) {
               usage = {
                 prompt_tokens: ev.usage.prompt_tokens ?? 0,
