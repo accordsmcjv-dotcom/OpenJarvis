@@ -212,6 +212,26 @@ def test_exact_bounded_exception_is_valid(tmp_path):
     ]
 
 
+def test_exact_reviewed_rust_git_revisions_are_audited(tmp_path):
+    path = tmp_path / "Cargo.lock"
+    source = gate.REVIEWED_GIT_SOURCES[
+        ("rust/Cargo.lock", "eventsource-stream", "0.2.3")
+    ]
+    path.write_text(
+        f'[[package]]\nname="eventsource-stream"\nversion="0.2.3"\nsource="{source}"\n'
+    )
+    assert gate.lock_packages(path, "rust/Cargo.lock") == [
+        {"name": "eventsource-stream", "version": "0.2.3"}
+    ]
+    changed_source = source.replace(
+        "665393df292ced43b7932b67d54c79a68bebe301",
+        "0000000000000000000000000000000000000000",
+    )
+    path.write_text(path.read_text().replace(source, changed_source))
+    with pytest.raises(gate.AuditError, match="Unreviewed Rust package source"):
+        gate.lock_packages(path, "rust/Cargo.lock")
+
+
 def test_new_package_source_cannot_silently_escape_python_audit(tmp_path):
     path = tmp_path / "uv.lock"
     path.write_text(
@@ -279,7 +299,11 @@ def test_rust_config_denies_yanked_unsound_and_unknown_sources():
     config = gate.tomllib.loads(text)
     assert config["advisories"]["yanked"] == "deny"
     assert config["advisories"]["unsound"] == "all"
-    assert config["sources"] == {"unknown-registry": "deny", "unknown-git": "deny"}
+    assert config["sources"]["unknown-registry"] == "deny"
+    assert config["sources"]["unknown-git"] == "deny"
+    assert config["sources"]["allow-git"] == sorted(
+        {source.split("?")[0][4:] for source in gate.REVIEWED_GIT_SOURCES.values()}
+    )
 
 
 def test_exception_is_limited_to_its_lockfile():

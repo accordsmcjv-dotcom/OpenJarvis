@@ -10,15 +10,15 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 toml_edit = "0.25"
-tauri = { version = "2", features = ["tray-icon"] }
-tauri-plugin-notification = "2"
+tauri = { version = "=2.13.0", features = ["tray-icon"] }
+tauri-plugin-notification = { git = "https://github.com/owenpkent/plugins-workspace", rev = "b5658b33da66493972e5430d80817897aaaa5079", package = "tauri-plugin-notification" }
 tauri-plugin-shell = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-updater = "2"
-tauri-plugin-single-instance = "2"
+tauri-plugin-single-instance = { git = "https://github.com/owenpkent/plugins-workspace", rev = "f88a7fdae2e6467803a5ac7fd5cc58f066b4eb58", package = "tauri-plugin-single-instance" }
 tauri-plugin-process = "2"
-tauri-plugin-dialog = "2"
+tauri-plugin-dialog = "=2.9.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.13", features = ["json", "multipart"] }
@@ -44,3 +44,9 @@ keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
 [features]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
+
+
+# Keep the shared plugin crate aligned with Tauri 2.13's tauri-utils version.
+[patch.crates-io]
+tauri-plugin = { git = "https://github.com/tauri-apps/tauri", tag = "tauri-plugin-v2.8.1" }
+field-offset = { git = "https://github.com/Diggsey/rust-field-offset", rev = "b9e952d12be13b18dd07997cabdeca0ec5e0c685" }
