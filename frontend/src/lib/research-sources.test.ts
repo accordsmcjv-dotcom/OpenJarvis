@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ResearchSource } from '../../types';
+import type { ResearchSource } from '../types';
 import { upsertResearchSources } from './research-sources';
 
 describe('upsertResearchSources', () => {
