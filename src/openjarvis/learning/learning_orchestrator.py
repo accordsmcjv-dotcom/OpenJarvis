@@ -80,7 +80,9 @@ class LearningOrchestrator:
             try:
                 from openjarvis.learning.learning_log import get_learning_log_store
 
-                get_learning_log_store().record({"status": "error", "error": str(exc)})
+                get_learning_log_store().record(
+                    {"status": "error", "error_type": type(exc).__name__}
+                )
             except Exception:
                 pass  # Logging must never hide the original learning failure.
             raise
