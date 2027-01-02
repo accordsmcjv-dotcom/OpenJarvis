@@ -1,4 +1,4 @@
-import type { ResearchSource } from '../../types';
+import type { ResearchSource } from '../types';
 
 /** Merge canonical source metadata into a per-turn map, keyed by citation ref. */
 export function upsertResearchSources(
